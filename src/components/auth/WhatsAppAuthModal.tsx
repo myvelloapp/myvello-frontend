@@ -257,7 +257,7 @@ export function WhatsAppAuthModal({
                   inputMode="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
+                  placeholder="Enter WhatsApp number"
                   autoFocus
                   className="w-full min-h-[44px] h-11 px-3.5 rounded-xl border border-slate-200/90 bg-white text-[15px] sm:text-[13px] font-semibold text-[#141210] placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20"
                 />

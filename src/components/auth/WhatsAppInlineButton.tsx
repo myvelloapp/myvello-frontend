@@ -456,7 +456,7 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
               setPhoneDigits(cleaned.slice(0, selectedCountry.maxDigits));
               if (errorMessage) setErrorMessage(null);
             }}
-            placeholder={selectedCountry.example}
+            placeholder="WhatsApp number"
             className="flex-1 min-w-0 h-full px-2.5 bg-transparent text-[15px] sm:text-[13px] font-bold text-[#141210] placeholder:text-stone-400 placeholder:font-medium focus:outline-none tabular-nums"
           />
 
