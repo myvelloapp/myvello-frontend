@@ -18,7 +18,9 @@ export interface NotificationPreferences {
 export interface ProfileDetails {
   id: number;
   name: string;
-  email: string;
+  email: string | null;
+  phone?: string | null;
+  phone_verified_at?: string | null;
   google_id?: string | null;
   is_google_linked: boolean;
   has_password: boolean;
@@ -117,6 +119,34 @@ export const profileService = {
     password_confirmation: string;
   }): Promise<void> {
     await apiClient.put("/profile/password", data);
+  },
+
+  /**
+   * Send a 6-digit OTP to link & verify an email on a WhatsApp-only account
+   */
+  async sendEmailLinkOtp(email: string): Promise<{ email: string; expires_in_seconds: number }> {
+    const response = await apiClient.post<
+      ApiResponse<{ email: string; expires_in_seconds: number }>
+    >("/profile/email/send-otp", { email });
+    return response.data.data;
+  },
+
+  /**
+   * Verify the 6-digit OTP, link the email, and auto-enable Email Reminders
+   */
+  async verifyEmailLinkOtp(otp: string): Promise<{
+    email: string;
+    email_verified_at: string;
+    notification_preferences: NotificationPreferences;
+  }> {
+    const response = await apiClient.post<
+      ApiResponse<{
+        email: string;
+        email_verified_at: string;
+        notification_preferences: NotificationPreferences;
+      }>
+    >("/profile/email/verify-otp", { otp });
+    return response.data.data;
   },
 
   /**

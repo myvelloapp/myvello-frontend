@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { InlineSelectorDrawer } from "@/components/common/InlineSelectorDrawer";
 import { SettingsSkeleton } from "@/components/account/AccountSkeleton";
+import { AddEmailModal } from "@/components/account/AddEmailModal";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -78,6 +79,8 @@ function SettingsPageContent() {
   // Profile Form State (Seeded immediately from AuthContext for 0ms render)
   const [name, setName] = useState(authUser?.name || "");
   const [email, setEmail] = useState(authUser?.email || "");
+  const [phone, setPhone] = useState((authUser as { phone?: string | null } | null)?.phone || "");
+  const [isAddEmailOpen, setIsAddEmailOpen] = useState(false);
   const [currency, setCurrency] = useState(initialCurrency);
   const [timezone, setTimezone] = useState(initialTimezone);
   const [savedSnapshot, setSavedSnapshot] = useState({
@@ -214,6 +217,7 @@ function SettingsPageContent() {
         setSavedSnapshot({ name: newName, currency: cur, timezone: normalizedTz });
       }
       setEmail(newEmail);
+      setPhone(data.phone || "");
       setHasPassword(Boolean(data.has_password));
       setIsCurrencyLocked(Boolean(data.is_currency_locked));
       setActiveEmisCount(data.active_emis_count || 0);
@@ -446,25 +450,70 @@ function SettingsPageContent() {
             </div>
           </div>
 
-          {/* Row 2: Email * (Locked) */}
+          {/* Row 2: Email (Locked when verified; Add Email CTA for WhatsApp-only users) */}
           <div className="min-h-[52px] py-2 flex items-center justify-between gap-3">
             <div className="flex items-center gap-1 shrink-0">
               <span className="text-xs sm:text-[13px] font-medium text-slate-500">Email</span>
-              <span className="text-rose-500 font-bold text-xs">*</span>
+              {email && <span className="text-rose-500 font-bold text-xs">*</span>}
             </div>
 
-            <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
-              <span
-                className={cn(
-                  "text-[13.5px] sm:text-[14.5px] font-bold truncate",
-                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                )}
-              >
-                {email}
-              </span>
-              <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            </div>
+            {email ? (
+              <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
+                <span
+                  className={cn(
+                    "text-[13.5px] sm:text-[14.5px] font-bold truncate",
+                    pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                  )}
+                >
+                  {email}
+                </span>
+                <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              </div>
+            ) : (
+              <div className="flex items-center justify-end gap-2 min-w-0 flex-1">
+                <span className="text-xs font-medium text-slate-400 hidden sm:inline">
+                  For reminders
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsAddEmailOpen(true)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95 touch-manipulation",
+                    pickTheme(
+                      "bg-emerald-50 hover:bg-emerald-100 text-[#0E6A39] border-emerald-200/80",
+                      "bg-violet-50 hover:bg-violet-100 text-[#5B21B6] border-violet-200/80",
+                      "bg-orange-50 hover:bg-orange-100 text-[#9A3412] border-orange-200/80",
+                      "bg-rose-50 hover:bg-rose-100 text-[#881337] border-rose-200/80",
+                      "bg-amber-50 hover:bg-amber-100 text-[#92400E] border-amber-300/80"
+                    )
+                  )}
+                >
+                  Add Email
+                </button>
+              </div>
+            )}
           </div>
+
+          {/* Optional read-only WhatsApp row for WhatsApp-registered users */}
+          {phone && (
+            <div className="min-h-[52px] py-2 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-xs sm:text-[13px] font-medium text-slate-500">WhatsApp</span>
+              </div>
+
+              <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
+                <span
+                  className={cn(
+                    "text-[13.5px] sm:text-[14.5px] font-bold truncate tabular-nums",
+                    pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                  )}
+                >
+                  +{phone.replace(/^\+/, "")}
+                </span>
+                <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              </div>
+            </div>
+          )}
 
           {/* Row 3: Currency * */}
           <div>
@@ -968,6 +1017,17 @@ function SettingsPageContent() {
           </div>,
           document.body
         )}
+      {/* Add & Verify Email Modal (WhatsApp-only users) */}
+      <AddEmailModal
+        isOpen={isAddEmailOpen}
+        onClose={() => setIsAddEmailOpen(false)}
+        onVerified={async (verifiedEmail) => {
+          setEmail(verifiedEmail);
+          await refreshUser();
+          window.dispatchEvent(new CustomEvent("myvello:refresh_profile"));
+          showToast("Email verified! Reminders enabled.");
+        }}
+      />
     </>
   );
 }

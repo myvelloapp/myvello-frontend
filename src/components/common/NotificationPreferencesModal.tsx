@@ -319,13 +319,14 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                               Email Notifications
                             </span>
                             <span className="text-[11px] text-slate-400 font-medium block mt-0.5 truncate">
-                              {email || "Deliver alerts to your registered email"}
+                              {email || "Add & verify an email in Account to enable"}
                             </span>
                           </div>
                         </div>
                         <input
                           type="checkbox"
-                          checked={preferences.email_enabled}
+                          disabled={!email}
+                          checked={Boolean(email && preferences.email_enabled)}
                           onChange={(e) =>
                             setPreferences((prev) => ({
                               ...prev,
@@ -333,7 +334,7 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                             }))
                           }
                           className={cn(
-                            "w-5 h-5 rounded-md cursor-pointer shrink-0",
+                            "w-5 h-5 rounded-md cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed",
                             isDashboardTheme ? "text-[#B45309] accent-[#B45309]" : isVehicleTheme ? "text-[#881337] accent-[#881337]" : isDocumentTheme ? "text-orange-700 accent-[#EA580C]" : isSubscriptionTheme ? "text-violet-700 accent-[#6D28D9]" : "text-emerald-700 accent-[#0B8F3B]"
                           )}
                         />
