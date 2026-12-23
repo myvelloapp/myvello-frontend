@@ -209,6 +209,19 @@ export const authService = {
   },
 
   /**
+   * Reset password using token emailed to the user
+   */
+  async resetPassword(payload: {
+    token: string;
+    email: string;
+    password: string;
+    password_confirmation: string;
+  }): Promise<string> {
+    const response = await apiClient.post<ApiResponse<unknown>>("/auth/reset-password", payload);
+    return response.data.message || "Your password has been reset successfully.";
+  },
+
+  /**
    * Poll the status of a WhatsApp Reverse-OTP verification session
    */
   async checkWhatsAppAuthStatus(id: string): Promise<{
