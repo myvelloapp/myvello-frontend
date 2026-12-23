@@ -295,6 +295,14 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
     const fullPhone = `${selectedCountry.dial}${localDigits}`;
     setIsSubmitting(true);
 
+    // Pre-open tab synchronously inside user gesture so iOS Safari/mobile popup blockers allow it
+    let waWindow: Window | null = null;
+    try {
+      waWindow = window.open("", "_blank");
+    } catch {
+      waWindow = null;
+    }
+
     try {
       const data = await authService.startWhatsAppAuth({
         phone: fullPhone,
@@ -305,7 +313,27 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
       setWaUrl(data.wa_url);
       setSecondsLeft(data.ttl_seconds || 600);
       setStep("waiting");
+
+      if (data.wa_url) {
+        if (waWindow && !waWindow.closed) {
+          try {
+            waWindow.opener = null;
+            waWindow.location.href = data.wa_url;
+          } catch {
+            waWindow.close();
+          }
+        } else {
+          try {
+            window.open(data.wa_url, "_blank", "noopener,noreferrer");
+          } catch {
+            // Fallback link in waiting state handles blocked popups
+          }
+        }
+      } else {
+        waWindow?.close();
+      }
     } catch (err: unknown) {
+      waWindow?.close();
       const errorObj = err as { response?: { data?: { message?: string } } };
       setErrorMessage(
         errorObj.response?.data?.message ||
@@ -468,10 +496,10 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
     );
   }
 
-  // Inline Waiting State
+  // Inline Waiting State (WhatsApp auto-opened; compact fallback link shown)
   if (step === "waiting") {
     return (
-      <div className="rounded-xl border border-amber-300/80 bg-amber-50/70 p-3 space-y-2.5 animate-dropdown-down">
+      <div className="rounded-xl border border-amber-300/80 bg-amber-50/70 p-3 space-y-2 animate-dropdown-down">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <WhatsAppLogo className="w-4.5 h-4.5 shrink-0" />
@@ -484,29 +512,37 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
           </span>
         </div>
 
-        <a
-          href={waUrl || "#"}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full min-h-[40px] h-10 rounded-lg bg-[#25D366] hover:bg-[#1FB857] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition-all"
-        >
-          <WhatsAppSendIcon className="w-3.5 h-3.5" />
-          <span>Send &ldquo;VERIFY {code}&rdquo; on WhatsApp</span>
-          <ExternalLink className="w-3 h-3 opacity-80" />
-        </a>
-
         <div className="flex items-center justify-between text-[11px] px-0.5">
-          <span className="flex items-center gap-1.5 text-stone-600 font-semibold">
+          <span className="flex items-center gap-1.5 text-stone-700 font-semibold">
             <span className="w-3 h-3 border-2 border-amber-500/30 border-t-amber-700 rounded-full animate-spin shrink-0" />
-            <span>Waiting for message…</span>
+            <span>
+              Waiting for{" "}
+              <span className="font-mono font-extrabold text-[#141210]">
+                VERIFY {code}
+              </span>
+              …
+            </span>
           </span>
           <button
             type="button"
             onClick={handleCancel}
-            className="font-bold text-amber-800 hover:text-[#141210] cursor-pointer"
+            className="font-bold text-amber-800 hover:text-[#141210] cursor-pointer shrink-0"
           >
             Change
           </button>
+        </div>
+
+        <div className="pt-1 border-t border-amber-200/70 flex items-center justify-center gap-1 text-[11px]">
+          <span className="text-stone-500 font-medium">Didn&apos;t open?</span>
+          <a
+            href={waUrl || "#"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-extrabold text-[#128C7E] hover:text-[#075E54] underline underline-offset-2 transition-colors"
+          >
+            <span>Open WhatsApp again</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
         </div>
       </div>
     );

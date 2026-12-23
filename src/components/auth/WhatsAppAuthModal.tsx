@@ -124,6 +124,15 @@ export function WhatsAppAuthModal({
     }
 
     setIsSubmitting(true);
+
+    // Pre-open tab synchronously inside user gesture so iOS Safari/mobile popup blockers allow it
+    let waWindow: Window | null = null;
+    try {
+      waWindow = window.open("", "_blank");
+    } catch {
+      waWindow = null;
+    }
+
     try {
       const data = await authService.startWhatsAppAuth({
         phone: phone.trim(),
@@ -135,7 +144,27 @@ export function WhatsAppAuthModal({
       setWaUrl(data.wa_url);
       setSecondsLeft(data.ttl_seconds || 600);
       setStep("waiting");
+
+      if (data.wa_url) {
+        if (waWindow && !waWindow.closed) {
+          try {
+            waWindow.opener = null;
+            waWindow.location.href = data.wa_url;
+          } catch {
+            waWindow.close();
+          }
+        } else {
+          try {
+            window.open(data.wa_url, "_blank", "noopener,noreferrer");
+          } catch {
+            // Fallback link in waiting state handles blocked popups
+          }
+        }
+      } else {
+        waWindow?.close();
+      }
     } catch (err: unknown) {
+      waWindow?.close();
       const errorObj = err as { response?: { data?: { message?: string } } };
       setErrorMessage(
         errorObj.response?.data?.message ||
@@ -272,17 +301,6 @@ export function WhatsAppAuthModal({
                 </p>
               </div>
 
-              <a
-                href={waUrl || "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full min-h-[48px] h-12 rounded-xl btn-gradient-obsidian text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-amber-700/25 active:scale-[0.98] transition-all"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Verify on WhatsApp</span>
-                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-              </a>
-
               <div className="bg-white rounded-xl border border-amber-200/75 p-3 flex items-center justify-center gap-2.5 text-xs text-slate-600 font-semibold">
                 <span className="w-4 h-4 border-2 border-amber-500/30 border-t-amber-700 rounded-full animate-spin shrink-0" />
                 <span>Waiting for your WhatsApp message…</span>
@@ -292,8 +310,21 @@ export function WhatsAppAuthModal({
               </div>
 
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Tap <strong>Verify on WhatsApp</strong>, press <strong>Send</strong> on the pre-filled message, and come right back here.
+                Press <strong>Send</strong> on the pre-filled message in WhatsApp, then come right back here.
               </p>
+
+              <div className="flex items-center justify-center gap-1 text-xs">
+                <span className="text-slate-500 font-medium">Didn&apos;t open?</span>
+                <a
+                  href={waUrl || "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-extrabold text-[#128C7E] hover:text-[#075E54] underline underline-offset-2 transition-colors"
+                >
+                  <span>Open WhatsApp again</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
 
               <button
                 type="button"
