@@ -7,6 +7,8 @@ import { BrandLogo } from "@/components/common/BrandLogo";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { cn } from "@/lib/utils";
 
+const SHOW_AUTH_BUTTONS = false;
+
 export function Navbar() {
   const { isAuthenticated, user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -62,7 +64,7 @@ export function Navbar() {
               <span>Dashboard</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
-          ) : (
+          ) : SHOW_AUTH_BUTTONS ? (
             <>
               <Link
                 href="/login"
@@ -78,7 +80,7 @@ export function Navbar() {
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </>
-          )}
+          ) : null}
         </div>
 
         {/* Mobile Hamburger Button */}
@@ -90,14 +92,14 @@ export function Navbar() {
             >
               <span>Dashboard</span>
             </Link>
-          ) : (
+          ) : SHOW_AUTH_BUTTONS ? (
             <Link
               href="/register"
               className="h-8 px-3 rounded-lg btn-gradient-glow text-white text-[11px] font-bold shadow-xs flex items-center gap-1"
             >
               <span>Start Free</span>
             </Link>
-          )}
+          ) : null}
 
           <button
             type="button"
@@ -134,36 +136,38 @@ export function Navbar() {
             </Link>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
-            {!isAuthenticated ? (
-              <>
+          {(isAuthenticated || SHOW_AUTH_BUTTONS) && (
+            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
+              {!isAuthenticated ? (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full h-10 rounded-xl btn-gradient-glow text-white text-xs font-bold flex items-center justify-center gap-1 shadow-md shadow-emerald-500/25"
+                  >
+                    <span>Create Free Account</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </Link>
+                </>
+              ) : (
                 <Link
-                  href="/login"
+                  href="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center"
+                  className="w-full h-10 rounded-xl btn-gradient-glow text-white text-xs font-bold flex items-center justify-center gap-1.5"
                 >
-                  Sign In
+                  <span>Go to Dashboard</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full h-10 rounded-xl btn-gradient-glow text-white text-xs font-bold flex items-center justify-center gap-1 shadow-md shadow-emerald-500/25"
-                >
-                  <span>Create Free Account</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </>
-            ) : (
-              <Link
-                href="/dashboard"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full h-10 rounded-xl btn-gradient-glow text-white text-xs font-bold flex items-center justify-center gap-1.5"
-              >
-                <span>Go to Dashboard</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </header>
