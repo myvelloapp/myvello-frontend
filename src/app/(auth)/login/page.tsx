@@ -271,6 +271,24 @@ export default function LoginPage() {
               <span className="font-extrabold">Sign in with Google</span>
             </button>
 
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-400 text-center">
+              By continuing, you agree to our{" "}
+              <Link
+                href="/terms"
+                className="font-semibold text-slate-600 hover:text-amber-700 underline underline-offset-2 transition-colors"
+              >
+                Terms
+              </Link>{" "}
+              &amp;{" "}
+              <Link
+                href="/privacy"
+                className="font-semibold text-slate-600 hover:text-amber-700 underline underline-offset-2 transition-colors"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
+
             {/* Centered OR Divider */}
             <div className="my-4.5 flex items-center gap-3 select-none">
               <div className="h-px bg-slate-200/80 flex-1" />
