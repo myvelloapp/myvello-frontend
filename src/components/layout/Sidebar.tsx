@@ -18,6 +18,7 @@ import {
   Download,
   ChevronDown,
   LogOut,
+  Shield,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -658,6 +659,17 @@ export function Sidebar() {
                     </Link>
                   );
                 })}
+
+                {/* Owner-only Super Admin Link */}
+                {Boolean((authUser as { is_super_admin?: boolean } | null)?.is_super_admin) && (
+                  <Link
+                    href="/admin"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[14px] text-xs font-extrabold text-[#92400E] bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/70 transition-all mt-1"
+                  >
+                    <Shield className="w-4 h-4 text-[#B45309] shrink-0" />
+                    <span>Super Admin</span>
+                  </Link>
+                )}
 
                 {/* Logout Action in Red */}
                 <div className="pt-1 mt-1 border-t border-slate-100">

@@ -1,0 +1,155 @@
+import apiClient from "@/lib/api";
+import { ApiResponse } from "@/types";
+
+export interface AdminOverviewData {
+  users: {
+    total: number;
+    today: number;
+    last_7_days: number;
+    last_30_days: number;
+    suspended: number;
+  };
+  auth_breakdown: {
+    whatsapp_only: number;
+    google_linked: number;
+    email_only: number;
+    both_linked: number;
+  };
+  modules: {
+    emis: number;
+    subscriptions: number;
+    documents: number;
+    vehicles: number;
+    families: number;
+  };
+  signup_trend: Array<{ date: string; count: number }>;
+}
+
+export interface AdminUserItem {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  profile_photo?: string | null;
+  status: string;
+  is_super_admin: boolean;
+  is_google_linked: boolean;
+  has_password: boolean;
+  email_verified_at?: string | null;
+  phone_verified_at?: string | null;
+  preferred_currency: string;
+  timezone: string;
+  created_at: string;
+  counts: {
+    emis: number;
+    subscriptions: number;
+    documents: number;
+    vehicles: number;
+  };
+}
+
+export interface AdminHealthData {
+  whatsapp: {
+    configured: boolean;
+    today_pending: number;
+    today_verified: number;
+    today_consumed: number;
+    today_mismatch: number;
+    today_expired: number;
+    last_verified_at: string | null;
+  };
+  integrations: {
+    google_oauth_configured: boolean;
+    gemini_configured: boolean;
+    mail_configured: boolean;
+    google_cse_used_today: number;
+    google_cse_daily_limit: number;
+  };
+  storage: {
+    avatar_files: number;
+    avatar_bytes: number;
+    documents_count: number;
+  };
+  queue: {
+    failed_jobs_count: number;
+    recent_failed: Array<{
+      id: number;
+      queue: string;
+      failed_at: string;
+      summary: string;
+    }>;
+  };
+  server_time: string;
+  php_version: string;
+  laravel_version: string;
+}
+
+export interface FeatureFlagItem {
+  id: number;
+  key: string;
+  label: string;
+  description: string | null;
+  enabled: boolean;
+  updated_at: string;
+}
+
+export const adminService = {
+  async getOverview(): Promise<AdminOverviewData> {
+    const res = await apiClient.get<ApiResponse<AdminOverviewData>>("/admin/overview");
+    return res.data.data;
+  },
+
+  async getUsers(params: {
+    search?: string;
+    auth?: string;
+    status?: string;
+    page?: number;
+  }): Promise<{
+    items: AdminUserItem[];
+    pagination: {
+      current_page: number;
+      last_page: number;
+      per_page: number;
+      total: number;
+    };
+  }> {
+    const res = await apiClient.get<
+      ApiResponse<{
+        items: AdminUserItem[];
+        pagination: {
+          current_page: number;
+          last_page: number;
+          per_page: number;
+          total: number;
+        };
+      }>
+    >("/admin/users", { params });
+    return res.data.data;
+  },
+
+  async updateUserStatus(id: number, status: "active" | "suspended"): Promise<{ id: number; status: string }> {
+    const res = await apiClient.patch<ApiResponse<{ id: number; status: string }>>(
+      `/admin/users/${id}/status`,
+      { status }
+    );
+    return res.data.data;
+  },
+
+  async getHealth(): Promise<AdminHealthData> {
+    const res = await apiClient.get<ApiResponse<AdminHealthData>>("/admin/health");
+    return res.data.data;
+  },
+
+  async getFeatureFlags(): Promise<FeatureFlagItem[]> {
+    const res = await apiClient.get<ApiResponse<{ flags: FeatureFlagItem[] }>>("/admin/feature-flags");
+    return res.data.data.flags;
+  },
+
+  async updateFeatureFlag(key: string, enabled: boolean): Promise<FeatureFlagItem> {
+    const res = await apiClient.patch<ApiResponse<{ flag: FeatureFlagItem }>>(
+      `/admin/feature-flags/${key}`,
+      { enabled }
+    );
+    return res.data.data.flag;
+  },
+};
