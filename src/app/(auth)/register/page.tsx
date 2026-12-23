@@ -343,18 +343,18 @@ export default function RegisterPage() {
               <span className="font-extrabold">Sign up with Google</span>
             </button>
 
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-400 text-center">
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500 text-center">
               By continuing, you agree to our{" "}
               <Link
                 href="/terms"
-                className="font-semibold text-slate-600 hover:text-amber-700 underline underline-offset-2 transition-colors"
+                className="font-bold text-[#141210] hover:text-amber-700 transition-colors"
               >
-                Terms
+                Terms &amp; Conditions
               </Link>{" "}
-              &amp;{" "}
+              and{" "}
               <Link
                 href="/privacy"
-                className="font-semibold text-slate-600 hover:text-amber-700 underline underline-offset-2 transition-colors"
+                className="font-bold text-[#141210] hover:text-amber-700 transition-colors"
               >
                 Privacy Policy
               </Link>
@@ -362,7 +362,7 @@ export default function RegisterPage() {
             </p>
 
             {/* Divider */}
-            <div className="my-4.5 flex items-center gap-3 select-none">
+            <div className="my-3.5 flex items-center gap-3 select-none">
               <div className="h-px bg-slate-200/80 flex-1" />
               <span className="text-[10px] font-extrabold text-slate-400 tracking-wider uppercase shrink-0">
                 OR
@@ -371,7 +371,7 @@ export default function RegisterPage() {
             </div>
 
             {/* Registration Form */}
-            <form onSubmit={handleRegister} noValidate className="space-y-3.5">
+            <form onSubmit={handleRegister} noValidate className="space-y-3">
               <div>
                 <label className="block text-xs font-extrabold text-slate-800 mb-1.5">
                   Full Name <span className="text-rose-500 font-bold ml-0.5">*</span>

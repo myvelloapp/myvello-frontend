@@ -271,18 +271,18 @@ export default function LoginPage() {
               <span className="font-extrabold">Sign in with Google</span>
             </button>
 
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-400 text-center">
+            <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500 text-center">
               By continuing, you agree to our{" "}
               <Link
                 href="/terms"
-                className="font-semibold text-slate-600 hover:text-amber-700 underline underline-offset-2 transition-colors"
+                className="font-bold text-[#141210] hover:text-amber-700 transition-colors"
               >
-                Terms
+                Terms &amp; Conditions
               </Link>{" "}
-              &amp;{" "}
+              and{" "}
               <Link
                 href="/privacy"
-                className="font-semibold text-slate-600 hover:text-amber-700 underline underline-offset-2 transition-colors"
+                className="font-bold text-[#141210] hover:text-amber-700 transition-colors"
               >
                 Privacy Policy
               </Link>
