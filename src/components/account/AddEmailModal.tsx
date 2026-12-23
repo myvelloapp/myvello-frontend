@@ -273,6 +273,9 @@ export function AddEmailModal({ isOpen, onClose, onVerified }: AddEmailModalProp
                 placeholder="Enter 6-digit code"
                 className="w-full min-h-[48px] h-12 px-4 rounded-xl bg-white border border-slate-200/90 text-center text-xl font-black tracking-[0.35em] pl-[calc(1rem+0.35em)] font-mono text-[#141210] placeholder:text-slate-300 placeholder:tracking-normal placeholder:text-sm placeholder:font-sans placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600"
               />
+              <p className="text-[11px] text-slate-400 font-medium mt-1.5 text-center">
+                Code expires in <span className="font-bold text-slate-600">30 minutes</span>
+              </p>
             </div>
 
             {error && (
