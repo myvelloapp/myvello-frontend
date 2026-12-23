@@ -26,6 +26,7 @@ import {
 import { InlineSelectorDrawer } from "@/components/common/InlineSelectorDrawer";
 import { SettingsSkeleton } from "@/components/account/AccountSkeleton";
 import { AddEmailModal } from "@/components/account/AddEmailModal";
+import { LinkWhatsAppModal } from "@/components/account/LinkWhatsAppModal";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -81,6 +82,7 @@ function SettingsPageContent() {
   const [email, setEmail] = useState(authUser?.email || "");
   const [phone, setPhone] = useState((authUser as { phone?: string | null } | null)?.phone || "");
   const [isAddEmailOpen, setIsAddEmailOpen] = useState(false);
+  const [isLinkWhatsAppOpen, setIsLinkWhatsAppOpen] = useState(false);
   const [currency, setCurrency] = useState(initialCurrency);
   const [timezone, setTimezone] = useState(initialTimezone);
   const [savedSnapshot, setSavedSnapshot] = useState({
@@ -494,13 +496,13 @@ function SettingsPageContent() {
             )}
           </div>
 
-          {/* Optional read-only WhatsApp row for WhatsApp-registered users */}
-          {phone && (
-            <div className="min-h-[52px] py-2 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-xs sm:text-[13px] font-medium text-slate-500">WhatsApp</span>
-              </div>
+          {/* WhatsApp row: locked when linked/primary; Link WhatsApp CTA for Email/Google-only users */}
+          <div className="min-h-[52px] py-2 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-xs sm:text-[13px] font-medium text-slate-500">WhatsApp</span>
+            </div>
 
+            {phone ? (
               <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
                 <span
                   className={cn(
@@ -512,8 +514,30 @@ function SettingsPageContent() {
                 </span>
                 <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="flex items-center justify-end gap-2 min-w-0 flex-1">
+                <span className="text-xs font-medium text-slate-400 hidden sm:inline">
+                  For WhatsApp login
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsLinkWhatsAppOpen(true)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95 touch-manipulation",
+                    pickTheme(
+                      "bg-emerald-50 hover:bg-emerald-100 text-[#0E6A39] border-emerald-200/80",
+                      "bg-violet-50 hover:bg-violet-100 text-[#5B21B6] border-violet-200/80",
+                      "bg-orange-50 hover:bg-orange-100 text-[#9A3412] border-orange-200/80",
+                      "bg-rose-50 hover:bg-rose-100 text-[#881337] border-rose-200/80",
+                      "bg-amber-50 hover:bg-amber-100 text-[#92400E] border-amber-300/80"
+                    )
+                  )}
+                >
+                  Link WhatsApp
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Row 3: Currency * */}
           <div>
@@ -1026,6 +1050,17 @@ function SettingsPageContent() {
           await refreshUser();
           window.dispatchEvent(new CustomEvent("myvello:refresh_profile"));
           showToast("Email verified! Reminders enabled.");
+        }}
+      />
+      {/* Link & Verify WhatsApp Modal (Email/Google-only users) */}
+      <LinkWhatsAppModal
+        isOpen={isLinkWhatsAppOpen}
+        onClose={() => setIsLinkWhatsAppOpen(false)}
+        onLinked={async (linkedPhone) => {
+          setPhone(linkedPhone);
+          await refreshUser();
+          window.dispatchEvent(new CustomEvent("myvello:refresh_profile"));
+          showToast("WhatsApp linked! You can now sign in with WhatsApp.");
         }}
       />
     </>

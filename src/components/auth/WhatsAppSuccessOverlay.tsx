@@ -8,6 +8,12 @@ interface WhatsAppSuccessOverlayProps {
   phone?: string | null;
   /** True when a brand-new account was created via WhatsApp */
   isNewUser?: boolean;
+  /** Optional custom heading override */
+  title?: string;
+  /** Optional custom subtitle override */
+  subtitle?: string;
+  /** Optional custom footer label override */
+  footerLabel?: string;
   /** Called once the celebration animation finishes */
   onComplete: () => void;
   /** Duration in milliseconds before navigating to dashboard */
@@ -28,6 +34,9 @@ const CONFETTI_DOTS = [
 export function WhatsAppSuccessOverlay({
   phone,
   isNewUser = false,
+  title,
+  subtitle,
+  footerLabel = "Taking you to your dashboard…",
   onComplete,
   durationMs = 2400,
 }: WhatsAppSuccessOverlayProps) {
@@ -218,13 +227,14 @@ export function WhatsAppSuccessOverlay({
         style={{ animation: "waSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both" }}
       >
         <h2 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-          {isNewUser ? "Welcome to MyVello!" : "Signed in Successfully!"}
+          {title || (isNewUser ? "Welcome to MyVello!" : "Signed in Successfully!")}
         </h2>
 
         <p className="text-sm text-white/90 font-medium leading-relaxed">
-          {isNewUser
-            ? "Your WhatsApp account is verified and ready."
-            : "Your WhatsApp login has been verified."}
+          {subtitle ||
+            (isNewUser
+              ? "Your WhatsApp account is verified and ready."
+              : "Your WhatsApp login has been verified.")}
         </p>
 
         {phone && (
@@ -248,7 +258,7 @@ export function WhatsAppSuccessOverlay({
           />
         </div>
         <p className="text-[11px] font-semibold text-white/80 tracking-wide">
-          Taking you to your dashboard…
+          {footerLabel}
         </p>
       </div>
     </div>,
