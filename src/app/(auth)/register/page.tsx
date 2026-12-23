@@ -343,15 +343,15 @@ export default function RegisterPage() {
               <span className="font-extrabold">Sign up with Google</span>
             </button>
 
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-500 text-center">
-              By continuing, you agree to our{" "}
+            <p className="mt-2 text-[10px] sm:text-[10.5px] leading-tight text-slate-500 text-center sm:whitespace-nowrap">
+              You agree to our{" "}
               <Link
                 href="/terms"
                 className="font-bold text-[#141210] hover:text-amber-700 transition-colors"
               >
                 Terms &amp; Conditions
               </Link>{" "}
-              and{" "}
+              &amp;{" "}
               <Link
                 href="/privacy"
                 className="font-bold text-[#141210] hover:text-amber-700 transition-colors"
