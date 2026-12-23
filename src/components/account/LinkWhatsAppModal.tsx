@@ -6,7 +6,6 @@ import { AlertCircle, ChevronDown, ExternalLink, RefreshCw, X } from "lucide-rea
 import { authService } from "@/services/authService";
 import { WhatsAppSuccessOverlay } from "@/components/auth/WhatsAppSuccessOverlay";
 import { detectGeoPreferences, fetchGeoIpPreferences } from "@/lib/currencyTimezoneData";
-import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
@@ -75,6 +74,21 @@ function resolveCountryFromGeo(country?: string, currency?: string): CountryDial
   return COUNTRY_DIAL_CODES[0];
 }
 
+function CountryFlag({ iso, name }: { iso: string; name: string }) {
+  const code = iso.toLowerCase();
+  return (
+    <img
+      src={`https://flagcdn.com/w40/${code}.png`}
+      srcSet={`https://flagcdn.com/w80/${code}.png 2x`}
+      alt={`${name} flag`}
+      width={20}
+      height={14}
+      loading="lazy"
+      className="w-5 h-3.5 object-cover rounded-[2px] border border-black/10 shrink-0"
+    />
+  );
+}
+
 function WhatsAppLogo({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
@@ -97,18 +111,6 @@ interface LinkWhatsAppModalProps {
 }
 
 export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppModalProps) {
-  const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
-  const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T, obs?: T): T =>
-    isDashboardTheme && obs !== undefined
-      ? obs
-      : isVehicleTheme && veh !== undefined
-      ? veh
-      : isDocumentTheme
-      ? doc
-      : isSubscriptionTheme
-      ? sub
-      : emi;
-
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -341,39 +343,20 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={cn(
-          "relative w-full max-w-sm rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-visible p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 animate-sheet-up sm:animate-popup-enter space-y-4",
-          pickTheme(
-            "bg-[#EDF8F2] border-emerald-100/80",
-            "bg-[#F3EFFC] border-violet-100/80",
-            "bg-[#FFF8F1] border-amber-100/80",
-            "bg-[#FDF6F7] border-[#F7E5E9]",
-            "bg-[#FAF8F4] border-[#E7E5E0]"
-          )
-        )}
+        className="relative w-full max-w-sm rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-visible p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 animate-sheet-up sm:animate-popup-enter space-y-4 bg-[#FAF8F4] border-[#E7E5E0]"
       >
-        <div
-          className={cn(
-            "w-10 h-1 rounded-full mx-auto sm:hidden",
-            pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
-          )}
-        />
+        <div className="w-10 h-1 rounded-full mx-auto sm:hidden bg-[#141210]/15" />
 
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-[14px] bg-white border border-emerald-200/80 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-[14px] bg-amber-50 border border-amber-200/80 flex items-center justify-center shrink-0">
               <WhatsAppLogo className="w-5.5 h-5.5" />
             </div>
             <div>
-              <h3
-                className={cn(
-                  "text-[15px] font-black leading-tight",
-                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                )}
-              >
+              <h3 className="text-[15px] font-black leading-tight text-[#141210]">
                 Link WhatsApp Number
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              <p className="text-xs text-stone-500 mt-0.5 leading-relaxed">
                 Sign in to this same account later using WhatsApp.
               </p>
             </div>
@@ -384,7 +367,7 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Close"
-            className="w-8 h-8 rounded-full bg-white text-slate-400 hover:text-slate-700 border border-slate-200/80 flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
+            className="w-8 h-8 rounded-full bg-white text-stone-400 hover:text-[#141210] border border-[#E7E5E0] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -392,43 +375,61 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
 
         {step === "input" && (
           <form onSubmit={handleStart} className="space-y-3">
-            <div className="relative flex items-center w-full min-h-[44px] h-11 rounded-xl border border-slate-200/90 bg-white focus-within:border-[#25D366] focus-within:ring-2 focus-within:ring-[#25D366]/20">
+            <div className="relative flex items-center w-full min-h-[44px] h-11 rounded-xl border border-amber-300/90 bg-white focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-500/20">
               <div className="relative h-full shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsCountryOpen((v) => !v)}
-                  className="h-full pl-3 pr-1.5 flex items-center gap-1 text-xs font-extrabold text-[#141210] rounded-l-xl cursor-pointer"
+                  aria-label="Select country code"
+                  className="h-full pl-2.5 pr-1.5 flex items-center gap-1.5 text-xs font-extrabold text-[#141210] hover:bg-amber-50 rounded-l-[11px] transition-colors cursor-pointer touch-manipulation"
                 >
+                  <CountryFlag iso={selectedCountry.iso} name={selectedCountry.name} />
                   <span className="tabular-nums">{selectedCountry.dial}</span>
-                  <ChevronDown className={cn("w-3.5 h-3.5 text-slate-400 transition-transform", isCountryOpen && "rotate-180")} />
+                  <ChevronDown
+                    className={cn(
+                      "w-3 h-3 text-stone-500 transition-transform",
+                      isCountryOpen && "rotate-180 text-amber-700"
+                    )}
+                  />
                 </button>
 
                 {isCountryOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 z-50 w-52 max-h-48 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-lg p-1 space-y-0.5">
-                    {COUNTRY_DIAL_CODES.map((c) => (
-                      <button
-                        key={c.iso}
-                        type="button"
-                        onClick={() => {
-                          setSelectedCountry(c);
-                          setHasManualCountry(true);
-                          setPhoneDigits((prev) => prev.replace(/\D/g, "").slice(0, c.maxDigits));
-                          setIsCountryOpen(false);
-                        }}
-                        className={cn(
-                          "w-full px-2.5 py-2 rounded-lg flex items-center justify-between text-xs cursor-pointer",
-                          c.iso === selectedCountry.iso ? "bg-emerald-50 font-bold text-[#141210]" : "hover:bg-slate-50 text-slate-700"
-                        )}
-                      >
-                        <span className="truncate">{c.name}</span>
-                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">{c.dial}</span>
-                      </button>
-                    ))}
+                  <div className="absolute left-0 top-full mt-1.5 z-50 w-56 max-h-52 overflow-y-auto bg-white rounded-xl border border-amber-200/80 shadow-[0_14px_32px_-8px_rgba(20,18,16,0.2)] p-1 space-y-0.5">
+                    {COUNTRY_DIAL_CODES.map((c) => {
+                      const active = c.iso === selectedCountry.iso;
+                      return (
+                        <button
+                          key={c.iso}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCountry(c);
+                            setHasManualCountry(true);
+                            setPhoneDigits((prev) => prev.replace(/\D/g, "").slice(0, c.maxDigits));
+                            setError(null);
+                            setIsCountryOpen(false);
+                          }}
+                          className={cn(
+                            "w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left text-xs transition-colors cursor-pointer",
+                            active
+                              ? "bg-amber-50 text-[#141210] font-bold border border-amber-200/70"
+                              : "hover:bg-stone-50 text-stone-700 font-semibold"
+                          )}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <CountryFlag iso={c.iso} name={c.name} />
+                            <span className="truncate">{c.name}</span>
+                          </span>
+                          <span className="font-mono text-[11px] text-stone-500 shrink-0 tabular-nums">
+                            {c.dial}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
-              <div className="w-px h-5 bg-slate-200 shrink-0" />
+              <div className="w-px h-5 bg-amber-300/60 shrink-0" />
 
               <input
                 type="tel"
@@ -441,7 +442,7 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
                   if (error) setError(null);
                 }}
                 placeholder="WhatsApp number"
-                className="flex-1 min-w-0 h-full px-3 bg-transparent text-[15px] sm:text-[13.5px] font-bold text-[#141210] placeholder:text-slate-400 placeholder:font-normal focus:outline-none tabular-nums"
+                className="flex-1 min-w-0 h-full px-3 bg-transparent text-[15px] sm:text-[13.5px] font-bold text-[#141210] placeholder:text-stone-400 placeholder:font-normal focus:outline-none tabular-nums"
               />
             </div>
 
@@ -455,7 +456,7 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full min-h-[44px] h-11 rounded-full bg-[#25D366] hover:bg-[#1FB857] text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60"
+              className="w-full min-h-[44px] h-11 rounded-full bg-[#141210] hover:bg-[#292524] text-white text-xs font-bold shadow-md shadow-stone-900/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>
@@ -471,23 +472,23 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
 
         {step === "waiting" && (
           <div className="space-y-3">
-            <div className="rounded-xl bg-white border border-emerald-200/80 p-3 flex items-center justify-between gap-2 text-xs">
-              <span className="flex items-center gap-2 text-slate-700 font-semibold min-w-0">
-                <span className="w-3.5 h-3.5 border-2 border-emerald-500/30 border-t-[#128C7E] rounded-full animate-spin shrink-0" />
+            <div className="rounded-xl bg-white border border-amber-200/80 p-3 flex items-center justify-between gap-2 text-xs">
+              <span className="flex items-center gap-2 text-stone-700 font-semibold min-w-0">
+                <span className="w-3.5 h-3.5 border-2 border-amber-500/30 border-t-amber-700 rounded-full animate-spin shrink-0" />
                 <span className="truncate">
                   Waiting for <span className="font-mono font-extrabold text-[#141210]">VERIFY {code}</span>…
                 </span>
               </span>
-              <span className="font-mono font-bold text-[#128C7E] tabular-nums shrink-0">{formattedTime}</span>
+              <span className="font-mono font-bold text-amber-800 tabular-nums shrink-0">{formattedTime}</span>
             </div>
 
             <div className="flex items-center justify-center gap-1 text-xs">
-              <span className="text-slate-500 font-medium">Didn&apos;t open?</span>
+              <span className="text-stone-500 font-medium">Didn&apos;t open?</span>
               <a
                 href={waUrl || "#"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-extrabold text-[#128C7E] hover:text-[#075E54] underline underline-offset-2"
+                className="inline-flex items-center gap-1 font-extrabold text-[#B45309] hover:text-[#92400E] underline underline-offset-2"
               >
                 <span>Open WhatsApp again</span>
                 <ExternalLink className="w-3.5 h-3.5" />
