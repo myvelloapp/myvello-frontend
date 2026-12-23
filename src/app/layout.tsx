@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
-import { WorkspaceProvider } from "@/context/WorkspaceContext";
+import { WorkspaceProvider, type AppModuleTheme } from "@/context/WorkspaceContext";
 import { NotificationProvider } from "@/context/NotificationContext";
+import { ToastProvider } from "@/context/ToastContext";
+import { NavigationProvider } from "@/context/NavigationContext";
 import { AppTitleManager } from "@/components/common/AppTitleManager";
 import { CapacitorBridge } from "@/components/common/CapacitorBridge";
 import "./globals.css";
@@ -82,11 +85,32 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const rawTheme = cookieStore.get("myvello_module_theme")?.value;
+  const initialModuleTheme: AppModuleTheme | undefined =
+    rawTheme === "vehicle" ||
+    rawTheme === "emi" ||
+    rawTheme === "subscription" ||
+    rawTheme === "document" ||
+    rawTheme === "dashboard"
+      ? rawTheme
+      : undefined;
+
+  const bodyBgClass =
+    initialModuleTheme === "subscription"
+      ? "bg-[#F3EFFC]"
+      : initialModuleTheme === "document"
+      ? "bg-[#FFFCF5]"
+      : initialModuleTheme === "vehicle"
+      ? "bg-[#FDF6F7]"
+      : initialModuleTheme === "dashboard"
+      ? "bg-[#FDFBF7]"
+      : "bg-[#EDF8F2]";
   return (
     <html lang="en" className={`${plusJakarta.variable} ${inter.variable} h-full bg-[#EDF8F2]`}>
       <head>
@@ -106,14 +130,13 @@ export default function RootLayout({
                   document.cookie = 'myvello_token=' + encodeURIComponent(token) + '; path=/; max-age=' + maxAge + '; expires=' + expires + '; SameSite=Lax';
                 }
 
-                // If running in installed app / desktop software mode (standalone) on root path '/' or '/install', immediately bypass landing page
+                // If running in installed mobile app mode (standalone) on root path '/' or '/install', immediately bypass landing page
                 if (window.location.pathname === '/' || window.location.pathname === '/install') {
                   var isApp = window.matchMedia('(display-mode: standalone)').matches ||
-                              window.matchMedia('(display-mode: window-controls-overlay)').matches ||
                               window.matchMedia('(display-mode: minimal-ui)').matches ||
                               window.navigator.standalone === true;
                   if (isApp) {
-                    window.location.replace(token ? '/emis' : '/register');
+                    window.location.replace(token ? '/dashboard' : '/register');
                   }
                 }
               } catch (e) {}
@@ -143,14 +166,18 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col font-sans bg-[#EDF8F2] text-slate-900 antialiased selection:bg-indigo-500 selection:text-white">
+      <body className={`min-h-full flex flex-col font-sans ${bodyBgClass} text-slate-900 antialiased selection:bg-indigo-500 selection:text-white`}>
         <AuthProvider>
-          <WorkspaceProvider>
-            <NotificationProvider>
-              <AppTitleManager />
-              <CapacitorBridge />
-              {children}
-            </NotificationProvider>
+          <WorkspaceProvider initialModuleTheme={initialModuleTheme}>
+            <ToastProvider>
+              <NavigationProvider>
+                <NotificationProvider>
+                  <AppTitleManager />
+                  <CapacitorBridge />
+                  {children}
+                </NotificationProvider>
+              </NavigationProvider>
+            </ToastProvider>
           </WorkspaceProvider>
         </AuthProvider>
       </body>

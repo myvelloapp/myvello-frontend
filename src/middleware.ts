@@ -41,7 +41,7 @@ export function middleware(request: NextRequest) {
 
   // If already authenticated user visits root '/' or login/register, redirect directly to dashboard
   if ((pathname === "/" || isAuthRoute) && token) {
-    return NextResponse.redirect(new URL("/emis", request.url));
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return NextResponse.next();

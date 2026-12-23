@@ -1,10 +1,54 @@
 "use client";
 
-import React from "react";
-import { Layers, Calendar, Wallet, CheckCircle2 } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { Calendar, Wallet, CheckCircle2 } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { cn } from "@/lib/utils";
+
+function useCountUpOnMount(target: number, enabled: boolean, duration = 650): number {
+  const [displayValue, setDisplayValue] = useState<number>(target);
+  const hasPlayedRef = useRef(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+    if (hasPlayedRef.current) {
+      setDisplayValue(target);
+      return;
+    }
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || target === 0) {
+      hasPlayedRef.current = true;
+      setDisplayValue(target);
+      return;
+    }
+
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      // Ease-out quart for snappy deceleration
+      const eased = 1 - Math.pow(1 - t, 4);
+      setDisplayValue(Math.round(target * eased));
+      if (t < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        hasPlayedRef.current = true;
+        setDisplayValue(target);
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, enabled, duration]);
+
+  return displayValue;
+}
 
 export interface StatCardRowProps {
   stats?: {
@@ -14,30 +58,48 @@ export interface StatCardRowProps {
     paidEmis: number;
   };
   isLoading?: boolean;
+  /** Optional mobile horizontal bleed classes matching parent padding (defaults to px-3.5) */
+  mobileBleedClassName?: string;
 }
 
-export function StatCardRow({ stats, isLoading }: StatCardRowProps) {
+export function StatCardRow({
+  stats,
+  isLoading,
+  mobileBleedClassName = "-mx-3.5 px-3.5 scroll-px-3.5",
+}: StatCardRowProps) {
   const { user } = useAuth();
   const currency = user?.preferred_currency || "INR";
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 xl:gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className="bg-white rounded-[16px] p-3 sm:p-3.5 xl:p-4.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] border border-slate-100/90 flex items-center gap-2.5 sm:gap-3 animate-pulse min-h-[76px] sm:min-h-[82px]"
-          >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 xl:w-11 xl:h-11 rounded-xl bg-slate-100 shrink-0" />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="h-2.5 bg-slate-200/80 rounded w-14 sm:w-16" />
-              <div className="h-4 sm:h-5 xl:h-6 bg-slate-200 rounded w-20 sm:w-24" />
-              <div className="h-2 sm:h-2.5 bg-slate-100 rounded w-16 sm:w-20" />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<{ isDown: boolean; startX: number; scrollLeft: number }>({
+    isDown: false,
+    startX: 0,
+    scrollLeft: 0,
+  });
+
+  // Enable smooth mouse drag-to-swipe alongside native touch swipe on mobile
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || !scrollerRef.current) return;
+    dragStateRef.current = {
+      isDown: true,
+      startX: e.clientX,
+      scrollLeft: scrollerRef.current.scrollLeft,
+    };
+    scrollerRef.current.style.scrollSnapType = "none";
+    scrollerRef.current.style.scrollBehavior = "auto";
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.isDown || !scrollerRef.current) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    scrollerRef.current.scrollLeft = dragStateRef.current.scrollLeft - dx;
+  };
+
+  const endMouseDrag = () => {
+    if (!dragStateRef.current.isDown || !scrollerRef.current) return;
+    dragStateRef.current.isDown = false;
+    scrollerRef.current.style.scrollSnapType = "";
+    scrollerRef.current.style.scrollBehavior = "";
+  };
 
   const currentStats = stats || {
     activeEmis: 0,
@@ -46,78 +108,125 @@ export function StatCardRow({ stats, isLoading }: StatCardRowProps) {
     paidEmis: 0,
   };
 
+  const hasData = Boolean(stats) && !isLoading;
+  const animatedMonthly = useCountUpOnMount(currentStats.monthlyEmi, hasData, 650);
+  const animatedOutstanding = useCountUpOnMount(currentStats.totalOutstanding, hasData, 700);
+  const animatedPaid = useCountUpOnMount(currentStats.paidEmis, hasData, 580);
+
+  if (isLoading) {
+    return (
+      <div className="w-full">
+        <div
+          className={cn(
+            "flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-2.5 py-2 -my-2",
+            mobileBleedClassName,
+            "sm:mx-0 sm:px-0 sm:py-0 sm:my-0 sm:grid sm:grid-cols-3 sm:gap-3.5 sm:overflow-visible"
+          )}
+        >
+          {[
+            {
+              card: "bg-gradient-to-r from-[#E0F2FE]/80 via-[#FFFFFF] to-[#FFFFFF] border-sky-200/80",
+              icon: "bg-sky-100/90",
+              bar: "bg-sky-300/60",
+              sub: "bg-sky-100/80",
+            },
+            {
+              card: "bg-gradient-to-r from-[#FFE4E6]/80 via-[#FFFFFF] to-[#FFFFFF] border-rose-200/80",
+              icon: "bg-rose-100/90",
+              bar: "bg-rose-300/60",
+              sub: "bg-rose-100/80",
+            },
+            {
+              card: "bg-gradient-to-r from-[#DCF7EA]/85 via-[#FFFFFF] to-[#FFFFFF] border-emerald-200/80",
+              icon: "bg-emerald-100/90",
+              bar: "bg-emerald-300/60",
+              sub: "bg-emerald-100/80",
+            },
+          ].map((t, i) => (
+            <div
+              key={i}
+              className={cn(
+                "shrink-0 w-[calc((100%-6px)/2.5)] snap-start last:snap-end sm:w-auto sm:shrink rounded-[16px] px-2.5 py-2.5 sm:px-4 sm:py-3.5 shadow-[0_2px_18px_-4px_rgba(2,54,27,0.08)] border flex items-center gap-2 sm:gap-3 animate-pulse min-h-[62px] sm:min-h-[76px]",
+                t.card
+              )}
+            >
+              <div className={cn("w-7 h-7 sm:w-10 sm:h-10 rounded-full shrink-0", t.icon)} />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className={cn("h-3.5 sm:h-5 rounded-md w-14 sm:w-20", t.bar)} />
+                <div className={cn("h-2.5 rounded-md w-12 sm:w-16", t.sub)} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   const cards = [
     {
-      title: "ACTIVE EMIS",
-      value: currentStats.activeEmis,
-      subtitle: currentStats.activeEmis === 1 ? "Active commitment" : "Active commitments",
-      icon: Layers,
-      iconColor: "text-emerald-700",
-      iconBg: "bg-emerald-50/90 text-emerald-700 border border-emerald-200/70",
-    },
-    {
-      title: "MONTHLY EMI",
-      value: formatCurrency(currentStats.monthlyEmi, currency),
-      subtitle: "Due this month",
+      label: "Monthly EMI",
+      value: formatCurrency(animatedMonthly, currency),
       icon: Calendar,
-      iconColor: "text-sky-500",
-      iconBg: "bg-sky-50/90 text-sky-500 border border-sky-100/70",
+      iconBg: "bg-sky-50 text-sky-500 border border-sky-100",
     },
     {
-      title: "OUTSTANDING",
-      value: formatCurrency(currentStats.totalOutstanding, currency),
-      subtitle: "Remaining balance",
+      label: "Outstanding",
+      value: formatCurrency(animatedOutstanding, currency),
       icon: Wallet,
-      iconColor: "text-rose-500",
-      iconBg: "bg-rose-50/90 text-rose-500 border border-rose-100/70",
+      iconBg: "bg-rose-50 text-rose-500 border border-rose-100",
     },
     {
-      title: "PAID EMIS",
-      value: currentStats.paidEmis,
-      subtitle: "Settled instalments",
+      label: "Paid EMIs",
+      value: animatedPaid,
       icon: CheckCircle2,
-      iconColor: "text-emerald-500",
-      iconBg: "bg-emerald-50/90 text-emerald-500 border border-emerald-100/70",
+      iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-200/80",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
-      {cards.map((c) => {
-        const Icon = c.icon;
-        return (
-          <div
-            key={c.title}
-            className="bg-white rounded-[16px] p-3 sm:p-3.5 xl:p-4.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] border border-slate-100/90 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-2.5 sm:gap-3 group min-h-[76px] sm:min-h-[82px]"
-          >
-            {/* Left Icon Container */}
+    <div className="w-full">
+      <div
+        ref={scrollerRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endMouseDrag}
+        onPointerCancel={endMouseDrag}
+        onPointerLeave={endMouseDrag}
+        className={cn(
+          "flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-2.5 py-2 -my-2 cursor-grab active:cursor-grabbing",
+          mobileBleedClassName,
+          "sm:mx-0 sm:px-0 sm:py-0 sm:my-0 sm:grid sm:grid-cols-3 sm:gap-3.5 sm:overflow-visible sm:cursor-default"
+        )}
+      >
+        {cards.map((c, idx) => {
+          const Icon = c.icon;
+          return (
             <div
-              className={cn(
-                "w-9 h-9 sm:w-10 sm:h-10 xl:w-11 xl:h-11 rounded-xl flex items-center justify-center shrink-0 shadow-2xs transition-transform duration-300 group-hover:scale-105",
-                c.iconBg
-              )}
+              key={c.label}
+              style={{ animationDelay: `${idx * 75}ms` }}
+              className="animate-emi-stat-in shrink-0 w-[calc((100%-6px)/2.5)] snap-start last:snap-end sm:w-auto sm:shrink bg-white/95 backdrop-blur-xs rounded-[14px] sm:rounded-[18px] px-2.5 py-2.5 sm:px-4 sm:py-3.5 shadow-[0_2px_18px_-4px_rgba(2,54,27,0.07)] border border-emerald-100/90 transition-all duration-200 hover:shadow-md hover:border-emerald-200/90 flex items-center gap-2 sm:gap-3 min-w-0 min-h-[62px] sm:min-h-[76px] select-none"
             >
-              <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
-            </div>
-
-            {/* Right Text Content */}
-            <div className="min-w-0 flex-1">
-              <span className="text-[9px] sm:text-[10px] font-black text-slate-400 tracking-wider uppercase block truncate">
-                {c.title}
-              </span>
-              <span
-                suppressHydrationWarning
-                className="text-base sm:text-lg xl:text-xl 2xl:text-2xl font-black text-[#02361B] tracking-tight block truncate mt-0.5"
+              <div
+                className={`w-7 h-7 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ${c.iconBg}`}
               >
-                {c.value}
-              </span>
-              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 block truncate mt-0.5">
-                {c.subtitle}
-              </span>
+                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <span
+                  suppressHydrationWarning
+                  className="text-[13px] sm:text-lg xl:text-xl font-black text-[#02361B] tracking-tight block truncate leading-tight"
+                >
+                  {c.value}
+                </span>
+                <span className="text-[10.5px] sm:text-xs font-semibold text-slate-400 block truncate mt-0.5">
+                  {c.label}
+                </span>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

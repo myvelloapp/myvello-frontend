@@ -288,3 +288,174 @@ export function getCategoryBgClass(categoryName: string): string {
   // Default / Other
   return "bg-slate-100 border-slate-200 text-slate-600";
 }
+
+export interface CategoryVisualTheme {
+  imageUrl: string;
+  isPhoto: boolean;
+  heroGradient: string;
+  thumbGradient: string;
+  accentBorder: string;
+  rimColor: string;
+  shortLabel: string;
+}
+
+/**
+ * Unified Category Photo + Gradient Registry for 3D Carousel & Active Loans cards.
+ */
+export function getCategoryVisualTheme(
+  categoryName: string,
+  loanName?: string
+): CategoryVisualTheme {
+  const catLower = (categoryName || "").toLowerCase();
+  const titleLower = (loanName || "").toLowerCase();
+  const combined = `${titleLower} ${catLower}`;
+
+  if (
+    titleLower.includes("bike") ||
+    titleLower.includes("two wheeler") ||
+    titleLower.includes("scooter") ||
+    titleLower.includes("motorcycle") ||
+    catLower.includes("bike")
+  ) {
+    return {
+      imageUrl: "/images/emi-categories/vehicle-bike.png",
+      isPhoto: false,
+      heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #ECFFF4 52%, #CCF7DE 100%)",
+      thumbGradient: "linear-gradient(145deg, #E3FFEF 0%, #F4FFF9 100%)",
+      accentBorder: "border-emerald-200/80",
+      rimColor: "#14D46E",
+      shortLabel: "Two Wheeler",
+    };
+  }
+
+  if (
+    titleLower.includes("laptop") ||
+    titleLower.includes("macbook") ||
+    titleLower.includes("iphone") ||
+    titleLower.includes("phone") ||
+    titleLower.includes("gadget") ||
+    catLower.includes("consumer") ||
+    catLower.includes("durable") ||
+    catLower.includes("gadget") ||
+    catLower.includes("electronics")
+  ) {
+    return {
+      imageUrl: "/images/emi-categories/consumer-durable.png",
+      isPhoto: true,
+      heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #F3EEFF 52%, #E2D6FF 100%)",
+      thumbGradient: "linear-gradient(145deg, #EFEAFF 0%, #F8F6FF 100%)",
+      accentBorder: "border-violet-200/80",
+      rimColor: "#7A5AF8",
+      shortLabel: "Laptop / Gadget",
+    };
+  }
+
+  if (
+    catLower.includes("home") ||
+    catLower.includes("hous") ||
+    catLower.includes("mortgage") ||
+    titleLower.includes("home loan")
+  ) {
+    return {
+      imageUrl: "/images/emi-categories/home-loan.png",
+      isPhoto: false,
+      heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #EAF7FF 52%, #C7E9FF 100%)",
+      thumbGradient: "linear-gradient(145deg, #E2F4FF 0%, #F5FAFF 100%)",
+      accentBorder: "border-sky-200/80",
+      rimColor: "#28A3EA",
+      shortLabel: "Home Loan",
+    };
+  }
+
+  if (
+    catLower.includes("vehicle") ||
+    catLower.includes("car") ||
+    catLower.includes("auto") ||
+    catLower.includes("motor")
+  ) {
+    return {
+      imageUrl: "/images/emi-categories/vehicle-car.png",
+      isPhoto: true,
+      heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #EBFFF4 52%, #CCF9DF 100%)",
+      thumbGradient: "linear-gradient(145deg, #E4FFF1 0%, #F5FFFA 100%)",
+      accentBorder: "border-emerald-200/80",
+      rimColor: "#18DF70",
+      shortLabel: "Vehicle Loan",
+    };
+  }
+
+  if (
+    combined.includes("edu") ||
+    combined.includes("grad") ||
+    combined.includes("student") ||
+    combined.includes("school")
+  ) {
+    return {
+      imageUrl: "/images/emi-categories/education-loan.png",
+      isPhoto: false,
+      heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #FFF7E0 52%, #FDE7B0 100%)",
+      thumbGradient: "linear-gradient(145deg, #FEF4D6 0%, #FFFDF5 100%)",
+      accentBorder: "border-amber-200/80",
+      rimColor: "#F59E0B",
+      shortLabel: "Education Loan",
+    };
+  }
+
+  if (combined.includes("gold") || combined.includes("jewel")) {
+    return {
+      imageUrl: "/images/emi-categories/gold-loan.png",
+      isPhoto: false,
+      heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #FEF6D8 52%, #FDE49B 100%)",
+      thumbGradient: "linear-gradient(145deg, #FEF3C7 0%, #FFFBEB 100%)",
+      accentBorder: "border-amber-300/80",
+      rimColor: "#EAB308",
+      shortLabel: "Gold Loan",
+    };
+  }
+
+  if (
+    combined.includes("business") ||
+    combined.includes("commercial") ||
+    combined.includes("msme") ||
+    combined.includes("enterprise")
+  ) {
+   return {
+  imageUrl: "/images/emi-categories/business-loan.png",
+  isPhoto: false,
+
+  heroGradient:
+    "linear-gradient(175deg, #FFFFFF 8%, #E0F7FF 52%, #BAE6FD 100%)",
+
+  thumbGradient:
+    "linear-gradient(145deg, #E0F2FE 0%, #F0F9FF 100%)",
+
+  accentBorder: "border-sky-200/80",
+
+  rimColor: "#0EA5E9",
+
+  shortLabel: "Business Loan",
+};
+  }
+
+  if (catLower.includes("person") || titleLower.includes("personal")) {
+    return {
+      imageUrl: "/images/emi-categories/personal-loan.png",
+      isPhoto: false,
+      heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #FFF0F6 52%, #FFD6E8 100%)",
+      thumbGradient: "linear-gradient(145deg, #FFECF4 0%, #FFF7FA 100%)",
+      accentBorder: "border-pink-200/80",
+      rimColor: "#EC4899",
+      shortLabel: "Personal Loan",
+    };
+  }
+
+  return {
+    imageUrl: "/images/emi-categories/other-loan.png",
+    isPhoto: false,
+    heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #F1F5F9 52%, #DCE4EF 100%)",
+    thumbGradient: "linear-gradient(145deg, #E8EEF5 0%, #F8FAFC 100%)",
+    accentBorder: "border-slate-200/80",
+    rimColor: "#64748B",
+    shortLabel: "EMI Loan",
+  };
+}

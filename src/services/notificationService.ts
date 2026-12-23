@@ -8,6 +8,27 @@ export interface NotificationEmiSummary {
   lender_name: string;
 }
 
+export interface NotificationSubscriptionSummary {
+  id: number;
+  name: string;
+  merchant?: string | null;
+  merchant_name?: string | null;
+  amount: number;
+  currency?: string;
+  billing_cycle?: string;
+  status?: string;
+}
+
+export interface NotificationDiscoverySummary {
+  id: number;
+  suggested_module: string;
+  merchant_name?: string | null;
+  category_slug?: string | null;
+  loan_name?: string | null;
+  loan_category?: string | null;
+  lender?: string | null;
+}
+
 export interface NotificationItem {
   id: number;
   type: "reminder" | "urgent" | "success" | "family" | "system";
@@ -21,6 +42,11 @@ export interface NotificationItem {
   created_at: string;
   emi_id?: number | null;
   emi?: NotificationEmiSummary | null;
+  discovery?: NotificationDiscoverySummary | null;
+  subscription_id?: number | null;
+  subscription?: NotificationSubscriptionSummary | null;
+  document_id?: number | null;
+  vehicle_id?: number | null;
 }
 
 export interface NotificationListResponse {
@@ -28,7 +54,15 @@ export interface NotificationListResponse {
   notifications: NotificationItem[];
 }
 
-export type NotificationFilter = "all" | "unread" | "reminders" | "family";
+export type NotificationFilter =
+  | "all"
+  | "unread"
+  | "garage_dues"
+  | "emi_dues"
+  | "sub_dues"
+  | "doc_dues"
+  | "family"
+  | "reminders";
 
 export const notificationService = {
   /**

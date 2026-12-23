@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,38 +27,187 @@ import {
   Smartphone,
   Zap,
   Building2,
-  ExternalLink,
-  MoreHorizontal,
+  CreditCard,
+  Coins,
+  Menu,
   ChevronRight,
+  ArrowUpRight,
 } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { BackButton } from "@/components/common/BackButton";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import { emiService } from "@/services/emiService";
-import { EmiPayment } from "@/types";
+import { paymentHistoryService } from "@/services/paymentHistoryService";
+import type {
+  UnifiedPaymentHistoryResponse,
+  UnifiedPaymentItem,
+  UnifiedPaymentModule,
+} from "@/types";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useToast } from "@/context/ToastContext";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { getCategoryIcon, getCategoryBgClass } from "@/lib/categoryConfig";
+import { getCategoryVisualTheme } from "@/lib/categoryConfig";
+import { getSubscriptionVisualTheme } from "@/lib/subscriptionBrands";
 import { BankLogo } from "@/components/ui/BankLogo";
+import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
+import { PaymentHistoryTableSkeleton } from "@/components/account/PaymentHistorySkeleton";
 import { cn } from "@/lib/utils";
 
+const emptySubscribe = () => () => {};
+
+interface CachedHistoryPage {
+  data: UnifiedPaymentItem[];
+  currentPage: number;
+  totalPages: number;
+  totalCount: number;
+  moduleCounts: Record<string, number>;
+  availableModules: Array<{ key: string; label: string }>;
+}
+
+const paymentHistoryCache = new Map<string, CachedHistoryPage>();
+
+const DEFAULT_AVAILABLE_MODULES: Array<{ key: string; label: string }> = [
+  { key: "emi", label: "EMI" },
+  { key: "subscription", label: "Subscriptions" },
+];
+
+function groupByYear<T>(items: T[], getYear: (item: T) => string): Array<[string, T[]]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const yr = getYear(item);
+    const existing = groups.get(yr);
+    if (existing) {
+      existing.push(item);
+    } else {
+      groups.set(yr, [item]);
+    }
+  }
+  return Array.from(groups.entries());
+}
+
+/**
+ * 3D category artwork thumbnail matching EMIs, Shared Loans, and Reminders cards.
+ */
+function LoanCategoryThumb({
+  category,
+  loanName,
+  animatePop = false,
+  popDelayMs = 0,
+}: {
+  category: string;
+  loanName?: string;
+  animatePop?: boolean;
+  popDelayMs?: number;
+}) {
+  const theme = getCategoryVisualTheme(category, loanName);
+  return (
+    <div
+      style={{
+        background: theme.heroGradient,
+        animationDelay: animatePop ? `${popDelayMs}ms` : undefined,
+      }}
+      className={cn(
+        "w-[54px] h-[46px] sm:w-[60px] sm:h-[50px] rounded-[14px] p-1 flex items-center justify-center overflow-hidden shrink-0 select-none",
+        animatePop && "animate-emi-thumb-pop"
+      )}
+    >
+      <Image
+        src={theme.imageUrl}
+        alt={category}
+        width={60}
+        height={50}
+        unoptimized
+        className={cn(
+          "max-h-full max-w-full w-auto h-auto object-contain pointer-events-none select-none",
+          theme.isPhoto && "mix-blend-multiply scale-105"
+        )}
+      />
+    </div>
+  );
+}
+
+function UnifiedPaymentThumb({
+  item,
+  animatePop = false,
+  popDelayMs = 0,
+}: {
+  item: UnifiedPaymentItem;
+  animatePop?: boolean;
+  popDelayMs?: number;
+}) {
+  if (item.module === "subscription") {
+    const merchant = item.entity?.merchant || item.provider_name || item.title;
+    const categoryName = item.entity?.category_name || item.category || undefined;
+    const subTheme = getSubscriptionVisualTheme({
+      name: item.title,
+      merchant,
+      websiteUrl: item.entity?.website_url,
+      categoryName,
+    });
+
+    return (
+      <div
+        style={{
+          background: subTheme.heroGradient,
+          animationDelay: animatePop ? `${popDelayMs}ms` : undefined,
+        }}
+        className={cn(
+          "w-[54px] h-[46px] sm:w-[60px] sm:h-[50px] rounded-[14px] p-1 flex items-center justify-center overflow-hidden shrink-0 select-none border border-violet-100/70",
+          animatePop && "animate-emi-thumb-pop"
+        )}
+      >
+        <SubscriptionLogo
+          name={item.title}
+          merchant={merchant}
+          logoUrl={item.entity?.logo_url}
+          websiteUrl={item.entity?.website_url}
+          categoryName={categoryName}
+          size="sm"
+        />
+      </div>
+    );
+  }
+
+  if (item.module === "emi") {
+    return (
+      <LoanCategoryThumb
+        category={item.emi?.loan_category || item.category || "Personal Loan"}
+        loanName={item.emi?.loan_name || item.title}
+        animatePop={animatePop}
+        popDelayMs={popDelayMs}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "w-[54px] h-[46px] sm:w-[60px] sm:h-[50px] rounded-[14px] bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 shrink-0 select-none",
+        animatePop && "animate-emi-thumb-pop"
+      )}
+    >
+      <Receipt className="w-5 h-5" />
+    </div>
+  );
+}
+
 const paymentMethodFilterOptions = [
-  { value: "All", label: "All Payment Methods" },
+  { value: "All", label: "All Methods" },
   { value: "Auto Debit", label: "Auto Debit" },
-  { value: "UPI Transfer", label: "UPI Transfer" },
+  { value: "UPI", label: "UPI" },
   { value: "NetBanking", label: "NetBanking" },
-  { value: "Bank Transfer", label: "Bank Transfer" },
+  { value: "Credit Card", label: "Credit Card" },
+  { value: "Cash / Cheque", label: "Cash / Cheque" },
 ];
 
 const sortOptions = [
-  { value: "newest", label: "Date: Newest First" },
-  { value: "oldest", label: "Date: Oldest First" },
-  { value: "amount_desc", label: "Amount: Highest First" },
-  { value: "amount_asc", label: "Amount: Lowest First" },
+  { value: "newest", label: "Newest First" },
+  { value: "oldest", label: "Oldest First" },
+  { value: "amount_desc", label: "Highest Amount" },
+  { value: "amount_asc", label: "Lowest Amount" },
 ];
 
-// Deep-equality comparison to prevent unnecessary DOM re-renders on identical API responses
-function arePaymentsEqual(a: EmiPayment[], b: EmiPayment[]): boolean {
+function arePaymentsEqual(a: UnifiedPaymentItem[], b: UnifiedPaymentItem[]): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
   if (a.length !== b.length) return false;
@@ -63,12 +219,11 @@ function arePaymentsEqual(a: EmiPayment[], b: EmiPayment[]): boolean {
     if (
       itemA.id !== itemB.id ||
       itemA.amount !== itemB.amount ||
-      itemA.paid_amount !== itemB.paid_amount ||
       itemA.payment_date !== itemB.payment_date ||
       itemA.transaction_reference !== itemB.transaction_reference ||
       itemA.payment_method !== itemB.payment_method ||
-      itemA.emi_id !== itemB.emi_id ||
-      itemA.emi_schedule_id !== itemB.emi_schedule_id
+      itemA.payment_status !== itemB.payment_status ||
+      itemA.module !== itemB.module
     ) {
       return false;
     }
@@ -77,336 +232,265 @@ function arePaymentsEqual(a: EmiPayment[], b: EmiPayment[]): boolean {
   return true;
 }
 
-// High-fidelity shimmer skeleton matching exact table & mobile card geometry to guarantee zero layout shift (CLS = 0)
-export function PaymentHistoryTableSkeleton() {
-  return (
-    <div className="animate-pulse">
-      {/* Mobile Card Skeletons */}
-      <div className="block md:hidden divide-y divide-slate-100">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-slate-200/80 shrink-0" />
-                <div className="space-y-1.5">
-                  <div className="h-4 w-32 bg-slate-200/80 rounded" />
-                  <div className="h-3 w-20 bg-slate-200/50 rounded" />
-                </div>
-              </div>
-              <div className="space-y-1 text-right">
-                <div className="h-4 w-20 bg-slate-200/80 rounded ml-auto" />
-                <div className="h-3 w-16 bg-slate-200/50 rounded ml-auto" />
-              </div>
-            </div>
-            <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-1.5">
-                <div className="h-5 w-18 bg-slate-200/60 rounded-md" />
-                <div className="h-5 w-8 bg-slate-200/60 rounded-md" />
-              </div>
-              <div className="h-7 w-16 bg-slate-200/60 rounded-lg" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Desktop Table View Skeleton */}
-      <div className="hidden md:block w-full max-w-full min-w-0 overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50/70">
-              <th className="py-3.5 px-5">Loan & Creditor</th>
-              <th className="py-3.5 px-4">Instalment</th>
-              <th className="py-3.5 px-4">Payment Date</th>
-              <th className="py-3.5 px-4">Amount Paid</th>
-              <th className="py-3.5 px-4">Method</th>
-              <th className="py-3.5 px-4">Reference / UTR</th>
-              <th className="py-3.5 px-4 text-center">Status</th>
-              <th className="py-3.5 px-5 text-right">Receipt</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100/90">
-            {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-              <tr key={i} className="hover:bg-slate-50/60">
-                <td className="py-3.5 px-5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-200/80 shrink-0" />
-                    <div className="space-y-1.5">
-                      <div className="h-4 w-36 bg-slate-200/80 rounded" />
-                      <div className="h-3 w-28 bg-slate-200/50 rounded" />
-                    </div>
-                  </div>
-                </td>
-                <td className="py-3.5 px-4">
-                  <div className="h-5 w-10 bg-slate-200/70 rounded-md" />
-                </td>
-                <td className="py-3.5 px-4">
-                  <div className="h-4 w-24 bg-slate-200/60 rounded" />
-                </td>
-                <td className="py-3.5 px-4">
-                  <div className="h-4 w-20 bg-slate-200/80 rounded" />
-                </td>
-                <td className="py-3.5 px-4">
-                  <div className="h-5 w-20 bg-slate-200/60 rounded-md" />
-                </td>
-                <td className="py-3.5 px-4">
-                  <div className="h-4 w-28 bg-slate-200/60 rounded" />
-                </td>
-                <td className="py-3.5 px-4 text-center">
-                  <div className="h-5 w-16 bg-slate-200/60 rounded-full mx-auto" />
-                </td>
-                <td className="py-3.5 px-5 text-right">
-                  <div className="h-7 w-16 bg-slate-200/60 rounded-lg ml-auto" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-// High-fidelity shimmer skeleton matching exact page geometry to guarantee zero layout shift (CLS = 0)
-export function PaymentHistorySkeleton() {
-  return (
-    <div className="relative w-full max-w-full min-w-0 pt-3.5 sm:pt-5 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-hidden select-none min-h-dvh">
-      <div className="relative z-10 w-full max-w-[1500px] mx-auto space-y-3 sm:space-y-5 animate-pulse min-w-0">
-        {/* Page Header Skeleton */}
-        <div className="flex items-center justify-between gap-3 min-h-[36px]">
-          <div className="h-7 sm:h-8 w-44 sm:w-56 bg-slate-200/80 rounded-xl" />
-          <div className="flex items-center gap-2">
-            <div className="hidden sm:block h-9 w-28 bg-slate-200/70 rounded-[10px]" />
-            <div className="hidden sm:block h-9 w-32 bg-slate-200/70 rounded-[12px]" />
-            <div className="sm:hidden w-9 h-9 rounded-full bg-slate-200/70" />
-          </div>
-        </div>
-
-        {/* Unified Payment Ledger Card Skeleton */}
-        <div className="w-full max-w-full min-w-0 bg-white rounded-[16px] shadow-[0_4px_20px_-4px_rgba(28,158,48,0.06)] border border-slate-200/80 overflow-hidden relative">
-          {/* Mobile Toolbar Skeleton */}
-          <div className="sm:hidden p-3 border-b border-slate-100 bg-white flex items-center gap-2">
-            <div className="h-10 flex-1 bg-slate-100 rounded-[10px]" />
-            <div className="h-10 w-24 bg-slate-100 rounded-[10px]" />
-          </div>
-
-          {/* Desktop Toolbar Skeleton */}
-          <div className="hidden sm:flex px-4 py-2.5 border-b border-slate-100 items-center justify-between gap-2.5 bg-white">
-            <div className="h-9 w-72 bg-slate-100 rounded-[8px]" />
-            <div className="flex items-center gap-2">
-              <div className="h-9 w-32 bg-slate-100 rounded-[8px]" />
-              <div className="h-9 w-32 bg-slate-100 rounded-[8px]" />
-            </div>
-          </div>
-
-          {/* Table / Cards Content Skeleton */}
-          <PaymentHistoryTableSkeleton />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function PaymentHistoryPage({
   embedded = false,
 }: {
   embedded?: boolean;
 } = {}) {
-  const { isAuthenticated, user } = useAuth();
+  const { user } = useAuth();
   const currency = user?.preferred_currency || "INR";
-  const { activeWorkspace } = useWorkspace();
-  const [payments, setPayments] = useState<EmiPayment[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { families, isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
+  const userId = user?.id ?? "guest";
+
+  const [selectedModule, setSelectedModule] = useState<UnifiedPaymentModule>("all");
+  const [selectedVault, setSelectedVault] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedMethod, setSelectedMethod] = useState("All");
   const [selectedSort, setSelectedSort] = useState("newest");
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-  const [mounted, setMounted] = useState(false);
+
+  const baseCacheKey = `${userId}:${selectedModule}:${selectedVault}:${selectedMethod}:${selectedSort}:${currentPage}`;
+  const currentQueryKey = `${userId}:${selectedModule}:${selectedVault}:${selectedMethod}:${selectedSort}:${debouncedSearch}:${currentPage}`;
+  const initialCache = paymentHistoryCache.get(baseCacheKey);
+
+  const [fetchedKey, setFetchedKey] = useState<string>(() =>
+    initialCache ? currentQueryKey : ""
+  );
+  const [fetchedPayments, setFetchedPayments] = useState<UnifiedPaymentItem[]>(
+    () => initialCache?.data || []
+  );
+  const [isLoading, setIsLoading] = useState(() => !initialCache);
+  const [fetchedTotalPages, setFetchedTotalPages] = useState(
+    () => initialCache?.totalPages || 1
+  );
+  const [fetchedTotalCount, setFetchedTotalCount] = useState(
+    () => initialCache?.totalCount || 0
+  );
+  const [fetchedModuleCounts, setFetchedModuleCounts] = useState<Record<string, number>>(
+    () => initialCache?.moduleCounts || {}
+  );
+  const [fetchedAvailableModules, setFetchedAvailableModules] = useState<
+    Array<{ key: string; label: string }>
+  >(() => initialCache?.availableModules || DEFAULT_AVAILABLE_MODULES);
+
+  const warmCache =
+    !debouncedSearch && fetchedKey !== currentQueryKey
+      ? paymentHistoryCache.get(baseCacheKey)
+      : undefined;
+
+  const payments = warmCache ? warmCache.data : fetchedPayments;
+  const totalPages = warmCache ? warmCache.totalPages : fetchedTotalPages;
+  const totalCount = warmCache ? warmCache.totalCount : fetchedTotalCount;
+  const moduleCounts = warmCache ? warmCache.moduleCounts : fetchedModuleCounts;
+  const availableModules = warmCache ? warmCache.availableModules : fetchedAvailableModules;
+
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const paymentsCountRef = useRef(payments.length);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    paymentsCountRef.current = payments.length;
+  }, [payments.length]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const vaultFilterOptions = useMemo(() => {
+    const opts = [
+      { value: "all", label: "All Vaults" },
+      { value: "personal", label: "Personal Vault" },
+    ];
+    for (const f of families) {
+      opts.push({ value: String(f.id), label: f.name });
+    }
+    return opts;
+  }, [families]);
 
   const activeFiltersCount =
     (selectedMethod !== "All" ? 1 : 0) +
-    (selectedSort !== "newest" ? 1 : 0);
+    (selectedSort !== "newest" ? 1 : 0) +
+    (selectedVault !== "all" ? 1 : 0);
   const hasActiveFilters = activeFiltersCount > 0;
 
   const resetAllFilters = () => {
+    setSelectedModule("all");
+    setSelectedVault("all");
     setSelectedMethod("All");
     setSelectedSort("newest");
+    setSearchQuery("");
+    setDebouncedSearch("");
+    setCurrentPage(1);
   };
 
   const [copiedUtr, setCopiedUtr] = useState<string | null>(null);
+  const [receiptPayment, setReceiptPayment] = useState<UnifiedPaymentItem | null>(null);
 
-  // Receipt Modal State
-  const [receiptPayment, setReceiptPayment] = useState<EmiPayment | null>(null);
-
-  // Header 3-dot dropdown popover state & click-outside handling
-  const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
-  const headerMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent | TouchEvent) {
-      if (headerMenuRef.current && !headerMenuRef.current.contains(event.target as Node)) {
-        setIsHeaderMenuOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsHeaderMenuOpen(false);
-      }
-    }
-
-    if (isHeaderMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      document.addEventListener("touchstart", handleClickOutside);
-      window.addEventListener("keydown", handleKeyDown);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isHeaderMenuOpen]);
-
-  const showToast = (_msg?: string) => {};
-
+  const { showToast } = useToast();
   const isInitialLoading = isLoading && payments.length === 0;
 
-  const loadHistory = useCallback(async (page = 1, isSilent = false) => {
-    if (!isSilent && payments.length === 0) {
-      setIsLoading(true);
-    }
-    try {
-      const familyFilter =
-        activeWorkspace.id === "all" ? undefined : activeWorkspace.id;
-      const response = await emiService.getPaymentHistory(page, 50, familyFilter);
-      if (response && response.data) {
-        setPayments((prev) => (arePaymentsEqual(prev, response.data) ? prev : response.data));
-        setCurrentPage(response.current_page || 1);
-        setTotalPages(response.last_page || 1);
-        setTotalCount(response.total || response.data.length);
+  const fetchHistoryPage = useCallback(
+    (page = 1) =>
+      paymentHistoryService.getUnifiedHistory({
+        page,
+        per_page: 50,
+        module: selectedModule,
+        family_id: selectedVault === "all" ? undefined : selectedVault,
+        payment_method: selectedMethod === "All" ? undefined : selectedMethod,
+        search: debouncedSearch || undefined,
+        sort: selectedSort,
+      }),
+    [selectedModule, selectedVault, selectedMethod, selectedSort, debouncedSearch]
+  );
+
+  const applyHistoryResponse = useCallback(
+    (
+      response: UnifiedPaymentHistoryResponse | null | undefined,
+      requestedPage: number,
+      isSilent: boolean
+    ) => {
+      try {
+        if (response && Array.isArray(response.data)) {
+          const resolvedPage = response.current_page || 1;
+          const resolvedLastPage = response.last_page || 1;
+          const resolvedTotal = response.total ?? response.data.length;
+          const resolvedCounts = response.module_counts || {};
+          const resolvedModules =
+            response.available_modules && response.available_modules.length > 0
+              ? response.available_modules.map((m) =>
+                  m.key === "subscription" ? { ...m, label: "Subscriptions" } : m
+                )
+              : DEFAULT_AVAILABLE_MODULES;
+
+          if (!debouncedSearch) {
+            const cacheKey = `${userId}:${selectedModule}:${selectedVault}:${selectedMethod}:${selectedSort}:${resolvedPage}`;
+            paymentHistoryCache.set(cacheKey, {
+              data: response.data,
+              currentPage: resolvedPage,
+              totalPages: resolvedLastPage,
+              totalCount: resolvedTotal,
+              moduleCounts: resolvedCounts,
+              availableModules: resolvedModules,
+            });
+          }
+
+          setFetchedKey(
+            `${userId}:${selectedModule}:${selectedVault}:${selectedMethod}:${selectedSort}:${debouncedSearch}:${resolvedPage}`
+          );
+          setFetchedPayments((prev) =>
+            arePaymentsEqual(prev, response.data) ? prev : response.data
+          );
+          if (resolvedPage !== requestedPage) {
+            setCurrentPage(resolvedPage);
+          }
+          setFetchedTotalPages(resolvedLastPage);
+          setFetchedTotalCount(resolvedTotal);
+          setFetchedModuleCounts(resolvedCounts);
+          setFetchedAvailableModules(resolvedModules);
+        }
+      } finally {
+        if (!isSilent || paymentsCountRef.current === 0) {
+          setIsLoading(false);
+        }
       }
-    } catch (err) {
-      console.error("Failed to fetch payment history:", err);
-    } finally {
-      if (!isSilent) {
-        setIsLoading(false);
-      }
-    }
-  }, [activeWorkspace.id, payments.length]);
+    },
+    [selectedModule, selectedVault, selectedMethod, selectedSort, debouncedSearch, userId]
+  );
 
   useEffect(() => {
-    loadHistory(currentPage);
-  }, [loadHistory, currentPage]);
+    let cancelled = false;
+    const hasWarmCache = !debouncedSearch && paymentHistoryCache.has(baseCacheKey);
 
-  // Live real-time background sync for payment history ledger (Event-driven without interval polling)
+    void fetchHistoryPage(currentPage)
+      .then((response) => {
+        if (!cancelled) {
+          applyHistoryResponse(response, currentPage, hasWarmCache);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to fetch payment history:", err);
+        if (!cancelled && (!hasWarmCache || paymentsCountRef.current === 0)) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchHistoryPage, applyHistoryResponse, currentPage, baseCacheKey, debouncedSearch]);
+
   useEffect(() => {
     const handleRefresh = () => {
-      loadHistory(currentPage, true);
+      paymentHistoryCache.clear();
+      void fetchHistoryPage(currentPage)
+        .then((response) => applyHistoryResponse(response, currentPage, true))
+        .catch((err) => console.error("Failed to fetch payment history:", err));
     };
-
-    const handleFocus = () => {
-      loadHistory(currentPage, true);
-    };
-
     window.addEventListener("myvello:refresh_payments", handleRefresh);
     window.addEventListener("myvello:live_data_update", handleRefresh);
-    window.addEventListener("focus", handleFocus);
+    window.addEventListener("focus", handleRefresh);
 
     return () => {
       window.removeEventListener("myvello:refresh_payments", handleRefresh);
       window.removeEventListener("myvello:live_data_update", handleRefresh);
-      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("focus", handleRefresh);
     };
-  }, [loadHistory, currentPage]);
+  }, [fetchHistoryPage, applyHistoryResponse, currentPage]);
 
   const handleCopyUtr = (e: React.MouseEvent, utr: string) => {
     e.stopPropagation();
     navigator.clipboard.writeText(utr);
     setCopiedUtr(utr);
-    showToast(`Copied UTR: ${utr}`);
+    const preview = utr.length > 24 ? `${utr.slice(0, 22)}...` : utr;
+    showToast(`Copied UTR: ${preview}`);
     setTimeout(() => setCopiedUtr(null), 2000);
   };
 
-  // Filter and sort items
+  // Immediate local filter while user types before the 250ms server search completes
   const filteredHistory = useMemo(() => {
-    const result = payments.filter((item) => {
-      // Payment Method filter
-      if (selectedMethod !== "All" && item.payment_method !== selectedMethod) {
-        return false;
-      }
+    if (!searchQuery.trim() || searchQuery.trim() === debouncedSearch) {
+      return payments;
+    }
+    const q = searchQuery.toLowerCase().trim();
+    return payments.filter((item) => {
+      const title = (item.title || "").toLowerCase();
+      const provider = (item.provider_name || item.emi?.lender_name || "").toLowerCase();
+      const category = (item.category || "").toLowerCase();
+      const ref = (item.transaction_reference || "").toLowerCase();
+      const method = (item.payment_method || "").toLowerCase();
+      const moduleLabel = (item.module_label || "").toLowerCase();
 
-      // Keyword search
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const loanName = (item.emi?.loan_name || item.loan_name || "").toLowerCase();
-        const bankName = (item.emi?.lender_name || item.lender_name || "").toLowerCase();
-        const category = (item.emi?.loan_category || "").toLowerCase();
-        const ref = (item.transaction_reference || "").toLowerCase();
-        const method = (item.payment_method || "").toLowerCase();
-
-        return (
-          loanName.includes(q) ||
-          bankName.includes(q) ||
-          category.includes(q) ||
-          ref.includes(q) ||
-          method.includes(q)
-        );
-      }
-      return true;
+      return (
+        title.includes(q) ||
+        provider.includes(q) ||
+        category.includes(q) ||
+        ref.includes(q) ||
+        method.includes(q) ||
+        moduleLabel.includes(q)
+      );
     });
+  }, [payments, searchQuery, debouncedSearch]);
 
-    // Sorting
-    result.sort((a, b) => {
-      const amountA = Number(a.amount ?? a.paid_amount ?? 0);
-      const amountB = Number(b.amount ?? b.paid_amount ?? 0);
-      const dateA = new Date(a.payment_date || a.created_at).getTime();
-      const dateB = new Date(b.payment_date || b.created_at).getTime();
-
-      switch (selectedSort) {
-        case "oldest":
-          return dateA - dateB;
-        case "amount_desc":
-          return amountB - amountA;
-        case "amount_asc":
-          return amountA - amountB;
-        case "newest":
-        default:
-          return dateB - dateA;
-      }
+  const mobileYearGroups = useMemo(() => {
+    if (selectedSort !== "newest" && selectedSort !== "oldest") {
+      return [["", filteredHistory] as [string, UnifiedPaymentItem[]]];
+    }
+    return groupByYear(filteredHistory, (p) => {
+      const match = (p.payment_date || p.created_at || "").match(/^(\d{4})/);
+      return match ? match[1] : String(new Date().getFullYear());
     });
+  }, [filteredHistory, selectedSort]);
 
-    return result;
-  }, [payments, selectedMethod, searchQuery, selectedSort]);
-
-  // Aggregate stats
-  const stats = useMemo(() => {
-    const totalReconciled = filteredHistory.reduce(
-      (sum, item) => sum + (Number(item.amount ?? item.paid_amount) || 0),
-      0
-    );
-
-    const uniqueLoans = new Set(
-      filteredHistory.map((item) => item.emi_id || item.emi?.id || item.loan_name)
-    ).size;
-
-    const avgPayment = filteredHistory.length > 0 ? totalReconciled / filteredHistory.length : 0;
-
-    return {
-      totalReconciled,
-      count: filteredHistory.length,
-      uniqueLoans,
-      avgPayment,
-    };
-  }, [filteredHistory]);
-
-  // Real CSV Export
   const handleExportCSV = () => {
     if (!filteredHistory.length) {
       showToast("No payment records to export");
@@ -415,26 +499,36 @@ export default function PaymentHistoryPage({
 
     const headers = [
       "Transaction Reference / UTR",
-      "Loan Name",
-      "Lender / Bank",
-      "Loan Category",
-      "Instalment Number",
+      "Module",
+      "Title / Account",
+      "Provider / Bank",
+      "Category",
+      "Cycle / Instalment",
       "Payment Date",
-      "Amount (INR)",
+      "Currency",
+      "Amount",
       "Payment Method",
-      "Verification Status",
+      "Status",
     ];
 
     const rows = filteredHistory.map((p) => [
       p.transaction_reference || "N/A",
-      p.emi?.loan_name || p.loan_name || "Loan",
-      p.emi?.lender_name || p.lender_name || "Bank",
-      p.emi?.loan_category || "General",
-      `#${p.schedule?.installment_number || p.installment_number || 1}`,
+      p.module_label || p.module.toUpperCase(),
+      p.title || "Payment",
+      p.provider_name || p.emi?.lender_name || "Service",
+      p.category || "General",
+      p.cycle_label || `#${p.schedule?.installment_number || 1}`,
       formatDate(p.payment_date),
+      p.currency || currency,
       Number(p.amount ?? p.paid_amount ?? 0).toFixed(2),
       p.payment_method || "Auto Debit",
-      "100% Reconciled",
+      p.payment_status === "failed"
+        ? "Failed"
+        : p.payment_status === "refunded"
+        ? "Refunded"
+        : p.payment_status === "pending"
+        ? "Pending"
+        : "Verified",
     ]);
 
     const csvContent =
@@ -446,9 +540,8 @@ export default function PaymentHistoryPage({
         ),
       ].join("\n");
 
-    const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", encodeURI(csvContent));
     link.setAttribute(
       "download",
       `myvello-payment-statement-${new Date().toISOString().split("T")[0]}.csv`
@@ -456,39 +549,55 @@ export default function PaymentHistoryPage({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showToast("Statement exported successfully as CSV");
+    showToast("Statement exported as CSV");
   };
 
   const getMethodBadge = (method: string) => {
     const m = (method || "").toLowerCase();
     if (m.includes("auto") || m.includes("mandate") || m.includes("nach")) {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
-          <Zap className="w-3 h-3 text-emerald-600" />
-          Auto Debit
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F9EF] text-[#0E6A39] border border-[#CBEFE0]">
+          <Zap className="w-2.5 h-2.5" />
+          <span>Auto Debit</span>
         </span>
       );
     }
     if (m.includes("upi")) {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200/80">
-          <Smartphone className="w-3 h-3 text-teal-600" />
-          UPI Transfer
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200/80">
+          <Smartphone className="w-2.5 h-2.5" />
+          <span>UPI</span>
         </span>
       );
     }
     if (m.includes("net") || m.includes("internet") || m.includes("online")) {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200/80">
-          <Landmark className="w-3 h-3 text-sky-600" />
-          NetBanking
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/80">
+          <Landmark className="w-2.5 h-2.5" />
+          <span>NetBanking</span>
+        </span>
+      );
+    }
+    if (m.includes("card")) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200/80">
+          <CreditCard className="w-2.5 h-2.5" />
+          <span>Credit Card</span>
+        </span>
+      );
+    }
+    if (m.includes("cash") || m.includes("cheque")) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">
+          <Coins className="w-2.5 h-2.5" />
+          <span>{method}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200/80">
-        <Building2 className="w-3 h-3 text-slate-500" />
-        {method || "Bank Transfer"}
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80">
+        <Building2 className="w-2.5 h-2.5" />
+        <span>{method || "Bank"}</span>
       </span>
     );
   };
@@ -498,204 +607,358 @@ export default function PaymentHistoryPage({
       className={cn(
         "w-full max-w-full min-w-0 select-none",
         !embedded &&
-          "relative pt-3.5 sm:pt-5 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-hidden min-h-dvh"
+          "relative pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-5 lg:pt-2 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip min-h-dvh"
       )}
     >
       <div
         className={cn(
-          "w-full max-w-[1500px] mx-auto space-y-3 sm:space-y-5 min-w-0",
+          "w-full max-w-[1360px] mx-auto space-y-4 sm:space-y-5 min-w-0",
           !embedded && "relative z-10"
         )}
       >
-        {/* Page Header */}
-        <div className="flex items-center justify-between gap-3 min-h-[36px]">
-          <div className="space-y-0.5 min-w-0">
-            <h1
-              className={cn(
-                "text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-[#02361B] truncate",
-                embedded && "hidden lg:block"
-              )}
-            >
-              Payment History
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">
-              Detailed transaction records and settlement history
-            </p>
-          </div>
+        {/* Standalone Route Top Bar (Omitted when embedded inside Account hub) */}
+        {!embedded && (
+          <>
+            <div className="lg:hidden flex items-center justify-between gap-2.5 pb-0.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BackButton fallback={isDashboardTheme ? "/dashboard" : isVehicleTheme ? "/vehicles" : isDocumentTheme ? "/documents" : isSubscriptionTheme ? "/subscriptions" : "/emis"} />
+                <h1
+                  className={cn(
+                    "text-[15px] sm:text-lg font-black tracking-tight truncate",
+                    isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                  )}
+                >
+                  Payment History
+                </h1>
+              </div>
 
-            {/* Mobile Only: 3-Dot Dropdown Popover */}
-            <div className="sm:hidden relative shrink-0" ref={headerMenuRef}>
-              <button
-                type="button"
-                onClick={() => setIsHeaderMenuOpen((prev) => !prev)}
-                aria-label="More actions"
-                aria-expanded={isHeaderMenuOpen}
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleExportCSV}
+                  aria-label="Export CSV"
+                  title="Export CSV"
+                  className={cn(
+                    "hidden sm:flex w-10 h-10 rounded-[14px] border items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                    isDashboardTheme ? "bg-[#F4F1EB] hover:bg-[#EAE5DC] border-[#D8D1C4] text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] hover:bg-[#F7DCE2] border-[#F7E5E9] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] hover:bg-[#FFE5D4] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] hover:bg-[#E4D5FD] border-[#DDD6FE] text-[#5B21B6]" : "bg-[#E9F9EF] hover:bg-[#D8F4E3] border-[#CBEFE0] text-[#0E6A39]"
+                  )}
+                >
+                  <Download className="w-4 h-4 stroke-[2.2]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.dispatchEvent(new CustomEvent("myvello:open_mobile_menu"));
+                    }
+                  }}
+                  aria-label="Open navigation menu"
+                  title="Menu"
+                  className={cn(
+                    "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                    isDocumentTheme ? "shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] text-[#451A03]" : isSubscriptionTheme ? "shadow-[0_4px_14px_-4px_rgba(46,16,101,0.12)] text-[#1E1042]" : "shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] text-[#02361B]"
+                  )}
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="hidden lg:flex items-center justify-between gap-4 lg:pb-1">
+              <h1
                 className={cn(
-                  "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                  isHeaderMenuOpen && "bg-slate-100 border-emerald-300 ring-2 ring-emerald-500/20"
+                  "text-3xl font-black tracking-tight leading-tight",
+                  isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
                 )}
               >
-                <MoreHorizontal className="w-5 h-5 text-slate-700" />
-              </button>
+                Payment History
+              </h1>
 
-              {/* Dropdown Menu Popover */}
-              {isHeaderMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right">
-                  {/* Pointer Tip Arrow */}
-                  <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-white border-t border-l border-slate-200/90 rotate-45 z-10" />
+              <div className="flex items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleExportCSV}
+                  className={cn(
+                    "h-10 px-4 rounded-full border border-slate-200/90 bg-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95",
+                    isVehicleTheme ? "hover:border-[#ECCBD4] hover:bg-[#FDF6F7] text-[#4A0D1D]" : isDocumentTheme ? "hover:border-orange-300 hover:bg-[#FFFBF5] text-[#451A03]" : isSubscriptionTheme ? "hover:border-violet-300 hover:bg-[#FAF8FE] text-[#1E1042]" : "hover:border-emerald-300 hover:bg-[#F8FCFA] text-[#02361B]"
+                  )}
+                >
+                  <Download
+                    className={cn(
+                      "w-3.5 h-3.5",
+                      isDocumentTheme ? "text-[#EA580C]" : isSubscriptionTheme ? "text-[#6D28D9]" : "text-[#0E6A39]"
+                    )}
+                  />
+                  <span>Export CSV</span>
+                </button>
 
-                  <div className="relative z-20 space-y-0.5">
-                    {/* Export CSV */}
+                <Link href={isDashboardTheme ? "/dashboard" : isVehicleTheme ? "/vehicles" : isDocumentTheme ? "/documents" : isSubscriptionTheme ? "/subscriptions" : "/emis"}>
+                  <button
+                    type="button"
+                    className={cn(
+                      "h-10 px-4 rounded-full text-white font-bold text-xs shadow-md transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95",
+                      isDashboardTheme ? "btn-gradient-obsidian shadow-amber-700/25" : isVehicleTheme ? "btn-gradient-maroon shadow-[#881337]/20" : isDocumentTheme ? "btn-gradient-amber shadow-orange-600/20" : isSubscriptionTheme ? "btn-gradient-violet shadow-violet-600/20" : "btn-gradient-glow shadow-emerald-600/20"
+                    )}
+                  >
+                    <span>
+                      {isVehicleTheme ? "Manage Garage" : isDocumentTheme ? "Manage Documents" : isSubscriptionTheme ? "Manage Subscriptions" : "Manage EMIs"}
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </Link>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Unified Pure-White Ledger Card (Omits outer frame when nested inside Account tabbed card) */}
+        <div
+          className={cn(
+            "w-full max-w-full min-w-0 overflow-hidden relative",
+            embedded
+              ? "rounded-b-[22px]"
+              : cn(
+                  "animate-emi-calendar-in bg-white rounded-[22px] border border-slate-200/75",
+                  isDocumentTheme ? "shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)]" : isSubscriptionTheme ? "shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)]" : "shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)]"
+                )
+          )}
+        >
+          {/* Mobile Unified Transactions Header + Expandable Search Bar (Always mounted outside loading) */}
+          {!isInitialLoading && (
+            <div className="sm:hidden px-4 py-3 border-b border-slate-100 bg-white">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2
+                    className={cn(
+                      "text-sm font-black tracking-tight leading-tight",
+                      isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                    )}
+                  >
+                    Transactions
+                  </h2>
+                  <p className="text-[11px] text-slate-500 font-medium mt-0.5 tabular-nums">
+                    {filteredHistory.length}{" "}
+                    {filteredHistory.length === 1 ? "payment" : "payments"} recorded
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSearchOpen((prev) => {
+                        const next = !prev;
+                        if (next) {
+                          requestAnimationFrame(() => mobileSearchInputRef.current?.focus());
+                        }
+                        return next;
+                      });
+                    }}
+                    aria-label={isMobileSearchOpen ? "Close search" : "Search payments"}
+                    aria-expanded={isMobileSearchOpen}
+                    title="Search"
+                    className={cn(
+                      "relative w-9.5 h-9.5 rounded-full border flex items-center justify-center transition-all cursor-pointer touch-manipulation active:scale-95",
+                      isMobileSearchOpen || searchQuery.trim().length > 0
+                        ? isDashboardTheme ? "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] border-[#ECCBD4] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] border-[#DBC9FA] text-[#5B21B6]" : "bg-[#E9F9EF] border-[#9ADBB8] text-[#0E6A39]"
+                        : isDashboardTheme ? "bg-[#FAF9F7] hover:bg-slate-50 border-slate-200/90 text-slate-600" : isVehicleTheme ? "bg-[#FDF6F7] hover:bg-slate-50 border-slate-200/90 text-slate-600" : isDocumentTheme ? "bg-[#FFFBF5] hover:bg-slate-50 border-slate-200/90 text-slate-600" : isSubscriptionTheme ? "bg-[#FAF8FE] hover:bg-slate-50 border-slate-200/90 text-slate-600" : "bg-[#F8FCFA] hover:bg-slate-50 border-slate-200/90 text-slate-600"
+                    )}
+                  >
+                    <Search className="w-4 h-4 stroke-[2.1]" />
+                    {!isMobileSearchOpen && searchQuery.trim().length > 0 && (
+                      <span
+                        className={cn(
+                          "absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white",
+                          isDashboardTheme ? "bg-[#B45309]" : isVehicleTheme ? "bg-[#881337]" : isDocumentTheme ? "bg-[#EA580C]" : isSubscriptionTheme ? "bg-[#6D28D9]" : "bg-[#0B8F3B]"
+                        )}
+                      />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileFilterOpen(true)}
+                    aria-label="Filter payments"
+                    title="Filter"
+                    className={cn(
+                      "relative w-9.5 h-9.5 rounded-full border flex items-center justify-center transition-all cursor-pointer touch-manipulation active:scale-95",
+                      hasActiveFilters
+                        ? isDashboardTheme ? "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] border-[#ECCBD4] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] border-[#DBC9FA] text-[#5B21B6]" : "bg-[#E9F9EF] border-[#9ADBB8] text-[#0E6A39]"
+                        : isDashboardTheme ? "bg-[#FAF9F7] hover:bg-slate-50 border-slate-200/90 text-slate-600" : isVehicleTheme ? "bg-[#FDF6F7] hover:bg-slate-50 border-slate-200/90 text-slate-600" : isDocumentTheme ? "bg-[#FFFBF5] hover:bg-slate-50 border-slate-200/90 text-slate-600" : isSubscriptionTheme ? "bg-[#FAF8FE] hover:bg-slate-50 border-slate-200/90 text-slate-600" : "bg-[#F8FCFA] hover:bg-slate-50 border-slate-200/90 text-slate-600"
+                    )}
+                  >
+                    <SlidersHorizontal className="w-4 h-4 stroke-[2.1]" />
+                    {activeFiltersCount > 0 && (
+                      <span
+                        className={cn(
+                          "absolute -top-1 -right-1 w-4 h-4 rounded-full text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white",
+                          isDashboardTheme ? "bg-[#B45309]" : isVehicleTheme ? "bg-[#881337]" : isDocumentTheme ? "bg-[#EA580C]" : isSubscriptionTheme ? "bg-[#6D28D9]" : "bg-[#0B8F3B]"
+                        )}
+                      >
+                        {activeFiltersCount}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleExportCSV}
+                    aria-label="Export CSV"
+                    title="Export CSV"
+                    className={cn(
+                      "w-9.5 h-9.5 rounded-full border flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                      isDashboardTheme ? "bg-[#F4F1EB] hover:bg-[#EAE5DC] border-[#D8D1C4] text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] hover:bg-[#F7DCE2] border-[#F7E5E9] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] hover:bg-[#FFE5D4] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] hover:bg-[#E4D5FD] border-[#DDD6FE] text-[#5B21B6]" : "bg-[#E9F9EF] hover:bg-[#D8F4E3] border-[#CBEFE0] text-[#0E6A39]"
+                    )}
+                  >
+                    <Download className="w-4 h-4 stroke-[2.1]" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Expandable Search Bar triggered by Search Icon */}
+              {isMobileSearchOpen && (
+                <div className="pt-2.5 animate-emi-loan-in">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      ref={mobileSearchInputRef}
+                      type="text"
+                      inputMode="search"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCurrentPage(1);
+                      }}
+                      placeholder="Search payment, merchant, lender, or UTR..."
+                      className={cn(
+                        "w-full h-10 pl-9.5 pr-9 text-[15px] font-medium focus:bg-white border border-slate-200/80 rounded-full focus:outline-none focus:ring-2 transition-all placeholder:text-slate-400",
+                        isDashboardTheme ? "text-[#141210] bg-[#FAF9F7] focus:border-[#B45309] focus:ring-amber-500/15" : isDocumentTheme ? "text-[#451A03] bg-[#FFFBF5] focus:border-[#EA580C] focus:ring-orange-500/15" : isSubscriptionTheme ? "text-[#1E1042] bg-[#FAF8FE] focus:border-[#6D28D9] focus:ring-violet-500/15" : "text-[#02361B] bg-[#F8FCFA] focus:border-[#0B8F3B] focus:ring-emerald-500/15"
+                      )}
+                    />
                     <button
                       type="button"
                       onClick={() => {
-                        setIsHeaderMenuOpen(false);
-                        handleExportCSV();
+                        if (searchQuery) {
+                          setSearchQuery("");
+                          mobileSearchInputRef.current?.focus();
+                        } else {
+                          setIsMobileSearchOpen(false);
+                        }
                       }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-slate-800 hover:text-emerald-800 hover:bg-emerald-50/50 rounded-xl flex items-center gap-3 transition-colors cursor-pointer active:scale-[0.98] touch-manipulation"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 w-7 h-7 flex items-center justify-center rounded-full cursor-pointer touch-manipulation"
+                      aria-label={searchQuery ? "Clear search" : "Close search"}
                     >
-                      <Download className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <span>Export CSV</span>
+                      <X className="w-3.5 h-3.5" />
                     </button>
-
-                    {/* Manage EMIs */}
-                    <Link
-                      href="/emis"
-                      onClick={() => setIsHeaderMenuOpen(false)}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-slate-800 hover:text-emerald-800 hover:bg-emerald-50/50 rounded-xl flex items-center gap-3 transition-colors cursor-pointer active:scale-[0.98] touch-manipulation"
-                    >
-                      <ExternalLink className="w-4 h-4 text-slate-500 shrink-0" />
-                      <span>Manage EMIs</span>
-                    </Link>
                   </div>
                 </div>
               )}
-            </div>
 
-            {/* Desktop Only: Classic Action Buttons Row */}
-            <div className="hidden sm:flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleExportCSV}
-                className="h-9 px-3.5 rounded-[10px] border border-slate-200/90 hover:border-emerald-300 bg-white hover:bg-emerald-50/50 text-slate-700 hover:text-emerald-800 font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95 touch-manipulation whitespace-nowrap"
-              >
-                <Download className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Export CSV</span>
-              </button>
+              {/* Active Filter Chips */}
+              {hasActiveFilters && (
+                <div className="flex items-center justify-between pt-2.5 text-xs">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {selectedMethod !== "All" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border",
+                          isDashboardTheme ? "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#451A03] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#1E1042] border-[#DBC9FA]" : "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8]"
+                        )}
+                      >
+                        <span>{selectedMethod}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMethod("All")}
+                          className="p-0.5 cursor-pointer"
+                          aria-label="Remove method filter"
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </span>
+                    )}
+                    {selectedSort !== "newest" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border",
+                          isDashboardTheme ? "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#451A03] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#1E1042] border-[#DBC9FA]" : "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8]"
+                        )}
+                      >
+                        <span>{sortOptions.find((o) => o.value === selectedSort)?.label}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSort("newest")}
+                          className="p-0.5 cursor-pointer"
+                          aria-label="Reset sort"
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </span>
+                    )}
+                  </div>
 
-              <Link href="/emis">
-                <button
-                  type="button"
-                  className="h-9 px-4 rounded-[12px] btn-gradient-glow text-white font-bold text-xs shadow-md shadow-emerald-500/25 transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95 touch-manipulation whitespace-nowrap"
-                >
-                  <span>Manage EMIs</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </Link>
-            </div>
-          </div>
-
-        {/* Unified Payment Ledger Card (Attached Minimal Toolbar + Table / Cards) */}
-        <div className="w-full max-w-full min-w-0 bg-white rounded-[16px] shadow-[0_4px_20px_-4px_rgba(28,158,48,0.06)] border border-slate-200/80 overflow-hidden relative">
-          {/* Mobile Minimal Unified Toolbar (sm:hidden - Search + Filters Popup Trigger) */}
-          <div className="sm:hidden p-3 border-b border-slate-100 bg-white space-y-2.5 rounded-t-[16px]">
-            <div className="flex items-center gap-2">
-              {/* Search Input */}
-              <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  inputMode="search"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search loans, lenders, UTR..."
-                  className="w-full h-10 pl-9 pr-8 text-[16px] sm:text-xs font-medium text-slate-800 bg-slate-50 focus:bg-white border border-slate-200/80 rounded-[10px] focus:outline-none focus:border-[#1C9E30] focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-slate-400"
-                />
-                {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 min-w-[28px] min-h-[28px] flex items-center justify-center cursor-pointer touch-manipulation"
-                    aria-label="Clear search"
+                    onClick={resetAllFilters}
+                    className="text-[11px] font-bold text-rose-600 hover:text-rose-700 shrink-0 ml-2 cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    Reset
                   </button>
-                )}
-              </div>
-
-              {/* Filter Button with Count Badge */}
-              <button
-                type="button"
-                onClick={() => setIsMobileFilterOpen(true)}
-                className={cn(
-                  "h-10 px-3 rounded-[10px] border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer touch-manipulation active:scale-95",
-                  activeFiltersCount > 0
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-800 shadow-2xs"
-                    : "bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50"
-                )}
-                aria-label="Filter payments"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Filters</span>
-                {activeFiltersCount > 0 && (
-                  <span className="w-4.5 h-4.5 rounded-full bg-[#02361B] text-white text-[10px] font-black flex items-center justify-center">
-                    {activeFiltersCount}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Active Filter Chips with Reset (if active on mobile) */}
-            {hasActiveFilters && (
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {selectedMethod !== "All" && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/60">
-                      <span>{selectedMethod}</span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedMethod("All")}
-                        className="p-0.5 hover:text-emerald-950 touch-manipulation cursor-pointer"
-                        aria-label="Remove payment method filter"
-                      >
-                        <X className="w-2.5 h-2.5" />
-                      </button>
-                    </span>
-                  )}
-                  {selectedSort !== "newest" && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/60">
-                      <span>{sortOptions.find((o) => o.value === selectedSort)?.label}</span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSort("newest")}
-                        className="p-0.5 hover:text-emerald-950 touch-manipulation cursor-pointer"
-                        aria-label="Reset sort"
-                      >
-                        <X className="w-2.5 h-2.5" />
-                      </button>
-                    </span>
-                  )}
                 </div>
+              )}
+            </div>
+          )}
 
+          {/* Unified Module Filter Strip (All | EMI | Subscriptions + Future Modules) */}
+          <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white">
+            {[
+              { key: "all", label: "All Payments" },
+              ...availableModules,
+            ].map((mod) => {
+              const isActive = selectedModule === mod.key;
+              const modCount = moduleCounts[mod.key];
+              return (
                 <button
+                  key={mod.key}
                   type="button"
-                  onClick={resetAllFilters}
-                  className="text-[11px] font-bold text-rose-600 hover:text-rose-700 shrink-0 ml-2 touch-manipulation active:scale-95 cursor-pointer"
+                  onClick={() => {
+                    setSelectedModule(mod.key);
+                    setCurrentPage(1);
+                  }}
+                  className={cn(
+                    "shrink-0 px-3 py-1.5 rounded-full text-[11.5px] sm:text-xs whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                    isActive
+                      ? isDashboardTheme ? "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4] font-bold shadow-2xs" : isVehicleTheme ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-bold shadow-2xs" : isDocumentTheme ? "bg-[#FFF3EB] text-[#451A03] border-[#FDBA74] font-bold shadow-2xs" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#1E1042] border-[#C4B5FD] font-bold shadow-2xs" : "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8] font-bold shadow-2xs"
+                      : cn(
+                          "bg-transparent border-transparent text-slate-600 hover:bg-slate-50 font-semibold",
+                          isVehicleTheme ? "hover:text-[#4A0D1D]" : isDocumentTheme ? "hover:text-[#451A03]" : isSubscriptionTheme ? "hover:text-[#1E1042]" : "hover:text-[#02361B]"
+                        )
+                  )}
                 >
-                  Reset All
+                  <span>{mod.label}</span>
+                  {typeof modCount === "number" && (
+                    <span
+                      className={cn(
+                        "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center",
+                        isActive
+                          ? isDashboardTheme ? "bg-[#1C1917] text-amber-300" : isVehicleTheme ? "bg-[#881337] text-white" : isDocumentTheme ? "bg-[#EA580C] text-white" : isSubscriptionTheme ? "bg-[#6D28D9] text-white" : "bg-[#0B8F3B] text-white"
+                          : "bg-slate-100 text-slate-500"
+                      )}
+                    >
+                      {modCount}
+                    </span>
+                  )}
                 </button>
-              </div>
-            )}
+              );
+            })}
           </div>
 
-          {/* Desktop Single-Row Unified Toolbar (hidden sm:flex) */}
-          <div className="hidden sm:flex px-4 py-2.5 border-b border-slate-100 flex-wrap items-center justify-between gap-2.5 bg-white rounded-t-[16px]">
-            {/* Search Box */}
+          {/* Desktop Unified Toolbar */}
+          <div className="hidden sm:flex px-5 py-3.5 border-b border-slate-100 flex-wrap items-center justify-between gap-3 bg-white">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 inputMode="search"
@@ -703,15 +966,25 @@ export default function PaymentHistoryPage({
                 autoCorrect="off"
                 spellCheck={false}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search loan, lender, or UTR..."
-                className="w-full h-9 pl-9 pr-8 text-xs font-medium text-slate-800 bg-slate-50/80 hover:bg-slate-100/70 focus:bg-white border border-slate-200/80 rounded-[8px] focus:outline-none focus:border-[#1C9E30] focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-slate-400"
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Search payment, merchant, lender, or UTR..."
+                className={cn(
+                  "w-full h-9.5 pl-9.5 pr-8 text-xs font-medium focus:bg-white border border-slate-200/80 rounded-full focus:outline-none focus:ring-2 transition-all placeholder:text-slate-400",
+                  isDashboardTheme ? "text-[#141210] bg-[#FAF9F7] hover:bg-slate-50 focus:border-[#B45309] focus:ring-amber-500/15" : isDocumentTheme ? "text-[#451A03] bg-[#FFFBF5] hover:bg-slate-50 focus:border-[#EA580C] focus:ring-orange-500/15" : isSubscriptionTheme ? "text-[#1E1042] bg-[#FAF8FE] hover:bg-slate-50 focus:border-[#6D28D9] focus:ring-violet-500/15" : "text-[#02361B] bg-[#F8FCFA] hover:bg-slate-50 focus:border-[#0B8F3B] focus:ring-emerald-500/15"
+                )}
               />
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 w-7 h-7 flex items-center justify-center rounded cursor-pointer active:scale-95 touch-manipulation"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setDebouncedSearch("");
+                    setCurrentPage(1);
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 w-7 h-7 flex items-center justify-center rounded-full cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -719,627 +992,1068 @@ export default function PaymentHistoryPage({
               )}
             </div>
 
-            {/* Filters & Sorters */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              {families.length > 0 && (
+                <CustomDropdown
+                  value={selectedVault}
+                  onChange={(val) => {
+                    setSelectedVault(val);
+                    setCurrentPage(1);
+                  }}
+                  options={vaultFilterOptions}
+                  triggerClassName={cn(
+                    "rounded-full border-slate-200/80 hover:bg-slate-50 text-xs h-9.5 font-semibold",
+                    isDashboardTheme ? "bg-[#FAF9F7]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
+                  )}
+                />
+              )}
+
               <CustomDropdown
                 value={selectedMethod}
-                onChange={setSelectedMethod}
+                onChange={(val) => {
+                  setSelectedMethod(val);
+                  setCurrentPage(1);
+                }}
                 options={paymentMethodFilterOptions}
-                triggerClassName="rounded-[8px] border-slate-200/80 bg-slate-50/70 hover:bg-slate-100/70 text-xs h-9 font-semibold touch-manipulation"
+                triggerClassName={cn(
+                  "rounded-full border-slate-200/80 hover:bg-slate-50 text-xs h-9.5 font-semibold",
+                  isDashboardTheme ? "bg-[#FAF9F7]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
+                )}
               />
 
               <CustomDropdown
                 value={selectedSort}
-                onChange={setSelectedSort}
+                onChange={(val) => {
+                  setSelectedSort(val);
+                  setCurrentPage(1);
+                }}
                 options={sortOptions}
-                triggerClassName="rounded-[8px] border-slate-200/80 bg-slate-50/70 hover:bg-slate-100/70 text-xs h-9 font-semibold touch-manipulation"
+                triggerClassName={cn(
+                  "rounded-full border-slate-200/80 hover:bg-slate-50 text-xs h-9.5 font-semibold",
+                  isDashboardTheme ? "bg-[#FAF9F7]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
+                )}
               />
+
+              {embedded && (
+                <button
+                  type="button"
+                  onClick={handleExportCSV}
+                  className={cn(
+                    "h-9.5 px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap",
+                    isDashboardTheme ? "bg-[#F4F1EB] hover:bg-[#EAE5DC] border-[#D8D1C4] text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] hover:bg-[#F7DCE2] border-[#F7E5E9] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] hover:bg-[#FFE5D4] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] hover:bg-[#E4D5FD] border-[#DDD6FE] text-[#5B21B6]" : "bg-[#E9F9EF] hover:bg-[#DDF5E6] border-[#CBEFE0] text-[#0E6A39]"
+                  )}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Payment History Records, Skeleton, or Empty State */}
+          {/* Records / Skeleton / Empty State */}
           {isInitialLoading ? (
             <PaymentHistoryTableSkeleton />
           ) : filteredHistory.length > 0 ? (
             <>
-              {/* Mobile Card View (Screens < 768px) */}
-              <div className="block md:hidden divide-y divide-slate-100">
-              {filteredHistory.map((item) => {
-                const loanName = item.emi?.loan_name || item.loan_name || "Loan";
-                const lenderName = item.emi?.lender_name || item.lender_name || "Bank";
-                const loanCategory = item.emi?.loan_category || "Personal Loan";
-                const amount = Number(item.amount ?? item.paid_amount ?? 0);
-                const installmentNum =
-                  item.schedule?.installment_number || item.installment_number || 1;
-                const utr = item.transaction_reference;
+              {/* Desktop Transactions Header (Mobile version sits unified at card top) */}
+              <div className="hidden sm:flex px-6 pt-3.5 pb-2 items-center justify-between gap-2">
+                <h2
+                  className={cn(
+                    "text-base font-black tracking-tight",
+                    isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                  )}
+                >
+                  Transactions
+                </h2>
+                <span className="text-xs text-slate-500 font-medium">
+                  {totalCount || filteredHistory.length}{" "}
+                  {(totalCount || filteredHistory.length) === 1 ? "payment" : "payments"} recorded
+                </span>
+              </div>
 
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => setReceiptPayment(item)}
-                    className="p-4 space-y-3 hover:bg-slate-50/80 active:bg-slate-100/70 transition-colors cursor-pointer select-none active:scale-[0.99] touch-manipulation"
-                  >
-                    {/* Top: Category Icon + Loan Details + Amount & Date */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="relative shrink-0">
-                          <div
-                            className={cn(
-                              "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-slate-200/80 shadow-2xs",
-                              getCategoryBgClass(loanCategory)
-                            )}
-                            title={`${loanCategory} (${lenderName})`}
-                          >
-                            {getCategoryIcon(loanCategory, "w-5 h-5")}
-                          </div>
-                          {lenderName && (
-                            <div className="absolute -bottom-1 -right-1 p-0.5 bg-white rounded-full shadow-2xs border border-slate-200">
-                              <BankLogo bankName={lenderName} size="xs" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
-                            {loanName}
-                          </h4>
-                          <div className="text-[11px] text-slate-400 font-medium truncate flex items-center gap-1.5 flex-wrap">
-                            <span>{lenderName}</span>
-                            <span>•</span>
-                            <span className="capitalize text-slate-500">{loanCategory}</span>
-                            {item.user && (
-                              <>
-                                <span>•</span>
-                                <span className="inline-flex items-center gap-1 text-emerald-800 font-bold">
-                                  <span>Paid by {item.user.name}</span>
-                                  {item.user.id === user?.id && (
-                                    <span className="opacity-70 text-[9px] font-semibold">(You)</span>
-                                  )}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <span className="text-sm font-black text-[#02361B] block">
-                          {formatCurrency(amount, item.emi?.currency || currency)}
+              {/* Mobile View (Year-Grouped Clean Rows matching Loan Details History + 3D Thumbnails) */}
+              <div className="block md:hidden pb-2">
+                {mobileYearGroups.map(([year, yearPayments], groupIdx) => (
+                  <div key={year || "all"}>
+                    {year && (
+                      <div className="flex items-center gap-2.5 px-4 pt-2 pb-1">
+                        <span className="text-xs font-bold text-slate-400 tabular-nums">
+                          {year}
                         </span>
-                        <span className="text-[10px] font-semibold text-slate-400 block mt-0.5">
-                          {formatDate(item.payment_date)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Middle: Method badge + Installment pill + Status badge + Receipt button */}
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100/70 text-xs">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {getMethodBadge(item.payment_method)}
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200/60">
-                          #{installmentNum}
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                          <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
-                          Verified
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setReceiptPayment(item);
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] rounded-lg text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50/80 border border-emerald-200/80 active:scale-95 touch-manipulation shrink-0"
-                      >
-                        <Receipt className="w-3.5 h-3.5" />
-                        <span>Receipt</span>
-                      </button>
-                    </div>
-
-                    {/* Bottom: Reference / UTR 1-tap copy row */}
-                    {utr && (
-                      <div className="flex items-center justify-between text-[11px] bg-slate-50/80 px-2.5 py-1.5 rounded-lg border border-slate-200/60">
-                        <span className="text-slate-400 font-medium">Ref / UTR:</span>
-                        <button
-                          type="button"
-                          onClick={(e) => handleCopyUtr(e, utr)}
-                          className="inline-flex items-center gap-1 font-mono font-bold text-slate-700 hover:text-emerald-800 active:scale-95 touch-manipulation cursor-pointer"
-                          title="Click to copy UTR"
-                        >
-                          <span>{utr}</span>
-                          {copiedUtr === utr ? (
-                            <Check className="w-3 h-3 text-emerald-600" />
-                          ) : (
-                            <Copy className="w-3 h-3 text-slate-400" />
-                          )}
-                        </button>
+                        <div className="h-px flex-1 bg-slate-100" />
                       </div>
                     )}
-                  </div>
-                );
-              })}
-            </div>
 
-            {/* Desktop Table View (Screens >= 768px) */}
-            <div className="hidden md:block w-full max-w-full min-w-0 overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50/70">
-                    <th className="py-3.5 px-5">Loan & Creditor</th>
-                    <th className="py-3.5 px-4">Instalment</th>
-                    <th className="py-3.5 px-4">Payment Date</th>
-                    <th className="py-3.5 px-4">Amount Paid</th>
-                    <th className="py-3.5 px-4">Method</th>
-                    <th className="py-3.5 px-4">Reference / UTR</th>
-                    <th className="py-3.5 px-4 text-center">Status</th>
-                    <th className="py-3.5 px-5 text-right">Receipt</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100/90">
-                  {filteredHistory.map((item) => {
-                    const loanName = item.emi?.loan_name || item.loan_name || "Loan";
-                    const lenderName = item.emi?.lender_name || item.lender_name || "Bank";
-                    const loanCategory = item.emi?.loan_category || "Personal Loan";
-                    const amount = Number(item.amount ?? item.paid_amount ?? 0);
-                    const installmentNum =
-                      item.schedule?.installment_number || item.installment_number || 1;
-                    const utr = item.transaction_reference;
+                    <div className="divide-y divide-slate-100/90">
+                      {yearPayments.map((item, idx) => {
+                        const globalIdx = groupIdx === 0 ? idx : 99;
+                        const isSub = item.module === "subscription";
+                        const isEmi = item.module === "emi";
+                        const titleText = item.title || item.emi?.loan_name || "Payment";
+                        const providerName =
+                          item.provider_name || item.emi?.lender_name || "Service";
+                        const categoryName =
+                          item.category || item.emi?.loan_category || "General";
+                        const amount = Number(item.amount ?? item.paid_amount ?? 0);
+                        const itemCurrency = item.currency || item.emi?.currency || currency;
+                        const cycleLabel =
+                          item.cycle_label ||
+                          (isEmi
+                            ? `EMI #${item.schedule?.installment_number || 1}`
+                            : "Recurring");
+                        const utr = item.transaction_reference;
+                        const modeLabel = item.payment_method || "Auto Debit";
 
-                    return (
-                      <tr
-                        key={item.id}
-                        onClick={() => setReceiptPayment(item)}
-                        className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
-                      >
-                        {/* Loan & Creditor with Category Icon + Bank Logo */}
-                        <td className="py-3.5 px-5">
-                          <div className="flex items-center gap-3">
-                            <div className="relative shrink-0">
-                              <div
-                                className={cn(
-                                  "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-slate-200/80 shadow-2xs transition-transform duration-200 group-hover:scale-105",
-                                  getCategoryBgClass(loanCategory)
-                                )}
-                                title={`${loanCategory} (${lenderName})`}
-                              >
-                                {getCategoryIcon(loanCategory, "w-5 h-5")}
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => setReceiptPayment(item)}
+                            style={
+                              globalIdx < 6
+                                ? { animationDelay: `${globalIdx * 40}ms` }
+                                : undefined
+                            }
+                            className={cn(
+                              "px-4 py-3 space-y-2 active:bg-slate-50 transition-colors cursor-pointer select-none touch-manipulation",
+                              isDashboardTheme ? "hover:bg-[#FAF9F7]" : isVehicleTheme ? "hover:bg-[#FDF6F7]" : isDocumentTheme ? "hover:bg-[#FFFBF5]" : isSubscriptionTheme ? "hover:bg-[#FAF8FE]" : "hover:bg-[#F8FCFA]",
+                              globalIdx < 6 && "animate-emi-loan-in"
+                            )}
+                          >
+                            {/* Top Row: Thumbnail + Title/Amount + Module/Cycle & Provider */}
+                            <div className="flex items-center gap-3">
+                              <div className="shrink-0">
+                                <UnifiedPaymentThumb
+                                  item={item}
+                                  animatePop={globalIdx < 6}
+                                  popDelayMs={globalIdx * 40 + 60}
+                                />
                               </div>
-                              {lenderName && (
-                                <div className="absolute -bottom-1 -right-1 p-0.5 bg-white rounded-full shadow-2xs border border-slate-200">
-                                  <BankLogo bankName={lenderName} size="xs" />
+
+                              <div className="min-w-0 flex-1 space-y-1">
+                                {/* Line 1: Title + Amount */}
+                                <div className="flex items-start justify-between gap-2">
+                                  <span
+                                    className={cn(
+                                      "text-[13px] font-bold truncate leading-snug",
+                                      isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                                    )}
+                                  >
+                                    {titleText}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "text-[13.5px] font-black tabular-nums shrink-0 leading-snug",
+                                      isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                                    )}
+                                  >
+                                    {formatCurrency(amount, itemCurrency)}
+                                  </span>
                                 </div>
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="font-black text-slate-900 group-hover:text-[#1C9E30] transition-colors truncate max-w-[200px]">
-                                {loanName}
+
+                                {/* Line 2: Module Pill + Cycle/# + Provider */}
+                                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium min-w-0">
+                                  <span
+                                    className={cn(
+                                      "px-1.5 py-[1px] rounded-full text-[9.5px] font-bold border shrink-0 leading-none",
+                                      isSub
+                                        ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DDD6FE]"
+                                        : isEmi
+                                        ? "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
+                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                    )}
+                                  >
+                                    {isSub ? "Sub" : item.module_label || "EMI"}
+                                  </span>
+                                  <span className="font-bold text-slate-600 shrink-0">
+                                    {isEmi ? `EMI ${cycleLabel}` : cycleLabel}
+                                  </span>
+                                  <span className="text-slate-300 shrink-0">&bull;</span>
+                                  {isEmi && <BankLogo bankName={providerName} size="xs" />}
+                                  <span className="truncate">
+                                    {providerName}
+                                    {!isEmi && categoryName && categoryName !== providerName
+                                      ? ` • ${categoryName}`
+                                      : ""}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="text-[11px] text-slate-400 font-medium truncate flex items-center gap-1.5 flex-wrap">
-                                <span>{lenderName}</span>
-                                <span>•</span>
-                                <span className="capitalize text-slate-500">{loanCategory}</span>
-                                {item.user && (
-                                  <>
-                                    <span>•</span>
-                                    <span className="inline-flex items-center gap-1.5 text-emerald-800 font-bold">
-                                      <div className="relative w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 font-black text-[9px] flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-emerald-200">
-                                        {item.user.profile_photo ? (
-                                          <Image
-                                            src={item.user.profile_photo}
-                                            alt={item.user.name}
-                                            fill
-                                            unoptimized
-                                            sizes="16px"
-                                            className="object-cover"
-                                          />
-                                        ) : (
-                                          <span>{item.user.name.charAt(0).toUpperCase()}</span>
+                            </div>
+
+                            {/* Bottom Section (Full-Width from left edge under thumbnail to right edge) */}
+                            <div className="space-y-1.5">
+                              {/* Metadata Strip: Paid Date, Mode, TXN */}
+                              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-400 font-medium leading-relaxed">
+                                <span className="whitespace-nowrap">
+                                  Paid Date : {formatDate(item.payment_date)}
+                                  {" • "}
+                                  Mode : {modeLabel}
+                                </span>
+
+                                {utr && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleCopyUtr(e, utr)}
+                                    className={cn(
+                                      "inline-flex items-center gap-1 font-mono text-[10.5px] font-semibold text-slate-500 active:scale-95 cursor-pointer max-w-[195px] min-w-0",
+                                      isDashboardTheme ? "hover:text-[#92400E]" : isDocumentTheme ? "hover:text-[#9A3412]" : isSubscriptionTheme ? "hover:text-[#5B21B6]" : "hover:text-[#0E6A39]"
+                                    )}
+                                    title={`Tap to copy TXN: ${utr}`}
+                                  >
+                                    <span className="truncate min-w-0">TXN : {utr}</span>
+                                    {copiedUtr === utr ? (
+                                      <Check
+                                        className={cn(
+                                          "w-2.5 h-2.5 shrink-0",
+                                          isDashboardTheme ? "text-[#B45309]" : isVehicleTheme ? "text-[#881337]" : isDocumentTheme ? "text-[#EA580C]" : isSubscriptionTheme ? "text-[#6D28D9]" : "text-[#0B8F3B]"
                                         )}
-                                      </div>
-                                      <span>Paid by {item.user.name}</span>
-                                      {item.user.id === user?.id && (
-                                        <span className="opacity-70 text-[9px] font-semibold">(You)</span>
+                                      />
+                                    ) : (
+                                      <Copy className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                                    )}
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* Footer Row: Paid By Pill + Receipt Link */}
+                              <div className="flex items-center justify-between gap-2">
+                                {item.user && (
+                                  <span className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-slate-600 border border-slate-200/80 min-w-0 max-w-[230px] shadow-2xs">
+                                    <span
+                                      className={cn(
+                                        "relative w-3.5 h-3.5 rounded-full font-black text-[8px] flex items-center justify-center shrink-0 overflow-hidden",
+                                        isVehicleTheme ? "bg-[#FCEEF1] text-[#881337]" : isDocumentTheme ? "bg-amber-200 text-orange-800" : isSubscriptionTheme ? "bg-violet-200 text-violet-800" : "bg-emerald-200 text-emerald-800"
+                                      )}
+                                    >
+                                      {item.user.profile_photo ? (
+                                        <Image
+                                          src={item.user.profile_photo}
+                                          alt={item.user.name}
+                                          fill
+                                          unoptimized
+                                          sizes="14px"
+                                          className="object-cover"
+                                        />
+                                      ) : (
+                                        <span>{item.user.name.charAt(0).toUpperCase()}</span>
                                       )}
                                     </span>
-                                  </>
+                                    <span className="truncate">
+                                      Paid by {item.user.name}
+                                      {item.user.id === user?.id ? " (You)" : ""}
+                                    </span>
+                                  </span>
                                 )}
+
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setReceiptPayment(item);
+                                  }}
+                                  className={cn(
+                                    "ml-auto inline-flex items-center gap-0.5 text-[11px] font-bold shrink-0 cursor-pointer active:scale-95",
+                                    isDocumentTheme ? "text-[#9A3412] hover:text-[#451A03]" : isSubscriptionTheme ? "text-[#5B21B6] hover:text-[#1E1042]" : "text-[#0E6A39] hover:text-[#02361B]"
+                                  )}
+                                >
+                                  <span>Receipt</span>
+                                  <ChevronRight className="w-3 h-3" />
+                                </button>
                               </div>
                             </div>
                           </div>
-                        </td>
-
-                        {/* Instalment Number */}
-                        <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200/60">
-                            #{installmentNum}
-                          </span>
-                        </td>
-
-                        {/* Payment Date */}
-                        <td className="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap">
-                          {formatDate(item.payment_date)}
-                        </td>
-
-                        {/* Amount Paid */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="text-sm font-black text-[#02361B]">
-                            {formatCurrency(amount, item.emi?.currency || currency)}
-                          </span>
-                        </td>
-
-                        {/* Payment Method Badge */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          {getMethodBadge(item.payment_method)}
-                        </td>
-
-                        {/* Reference / UTR with 1-click Copy */}
-                        <td className="py-3.5 px-4">
-                          {utr ? (
-                            <button
-                              type="button"
-                              onClick={(e) => handleCopyUtr(e, utr)}
-                              className="group/utr inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-50 hover:bg-emerald-50/80 border border-slate-200 text-[11px] font-mono text-slate-600 hover:text-emerald-800 transition-all cursor-pointer active:scale-95 touch-manipulation"
-                              title="Click to copy UTR"
-                            >
-                              <span>{utr}</span>
-                              {copiedUtr === utr ? (
-                                <Check className="w-3 h-3 text-emerald-600" />
-                              ) : (
-                                <Copy className="w-3 h-3 text-slate-400 group-hover/utr:text-emerald-700" />
-                              )}
-                            </button>
-                          ) : (
-                            <span className="text-slate-400 text-xs">—</span>
-                          )}
-                        </td>
-
-                        {/* Verification Status */}
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            Verified
-                          </span>
-                        </td>
-
-                        {/* View Receipt Action */}
-                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setReceiptPayment(item);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200/80 transition-all cursor-pointer active:scale-95 touch-manipulation shadow-2xs"
-                          >
-                            <Receipt className="w-3.5 h-3.5" />
-                            <span>Receipt</span>
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="px-4 sm:px-5 py-3.5 bg-slate-50/80 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0 text-xs text-slate-500 font-medium rounded-b-[16px]">
-                <div>
-                  Showing page <span className="font-bold text-slate-800">{currentPage}</span> of{" "}
-                  <span className="font-bold text-slate-800">{totalPages}</span> ({totalCount} total)
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={currentPage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="h-10 sm:h-8 min-h-[40px] sm:min-h-[32px] px-3.5 py-1.5 rounded-[10px] sm:rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-slate-700 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    disabled={currentPage >= totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="h-10 sm:h-8 min-h-[40px] sm:min-h-[32px] px-3.5 py-1.5 rounded-[10px] sm:rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-slate-700 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          /* Empty State */
-          <div className="p-8 sm:p-12 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-emerald-700 mx-auto mb-4 shadow-2xs">
-              <Clock className="w-8 h-8 stroke-[2.2]" />
-            </div>
-            <h3 className="text-base font-black text-[#02361B]">No Payment Records Found</h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5 leading-relaxed font-medium">
-              {searchQuery || selectedMethod !== "All"
-                ? "No transactions match your current search query or filter criteria. Try resetting your search."
-                : "When you record EMI payments on your repayment schedule, they are permanently logged here with bank UTRs and timestamps."}
-            </p>
-
-            {searchQuery || selectedMethod !== "All" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSelectedMethod("All");
-                }}
-                className="h-11 sm:h-9 min-h-[44px] sm:min-h-[36px] px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-[10px] transition-all cursor-pointer active:scale-95 touch-manipulation inline-flex items-center justify-center"
-              >
-                Reset Filters
-              </button>
-            ) : (
-              <Link
-                href="/emis"
-                className="h-11 px-6 rounded-[12px] btn-gradient-glow text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/25 cursor-pointer active:scale-95 touch-manipulation inline-flex items-center justify-center gap-2"
-              >
-                Go to EMI Management
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
-
-
-        {/* Mobile Bottom Sheet Filters Tray */}
-        {isMobileFilterOpen && (
-          <div
-            onClick={() => setIsMobileFilterOpen(false)}
-            className="fixed inset-0 z-50 flex items-end sm:hidden bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150 select-none"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-t-[28px] border-t border-slate-200/90 shadow-2xl w-full p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-4 animate-in slide-in-from-bottom duration-200 max-h-[85vh] overflow-y-auto"
-            >
-              {/* Drag Handle */}
-              <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto -mt-1 mb-2" />
-
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
-                  <h3 className="text-base font-black text-[#02361B]">Filters & Refinements</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileFilterOpen(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center touch-manipulation active:scale-95 cursor-pointer"
-                  aria-label="Close filters"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
 
-              {/* Filter by Payment Method */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Payment Method
-                </label>
-                <CustomDropdown
-                  value={selectedMethod}
-                  onChange={setSelectedMethod}
-                  options={paymentMethodFilterOptions}
-                  className="w-full"
-                />
-              </div>
-
-              {/* Filter by Sort Order */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Sort By
-                </label>
-                <CustomDropdown
-                  value={selectedSort}
-                  onChange={setSelectedSort}
-                  options={sortOptions}
-                  className="w-full"
-                />
-              </div>
-
-              {/* Bottom Sheet Actions */}
-              <div className="flex items-center gap-2.5 pt-3 border-t border-slate-100">
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetAllFilters();
-                      setIsMobileFilterOpen(false);
-                    }}
-                    className="flex-1 h-11 rounded-[12px] border border-slate-200 bg-white text-slate-700 text-xs font-bold active:scale-95 touch-manipulation cursor-pointer"
-                  >
-                    Reset All
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setIsMobileFilterOpen(false)}
-                  className="flex-1 h-11 rounded-[12px] btn-gradient-glow text-white text-xs font-bold active:scale-95 touch-manipulation shadow-xs cursor-pointer"
-                >
-                  Apply Filters {activeFiltersCount > 0 ? `(${activeFiltersCount})` : ""}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Modern Repayment Receipt Modal / Mobile Bottom Sheet */}
-        {receiptPayment && mounted && createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 select-none"
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="bg-white rounded-t-[28px] sm:rounded-[24px] max-w-md w-full shadow-2xl border-t sm:border border-emerald-100/90 max-h-[90dvh] sm:max-h-[85vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 pb-[env(safe-area-inset-bottom)] sm:pb-0">
-              {/* Mobile Sheet Drag Handle */}
-              <div className="flex sm:hidden justify-center pt-2.5 pb-1">
-                <div className="w-10 h-1 bg-slate-300 rounded-full" />
-              </div>
-
-              {/* Receipt Header Banner with Brand Emerald Gradient */}
-              <div className="p-5 sm:p-6 bg-gradient-to-br from-[#02361B] via-[#014421] to-[#012513] text-white relative overflow-hidden border-b border-emerald-800/40 flex items-start justify-between shrink-0">
-                <div className="absolute top-0 right-0 w-36 h-36 bg-emerald-400/20 rounded-full blur-2xl pointer-events-none" />
-                <div className="absolute -bottom-6 -left-6 w-28 h-28 bg-[#7CE617]/15 rounded-full blur-xl pointer-events-none" />
-
-                <div className="relative z-10 flex items-center gap-3">
-                  <div className="relative">
-                    <div
+              {/* Desktop Table View */}
+              <div className="hidden md:block w-full max-w-full min-w-0 overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr
                       className={cn(
-                        "w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center border border-white/20 bg-white/10 backdrop-blur-xs shadow-2xs text-white",
-                        getCategoryBgClass(receiptPayment.emi?.loan_category || "Personal Loan")
+                        "border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider",
+                        isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#FAFCFB]"
                       )}
                     >
-                      {getCategoryIcon(
-                        receiptPayment.emi?.loan_category || "Personal Loan",
-                        "w-5 h-5 sm:w-6 sm:h-6 text-white"
+                      <th className="py-3.5 px-5">Payment &amp; Provider</th>
+                      <th className="py-3.5 px-4">Cycle / #</th>
+                      <th className="py-3.5 px-4">Date</th>
+                      <th className="py-3.5 px-4">Amount Paid</th>
+                      <th className="py-3.5 px-4">Method</th>
+                      <th className="py-3.5 px-4">Ref / UTR</th>
+                      <th className="py-3.5 px-4 text-center">Status</th>
+                      <th className="py-3.5 px-5 text-right">Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100/90">
+                    {filteredHistory.map((item, idx) => {
+                      const isSub = item.module === "subscription";
+                      const isEmi = item.module === "emi";
+                      const titleText = item.title || item.emi?.loan_name || "Payment";
+                      const providerName =
+                        item.provider_name || item.emi?.lender_name || "Service";
+                      const categoryName =
+                        item.category || item.emi?.loan_category || "General";
+                      const amount = Number(item.amount ?? item.paid_amount ?? 0);
+                      const itemCurrency = item.currency || item.emi?.currency || currency;
+                      const cycleLabel =
+                        item.cycle_label ||
+                        (isEmi ? `#${item.schedule?.installment_number || 1}` : "Recurring");
+                      const utr = item.transaction_reference;
+                      const statusLower = (item.payment_status || "paid").toLowerCase();
+
+                      return (
+                        <tr
+                          key={item.id}
+                          onClick={() => setReceiptPayment(item)}
+                          style={
+                            idx < 6
+                              ? { animationDelay: `${idx * 35}ms` }
+                              : undefined
+                          }
+                          className={cn(
+                            "transition-colors cursor-pointer group",
+                            isDashboardTheme ? "hover:bg-[#FAF9F7]" : isVehicleTheme ? "hover:bg-[#FDF6F7]" : isDocumentTheme ? "hover:bg-[#FFFBF5]" : isSubscriptionTheme ? "hover:bg-[#FAF8FE]" : "hover:bg-[#F8FCFA]",
+                            idx < 6 && "animate-emi-loan-in"
+                          )}
+                        >
+                          <td className="py-3.5 px-5">
+                            <div className="flex items-center gap-3">
+                              <UnifiedPaymentThumb
+                                item={item}
+                                animatePop={idx < 6}
+                                popDelayMs={idx * 35 + 50}
+                              />
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span
+                                    className={cn(
+                                      "font-black transition-colors truncate max-w-[200px]",
+                                      isDashboardTheme ? "text-[#141210] group-hover:text-[#B45309]" : isDocumentTheme ? "text-[#451A03] group-hover:text-[#EA580C]" : isSubscriptionTheme ? "text-[#1E1042] group-hover:text-[#6D28D9]" : "text-[#02361B] group-hover:text-[#0B8F3B]"
+                                    )}
+                                  >
+                                    {titleText}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "px-1.5 py-[1px] rounded-full text-[9.5px] font-bold border shrink-0 leading-tight",
+                                      isSub
+                                        ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DDD6FE]"
+                                        : isEmi
+                                        ? "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
+                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                    )}
+                                  >
+                                    {isSub ? "Sub" : item.module_label || "EMI"}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-slate-400 font-medium truncate flex items-center gap-1.5 flex-wrap">
+                                  {isEmi && <BankLogo bankName={providerName} size="xs" />}
+                                  <span className="font-semibold text-slate-600">{providerName}</span>
+                                  <span>•</span>
+                                  <span className="capitalize text-slate-500">
+                                    {categoryName}
+                                  </span>
+                                  {item.user && (
+                                    <>
+                                      <span>•</span>
+                                      <span
+                                        className={cn(
+                                          "inline-flex items-center gap-1.5 font-bold",
+                                          isDashboardTheme ? "text-[#92400E]" : isVehicleTheme ? "text-[#881337]" : isDocumentTheme ? "text-[#9A3412]" : isSubscriptionTheme ? "text-[#5B21B6]" : "text-[#0E6A39]"
+                                        )}
+                                      >
+                                        <span
+                                          className={cn(
+                                            "relative w-4 h-4 rounded-full font-black text-[9px] inline-flex items-center justify-center shrink-0 overflow-hidden ring-1",
+                                            isDashboardTheme ? "bg-[#F4F1EB] text-[#92400E] ring-[#D8D1C4]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] ring-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] ring-amber-200" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] ring-violet-200" : "bg-[#E9F9EF] text-[#0E6A39] ring-emerald-200"
+                                          )}
+                                        >
+                                          {item.user.profile_photo ? (
+                                            <Image
+                                              src={item.user.profile_photo}
+                                              alt={item.user.name}
+                                              fill
+                                              unoptimized
+                                              sizes="16px"
+                                              className="object-cover"
+                                            />
+                                          ) : (
+                                            <span>{item.user.name.charAt(0).toUpperCase()}</span>
+                                          )}
+                                        </span>
+                                        <span>{item.user.name}</span>
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span
+                              className={cn(
+                                "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border",
+                                isSub
+                                  ? "bg-violet-50 text-[#5B21B6] border-violet-200/70"
+                                  : "bg-slate-100 text-slate-700 border-slate-200/60"
+                              )}
+                            >
+                              {cycleLabel}
+                            </span>
+                          </td>
+
+                          <td className="py-3.5 px-4 font-medium text-slate-600 whitespace-nowrap">
+                            {formatDate(item.payment_date)}
+                          </td>
+
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span
+                              className={cn(
+                                "text-sm font-black tabular-nums",
+                                isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                              )}
+                            >
+                              {formatCurrency(amount, itemCurrency)}
+                            </span>
+                          </td>
+
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {getMethodBadge(item.payment_method)}
+                          </td>
+
+                          <td className="py-3.5 px-4 max-w-[180px]">
+                            {utr ? (
+                              <button
+                                type="button"
+                                onClick={(e) => handleCopyUtr(e, utr)}
+                                className={cn(
+                                  "group/utr inline-flex items-center gap-1.5 max-w-[156px] px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200/80 text-[11px] font-mono text-slate-600 transition-all cursor-pointer active:scale-95",
+                                  isDashboardTheme ? "hover:bg-[#F4F1EB] hover:text-[#141210]" : isVehicleTheme ? "hover:bg-[#FCEEF1] hover:text-[#4A0D1D]" : isDocumentTheme ? "hover:bg-[#FFF3EB] hover:text-[#451A03]" : isSubscriptionTheme ? "hover:bg-[#EFE7FE] hover:text-[#1E1042]" : "hover:bg-[#E9F9EF] hover:text-[#02361B]"
+                                )}
+                                title={`Copy UTR: ${utr}`}
+                              >
+                                <span className="truncate min-w-0">{utr}</span>
+                                {copiedUtr === utr ? (
+                                  <Check
+                                    className={cn(
+                                      "w-3 h-3 shrink-0",
+                                      isDashboardTheme ? "text-[#B45309]" : isVehicleTheme ? "text-[#881337]" : isDocumentTheme ? "text-[#EA580C]" : isSubscriptionTheme ? "text-[#6D28D9]" : "text-[#0B8F3B]"
+                                    )}
+                                  />
+                                ) : (
+                                  <Copy
+                                    className={cn(
+                                      "w-3 h-3 text-slate-400 shrink-0",
+                                      isDashboardTheme ? "group-hover/utr:text-[#92400E]" : isVehicleTheme ? "group-hover/utr:text-[#881337]" : isDocumentTheme ? "group-hover/utr:text-[#9A3412]" : isSubscriptionTheme ? "group-hover/utr:text-[#5B21B6]" : "group-hover/utr:text-[#0E6A39]"
+                                    )}
+                                  />
+                                )}
+                              </button>
+                            ) : (
+                              <span className="text-slate-400 text-xs">—</span>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border capitalize",
+                                statusLower === "failed"
+                                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                                  : statusLower === "refunded"
+                                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                                  : statusLower === "pending"
+                                  ? "bg-slate-100 text-slate-600 border-slate-200"
+                                  : isDashboardTheme ? "bg-[#F4F1EB] text-[#92400E] border-[#D8D1C4]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DDD6FE]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
+                              )}
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              {statusLower === "paid" ? "Verified" : statusLower}
+                            </span>
+                          </td>
+
+                          <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setReceiptPayment(item);
+                              }}
+                              className={cn(
+                                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95",
+                                isDashboardTheme ? "text-[#92400E] bg-[#F4F1EB] hover:bg-[#EAE5DC] border-[#D8D1C4]" : isDocumentTheme ? "text-[#9A3412] bg-[#FFF3EB] hover:bg-[#FFE5D4] border-[#FED7AA]" : isSubscriptionTheme ? "text-[#5B21B6] bg-[#EFE7FE] hover:bg-[#E4D5FD] border-[#DDD6FE]" : "text-[#0E6A39] bg-[#E7F8EE] hover:bg-[#D4F3E2] border-[#CBEFE0]"
+                              )}
+                            >
+                              <Receipt className="w-3.5 h-3.5" />
+                              <span>Receipt</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div
+                  className={cn(
+                    "px-4 sm:px-6 py-3.5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0 text-xs text-slate-500 font-medium",
+                    isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#FAFCFB]"
+                  )}
+                >
+                  <div>
+                    Page{" "}
+                    <span
+                      className={cn(
+                        "font-bold",
+                        isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                      )}
+                    >
+                      {currentPage}
+                    </span>{" "}
+                    of{" "}
+                    <span
+                      className={cn(
+                        "font-bold",
+                        isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                      )}
+                    >
+                      {totalPages}
+                    </span>{" "}
+                    ({totalCount})
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      className="h-9 sm:h-8 px-4 rounded-full border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-slate-700 transition-all cursor-pointer active:scale-95"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      className="h-9 sm:h-8 px-4 rounded-full border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-slate-700 transition-all cursor-pointer active:scale-95"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            /* Minimal Empty State */
+            <div className="p-8 sm:p-12 text-center animate-emi-loan-in">
+              <div
+                className={cn(
+                  "w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto mb-3.5 animate-emi-thumb-pop",
+                  isDashboardTheme ? "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] border-[#DDD6FE] text-[#5B21B6]" : "bg-[#E9F9EF] border-[#CBEFE0] text-[#0E6A39]"
+                )}
+              >
+                <Clock className="w-6.5 h-6.5 stroke-[2.2]" />
+              </div>
+              <h3
+                className={cn(
+                  "text-base font-black",
+                  isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                )}
+              >
+                No Payments Yet
+              </h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5 leading-relaxed font-medium">
+                {searchQuery || hasActiveFilters || selectedModule !== "all"
+                  ? "No transactions match your search or selected filters."
+                  : "Recorded EMI, subscription, and recurring payments will appear here with receipts and UTRs."}
+              </p>
+
+              {searchQuery || hasActiveFilters || selectedModule !== "all" ? (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="h-10 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-full transition-all cursor-pointer active:scale-95 inline-flex items-center justify-center"
+                >
+                  Reset Filters
+                </button>
+              ) : (
+                <Link
+                  href={isDashboardTheme ? "/dashboard" : isVehicleTheme ? "/vehicles" : isDocumentTheme ? "/documents" : isSubscriptionTheme ? "/subscriptions" : "/emis"}
+                  className={cn(
+                    "h-10 px-6 rounded-full text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer active:scale-95 inline-flex items-center justify-center gap-2",
+                    isDashboardTheme ? "btn-gradient-obsidian shadow-amber-700/25" : isVehicleTheme ? "btn-gradient-maroon shadow-[#881337]/20" : isDocumentTheme ? "btn-gradient-amber shadow-orange-600/20" : isSubscriptionTheme ? "btn-gradient-violet shadow-violet-600/20" : "btn-gradient-glow shadow-emerald-600/20"
+                  )}
+                >
+                  {isDashboardTheme ? "Back to Dashboard" : isVehicleTheme ? "Open Garage Management" : isDocumentTheme ? "Open Documents" : isSubscriptionTheme ? "Open Subscriptions" : "Open EMI Management"}
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Bottom Sheet Filters (Portaled to document.body to avoid transform clipping) */}
+        {isMobileFilterOpen &&
+          mounted &&
+          createPortal(
+            <div
+              onClick={() => setIsMobileFilterOpen(false)}
+              className="fixed inset-0 z-[100] flex items-end sm:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className={cn(
+                  "rounded-t-[28px] border-t shadow-2xl w-full p-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-4 animate-sheet-up max-h-[85vh] overflow-y-auto",
+                  isDashboardTheme ? "bg-[#FAF8F4] border-[#E7E5E0]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF8F1] border-amber-100/80" : isSubscriptionTheme ? "bg-[#F3EFFC] border-violet-100/80" : "bg-[#EDF8F2] border-emerald-100/80"
+                )}
+              >
+                <div
+                  className={cn(
+                    "w-10 h-1 rounded-full mx-auto",
+                    isDashboardTheme ? "bg-[#141210]/15" : isVehicleTheme ? "bg-[#4A0D1D]/15" : isDocumentTheme ? "bg-amber-950/15" : isSubscriptionTheme ? "bg-violet-950/15" : "bg-emerald-950/15"
+                  )}
+                />
+
+                <div className="flex items-center justify-between pb-1">
+                  <div className="flex items-center gap-2">
+                    <SlidersHorizontal
+                      className={cn(
+                        "w-4 h-4",
+                        isDashboardTheme ? "text-[#92400E]" : isVehicleTheme ? "text-[#881337]" : isDocumentTheme ? "text-[#9A3412]" : isSubscriptionTheme ? "text-[#5B21B6]" : "text-[#0E6A39]"
+                      )}
+                    />
+                    <h3
+                      className={cn(
+                        "text-[15px] font-black",
+                        isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                      )}
+                    >
+                      Filter Payments
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileFilterOpen(false)}
+                    className="w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer"
+                    aria-label="Close filters"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div
+                  className={cn(
+                    "bg-white rounded-[20px] border p-4 space-y-3.5",
+                    isDashboardTheme ? "border-[#E7E5E0]" : isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/85" : isSubscriptionTheme ? "border-violet-100/85" : "border-emerald-100/85"
+                  )}
+                >
+                  {families.length > 0 && (
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                        Vault Scope
+                      </label>
+                      <CustomDropdown
+                        value={selectedVault}
+                        onChange={(val) => {
+                          setSelectedVault(val);
+                          setCurrentPage(1);
+                        }}
+                        options={vaultFilterOptions}
+                        className="w-full"
+                        triggerClassName={cn(
+                          "rounded-[12px] h-10",
+                          isDashboardTheme ? "bg-[#FAF9F7]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
+                        )}
+                      />
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      Payment Method
+                    </label>
+                    <CustomDropdown
+                      value={selectedMethod}
+                      onChange={(val) => {
+                        setSelectedMethod(val);
+                        setCurrentPage(1);
+                      }}
+                      options={paymentMethodFilterOptions}
+                      className="w-full"
+                      triggerClassName={cn(
+                        "rounded-[12px] h-10",
+                        isDashboardTheme ? "bg-[#FAF9F7]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
+                      )}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      Sort By
+                    </label>
+                    <CustomDropdown
+                      value={selectedSort}
+                      onChange={(val) => {
+                        setSelectedSort(val);
+                        setCurrentPage(1);
+                      }}
+                      options={sortOptions}
+                      className="w-full"
+                      triggerClassName={cn(
+                        "rounded-[12px] h-10",
+                        isDashboardTheme ? "bg-[#FAF9F7]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
+                      )}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetAllFilters();
+                        setIsMobileFilterOpen(false);
+                      }}
+                      className="flex-1 h-11 rounded-full border border-slate-200 bg-white text-slate-700 text-xs font-bold active:scale-95 cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileFilterOpen(false)}
+                    className={cn(
+                      "flex-1 h-11 rounded-full text-white text-xs font-bold active:scale-95 shadow-sm cursor-pointer",
+                      isDashboardTheme ? "btn-gradient-obsidian" : isVehicleTheme ? "btn-gradient-maroon" : isDocumentTheme ? "btn-gradient-amber" : isSubscriptionTheme ? "btn-gradient-violet" : "btn-gradient-glow"
+                    )}
+                  >
+                    Apply{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
+
+        {/* Receipt Bottom Sheet / Modal (Matches #EDF8F2 Myvello Sheet Standard) */}
+        {receiptPayment &&
+          mounted &&
+          createPortal(
+            <div
+              onClick={() => setReceiptPayment(null)}
+              className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="receipt-sheet-title"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className={cn(
+                  "relative w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] animate-sheet-up sm:animate-popup-enter",
+                  isDashboardTheme ? "bg-[#FAF8F4] border-[#E7E5E0]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF8F1] border-amber-100/80" : isSubscriptionTheme ? "bg-[#F3EFFC] border-violet-100/80" : "bg-[#EDF8F2] border-emerald-100/80"
+                )}
+              >
+                {/* Sheet Top Header */}
+                <div className="px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0">
+                  <div
+                    className={cn(
+                      "w-10 h-1 rounded-full mx-auto mb-3 sm:hidden",
+                      isDashboardTheme ? "bg-[#141210]/15" : isVehicleTheme ? "bg-[#4A0D1D]/15" : isDocumentTheme ? "bg-amber-950/15" : isSubscriptionTheme ? "bg-violet-950/15" : "bg-emerald-950/15"
+                    )}
+                  />
+
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <UnifiedPaymentThumb item={receiptPayment} />
+                      <div className="min-w-0">
+                        <h3
+                          id="receipt-sheet-title"
+                          className={cn(
+                            "text-[17px] sm:text-lg font-black tracking-tight leading-tight truncate",
+                            isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                          )}
+                        >
+                          {receiptPayment.title ||
+                            receiptPayment.emi?.loan_name ||
+                            "Payment Receipt"}
+                        </h3>
+                        <p className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-1.5 truncate">
+                          {receiptPayment.module === "emi" &&
+                            (receiptPayment.provider_name || receiptPayment.emi?.lender_name) && (
+                              <BankLogo
+                                bankName={
+                                  receiptPayment.provider_name ||
+                                  receiptPayment.emi?.lender_name ||
+                                  "Bank"
+                                }
+                                size="xs"
+                              />
+                            )}
+                          <span className="truncate">
+                            {receiptPayment.subtitle ||
+                              `${receiptPayment.provider_name || "Verified"} • ${
+                                receiptPayment.category || receiptPayment.module_label
+                              }`}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setReceiptPayment(null)}
+                      aria-label="Close receipt"
+                      className={cn(
+                        "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/90 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0",
+                        isDashboardTheme ? "text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)]" : isVehicleTheme ? "text-[#4A0D1D] shadow-[0_4px_14px_-4px_rgba(74,13,29,0.12)]" : isDocumentTheme ? "text-[#451A03] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)]" : isSubscriptionTheme ? "text-[#1E1042] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.12)]" : "text-[#02361B] shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)]"
+                      )}
+                    >
+                      <X className="w-4.5 h-4.5 stroke-[2.2]" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Scrollable White Card Stack */}
+                <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-3 space-y-3">
+                  {/* Amount Summary Card */}
+                  <div
+                    className={cn(
+                      "bg-white rounded-[22px] border p-4 sm:p-5 text-center space-y-2 animate-emi-loan-in",
+                      isDashboardTheme ? "border-[#E7E5E0] shadow-[0_6px_24px_-6px_rgba(20,18,16,0.08)]" : isVehicleTheme ? "border-[#F7E5E9] shadow-[0_6px_24px_-6px_rgba(74,13,29,0.08)]" : isDocumentTheme ? "border-amber-100/85 shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)]" : isSubscriptionTheme ? "border-violet-100/85 shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)]" : "border-emerald-100/85 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)]"
+                    )}
+                  >
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                      Amount Paid
+                    </span>
+                    <div
+                      className={cn(
+                        "text-2xl sm:text-3xl font-black tracking-tight tabular-nums",
+                        isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                      )}
+                    >
+                      {formatCurrency(
+                        receiptPayment.amount ?? receiptPayment.paid_amount ?? 0,
+                        receiptPayment.currency || receiptPayment.emi?.currency || currency
                       )}
                     </div>
-                    {receiptPayment.emi?.lender_name && (
-                      <div className="absolute -bottom-1 -right-1 p-0.5 bg-white rounded-full shadow-2xs border border-slate-200">
-                        <BankLogo bankName={receiptPayment.emi?.lender_name} size="xs" />
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-black text-white">
-                      {receiptPayment.emi?.loan_name || receiptPayment.loan_name || "Loan Repayment"}
-                    </h3>
-                    <p className="text-xs text-emerald-100/80 font-medium">
-                      {receiptPayment.emi?.lender_name || "Verified Creditor"} •{" "}
-                      {receiptPayment.emi?.loan_category || "EMI"}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setReceiptPayment(null)}
-                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation relative z-10 shrink-0"
-                  aria-label="Close dialog"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Receipt Amount Hero */}
-              <div className="p-5 sm:p-6 text-center border-b border-dashed border-slate-200 bg-slate-50/50">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Amount Paid
-                </span>
-                <div className="text-2xl sm:text-3xl font-black text-[#02361B] mt-1 tracking-tight">
-                  {formatCurrency(receiptPayment.amount ?? receiptPayment.paid_amount ?? 0, receiptPayment.emi?.currency || currency)}
-                </div>
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-2xs">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Settled & Reconciled</span>
-                </div>
-              </div>
-
-              {/* Receipt Key-Value Details */}
-              <div className="p-4 sm:p-6 space-y-3.5 text-xs overflow-y-auto">
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-400 font-medium">Transaction Reference</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono font-bold text-slate-800">
-                      {receiptPayment.transaction_reference || "TXN-VERIFIED"}
-                    </span>
-                    {receiptPayment.transaction_reference && (
-                      <button
-                        type="button"
-                        onClick={(e) =>
-                          handleCopyUtr(e, receiptPayment.transaction_reference!)
-                        }
-                        className="text-emerald-700 hover:text-emerald-900 p-1 rounded active:scale-95 touch-manipulation cursor-pointer"
-                        title="Copy Reference"
+                    <div>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border capitalize",
+                          receiptPayment.payment_status === "failed"
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : receiptPayment.payment_status === "refunded"
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                            : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] border-[#ECCBD4]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DBC9FA]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#9ADBB8]"
+                        )}
                       >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>
+                          {receiptPayment.payment_status === "failed"
+                            ? "Payment Failed"
+                            : receiptPayment.payment_status === "refunded"
+                            ? "Refunded"
+                            : receiptPayment.payment_status === "pending"
+                            ? "Pending Settlement"
+                            : "Settled & Reconciled"}
+                        </span>
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-400 font-medium">Instalment Schedule</span>
-                  <span className="font-bold text-slate-800">
-                    Instalment #{receiptPayment.schedule?.installment_number || receiptPayment.installment_number || 1}
-                  </span>
-                </div>
+                  {/* Metadata Details Card */}
+                  <div
+                    style={{ animationDelay: "45ms" }}
+                    className={cn(
+                      "bg-white rounded-[22px] border divide-y divide-slate-100 px-4 sm:px-5 text-xs animate-emi-loan-in",
+                      isDashboardTheme ? "border-[#E7E5E0] shadow-[0_6px_24px_-6px_rgba(20,18,16,0.08)]" : isVehicleTheme ? "border-[#F7E5E9] shadow-[0_6px_24px_-6px_rgba(74,13,29,0.08)]" : isDocumentTheme ? "border-amber-100/85 shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)]" : isSubscriptionTheme ? "border-violet-100/85 shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)]" : "border-emerald-100/85 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)]"
+                    )}
+                  >
+                    <div className="min-h-[46px] py-2.5 flex items-center justify-between gap-3">
+                      <span className="text-slate-500 font-medium">Module</span>
+                      <span
+                        className={cn(
+                          "px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border",
+                          receiptPayment.module === "subscription"
+                            ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DDD6FE]"
+                            : receiptPayment.module === "emi"
+                            ? "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
+                            : "bg-slate-100 text-slate-600 border-slate-200"
+                        )}
+                      >
+                        {receiptPayment.module_label || "Payment"}
+                      </span>
+                    </div>
 
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-400 font-medium">Payment Date</span>
-                  <span className="font-bold text-slate-800">
-                    {formatDate(receiptPayment.payment_date)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-400 font-medium">Payment Method</span>
-                  <span>{getMethodBadge(receiptPayment.payment_method)}</span>
-                </div>
-
-                {receiptPayment.user && (
-                  <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                    <span className="text-slate-400 font-medium">Paid By</span>
-                    <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                      <div className="relative w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 font-black text-[9px] flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-emerald-200">
-                        {receiptPayment.user.profile_photo ? (
-                          <Image
-                            src={receiptPayment.user.profile_photo}
-                            alt={receiptPayment.user.name}
-                            fill
-                            unoptimized
-                            sizes="16px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <span>{receiptPayment.user.name.charAt(0).toUpperCase()}</span>
+                    <div className="min-h-[46px] py-2.5 flex items-center justify-between gap-3">
+                      <span className="text-slate-500 font-medium shrink-0">Reference / UTR</span>
+                      <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
+                        <span
+                          title={receiptPayment.transaction_reference || undefined}
+                          className={cn(
+                            "font-mono font-bold text-right break-all line-clamp-2 min-w-0",
+                            isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                          )}
+                        >
+                          {receiptPayment.transaction_reference || "TXN-VERIFIED"}
+                        </span>
+                        {receiptPayment.transaction_reference && (
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              handleCopyUtr(e, receiptPayment.transaction_reference!)
+                            }
+                            className={cn(
+                              "p-1 rounded-full active:scale-95 cursor-pointer shrink-0",
+                              isDashboardTheme ? "text-[#92400E] hover:bg-[#F4F1EB]" : isDocumentTheme ? "text-[#9A3412] hover:bg-[#FFF3EB]" : isSubscriptionTheme ? "text-[#5B21B6] hover:bg-[#EFE7FE]" : "text-[#0E6A39] hover:bg-[#E9F9EF]"
+                            )}
+                            title="Copy Reference"
+                          >
+                            {copiedUtr === receiptPayment.transaction_reference ? (
+                              <Check
+                                className={cn(
+                                  "w-3.5 h-3.5",
+                                  isDashboardTheme ? "text-[#B45309]" : isVehicleTheme ? "text-[#881337]" : isDocumentTheme ? "text-[#EA580C]" : isSubscriptionTheme ? "text-[#6D28D9]" : "text-[#0B8F3B]"
+                                )}
+                              />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
                         )}
                       </div>
-                      <span>{receiptPayment.user.name}</span>
-                      {receiptPayment.user.id === user?.id && (
-                        <span className="text-[10px] text-slate-400 font-medium">(You)</span>
-                      )}
-                    </span>
-                  </div>
-                )}
+                    </div>
 
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-slate-400 font-medium">Audit Status</span>
-                  <span className="font-semibold text-emerald-700 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    Immutable Log
-                  </span>
+                    <div className="min-h-[46px] py-2.5 flex items-center justify-between gap-3">
+                      <span className="text-slate-500 font-medium">
+                        {receiptPayment.module === "emi" ? "Instalment" : "Billing Cycle"}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-bold",
+                          isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                        )}
+                      >
+                        {receiptPayment.module === "emi"
+                          ? `Instalment ${
+                              receiptPayment.cycle_label ||
+                              `#${receiptPayment.schedule?.installment_number || 1}`
+                            }`
+                          : receiptPayment.cycle_label || "Recurring"}
+                      </span>
+                    </div>
+
+                    <div className="min-h-[46px] py-2.5 flex items-center justify-between gap-3">
+                      <span className="text-slate-500 font-medium">Payment Date</span>
+                      <span
+                        className={cn(
+                          "font-bold",
+                          isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                        )}
+                      >
+                        {formatDate(receiptPayment.payment_date)}
+                      </span>
+                    </div>
+
+                    <div className="min-h-[46px] py-2.5 flex items-center justify-between gap-3">
+                      <span className="text-slate-500 font-medium">Method</span>
+                      <span>{getMethodBadge(receiptPayment.payment_method)}</span>
+                    </div>
+
+                    {receiptPayment.user && (
+                      <div className="min-h-[46px] py-2.5 flex items-center justify-between gap-3">
+                        <span className="text-slate-500 font-medium">Paid By</span>
+                        <span
+                          className={cn(
+                            "font-bold flex items-center gap-1.5",
+                            isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "relative w-4.5 h-4.5 rounded-full font-black text-[9px] inline-flex items-center justify-center shrink-0 overflow-hidden ring-1",
+                              isDashboardTheme ? "bg-[#F4F1EB] text-[#92400E] ring-[#D8D1C4]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] ring-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] ring-amber-200" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] ring-violet-200" : "bg-[#E9F9EF] text-[#0E6A39] ring-emerald-200"
+                            )}
+                          >
+                            {receiptPayment.user.profile_photo ? (
+                              <Image
+                                src={receiptPayment.user.profile_photo}
+                                alt={receiptPayment.user.name}
+                                fill
+                                unoptimized
+                                sizes="18px"
+                                className="object-cover"
+                              />
+                            ) : (
+                              <span>{receiptPayment.user.name.charAt(0).toUpperCase()}</span>
+                            )}
+                          </span>
+                          <span>{receiptPayment.user.name}</span>
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="min-h-[46px] py-2.5 flex items-center justify-between gap-3">
+                      <span className="text-slate-500 font-medium">Audit</span>
+                      <span
+                        className={cn(
+                          "font-semibold flex items-center gap-1",
+                          isDashboardTheme ? "text-[#92400E]" : isVehicleTheme ? "text-[#881337]" : isDocumentTheme ? "text-[#9A3412]" : isSubscriptionTheme ? "text-[#5B21B6]" : "text-[#0E6A39]"
+                        )}
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Immutable Log
+                      </span>
+                    </div>
+
+                    {receiptPayment.entity?.url && (
+                      <div className="min-h-[46px] py-2.5 flex items-center justify-between gap-3">
+                        <span className="text-slate-500 font-medium">Source Record</span>
+                        <Link
+                          href={receiptPayment.entity.url}
+                          onClick={() => setReceiptPayment(null)}
+                          className={cn(
+                            "font-bold inline-flex items-center gap-1 hover:underline",
+                            isDocumentTheme ? "text-[#EA580C]" : isSubscriptionTheme ? "text-[#6D28D9]" : "text-[#0E6A39]"
+                          )}
+                        >
+                          <span>
+                            {receiptPayment.module === "subscription"
+                              ? "View Subscription"
+                              : "View Loan"}
+                          </span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Single Full-Width Primary Footer CTA (No redundant Close button) */}
+                <div className="px-4 sm:px-6 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className={cn(
+                      "w-full min-h-[46px] h-11.5 rounded-full text-white text-xs sm:text-sm font-bold shadow-lg active:scale-[0.98] transition-all cursor-pointer inline-flex items-center justify-center gap-2 touch-manipulation",
+                      isDashboardTheme ? "btn-gradient-obsidian shadow-amber-700/25" : isVehicleTheme ? "btn-gradient-maroon shadow-[#881337]/20" : isDocumentTheme ? "btn-gradient-amber shadow-orange-600/20" : isSubscriptionTheme ? "btn-gradient-violet shadow-violet-600/20" : "btn-gradient-glow shadow-emerald-600/20"
+                    )}
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>Print Receipt</span>
+                  </button>
                 </div>
               </div>
-
-              {/* Receipt Footer Actions */}
-              <div className="p-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="h-10 px-4 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation"
-                >
-                  <Printer className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Print Receipt</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setReceiptPayment(null)}
-                  className="h-10 px-5 rounded-[12px] btn-gradient-glow text-white font-bold text-xs inline-flex items-center justify-center transition-all cursor-pointer shadow-md shadow-emerald-500/25 active:scale-95 touch-manipulation"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+            </div>,
+            document.body
+          )}
       </div>
     </div>
   );

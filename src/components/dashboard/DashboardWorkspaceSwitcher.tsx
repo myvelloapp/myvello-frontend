@@ -1,0 +1,222 @@
+"use client";
+
+import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import { ChevronDown, Check, Plus } from "lucide-react";
+import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
+import { DASHBOARD_MODULE_META } from "@/components/dashboard/dashboardTypes";
+import { normalizeGroupFeatures } from "@/lib/groupFeatures";
+import type { WorkspaceId, WorkspaceItem } from "@/context/WorkspaceContext";
+import { cn } from "@/lib/utils";
+
+interface DashboardWorkspaceSwitcherProps {
+  workspaces: WorkspaceItem[];
+  activeWorkspaceId: WorkspaceId;
+  onSelect: (id: WorkspaceId) => void;
+  variant?: "hero-pill" | "desktop-pill";
+}
+
+interface DashboardWorkspaceMenuProps {
+  workspaces: WorkspaceItem[];
+  activeWorkspaceId: WorkspaceId;
+  onSelect: (id: WorkspaceId) => void;
+  onClose: () => void;
+  className?: string;
+}
+
+/**
+ * Shared Obsidian + Gold "Switch Workspace" dropdown menu showing module category pills
+ * (Garage, EMI, Sub, Doc) and the Manage Groups footer. Used in both mobile header and desktop sidebar.
+ */
+export function DashboardWorkspaceMenu({
+  workspaces,
+  activeWorkspaceId,
+  onSelect,
+  onClose,
+  className,
+}: DashboardWorkspaceMenuProps) {
+  return (
+    <div
+      className={cn(
+        "bg-white rounded-[22px] border border-[#E7E5E0] shadow-[0_22px_50px_-12px_rgba(20,18,16,0.32)] overflow-hidden z-[60] animate-in fade-in slide-in-from-top-2 duration-200",
+        className
+      )}
+    >
+      <div className="px-3.5 py-2.5 border-b border-[#F0EEEA] flex items-center justify-between gap-2 bg-[#FAF9F7]">
+        <h3 className="text-[12.5px] font-black text-[#141210] tracking-tight">
+          Switch Workspace
+        </h3>
+        <span className="px-2 py-0.5 rounded-full bg-[#F2EFE9] border border-[#E7E5E0] text-[10px] font-bold text-[#44403C]">
+          {workspaces.length} active
+        </span>
+      </div>
+
+      <div className="p-1.5 space-y-0.5 max-h-72 overflow-y-auto">
+        {workspaces.map((w) => {
+          const isSelected = w.id === activeWorkspaceId;
+          const isGroup = w.type === "family";
+          const groupFeatures = isGroup ? normalizeGroupFeatures(w.features) : [];
+
+          return (
+            <button
+              key={String(w.id)}
+              type="button"
+              onClick={() => {
+                onSelect(w.id);
+                onClose();
+              }}
+              className={cn(
+                "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[14px] text-left transition-all cursor-pointer active:scale-[0.99] touch-manipulation",
+                isSelected
+                  ? "bg-[#F4F1EB] border border-[#D8D1C4] text-[#141210]"
+                  : "hover:bg-[#F8F7F4] border border-transparent text-slate-800"
+              )}
+            >
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <MemberAvatarStack
+                  members={w.members_preview}
+                  count={w.members_count}
+                  type={w.type}
+                  size="sm"
+                  theme="obsidian"
+                />
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12.5px] font-bold truncate leading-snug text-[#141210]">
+                    {w.name}
+                  </p>
+
+                  {isGroup ? (
+                    <div className="flex items-center gap-1 flex-wrap mt-0.5">
+                      {groupFeatures.map((f) => (
+                        <span
+                          key={f}
+                          className={cn(
+                            "inline-flex items-center gap-1 px-1.5 py-[1px] rounded-full text-[9px] font-extrabold border leading-tight",
+                            DASHBOARD_MODULE_META[f].tagClass
+                          )}
+                        >
+                          <span
+                            className="w-1.5 h-1.5 rounded-full"
+                            style={{ backgroundColor: DASHBOARD_MODULE_META[f].dotColor }}
+                          />
+                          {DASHBOARD_MODULE_META[f].shortTag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[10px] font-medium text-slate-400 leading-tight mt-0.5">
+                      All 4 modules • Only you
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {isSelected && (
+                <span className="w-5 h-5 rounded-full bg-[#1C1917] text-amber-300 flex items-center justify-center shrink-0">
+                  <Check className="w-3 h-3 stroke-[3]" />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="p-2 border-t border-[#F0EEEA] bg-[#FAF9F7]">
+        <Link
+          href="/family"
+          onClick={onClose}
+          className="w-full h-8.5 rounded-[12px] bg-white hover:bg-[#F2EFE9] border border-[#E7E5E0] text-[11px] font-bold text-[#1C1917] flex items-center justify-center gap-1.5 transition-colors"
+        >
+          <Plus className="w-3.5 h-3.5 text-[#B45309]" />
+          <span>Manage Groups</span>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Global single workspace switcher for /dashboard.
+ * Shows Personal (default) + all groups with compact colored module tags (Garage, EMI, Sub, Doc).
+ */
+export function DashboardWorkspaceSwitcher({
+  workspaces,
+  activeWorkspaceId,
+  onSelect,
+  variant = "hero-pill",
+}: DashboardWorkspaceSwitcherProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [isOpen]);
+
+  const active =
+    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const isHero = variant === "hero-pill";
+
+  return (
+    <div ref={containerRef} className="relative pointer-events-auto">
+      <button
+        type="button"
+        onClick={() => setIsOpen((v) => !v)}
+        aria-label="Switch workspace"
+        title="Switch workspace"
+        className={cn(
+          "flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98] touch-manipulation select-none backdrop-blur-md",
+          isHero
+            ? cn(
+                "h-11 px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px]",
+                isOpen
+                  ? "bg-white border-amber-400 ring-2 ring-amber-500/15 shadow-sm text-slate-900 border"
+                  : "bg-white hover:bg-white text-slate-800 shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)] border border-white"
+              )
+            : "h-10 pl-2 pr-3.5 rounded-[15px] bg-white hover:bg-[#FAF9F6] border border-[#E7E5E0] shadow-xs max-w-[260px]"
+        )}
+      >
+        <MemberAvatarStack
+          members={active?.members_preview}
+          count={active?.members_count}
+          type={active?.type || "personal"}
+          size="sm"
+          theme="obsidian"
+        />
+
+        <span
+          className={cn(
+            "font-extrabold text-[13px] text-[#141210] truncate text-left",
+            isHero ? "max-w-[130px] sm:max-w-[170px]" : "max-w-[180px]"
+          )}
+        >
+          {active?.name || "Personal Vault"}
+        </span>
+
+        <ChevronDown
+          className={cn(
+            "w-4 h-4 text-slate-400 transition-transform shrink-0",
+            isOpen && "rotate-180 text-[#B45309]"
+          )}
+        />
+      </button>
+
+      {isOpen && (
+        <DashboardWorkspaceMenu
+          workspaces={workspaces}
+          activeWorkspaceId={activeWorkspaceId}
+          onSelect={onSelect}
+          onClose={() => setIsOpen(false)}
+          className="absolute right-0 mt-2 w-[276px] sm:w-[292px]"
+        />
+      )}
+    </div>
+  );
+}

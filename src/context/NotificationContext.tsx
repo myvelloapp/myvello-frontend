@@ -1,14 +1,26 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { Bell, X, Users } from "lucide-react";
+import { useRouter, usePathname } from "next/navigation";
+import { ChevronRight, X } from "lucide-react";
 import {
   notificationService,
   NotificationItem,
   NotificationFilter,
 } from "@/services/notificationService";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import {
+  isWindowDocumentTheme,
+  isWindowSubscriptionTheme,
+  useWorkspace,
+} from "@/context/WorkspaceContext";
+import {
+  NotificationArtworkTile,
+  navigateFromNotificationAction,
+  normalizeNotificationText,
+  resolveNotificationVisuals,
+} from "@/components/notifications/NotificationFeedRow";
+import { cn } from "@/lib/utils";
 
 interface NotificationContextType {
   notifications: NotificationItem[];
@@ -21,17 +33,6 @@ interface NotificationContextType {
   markAllAsRead: () => Promise<void>;
   deleteNotification: (id: number) => Promise<void>;
   clearRead: () => Promise<void>;
-}
-
-function normalizeNotificationText(text?: string): string {
-  if (!text) return "";
-  return text
-    .replace(/\bfamily workspace\b/gi, "group")
-    .replace(/' Workspace\b/g, "' Group")
-    .replace(/" Workspace\b/g, '" Group')
-    .replace(/\bFamily Member Joined\b/g, "Group Member Joined")
-    .replace(/\bFamily Workspace Update\b/g, "Group Update")
-    .replace(/\bworkspace\b/gi, "group");
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
@@ -49,14 +50,19 @@ function areNotificationsEqual(a: NotificationItem[], b: NotificationItem[]): bo
       itemA.title !== itemB.title ||
       itemA.message !== itemB.message ||
       itemA.type !== itemB.type ||
+      itemA.timestamp !== itemB.timestamp ||
       itemA.action_url !== itemB.action_url ||
       itemA.action_label !== itemB.action_label ||
       itemA.trigger_key !== itemB.trigger_key ||
       itemA.emi_id !== itemB.emi_id ||
+      itemA.subscription_id !== itemB.subscription_id ||
       itemA.emi?.id !== itemB.emi?.id ||
       itemA.emi?.loan_name !== itemB.emi?.loan_name ||
       itemA.emi?.loan_category !== itemB.emi?.loan_category ||
-      itemA.emi?.lender_name !== itemB.emi?.lender_name
+      itemA.emi?.lender_name !== itemB.emi?.lender_name ||
+      itemA.discovery?.id !== itemB.discovery?.id ||
+      itemA.discovery?.loan_category !== itemB.discovery?.loan_category ||
+      itemA.subscription?.id !== itemB.subscription?.id
     ) {
       return false;
     }
@@ -64,9 +70,134 @@ function areNotificationsEqual(a: NotificationItem[], b: NotificationItem[]): bo
   return true;
 }
 
+function IncomingNotificationBanner({
+  item,
+  isVioletWindow,
+  isAmberWindow = false,
+  onClick,
+  onDismiss,
+}: {
+  item: NotificationItem;
+  isVioletWindow: boolean;
+  isAmberWindow?: boolean;
+  onClick: () => void;
+  onDismiss: () => void;
+}) {
+  const [isHovered, setIsHovered] = useState(false);
+  const visuals = resolveNotificationVisuals(item, isVioletWindow);
+
+  useEffect(() => {
+    if (isHovered) return;
+    const toastTimer = setTimeout(() => {
+      onDismiss();
+    }, 6500);
+    return () => clearTimeout(toastTimer);
+  }, [isHovered, onDismiss, item.id]);
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed top-[max(0.75rem,calc(0.5rem+env(safe-area-inset-top)))] inset-x-3.5 max-w-[420px] mx-auto sm:top-20 sm:right-8 sm:left-auto sm:w-[392px] sm:max-w-[calc(100vw-4rem)] sm:mx-0 z-[100] animate-in fade-in slide-in-from-top-4 duration-300 select-none"
+    >
+      <div
+        onClick={onClick}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        className={cn(
+          "p-3.5 sm:p-4 rounded-[22px] bg-white/95 backdrop-blur-xl border transition-all cursor-pointer flex items-start gap-3 sm:gap-3.5 group ring-4 active:scale-[0.99] touch-manipulation",
+          isAmberWindow
+            ? "border-amber-200/85 hover:border-amber-300 hover:bg-white shadow-[0_16px_42px_-10px_rgba(120,53,15,0.22)] ring-amber-500/10"
+            : isVioletWindow
+            ? "border-violet-200/85 hover:border-violet-300 hover:bg-white shadow-[0_16px_42px_-10px_rgba(46,16,101,0.22)] ring-violet-500/10"
+            : "border-emerald-200/85 hover:border-emerald-300 hover:bg-white shadow-[0_16px_42px_-10px_rgba(2,54,27,0.18)] ring-emerald-500/10"
+        )}
+      >
+        <NotificationArtworkTile
+          item={item}
+          visuals={visuals}
+          isSubscriptionTheme={isVioletWindow}
+          compact
+          showUnreadDot={!item.is_read}
+        />
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span
+                className={cn(
+                  "px-2 py-0.5 rounded-full text-[9.5px] font-bold border leading-none shrink-0",
+                  visuals.typeMeta.pillClass
+                )}
+              >
+                {visuals.typeMeta.label}
+              </span>
+              <span className="text-[10.5px] sm:text-[11px] text-slate-400 font-medium truncate">
+                Just now
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDismiss();
+              }}
+              className="w-6 h-6 min-w-[24px] min-h-[24px] rounded-full text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer shrink-0 -mr-1 -mt-0.5 active:scale-95 touch-manipulation"
+              aria-label="Dismiss notification alert"
+            >
+              <X className="w-3.5 h-3.5 stroke-[2.2]" />
+            </button>
+          </div>
+
+          <h4
+            className={cn(
+              "text-[13px] sm:text-[13.5px] font-black tracking-tight transition-colors line-clamp-1 mt-1",
+              isAmberWindow
+                ? "text-[#451A03] group-hover:text-[#9A3412]"
+                : visuals.useVioletAccent || isVioletWindow
+                ? "text-[#1E1042] group-hover:text-[#5B21B6]"
+                : "text-[#02361B] group-hover:text-[#0E6A39]"
+            )}
+          >
+            {normalizeNotificationText(item.title)}
+          </h4>
+
+          <p className="text-[11px] sm:text-[11.5px] text-slate-500 font-medium line-clamp-2 mt-0.5 leading-snug">
+            {normalizeNotificationText(item.message)}
+          </p>
+
+          {item.action_label && (
+            <div className="mt-2 flex items-center">
+              <span
+                className={cn(
+                  "h-6.5 px-3 rounded-full border text-[10.5px] font-bold inline-flex items-center gap-1 transition-colors",
+                  isAmberWindow
+                    ? "bg-[#FFF3EB] group-hover:bg-[#FFE5D4] text-[#9A3412] border-orange-200/90"
+                    : visuals.useVioletAccent || isVioletWindow
+                    ? "bg-[#EFE7FE] group-hover:bg-[#E4D5FD] text-[#5B21B6] border-[#DBC9FA]"
+                    : "bg-[#E9F9EF] group-hover:bg-[#DCF4E5] text-[#0E6A39] border-[#9ADBB8]/70"
+                )}
+              >
+                <span>{normalizeNotificationText(item.action_label)}</span>
+                <ChevronRight className="w-3 h-3 stroke-[2.4]" />
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user } = useAuth();
+  const { isSubscriptionTheme, isDocumentTheme } = useWorkspace();
+  const isVioletWindow = isWindowSubscriptionTheme(isSubscriptionTheme, pathname);
+  const isAmberWindow = isWindowDocumentTheme(isDocumentTheme, pathname);
+  const userId = user?.id ?? null;
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -87,6 +218,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const prevUnreadCountRef = useRef<number>(0);
   const isInitialLoadRef = useRef<boolean>(true);
   const isFetchingRef = useRef<boolean>(false);
+  const lastFetchAtRef = useRef<number>(0);
+  const syncedPushUserIdRef = useRef<number | null>(null);
 
   // Broadcast helper for real-time multi-tab syncing
   const broadcastSync = (type: string) => {
@@ -106,7 +239,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       // Normalize parameter: supports fetchNotifications(true) or fetchNotifications(filter, true)
       const isSilent = typeof filterOverrideOrSilent === "boolean" ? filterOverrideOrSilent : (isSilentParam ?? false);
 
-      if (!user) {
+      if (!userId) {
         setNotifications([]);
         setUnreadCount(0);
         setIsLoading(false);
@@ -183,14 +316,19 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           notificationsRef.current = newNotifications;
           unreadCountRef.current = newUnreadCount;
         }
+        lastFetchAtRef.current = Date.now();
       } catch (err) {
-        console.error("Failed to load notifications:", err);
+        if (isSilent) {
+          console.warn("Failed to refresh notifications:", err);
+        } else {
+          console.error("Failed to load notifications:", err);
+        }
       } finally {
         isFetchingRef.current = false;
         setIsLoading(false);
       }
     },
-    [user]
+    [userId]
   );
 
   // Initial fetch on mount / user change
@@ -200,7 +338,13 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   // Automatic background push subscription synchronization for active user
   useEffect(() => {
-    if (!user || typeof window === "undefined") return;
+    if (!userId || typeof window === "undefined") {
+      syncedPushUserIdRef.current = null;
+      return;
+    }
+    if (syncedPushUserIdRef.current === userId) return;
+    syncedPushUserIdRef.current = userId;
+
     if ("Notification" in window && Notification.permission === "granted") {
       import("@/lib/pushNotifications").then(({ getExistingSubscription, syncPushSubscriptionToBackend, subscribeToPush }) => {
         getExistingSubscription().then(async (sub) => {
@@ -212,11 +356,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         }).catch(() => {});
       });
     }
-  }, [user]);
+  }, [userId]);
 
-  // Live real-time background sync & instant window focus revalidation
+  // Live real-time background sync & throttled window focus revalidation
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
     let timer: NodeJS.Timeout;
 
@@ -231,11 +375,12 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     timer = setTimeout(tick, 30000);
 
     const handleFocus = () => {
+      if (document.hidden || Date.now() - lastFetchAtRef.current < 15_000) return;
       fetchNotifications(true);
     };
 
     const handleVisibilityChange = () => {
-      if (!document.hidden) {
+      if (!document.hidden && Date.now() - lastFetchAtRef.current >= 15_000) {
         fetchNotifications(true);
       }
     };
@@ -262,7 +407,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       window.removeEventListener("myvello:refresh_payments", handleEventDrivenRefresh);
       window.removeEventListener("myvello:refresh_family", handleEventDrivenRefresh);
     };
-  }, [user, fetchNotifications]);
+  }, [userId, fetchNotifications]);
 
   // Multi-tab real-time synchronization
   useEffect(() => {
@@ -284,14 +429,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     };
   }, [fetchNotifications]);
 
-  // Auto-dismiss floating instant notification banner after 6 seconds
-  useEffect(() => {
-    if (!incomingToast) return;
-    const toastTimer = setTimeout(() => {
-      setIncomingToast(null);
-    }, 6000);
-    return () => clearTimeout(toastTimer);
-  }, [incomingToast]);
+  const dismissIncomingToast = useCallback(() => {
+    setIncomingToast(null);
+  }, []);
 
   const markAsRead = async (id: number) => {
     // Optimistic update
@@ -369,10 +509,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       await markAsRead(toast.id);
     }
     if (toast.action_url) {
-      if (typeof window !== "undefined" && window.location.pathname === toast.action_url.split("?")[0]) {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
-      }
-      router.push(toast.action_url);
+      navigateFromNotificationAction(toast.action_url, router);
     } else {
       router.push("/notifications");
     }
@@ -395,49 +532,16 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     >
       {children}
 
-      {/* Instant Floating Live Notification Popup Banner */}
+      {/* Instant Floating Live Notification Popup Banner (Desktop & Mobile unified, window-themed) */}
       {incomingToast && (
-        <div className="fixed top-[max(0.75rem,calc(0.5rem+env(safe-area-inset-top)))] inset-x-3.5 max-w-[420px] mx-auto sm:top-20 sm:right-8 sm:left-auto sm:max-w-sm sm:w-full sm:mx-0 z-[100] animate-in fade-in slide-in-from-top-4 duration-300 select-none">
-          <div
-            onClick={handleToastClick}
-            className="p-3.5 sm:p-4 rounded-2xl bg-white/95 backdrop-blur-md shadow-[0_12px_36px_-6px_rgba(2,54,27,0.18)] border border-emerald-100/90 hover:border-emerald-300 transition-all cursor-pointer flex items-start gap-3 sm:gap-3.5 group ring-4 ring-emerald-500/10"
-          >
-            <div className="w-9 h-9 rounded-xl btn-gradient-glow text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5 group-hover:scale-105 transition-transform">
-              {incomingToast.type === "family" ? (
-                <Users className="w-4 h-4 text-white" />
-              ) : (
-                <Bell className="w-4 h-4 text-white animate-bounce" />
-              )}
-            </div>
-
-            <div className="flex-1 min-w-0 pr-2">
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80 shadow-2xs">
-                  New Alert
-                </span>
-                <span className="text-[11px] text-slate-400 font-medium">Just now</span>
-              </div>
-              <h4 className="text-xs font-black text-[#02361B] group-hover:text-emerald-700 transition-colors line-clamp-1">
-                {normalizeNotificationText(incomingToast.title)}
-              </h4>
-              <p className="text-[11px] text-slate-500 font-medium line-clamp-2 mt-0.5 leading-snug">
-                {normalizeNotificationText(incomingToast.message)}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIncomingToast(null);
-              }}
-              className="w-7 h-7 min-w-[28px] min-h-[28px] rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 -mr-1 -mt-1 active:scale-95 touch-manipulation"
-              aria-label="Dismiss notification alert"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+        <IncomingNotificationBanner
+          key={incomingToast.id}
+          item={incomingToast}
+          isVioletWindow={isVioletWindow}
+          isAmberWindow={isAmberWindow}
+          onClick={handleToastClick}
+          onDismiss={dismissIncomingToast}
+        />
       )}
     </NotificationContext.Provider>
   );

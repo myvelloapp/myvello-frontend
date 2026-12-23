@@ -402,28 +402,70 @@ export const PRIMARY_CURRENCIES: CurrencyItem[] = [
   },
 ];
 
-// Helper to get time zone offset string (e.g. "GMT+5:30")
+const _timezoneOffsetCache = new Map<string, string>();
+let _allWorldCurrenciesCache: CurrencyItem[] | null = null;
+let _baseWorldTimezoneItemsCache: Array<{ value: string; friendlyName: string; offset: string }> | null = null;
+
+// Canonicalize legacy PHP/ICU timezone aliases to modern IANA identifiers
+export function normalizeTimezoneAlias(rawTz?: string | null, currencyFallback = "INR"): string {
+  const tz = (rawTz || "").trim();
+  if (!tz) return getDefaultTimezoneForCurrency(currencyFallback);
+  if (tz === "Asia/Calcutta") return "Asia/Kolkata";
+  if (tz === "Asia/Katmandu") return "Asia/Kathmandu";
+  if (tz === "Asia/Saigon") return "Asia/Ho_Chi_Minh";
+  return tz;
+}
+
+// Helper to get cached time zone offset string (e.g. "GMT+5:30")
 export function getTimezoneOffset(timeZone: string): string {
+  const cached = _timezoneOffsetCache.get(timeZone);
+  if (cached !== undefined) return cached;
+
+  let offset = "GMT";
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
       timeZone,
       timeZoneName: "shortOffset",
     }).formatToParts(new Date());
     const tzPart = parts.find((p) => p.type === "timeZoneName");
-    return tzPart ? tzPart.value : "GMT";
+    if (tzPart) offset = tzPart.value;
   } catch {
-    return "GMT";
+    offset = "GMT";
+  }
+  _timezoneOffsetCache.set(timeZone, offset);
+  return offset;
+}
+
+// O(1) display label formatter for a single IANA timezone without enumerating all 400+ zones
+export function formatTimezoneLabel(timeZone: string): string {
+  const cleanTz = timeZone || "UTC";
+  const offset = getTimezoneOffset(cleanTz);
+  return `${cleanTz.replace(/_/g, " ")} (${offset})`;
+}
+
+function getIntlSupportedValues(key: "currency" | "timeZone"): string[] {
+  if (typeof Intl === "undefined") return [];
+  const intlWithSupported = Intl as typeof Intl & {
+    supportedValuesOf?: (key: "currency" | "timeZone") => string[];
+  };
+  if (typeof intlWithSupported.supportedValuesOf !== "function") return [];
+  try {
+    return intlWithSupported.supportedValuesOf(key);
+  } catch {
+    return [];
   }
 }
 
-// Generate the complete list of 160+ world currencies
+// Generate & cache the complete list of 160+ world currencies
 export function getAllWorldCurrencies(): CurrencyItem[] {
+  if (_allWorldCurrenciesCache) return _allWorldCurrenciesCache;
+
   const primaryCodes = new Set(PRIMARY_CURRENCIES.map((c) => c.code));
   const fullList: CurrencyItem[] = [...PRIMARY_CURRENCIES];
 
-  if (typeof Intl !== "undefined" && typeof (Intl as any).supportedValuesOf === "function") {
-    try {
-      const allCodes: string[] = (Intl as any).supportedValuesOf("currency");
+  try {
+    const allCodes = getIntlSupportedValues("currency");
+    if (allCodes.length > 0) {
       const displayNames = new Intl.DisplayNames(["en"], { type: "currency" });
 
       for (const code of allCodes) {
@@ -458,11 +500,12 @@ export function getAllWorldCurrencies(): CurrencyItem[] {
           });
         }
       }
-    } catch {
-      // Fallback to primary currencies
     }
+  } catch {
+    // Fallback to primary currencies
   }
 
+  _allWorldCurrenciesCache = fullList;
   return fullList;
 }
 
@@ -512,73 +555,73 @@ export function getSuggestedTimezonesForCurrency(currencyCode: string): string[]
   return [];
 }
 
-// Get all IANA Timezones formatted cleanly for dropdown
+// Get all IANA Timezones formatted cleanly for dropdown (cached across openings)
 export function getAllWorldTimezones(selectedCurrency?: string): Array<{
   value: string;
   label: string;
   badge?: string;
   offset: string;
 }> {
-  let allTz: string[] = [];
+  if (!_baseWorldTimezoneItemsCache) {
+    const allTz = [...getIntlSupportedValues("timeZone")];
 
-  if (typeof Intl !== "undefined" && typeof (Intl as any).supportedValuesOf === "function") {
-    try {
-      allTz = (Intl as any).supportedValuesOf("timeZone");
-    } catch {
-      allTz = [];
+    // Inject essential modern timezones that engines might store under legacy names
+    const modernAliases = [
+      "Asia/Kolkata",
+      "Asia/Kathmandu",
+      "Asia/Ho_Chi_Minh",
+      "Europe/Kyiv",
+      "Asia/Yangon",
+    ];
+    for (const alias of modernAliases) {
+      if (!allTz.includes(alias)) {
+        allTz.unshift(alias);
+      }
     }
-  }
 
-  // Inject essential modern timezones that engines might store under legacy names
-  const modernAliases = [
-    "Asia/Kolkata",
-    "Asia/Kathmandu",
-    "Asia/Ho_Chi_Minh",
-    "Europe/Kyiv",
-    "Asia/Yangon",
-  ];
-  for (const alias of modernAliases) {
-    if (!allTz.includes(alias)) {
-      allTz.unshift(alias);
+    if (!allTz.includes("UTC")) {
+      allTz.unshift("UTC");
     }
-  }
 
-  if (!allTz.includes("UTC")) {
-    allTz.unshift("UTC");
+    const baseSeen = new Set<string>();
+    const baseItems: Array<{ value: string; friendlyName: string; offset: string }> = [];
+    for (const tz of allTz) {
+      const lower = tz.toLowerCase();
+      if (baseSeen.has(lower)) continue;
+      baseSeen.add(lower);
+      baseItems.push({
+        value: tz,
+        friendlyName: tz.replace(/_/g, " "),
+        offset: getTimezoneOffset(tz),
+      });
+    }
+    _baseWorldTimezoneItemsCache = baseItems;
   }
 
   const suggested = selectedCurrency
     ? getSuggestedTimezonesForCurrency(selectedCurrency)
     : [];
 
+  const suggestedSet = new Set(suggested.map((s) => s.toLowerCase()));
   const suggestedItems: Array<{ value: string; label: string; badge?: string; offset: string }> = [];
   const otherItems: Array<{ value: string; label: string; badge?: string; offset: string }> = [];
-  const seen = new Set<string>();
 
-  // Ensure suggested timezones are placed first at the top of the list
   for (const sug of suggested) {
     const offset = getTimezoneOffset(sug);
-    const friendlyName = sug.replace(/_/g, " ");
     suggestedItems.push({
       value: sug,
-      label: `${friendlyName} (${offset})`,
+      label: `${sug.replace(/_/g, " ")} (${offset})`,
       badge: "Suggested",
       offset,
     });
-    seen.add(sug.toLowerCase());
   }
 
-  for (const tz of allTz) {
-    if (seen.has(tz.toLowerCase())) continue;
-    seen.add(tz.toLowerCase());
-
-    const offset = getTimezoneOffset(tz);
-    const friendlyName = tz.replace(/_/g, " ");
-
+  for (const item of _baseWorldTimezoneItemsCache) {
+    if (suggestedSet.has(item.value.toLowerCase())) continue;
     otherItems.push({
-      value: tz,
-      label: `${friendlyName} (${offset})`,
-      offset,
+      value: item.value,
+      label: `${item.friendlyName} (${item.offset})`,
+      offset: item.offset,
     });
   }
 
@@ -699,7 +742,7 @@ export function detectGeoPreferences(): DetectedGeoInfo {
   let browserTz = "Asia/Kolkata";
   try {
     const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (resolved) browserTz = resolved;
+    if (resolved) browserTz = normalizeTimezoneAlias(resolved);
   } catch {
     // fallback
   }

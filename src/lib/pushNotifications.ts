@@ -115,49 +115,10 @@ export async function subscribeToPush(): Promise<{
     // 4. Save to Backend Database
     await syncPushSubscriptionToBackend(subscription);
 
-    try {
-      await fetch("/api/push/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "save",
-          subscription: subscription.toJSON(),
-        }),
-      });
-    } catch {
-      // ignore
-    }
-
     return { success: true, subscription };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error subscribing to push:", err);
-    return { success: false, error: err?.message || "Failed to activate push notifications." };
-  }
-}
-
-export async function sendTestNotification(subscription: PushSubscription): Promise<{
-  success: boolean;
-  message?: string;
-  error?: string;
-}> {
-  try {
-    const res = await fetch("/api/push/test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "send",
-        subscription: subscription.toJSON(),
-      }),
-    });
-
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      return { success: false, error: data.error || "Failed to deliver test notification." };
-    }
-
-    return { success: true, message: data.message };
-  } catch (err: any) {
-    console.error("Error sending test push:", err);
-    return { success: false, error: err?.message || "Could not reach push delivery service." };
+    const message = err instanceof Error ? err.message : undefined;
+    return { success: false, error: message || "Failed to activate push notifications." };
   }
 }

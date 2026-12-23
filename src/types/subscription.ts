@@ -1,8 +1,14 @@
 export type SubscriptionStatus = "active" | "paused" | "cancelled" | "archived";
 export type OwnershipType = "personal" | "family_shared";
-export type BillingCycle = "daily" | "weekly" | "monthly" | "quarterly" | "half_yearly" | "yearly" | "custom";
-export type ConfidenceLevel = "high" | "medium" | "low";
-export type DiscoveryStatus = "pending" | "approved" | "ignored" | "duplicate";
+export type SubscriptionRenewalMode = "auto" | "from_payment" | "preserve_anchor";
+export type BillingCycle =
+  | "daily"
+  | "weekly"
+  | "monthly"
+  | "quarterly"
+  | "half_yearly"
+  | "yearly"
+  | "custom";
 
 export interface SubscriptionCategory {
   id: number;
@@ -11,7 +17,7 @@ export interface SubscriptionCategory {
   slug: string;
   icon?: string | null;
   color?: string | null;
-  is_default: boolean;
+  is_active?: boolean;
 }
 
 export interface Subscription {
@@ -35,22 +41,55 @@ export interface Subscription {
   payment_method?: string | null;
   auto_renewal: boolean;
   status: SubscriptionStatus;
-  source: "manual" | "gmail";
+  source:
+    | "manual"
+    | "android_notification"
+    | "desktop_clip"
+    | "receipt_ocr"
+    | "manual_convert"
+    | "template";
   reminder_enabled: boolean;
   reminder_days_before?: number[] | null;
+  reminder_time?: string | null;
+  effective_reminder_time?: string;
+  is_custom_reminder_time?: boolean;
   notes?: string | null;
   created_at: string;
   updated_at: string;
 
-  // Appended / Eager-loaded attributes
   monthly_equivalent?: number;
   annual_equivalent?: number;
+  converted_currency?: string;
+  converted_amount?: number;
+  converted_monthly_equivalent?: number;
+  converted_annual_equivalent?: number;
+  fx_rate?: number;
   days_until_due?: number;
   category?: SubscriptionCategory | null;
-  family?: { id: number; name: string } | null;
-  user?: { id: number; name: string; email: string } | null;
+  family?: {
+    id: number;
+    name: string;
+    members?: Array<{
+      id: number;
+      user_id: number;
+      role?: string;
+      user?: { id: number; name: string; email?: string; profile_photo?: string | null };
+    }>;
+  } | null;
+  user?: { id: number; name: string; email: string; profile_photo?: string | null } | null;
   payments?: SubscriptionPayment[];
   price_histories?: SubscriptionPriceHistory[];
+  payment_summary?: {
+    total_paid: number;
+    total_payments_count: number;
+    paid_count: number;
+    failed_count: number;
+    refunded_count: number;
+    last_payment_date?: string | null;
+    last_payment_amount?: number | null;
+    next_expected_payment_date?: string | null;
+    next_expected_amount?: number | null;
+  };
 }
 
 export interface SubscriptionPayment {
@@ -60,8 +99,9 @@ export interface SubscriptionPayment {
   currency: string;
   payment_date: string;
   payment_status: "paid" | "pending" | "failed" | "refunded";
+  payment_method?: string | null;
   reference_number?: string | null;
-  source: "manual" | "gmail";
+  source: string;
   notes?: string | null;
   created_at: string;
   subscription?: {
@@ -78,64 +118,8 @@ export interface SubscriptionPriceHistory {
   new_amount: number;
   currency: string;
   effective_date: string;
-  reason?: string | null;
+  change_reason?: string | null;
   created_at: string;
-}
-
-export interface SubscriptionDiscovery {
-  id: number;
-  user_id: number;
-  integration_id: number;
-  subscription_id?: number | null;
-  merchant: string;
-  email_sender?: string | null;
-  email_subject: string;
-  email_message_id: string;
-  amount?: number | null;
-  currency: string;
-  billing_cycle?: string | null;
-  transaction_date?: string | null;
-  next_payment_date?: string | null;
-  confidence: number;
-  confidence_level: ConfidenceLevel;
-  detection_source: string;
-  status: DiscoveryStatus;
-  raw_metadata?: {
-    sender?: string;
-    subject?: string;
-    snippet?: string;
-    detected_cycle?: string;
-  } | null;
-  reviewed_at?: string | null;
-  created_at: string;
-  subscription?: {
-    id: number;
-    name: string;
-    status: SubscriptionStatus;
-  } | null;
-  integration?: {
-    id: number;
-    email_address: string;
-  } | null;
-}
-
-export interface SubscriptionIntegration {
-  id: number;
-  user_id: number;
-  provider: string;
-  email_address: string;
-  status: "active" | "expired" | "revoked" | "error";
-  last_synced_at?: string | null;
-  last_error?: string | null;
-}
-
-export interface GmailStatusResponse {
-  connected: boolean;
-  email_address?: string | null;
-  status: string;
-  last_synced_at?: string | null;
-  is_syncing: boolean;
-  last_error?: string | null;
 }
 
 export interface SubscriptionDashboardSummary {
@@ -145,34 +129,43 @@ export interface SubscriptionDashboardSummary {
   total_count: number;
   monthly_spend: number;
   annual_spend: number;
+  has_multi_currency?: boolean;
+  currency?: string;
+  fx_source?: string;
+  fx_updated_at?: string | null;
+  pending_discoveries_count: number;
   next_payment_hero: {
     id: number;
     name: string;
     merchant: string;
     amount: number;
     currency: string;
+    converted_amount?: number;
+    converted_currency?: string;
     due_date: string;
     days_remaining: number;
     status: "today" | "urgent" | "soon" | "upcoming";
     category: SubscriptionCategory | null;
   } | null;
-  upcoming_7_days: Array<{
-    id: number;
-    name: string;
-    merchant: string;
-    amount: number;
-    currency: string;
-    due_date: string;
-    days_remaining: number;
-    status: string;
-    category: SubscriptionCategory | null;
-  }>;
+  upcoming_payments_7_days?: Subscription[];
   upcoming_30_days_count: number;
+  metrics?: {
+    active_count: number;
+    paused_count: number;
+    monthly_recurring_spend: number;
+    annual_recurring_spend: number;
+    upcoming_7_days_count: number;
+    upcoming_30_days_count: number;
+    pending_discoveries_count: number;
+    has_multi_currency?: boolean;
+    currency: string;
+  };
 }
 
 export interface SubscriptionCalendarData {
   month: string;
   month_label: string;
+  currency?: string;
   total_due: number;
   due_count: number;
   days: Record<
@@ -183,6 +176,8 @@ export interface SubscriptionCalendarData {
       merchant: string;
       amount: number;
       currency: string;
+      converted_amount?: number;
+      converted_currency?: string;
       status: string;
       billing_cycle: string;
       category: SubscriptionCategory | null;
@@ -191,11 +186,12 @@ export interface SubscriptionCalendarData {
 }
 
 export interface SubscriptionWasteAlert {
-  type: "duplicate" | "price_hike" | "high_cost";
+  type: "duplicate" | "price_increase" | "high_expense" | "price_hike" | "high_cost";
   title: string;
   message: string;
-  severity: "high" | "medium" | "low";
+  severity: "high" | "medium" | "low" | "warning" | "info";
   subscription_id?: number | null;
+  subscriptions?: Array<{ id: number; name: string; amount: number }>;
 }
 
 export interface SubscriptionAnalyticsData {
@@ -204,6 +200,7 @@ export interface SubscriptionAnalyticsData {
   categories: Array<{
     category_id: number;
     name: string;
+    category?: string;
     color: string;
     icon?: string;
     count: number;
@@ -219,7 +216,7 @@ export interface SubscriptionAnalyticsData {
   billing_cycles: Array<{
     cycle: string;
     count: number;
-    monthly_equivalent: number;
+    monthly_spend: number;
   }>;
   monthly_projection: Array<{
     month: string;

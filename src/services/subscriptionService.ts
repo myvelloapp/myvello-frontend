@@ -5,11 +5,10 @@ import {
   SubscriptionCategory,
   SubscriptionPayment,
   SubscriptionPriceHistory,
-  SubscriptionDiscovery,
-  GmailStatusResponse,
   SubscriptionDashboardSummary,
   SubscriptionCalendarData,
   SubscriptionAnalyticsData,
+  SubscriptionRenewalMode,
 } from "@/types/subscription";
 
 export interface SubscriptionListParams {
@@ -26,40 +25,16 @@ export interface SubscriptionListParams {
 }
 
 export interface SubscriptionListResponse {
-  summary: {
+  stats: {
     active_count: number;
-    paused_count: number;
-    cancelled_count: number;
-    monthly_total: number;
-    annual_total: number;
+    monthly_recurring_spend: number;
+    annual_recurring_spend: number;
+    upcoming_7_days_count: number;
   };
   subscriptions: Subscription[];
-  pagination: {
-    current_page: number;
-    last_page: number;
-    per_page: number;
-    total: number;
-  };
-}
-
-export interface DiscoveryListResponse {
-  discoveries: SubscriptionDiscovery[];
-  pagination: {
-    current_page: number;
-    last_page: number;
-    per_page: number;
-    total: number;
-  };
-  summary: {
-    pending: number;
-    approved: number;
-    ignored: number;
-    total: number;
-  };
 }
 
 export const subscriptionService = {
-  // Categories
   async getCategories(): Promise<SubscriptionCategory[]> {
     const res = await apiClient.get<{ success: boolean; data: SubscriptionCategory[] }>(
       "/subscription-categories"
@@ -67,7 +42,11 @@ export const subscriptionService = {
     return res.data.data;
   },
 
-  async createCategory(data: { name: string; color?: string; icon?: string }): Promise<SubscriptionCategory> {
+  async createCategory(data: {
+    name: string;
+    color?: string;
+    icon?: string;
+  }): Promise<SubscriptionCategory> {
     const res = await apiClient.post<{ success: boolean; data: SubscriptionCategory }>(
       "/subscription-categories",
       data
@@ -79,7 +58,6 @@ export const subscriptionService = {
     await apiClient.delete(`/subscription-categories/${id}`);
   },
 
-  // Subscriptions CRUD
   async getSubscriptions(params?: SubscriptionListParams): Promise<SubscriptionListResponse> {
     const res = await apiClient.get<{ success: boolean; data: SubscriptionListResponse }>(
       "/subscriptions",
@@ -95,7 +73,9 @@ export const subscriptionService = {
     return res.data.data;
   },
 
-  async createSubscription(data: Partial<Subscription>): Promise<Subscription> {
+  async createSubscription(
+    data: Partial<Subscription> & { force_create?: boolean }
+  ): Promise<Subscription> {
     const res = await apiClient.post<{ success: boolean; data: Subscription }>(
       "/subscriptions",
       data
@@ -122,9 +102,13 @@ export const subscriptionService = {
     return res.data.data;
   },
 
-  async resumeSubscription(id: number): Promise<Subscription> {
+  async resumeSubscription(
+    id: number,
+    options?: { next_payment_date?: string }
+  ): Promise<Subscription> {
     const res = await apiClient.post<{ success: boolean; data: Subscription }>(
-      `/subscriptions/${id}/resume`
+      `/subscriptions/${id}/resume`,
+      options
     );
     return res.data.data;
   },
@@ -143,21 +127,20 @@ export const subscriptionService = {
     return res.data.data;
   },
 
-  // Payments & Price History
   async getPayments(
     subscriptionId: number,
     page = 1
   ): Promise<{
     payments: SubscriptionPayment[];
     summary: { total_paid: number; count: number };
-    pagination: any;
+    pagination: unknown;
   }> {
     const res = await apiClient.get<{
       success: boolean;
       data: {
         payments: SubscriptionPayment[];
         summary: { total_paid: number; count: number };
-        pagination: any;
+        pagination: unknown;
       };
     }>(`/subscriptions/${subscriptionId}/payments`, { params: { page } });
     return res.data.data;
@@ -170,19 +153,66 @@ export const subscriptionService = {
       payment_date: string;
       currency?: string;
       payment_status?: string;
+      payment_method?: string;
       reference_number?: string;
       notes?: string;
+      advance_due_date?: boolean;
+      renewal_mode?: SubscriptionRenewalMode;
     }
-  ): Promise<{ payment: SubscriptionPayment; next_payment_date: string }> {
+  ): Promise<{
+    payment: SubscriptionPayment;
+    next_payment_date: string;
+    status?: Subscription["status"];
+  }> {
     const res = await apiClient.post<{
       success: boolean;
-      data: { payment: SubscriptionPayment; next_payment_date: string };
+      data: {
+        payment: SubscriptionPayment;
+        next_payment_date: string;
+        status?: Subscription["status"];
+      };
     }>(`/subscriptions/${subscriptionId}/payments`, data);
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:refresh_payments"));
+      try {
+        if ("BroadcastChannel" in window) {
+          const channel = new BroadcastChannel("myvello_notifications");
+          channel.postMessage({ type: "PAYMENT_RECORDED", timestamp: Date.now() });
+          channel.close();
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     return res.data.data;
   },
 
-  async deletePayment(subscriptionId: number, paymentId: number): Promise<void> {
-    await apiClient.delete(`/subscriptions/${subscriptionId}/payments/${paymentId}`);
+  async deletePayment(
+    subscriptionId: number,
+    paymentId: number,
+    options?: { revert_due_date?: boolean }
+  ): Promise<{ next_payment_date?: string | null; reverted_due_date?: boolean }> {
+    const res = await apiClient.delete<{
+      success: boolean;
+      data?: { next_payment_date?: string | null; reverted_due_date?: boolean };
+    }>(`/subscriptions/${subscriptionId}/payments/${paymentId}`, {
+      params: options?.revert_due_date ? { revert_due_date: 1 } : undefined,
+    });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:refresh_payments"));
+      try {
+        if ("BroadcastChannel" in window) {
+          const channel = new BroadcastChannel("myvello_notifications");
+          channel.postMessage({ type: "PAYMENT_REVERTED", timestamp: Date.now() });
+          channel.close();
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return res.data.data || {};
   },
 
   async getPriceHistory(subscriptionId: number): Promise<SubscriptionPriceHistory[]> {
@@ -192,7 +222,6 @@ export const subscriptionService = {
     return res.data.data;
   },
 
-  // Dashboard & Analytics
   async getDashboard(params?: {
     family_id?: string | number;
     workspace_type?: string;
@@ -225,82 +254,5 @@ export const subscriptionService = {
       { params }
     );
     return res.data.data;
-  },
-
-  // Gmail Smart Discovery & OAuth Integration
-  async getGmailStatus(): Promise<GmailStatusResponse> {
-    const res = await apiClient.get<{ success: boolean; data: GmailStatusResponse }>(
-      "/integrations/gmail/status"
-    );
-    return res.data.data;
-  },
-
-  async getGmailConnectUrl(): Promise<string> {
-    const res = await apiClient.get<{ success: boolean; data: { auth_url: string } }>(
-      "/integrations/gmail/connect"
-    );
-    return res.data.data.auth_url;
-  },
-
-  async disconnectGmail(): Promise<void> {
-    await apiClient.post("/integrations/gmail/disconnect");
-  },
-
-  async scanGmail(params?: { max_emails?: number; async?: boolean }): Promise<any> {
-    const res = await apiClient.post<{ success: boolean; message: string; data: any }>(
-      "/subscriptions/discover/scan",
-      params
-    );
-    return res.data;
-  },
-
-  async getDiscoveries(params?: { status?: string; page?: number }): Promise<DiscoveryListResponse> {
-    const res = await apiClient.get<{ success: boolean; data: DiscoveryListResponse }>(
-      "/subscriptions/discoveries",
-      { params }
-    );
-    return res.data.data;
-  },
-
-  async approveDiscovery(
-    id: number,
-    data?: {
-      name?: string;
-      category_id?: number;
-      amount?: number;
-      currency?: string;
-      billing_cycle?: string;
-      start_date?: string;
-      next_payment_date?: string;
-      ownership_type?: string;
-      family_id?: number | null;
-      create_payment?: boolean;
-      notes?: string;
-    }
-  ): Promise<{ subscription: Subscription; discovery: SubscriptionDiscovery }> {
-    const res = await apiClient.post<{
-      success: boolean;
-      data: { subscription: Subscription; discovery: SubscriptionDiscovery };
-    }>(`/subscriptions/discoveries/${id}/approve`, data);
-    return res.data.data;
-  },
-
-  async ignoreDiscovery(id: number): Promise<SubscriptionDiscovery> {
-    const res = await apiClient.post<{
-      success: boolean;
-      data: { discovery: SubscriptionDiscovery };
-    }>(`/subscriptions/discoveries/${id}/ignore`);
-    return res.data.data.discovery;
-  },
-
-  async deleteDiscovery(id: number): Promise<void> {
-    await apiClient.delete(`/subscriptions/discoveries/${id}`);
-  },
-
-  async getSyncLogs(): Promise<any[]> {
-    const res = await apiClient.get<{ success: boolean; data: { logs: any[] } }>(
-      "/subscriptions/sync-logs"
-    );
-    return res.data.data.logs;
   },
 };

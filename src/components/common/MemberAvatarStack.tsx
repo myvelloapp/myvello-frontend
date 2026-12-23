@@ -13,6 +13,7 @@ interface MemberAvatarStackProps {
   size?: "xs" | "sm" | "md";
   className?: string;
   ringClass?: string;
+  theme?: "emerald" | "violet" | "amber" | "maroon" | "obsidian";
 }
 
 const GRADIENT_PALETTE = [
@@ -82,6 +83,7 @@ export function MemberAvatarStack({
   size = "md",
   className,
   ringClass,
+  theme = "emerald",
 }: MemberAvatarStackProps) {
   const config = {
     xs: {
@@ -112,16 +114,52 @@ export function MemberAvatarStack({
 
   // Personal Vault always renders a dedicated Vault icon badge (avoiding duplicate personal profile photo)
   if (type === "personal" || !members || members.length === 0) {
+    const isViolet = theme === "violet";
+    const isAmber = theme === "amber";
+    const isMaroon = theme === "maroon";
+    const isObsidian = theme === "obsidian";
     return (
       <div
         className={cn(
           "text-white flex items-center justify-center shrink-0 shadow-2xs transition-transform",
           config.iconBox,
           ringClass ||
-            (type === "personal"
+            (isObsidian
+              ? type === "personal"
+                ? "ring-[1.5px] ring-amber-300/75"
+                : "ring-[1.5px] ring-stone-300/80"
+              : isMaroon
+              ? type === "personal"
+                ? "ring-[1.5px] ring-[#E5A4B4]"
+                : "ring-[1.5px] ring-[#F5D5DC]"
+              : isViolet
+              ? type === "personal"
+                ? "ring-[1.5px] ring-violet-300/70"
+                : "ring-[1.5px] ring-indigo-200/60"
+              : isAmber
+              ? type === "personal"
+                ? "ring-[1.5px] ring-amber-300/70"
+                : "ring-[1.5px] ring-orange-200/60"
+              : type === "personal"
               ? "ring-[1.5px] ring-emerald-300/60"
               : "ring-[1.5px] ring-teal-200/50"),
-          type === "personal"
+          isObsidian
+            ? type === "personal"
+              ? "bg-gradient-to-tr from-[#1C1917] to-[#44403C]"
+              : "bg-gradient-to-tr from-[#292524] to-[#0A0908]"
+            : isMaroon
+            ? type === "personal"
+              ? "bg-gradient-to-tr from-[#9F1239] to-[#6B0F2B]"
+              : "bg-gradient-to-tr from-[#881337] to-[#4A0D1D]"
+            : isViolet
+            ? type === "personal"
+              ? "bg-gradient-to-tr from-[#8B5CF6] to-[#5B21B6]"
+              : "bg-gradient-to-tr from-indigo-500 to-violet-700"
+            : isAmber
+            ? type === "personal"
+              ? "bg-gradient-to-tr from-[#FB923C] to-[#EA580C]"
+              : "bg-gradient-to-tr from-[#F59E0B] to-[#B45309]"
+            : type === "personal"
             ? "bg-gradient-to-tr from-[#1C9E30] to-[#005E35]"
             : "bg-gradient-to-tr from-teal-600 to-emerald-700",
           className

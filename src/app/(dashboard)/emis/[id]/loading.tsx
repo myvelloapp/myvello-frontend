@@ -2,11 +2,11 @@
 
 import React from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { EmiDetailSkeleton } from "./page";
+import { EmiDetailSkeleton } from "@/components/emis/EmiDetailSkeleton";
 
 export default function EmiDetailLoading() {
   return (
-    <DashboardLayout>
+    <DashboardLayout hideHeader isPopup={true}>
       <EmiDetailSkeleton />
     </DashboardLayout>
   );

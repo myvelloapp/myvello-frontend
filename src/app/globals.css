@@ -119,6 +119,62 @@ body {
   color: #034423 !important;
 }
 
+/* Scoped Violet Ink Theme for Subscription Management Routes */
+.theme-subscription .text-slate-900,
+.theme-subscription .text-\[\#0F172A\],
+.theme-subscription .text-\[\#0B132B\] {
+  color: #1E1042 !important;
+}
+
+.theme-subscription .text-slate-800 {
+  color: #2E1659 !important;
+}
+
+/* Scoped Warm Amber-Orange Ink Theme for Personal Documents Vault */
+.theme-document .text-slate-900,
+.theme-document .text-\[\#0F172A\],
+.theme-document .text-\[\#0B132B\] {
+  color: #451A03 !important;
+}
+
+.theme-document .text-slate-800 {
+  color: #78350F !important;
+}
+
+/* Scoped Rich Maroon / Burgundy Ink Theme for Vehicles / Garage */
+.theme-vehicle .text-slate-900,
+.theme-vehicle .text-\[\#0F172A\],
+.theme-vehicle .text-\[\#0B132B\] {
+  color: #4A0D1D !important;
+}
+
+.theme-vehicle .text-slate-800 {
+  color: #6B0F2B !important;
+}
+
+/* Scoped Obsidian Ink Theme for Authentication Routes */
+.theme-auth .text-slate-900,
+.theme-auth .text-\[\#0F172A\],
+.theme-auth .text-\[\#0B132B\] {
+  color: #141210 !important;
+}
+
+.theme-auth .text-slate-800 {
+  color: #1C1917 !important;
+}
+
+/* Override browser default blue autofill in auth forms with warm dashboard tint */
+.theme-auth input:-webkit-autofill,
+.theme-auth input:-webkit-autofill:hover,
+.theme-auth input:-webkit-autofill:focus,
+.theme-auth input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0px 1000px #FDFBF7 inset !important;
+  box-shadow: 0 0 0px 1000px #FDFBF7 inset !important;
+  -webkit-text-fill-color: #141210 !important;
+  caret-color: #141210;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
@@ -161,6 +217,28 @@ body {
   }
 }
 
+@keyframes bottomSheetSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bottomSheetSlideUpDesktop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 56px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .animate-fade-in {
   animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -184,19 +262,28 @@ body {
 }
 
 .animate-popup-backdrop {
-  animation: popupBackdropIn 0.28s ease-out forwards;
+  animation: popupBackdropIn 0.24s ease-out forwards;
 }
 
-/* Fixed Brand Gradient (Pure CSS mesh gradient matching new brand aesthetic) */
+.animate-sheet-up {
+  animation: bottomSheetSlideUp 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+@media (min-width: 640px) {
+  .animate-sheet-up {
+    animation: bottomSheetSlideUpDesktop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+/* Fixed Brand Gradient (SVG artwork matching updated brand aesthetic) */
 .bg-theme-gradient {
-  background-color: #012b27;
-  background-image:
-    radial-gradient(circle at 0% 0%, rgba(176, 253, 1, 0.95) 0%, rgba(110, 183, 5, 0.65) 28%, transparent 58%),
-    radial-gradient(circle at 100% 0%, rgba(1, 218, 129, 0.95) 0%, rgba(0, 131, 84, 0.65) 32%, transparent 58%),
-    radial-gradient(circle at 50% 50%, rgba(47, 150, 41, 0.75) 0%, transparent 60%),
-    radial-gradient(circle at 0% 100%, rgba(63, 125, 0, 0.85) 0%, transparent 50%),
-    radial-gradient(circle at 100% 100%, #012b27 0%, transparent 55%),
-    linear-gradient(150deg, #b0fd01 0%, #2f9629 45%, #012b27 100%);
+  background-color: #120b05;
+  background-image: url('/images/auth-gradient.svg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 /* Authentication Pattern Overlay */
@@ -208,12 +295,36 @@ body {
   pointer-events: none;
 }
 
-/* Vibrant Ambient Mesh Gradient Card (Image 2 exact match - Smooth & Buttery) */
+/* Deep Emerald Gradient Card matching MiniCalendar wave header palette */
 .card-gradient-vibrant {
-  background-color: #18AE4E;
+  background-color: #00652E;
   background-image:
-    radial-gradient(ellipse 95% 75% at 100% 0%, rgba(5, 213, 128, 0.82) 0%, transparent 65%),
-    linear-gradient(135deg, #7CE617 0%, #20B746 40%, #0C8A4E 72%, #035A35 100%) !important;
+    radial-gradient(ellipse 45% 58% at 88% 22%, rgba(0, 45, 19, 0.38) 0%, rgba(0, 68, 31, 0.12) 65%, transparent 100%),
+    radial-gradient(ellipse 52% 68% at 10% 88%, rgba(28, 217, 116, 0.52) 0%, rgba(0, 182, 87, 0.18) 50%, transparent 100%),
+    linear-gradient(125deg, #00AD50 0%, #009345 38%, #00652E 72%, #003B1A 100%) !important;
+  color: #FFFFFF !important;
+}
+
+/* Cosmic Violet-Indigo Gradient Card matching Subscription Calendar wave header */
+.card-gradient-violet {
+  background-color: #4C1D95;
+  background-image:
+    radial-gradient(ellipse 45% 58% at 88% 22%, rgba(30, 16, 66, 0.45) 0%, rgba(76, 29, 149, 0.14) 65%, transparent 100%),
+    radial-gradient(ellipse 52% 68% at 10% 88%, rgba(167, 139, 250, 0.52) 0%, rgba(124, 58, 237, 0.2) 50%, transparent 100%),
+    linear-gradient(125deg, #8B5CF6 0%, #7C3AED 38%, #5B21B6 72%, #3B0764 100%) !important;
+  color: #FFFFFF !important;
+}
+
+/* Clean Two-Tone Orange Gradient Card matching DocumentMiniCalendar wave header */
+.card-gradient-amber {
+  background-color: #9A3412;
+  background-image: linear-gradient(125deg, #FF7A00 0%, #7A2002 100%) !important;
+  color: #FFFFFF !important;
+}
+
+.card-gradient-maroon {
+  background-color: #881337;
+  background-image: linear-gradient(125deg, #9F1239 0%, #6B0F2B 55%, #4A0D1D 100%) !important;
   color: #FFFFFF !important;
 }
 
@@ -391,6 +502,662 @@ body {
   left: 170%;
 }
 
+/* Liquid Glass Tactile Floating Action Orbs (EMIs Mobile Hero) */
+.btn-liquid-glass-emerald,
+.btn-liquid-glass-teal,
+.btn-liquid-glass-jade {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-liquid-glass-emerald {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(118, 255, 174, 0.56) 0%, rgba(34, 218, 108, 0.24) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(0, 38, 16, 0.45) 0%, transparent 52%),
+    linear-gradient(142deg, #16AD52 0%, #047E37 48%, #014B21 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(215, 255, 232, 0.62),
+    inset 3px 4px 10px rgba(84, 255, 152, 0.28),
+    inset -2px -4px 9px rgba(0, 32, 14, 0.52),
+    0 0 0 0.75px rgba(1, 66, 30, 0.55),
+    0 10px 22px -4px rgba(1, 46, 21, 0.48),
+    0 4px 10px -2px rgba(2, 54, 27, 0.28);
+}
+
+.btn-liquid-glass-teal {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(120, 245, 224, 0.48) 0%, rgba(28, 200, 175, 0.20) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(1, 32, 29, 0.48) 0%, transparent 52%),
+    linear-gradient(142deg, #109482 0%, #076056 48%, #02342F 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(215, 255, 248, 0.55),
+    inset 2px 3px 8px rgba(94, 234, 212, 0.24),
+    inset -2px -3px 8px rgba(1, 28, 26, 0.50),
+    0 0 0 0.75px rgba(2, 52, 47, 0.55),
+    0 8px 18px -4px rgba(1, 38, 34, 0.42),
+    0 3px 8px -2px rgba(2, 54, 48, 0.24);
+}
+
+.btn-liquid-glass-jade {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(167, 243, 208, 0.58) 0%, rgba(45, 212, 191, 0.25) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(2, 44, 34, 0.52) 0%, transparent 52%),
+    linear-gradient(142deg, #34D399 0%, #0D9488 48%, #064E3B 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(220, 255, 240, 0.64),
+    inset 2px 3px 8px rgba(94, 234, 212, 0.28),
+    inset -2px -3px 8px rgba(2, 44, 34, 0.52),
+    0 0 0 0.75px rgba(4, 78, 59, 0.55),
+    0 8px 18px -4px rgba(2, 54, 34, 0.42),
+    0 3px 8px -2px rgba(4, 120, 87, 0.26);
+}
+
+.btn-liquid-glass-emerald::before,
+.btn-liquid-glass-teal::before,
+.btn-liquid-glass-jade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.btn-liquid-glass-emerald::before {
+  background: linear-gradient(
+    136deg,
+    rgba(215, 255, 232, 0.96) 0%,
+    rgba(72, 245, 142, 0.78) 20%,
+    rgba(255, 255, 255, 0.12) 48%,
+    rgba(4, 92, 42, 0.22) 74%,
+    rgba(132, 255, 184, 0.46) 100%
+  );
+}
+
+.btn-liquid-glass-teal::before {
+  background: linear-gradient(
+    136deg,
+    rgba(210, 255, 248, 0.92) 0%,
+    rgba(94, 234, 212, 0.70) 20%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(6, 78, 72, 0.24) 74%,
+    rgba(140, 248, 232, 0.42) 100%
+  );
+}
+
+.btn-liquid-glass-jade::before {
+  background: linear-gradient(
+    136deg,
+    rgba(220, 255, 240, 0.94) 0%,
+    rgba(94, 234, 212, 0.76) 20%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(4, 120, 87, 0.24) 74%,
+    rgba(167, 243, 208, 0.46) 100%
+  );
+}
+
+.btn-liquid-glass-emerald:hover,
+.btn-liquid-glass-teal:hover,
+.btn-liquid-glass-jade:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.btn-liquid-glass-emerald:active,
+.btn-liquid-glass-teal:active,
+.btn-liquid-glass-jade:active,
+.btn-liquid-glass-violet:active,
+.btn-liquid-glass-indigo:active,
+.btn-liquid-glass-aurora:active {
+  transform: scale(0.93);
+  filter: brightness(0.98);
+}
+
+/* Cosmic Violet-Blue Gradient Button matching Subscription Management Theme */
+.btn-gradient-violet {
+  background-image: linear-gradient(98deg, #8B5CF6 0%, #7C3AED 24%, #6D28D9 52%, #5B21B6 78%, #4C1D95 100%) !important;
+  background-size: 200% auto;
+  color: #FFFFFF !important;
+  font-weight: 800;
+  box-shadow: 0 4px 14px -2px rgba(91, 33, 182, 0.42), 0 2px 6px -1px rgba(15, 23, 42, 0.12) !important;
+  text-shadow: 0 1px 2px rgba(24, 8, 56, 0.35);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gradient-violet:hover {
+  background-image: linear-gradient(98deg, #A78BFA 0%, #8B5CF6 28%, #7C3AED 58%, #6D28D9 84%, #5B21B6 100%) !important;
+  background-position: right center;
+  box-shadow: 0 6px 22px -2px rgba(124, 58, 237, 0.52), 0 3px 8px -1px rgba(91, 33, 182, 0.28) !important;
+  transform: translateY(-1px);
+}
+
+.btn-gradient-violet:active {
+  transform: scale(0.98);
+  box-shadow: 0 2px 8px -1px rgba(91, 33, 182, 0.35) !important;
+}
+
+.btn-gradient-violet:disabled,
+.btn-gradient-violet[disabled] {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: 0 2px 6px -1px rgba(91, 33, 182, 0.2) !important;
+  pointer-events: none;
+}
+
+.btn-gradient-violet,
+.btn-gradient-violet span,
+.btn-gradient-violet p,
+.btn-gradient-violet svg {
+  color: #FFFFFF !important;
+}
+
+.btn-gradient-violet .animate-spin {
+  border-top-color: #FFFFFF !important;
+}
+
+.btn-gradient-violet::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.75s ease;
+  pointer-events: none;
+}
+
+.btn-gradient-violet:hover::after {
+  left: 170%;
+}
+
+/* Liquid Glass Tactile Floating Action Orbs (Subscriptions Mobile Hero) */
+.btn-liquid-glass-violet,
+.btn-liquid-glass-indigo,
+.btn-liquid-glass-aurora {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-liquid-glass-violet {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(216, 180, 254, 0.62) 0%, rgba(168, 85, 247, 0.26) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(30, 10, 66, 0.52) 0%, transparent 52%),
+    linear-gradient(142deg, #8B5CF6 0%, #6D28D9 48%, #3B0764 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(243, 232, 255, 0.68),
+    inset 3px 4px 10px rgba(192, 132, 252, 0.32),
+    inset -2px -4px 9px rgba(24, 8, 56, 0.54),
+    0 0 0 0.75px rgba(59, 7, 100, 0.55),
+    0 10px 22px -4px rgba(59, 7, 100, 0.48),
+    0 4px 10px -2px rgba(76, 29, 149, 0.3);
+}
+
+.btn-liquid-glass-indigo {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(199, 210, 254, 0.52) 0%, rgba(99, 102, 241, 0.22) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(15, 23, 66, 0.5) 0%, transparent 52%),
+    linear-gradient(142deg, #6366F1 0%, #4338CA 48%, #2E1065 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(224, 231, 255, 0.6),
+    inset 2px 3px 8px rgba(129, 140, 248, 0.28),
+    inset -2px -3px 8px rgba(18, 12, 58, 0.52),
+    0 0 0 0.75px rgba(46, 16, 101, 0.55),
+    0 8px 18px -4px rgba(30, 27, 75, 0.44),
+    0 3px 8px -2px rgba(49, 46, 129, 0.26);
+}
+
+.btn-liquid-glass-aurora {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(186, 230, 253, 0.56) 0%, rgba(99, 102, 241, 0.25) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(30, 10, 72, 0.52) 0%, transparent 52%),
+    linear-gradient(142deg, #38BDF8 0%, #6366F1 48%, #4C1D95 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(224, 242, 254, 0.64),
+    inset 2px 3px 8px rgba(125, 211, 252, 0.28),
+    inset -2px -3px 8px rgba(30, 12, 68, 0.52),
+    0 0 0 0.75px rgba(59, 7, 100, 0.55),
+    0 8px 18px -4px rgba(30, 27, 75, 0.44),
+    0 3px 8px -2px rgba(76, 29, 149, 0.26);
+}
+
+.btn-liquid-glass-violet::before,
+.btn-liquid-glass-indigo::before,
+.btn-liquid-glass-aurora::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.btn-liquid-glass-violet::before {
+  background: linear-gradient(
+    136deg,
+    rgba(243, 232, 255, 0.96) 0%,
+    rgba(192, 132, 252, 0.78) 20%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(76, 29, 149, 0.24) 74%,
+    rgba(216, 180, 254, 0.48) 100%
+  );
+}
+
+.btn-liquid-glass-indigo::before {
+  background: linear-gradient(
+    136deg,
+    rgba(224, 231, 255, 0.92) 0%,
+    rgba(165, 180, 252, 0.72) 20%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(49, 46, 129, 0.24) 74%,
+    rgba(199, 210, 254, 0.44) 100%
+  );
+}
+
+.btn-liquid-glass-aurora::before {
+  background: linear-gradient(
+    136deg,
+    rgba(224, 242, 254, 0.94) 0%,
+    rgba(129, 140, 248, 0.76) 20%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(76, 29, 149, 0.24) 74%,
+    rgba(186, 230, 253, 0.46) 100%
+  );
+}
+
+.btn-liquid-glass-violet:hover,
+.btn-liquid-glass-indigo:hover,
+.btn-liquid-glass-aurora:hover,
+.btn-liquid-glass-amber:hover,
+.btn-liquid-glass-orange:hover,
+.btn-liquid-glass-sun:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.btn-liquid-glass-amber:active,
+.btn-liquid-glass-orange:active,
+.btn-liquid-glass-sun:active {
+  transform: scale(0.93);
+  filter: brightness(0.98);
+}
+
+/* Premium Orange-to-Ember Button matching EMI .btn-gradient-glow hover & sheen */
+.btn-gradient-amber {
+  background-image: linear-gradient(98deg, #EE5A06 0%, #E55205 20%, #DC4B04 45%, #C94003 70%, #B23502 100%) !important;
+  background-size: 200% auto;
+  color: #FFFFFF !important;
+  font-weight: 800;
+  box-shadow: 0 4px 14px -2px rgba(194, 65, 12, 0.38), 0 2px 6px -1px rgba(0, 0, 0, 0.12) !important;
+  text-shadow: 0 1px 2px rgba(67, 20, 7, 0.35);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gradient-amber:hover {
+  background-image: linear-gradient(98deg, #FF8C24 0%, #FF7A14 25%, #FB6B08 55%, #F25B05 80%, #E54E04 100%) !important;
+  background-position: right center;
+  box-shadow: 0 6px 22px -2px rgba(249, 115, 22, 0.5), 0 3px 8px -1px rgba(229, 78, 4, 0.25) !important;
+  transform: translateY(-1px);
+}
+
+.btn-gradient-amber:active {
+  transform: scale(0.98);
+  box-shadow: 0 2px 8px -1px rgba(194, 65, 12, 0.3) !important;
+}
+
+.btn-gradient-amber:disabled,
+.btn-gradient-amber[disabled] {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: 0 2px 6px -1px rgba(194, 65, 12, 0.2) !important;
+  pointer-events: none;
+}
+
+.btn-gradient-amber,
+.btn-gradient-amber span,
+.btn-gradient-amber p,
+.btn-gradient-amber svg {
+  color: #FFFFFF !important;
+}
+
+.btn-gradient-amber .animate-spin {
+  border-top-color: #FFFFFF !important;
+}
+
+.btn-gradient-amber::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.75s ease;
+  pointer-events: none;
+}
+
+.btn-gradient-amber:hover::after {
+  left: 170%;
+}
+
+/* Rich Maroon / Burgundy Gradient Button (Vehicles / Garage Theme) */
+.btn-gradient-maroon {
+  background-image: linear-gradient(98deg, #C81E4C 0%, #A9153E 30%, #881337 68%, #650D27 100%) !important;
+  background-size: 200% auto;
+  color: #FFFFFF !important;
+  font-weight: 800;
+  box-shadow: 0 4px 14px -2px rgba(136, 19, 55, 0.38), 0 2px 6px -1px rgba(0, 0, 0, 0.12) !important;
+  text-shadow: 0 1px 2px rgba(74, 13, 29, 0.35);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gradient-maroon:hover {
+  background-image: linear-gradient(98deg, #E11D48 0%, #BE123C 32%, #9F1239 68%, #7F1D3A 100%) !important;
+  background-position: right center;
+  box-shadow: 0 6px 22px -2px rgba(190, 18, 60, 0.48), 0 3px 8px -1px rgba(74, 13, 29, 0.24) !important;
+  transform: translateY(-1px);
+}
+
+.btn-gradient-maroon:active {
+  transform: scale(0.98);
+}
+
+.btn-gradient-maroon:disabled,
+.btn-gradient-maroon[disabled] {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  pointer-events: none;
+}
+
+.btn-gradient-maroon,
+.btn-gradient-maroon span,
+.btn-gradient-maroon svg {
+  color: #FFFFFF !important;
+}
+
+.btn-gradient-maroon .animate-spin {
+  border-top-color: #FFFFFF !important;
+}
+
+.btn-gradient-maroon::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.75s ease;
+  pointer-events: none;
+}
+
+.btn-gradient-maroon:hover::after {
+  left: 170%;
+}
+
+/* Liquid Glass Tactile Floating Action Orbs (Documents Mobile Hero) */
+.btn-liquid-glass-amber,
+.btn-liquid-glass-orange,
+.btn-liquid-glass-sun {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-liquid-glass-amber {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(254, 215, 170, 0.65) 0%, rgba(249, 115, 22, 0.28) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(67, 20, 7, 0.5) 0%, transparent 52%),
+    linear-gradient(142deg, #FB923C 0%, #EA580C 48%, #9A3412 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(255, 237, 213, 0.72),
+    inset 3px 4px 10px rgba(253, 186, 116, 0.34),
+    inset -2px -4px 9px rgba(67, 20, 7, 0.52),
+    0 0 0 0.75px rgba(124, 45, 18, 0.5),
+    0 10px 22px -4px rgba(124, 45, 18, 0.44),
+    0 4px 10px -2px rgba(194, 65, 12, 0.3);
+}
+
+.btn-liquid-glass-orange {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(254, 240, 138, 0.56) 0%, rgba(245, 158, 11, 0.25) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(69, 26, 3, 0.48) 0%, transparent 52%),
+    linear-gradient(142deg, #F59E0B 0%, #D97706 48%, #92400E 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(254, 243, 199, 0.68),
+    inset 2px 3px 8px rgba(252, 211, 77, 0.3),
+    inset -2px -3px 8px rgba(69, 26, 3, 0.48),
+    0 0 0 0.75px rgba(120, 53, 15, 0.5),
+    0 8px 18px -4px rgba(120, 53, 15, 0.42),
+    0 3px 8px -2px rgba(180, 83, 9, 0.25);
+}
+
+.btn-liquid-glass-sun {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(254, 215, 170, 0.56) 0%, rgba(251, 146, 60, 0.26) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(67, 20, 7, 0.46) 0%, transparent 52%),
+    linear-gradient(142deg, #FBBF24 0%, #EA580C 48%, #9A3412 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(255, 247, 237, 0.68),
+    inset 2px 3px 8px rgba(253, 186, 116, 0.3),
+    inset -2px -3px 8px rgba(67, 20, 7, 0.48),
+    0 0 0 0.75px rgba(124, 45, 18, 0.48),
+    0 8px 18px -4px rgba(124, 45, 18, 0.4),
+    0 3px 8px -2px rgba(194, 65, 12, 0.25);
+}
+
+.btn-liquid-glass-amber::before,
+.btn-liquid-glass-orange::before,
+.btn-liquid-glass-sun::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  background: linear-gradient(
+    136deg,
+    rgba(255, 247, 237, 0.94) 0%,
+    rgba(253, 186, 116, 0.76) 20%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(154, 52, 18, 0.24) 74%,
+    rgba(254, 215, 170, 0.46) 100%
+  );
+}
+
+/* Liquid Glass 3D Action Orbs — Vehicle Garage Maroon Theme */
+.btn-liquid-glass-maroon,
+.btn-liquid-glass-wine {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-liquid-glass-maroon {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(254, 205, 211, 0.56) 0%, rgba(244, 63, 94, 0.25) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(42, 5, 16, 0.52) 0%, transparent 52%),
+    linear-gradient(142deg, #BE123C 0%, #881337 48%, #4A0D1D 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(255, 228, 230, 0.65),
+    inset 3px 4px 10px rgba(251, 113, 133, 0.28),
+    inset -2px -4px 9px rgba(42, 5, 16, 0.55),
+    0 0 0 0.75px rgba(74, 13, 29, 0.55),
+    0 10px 22px -4px rgba(74, 13, 29, 0.48),
+    0 4px 10px -2px rgba(136, 19, 55, 0.3);
+}
+
+.btn-liquid-glass-wine {
+  background:
+    radial-gradient(circle at 26% 20%, rgba(251, 207, 232, 0.48) 0%, rgba(190, 24, 93, 0.2) 28%, transparent 56%),
+    radial-gradient(circle at 80% 84%, rgba(36, 4, 14, 0.52) 0%, transparent 52%),
+    linear-gradient(142deg, #9F1239 0%, #6B0F2B 48%, #340814 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(255, 228, 230, 0.56),
+    inset 2px 3px 8px rgba(244, 114, 182, 0.24),
+    inset -2px -3px 8px rgba(36, 4, 14, 0.52),
+    0 0 0 0.75px rgba(52, 8, 20, 0.55),
+    0 8px 18px -4px rgba(52, 8, 20, 0.44),
+    0 3px 8px -2px rgba(107, 15, 43, 0.26);
+}
+
+.btn-liquid-glass-maroon::before,
+.btn-liquid-glass-wine::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  background: linear-gradient(
+    136deg,
+    rgba(255, 241, 242, 0.92) 0%,
+    rgba(253, 164, 175, 0.72) 20%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(136, 19, 55, 0.24) 74%,
+    rgba(254, 205, 211, 0.46) 100%
+  );
+}
+
+.btn-liquid-glass-maroon:active,
+.btn-liquid-glass-wine:active {
+  transform: scale(0.92);
+}
+
+.btn-liquid-glass-obsidian {
+  position: relative;
+  overflow: hidden;
+  border: none;
+  background:
+    radial-gradient(circle at 26% 20%, rgba(251, 191, 36, 0.36) 0%, rgba(217, 119, 6, 0.14) 30%, transparent 58%),
+    radial-gradient(circle at 80% 84%, rgba(10, 9, 8, 0.72) 0%, transparent 52%),
+    linear-gradient(142deg, #3A3224 0%, #1C1917 48%, #0B0A08 100%);
+  box-shadow:
+    inset 1px 1.5px 2px rgba(254, 243, 199, 0.45),
+    inset 2px 3px 8px rgba(245, 158, 11, 0.18),
+    inset -2px -3px 8px rgba(0, 0, 0, 0.55),
+    0 0 0 0.75px rgba(28, 25, 23, 0.65),
+    0 8px 18px -4px rgba(10, 9, 8, 0.48),
+    0 3px 8px -2px rgba(180, 83, 9, 0.22);
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.btn-liquid-glass-obsidian::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  background: linear-gradient(
+    136deg,
+    rgba(254, 243, 199, 0.85) 0%,
+    rgba(245, 158, 11, 0.65) 22%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(180, 83, 9, 0.28) 76%,
+    rgba(253, 230, 138, 0.45) 100%
+  );
+}
+
+.btn-liquid-glass-obsidian:active {
+  transform: scale(0.92);
+}
+
+.card-gradient-obsidian {
+  background:
+    radial-gradient(circle at 12% 88%, rgba(251, 191, 36, 0.38) 0%, rgba(180, 83, 9, 0.16) 40%, transparent 68%),
+    linear-gradient(128deg, #B45309 0%, #5C3409 34%, #24190E 68%, #0A0908 100%);
+}
+
+/* Dashboard Hero Live Ambient Metallic Gold Light Pass (pixel-locked to 1452x1083 hero-carousel-bg.png) */
+@keyframes hero-spotlight-breathe {
+  0%, 100% {
+    opacity: 0.34;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.08);
+  }
+}
+
+.animate-hero-spotlight {
+  transform-origin: 732px 18px;
+  animation: hero-spotlight-breathe 6.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-spotlight,
+  .hero-live-comet-layer {
+    animation: none;
+    display: none;
+  }
+}
+
+.btn-gradient-obsidian {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(102deg, #D97706 0%, #B45309 52%, #92400E 100%);
+  color: #FFFFFF !important;
+  border: 1px solid rgba(180, 83, 9, 0.35);
+  box-shadow:
+    0 6px 18px -4px rgba(180, 83, 9, 0.35),
+    inset 0 1px 0 rgba(254, 243, 199, 0.32);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+
+.btn-gradient-obsidian:hover {
+  background: linear-gradient(102deg, #B45309 0%, #92400E 52%, #78350F 100%);
+  box-shadow:
+    0 8px 22px -4px rgba(180, 83, 9, 0.42),
+    inset 0 1px 0 rgba(254, 243, 199, 0.4);
+}
+
+.btn-gradient-obsidian:active {
+  transform: scale(0.98);
+}
+
+.btn-gradient-obsidian:disabled,
+.btn-gradient-obsidian[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-gradient-obsidian,
+.btn-gradient-obsidian span,
+.btn-gradient-obsidian svg {
+  color: #FFFFFF !important;
+}
+
 /* Standard Clean Input Text Sizes on Mobile & Desktop */
 .theme-input {
   width: 100%;
@@ -473,5 +1240,129 @@ body {
   /* Preserve larger OTP code digits */
   input[maxlength="1"] {
     font-size: 1.25rem !important; /* 20px */
+  }
+}
+
+/* ============================================================
+   EMI Management Page Entrance Animations ("A-Tech Fan-Out")
+   ============================================================ */
+@keyframes emiStatPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes emiLoanTiltIn {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) translateY(22px) rotateX(6deg) scale(0.97);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(900px) translateY(-1px) rotateX(0deg) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes emiThumbPop {
+  0% {
+    transform: scale(0.82);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes emiCalendarDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes emiCenterSheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+@keyframes dropdownSlideDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-dropdown-down {
+  transform-origin: top center;
+  animation: dropdownSlideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-emi-stat-in {
+  animation: emiStatPopIn 0.52s cubic-bezier(0.22, 1.24, 0.36, 1) both;
+}
+
+.animate-emi-loan-in {
+  animation: emiLoanTiltIn 0.52s cubic-bezier(0.22, 1.18, 0.36, 1) both;
+}
+
+.animate-emi-thumb-pop {
+  animation: emiThumbPop 0.44s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+.animate-emi-calendar-in {
+  animation: emiCalendarDrop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-emi-center-sheen {
+  animation: emiCenterSheen 0.85s ease-out 0.58s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-emi-stat-in,
+  .animate-dropdown-down,
+  .animate-emi-loan-in,
+  .animate-emi-thumb-pop,
+  .animate-emi-calendar-in,
+  .animate-emi-center-sheen,
+  .animate-sheet-up,
+  .animate-popup-enter,
+  .animate-popup-backdrop,
+  .animate-fade-in {
+    animation: none !important;
   }
 }

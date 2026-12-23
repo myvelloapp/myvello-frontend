@@ -128,6 +128,10 @@ export function ForeclosureModal({
         paid_by_user_id: paidByUserId || undefined,
       });
 
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
+      }
+
       setIsDone(true);
       setTimeout(() => {
         onSuccess(updated);

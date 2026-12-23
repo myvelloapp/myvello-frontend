@@ -24,7 +24,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand identity */}
         <div className="flex items-center gap-8">
-          <BrandLogo className="h-8 w-auto" />
+          <BrandLogo className="h-8 lg:h-9 w-auto" />
 
           {/* Desktop Navigation Links */}
           <nav className="hidden lg:flex items-center gap-6">
@@ -56,7 +56,7 @@ export function Navbar() {
 
           {isAuthenticated ? (
             <Link
-              href="/emis"
+              href="/dashboard"
               className="h-9 px-4 rounded-xl btn-gradient-glow text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all hover:scale-102 active:scale-95 touch-manipulation"
             >
               <span>Dashboard</span>
@@ -85,7 +85,7 @@ export function Navbar() {
         <div className="flex items-center gap-2 sm:hidden">
           {isAuthenticated ? (
             <Link
-              href="/emis"
+              href="/dashboard"
               className="h-8 px-3 rounded-lg btn-gradient-glow text-white text-[11px] font-bold shadow-xs flex items-center gap-1"
             >
               <span>Dashboard</span>
@@ -155,7 +155,7 @@ export function Navbar() {
               </>
             ) : (
               <Link
-                href="/emis"
+                href="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full h-10 rounded-xl btn-gradient-glow text-white text-xs font-bold flex items-center justify-center gap-1.5"
               >

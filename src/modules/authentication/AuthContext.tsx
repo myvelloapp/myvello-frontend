@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@/types";
 import { authService, LoginPayload, RegisterPayload } from "@/services/authService";
@@ -21,39 +21,16 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
-  // Instant synchronous hydration from localStorage - zero waiting on initial page load
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const token = localStorage.getItem("myvello_token");
-        const cachedUser = localStorage.getItem("myvello_user");
-        if (token && cachedUser) {
-          return JSON.parse(cachedUser);
-        }
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  });
+  // Keep initial SSR & client hydration identical; hydrate cached session synchronously in useEffect
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const refreshInFlightRef = useRef<Promise<void> | null>(null);
 
-  const [isLoading, setIsLoading] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("myvello_token");
-      const cachedUser = localStorage.getItem("myvello_user");
-      // If token and cached user exist, session is ALREADY verified! Instant load!
-      if (token && cachedUser) {
-        return false;
-      }
-      // If no token exists at all, user is definitely unauthenticated, don't show verifying spinner!
-      if (!token) {
-        return false;
-      }
+  const refreshUser = useCallback(async () => {
+    if (refreshInFlightRef.current) {
+      return refreshInFlightRef.current;
     }
-    return true;
-  });
 
-  const refreshUser = async () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("myvello_token") : null;
     if (!token) {
       setUser(null);
@@ -61,35 +38,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    try {
-      const currentUser = await Promise.race([
-        authService.getAuthenticatedUser(),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Session verification timeout")), 4000)
-        ),
-      ]);
-      setUser(currentUser);
-      if (typeof window !== "undefined" && currentUser) {
-        try {
-          localStorage.setItem("myvello_user", JSON.stringify(currentUser));
-        } catch {}
+    const run = (async () => {
+      const controller = new AbortController();
+      const abortTimer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const currentUser = await authService.getAuthenticatedUser(controller.signal);
+        setUser((prev) => {
+          if (prev && JSON.stringify(prev) === JSON.stringify(currentUser)) {
+            return prev;
+          }
+          return currentUser;
+        });
+        if (typeof window !== "undefined" && currentUser) {
+          try {
+            localStorage.setItem("myvello_user", JSON.stringify(currentUser));
+          } catch {}
+        }
+      } catch {
+        // If verification genuinely failed (e.g. 401 token expired)
+        if (typeof window !== "undefined" && !localStorage.getItem("myvello_token")) {
+          setUser(null);
+          try {
+            localStorage.removeItem("myvello_user");
+          } catch {}
+        }
+      } finally {
+        clearTimeout(abortTimer);
+        refreshInFlightRef.current = null;
+        setIsLoading(false);
       }
-    } catch {
-      // If verification genuinely failed (e.g. 401 token expired)
-      if (typeof window !== "undefined" && !localStorage.getItem("myvello_token")) {
-        setUser(null);
-        try {
-          localStorage.removeItem("myvello_user");
-        } catch {}
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    })();
+
+    refreshInFlightRef.current = run;
+    return run;
+  }, []);
 
   useEffect(() => {
+    try {
+      const token = localStorage.getItem("myvello_token");
+      const cachedUser = localStorage.getItem("myvello_user");
+      if (token && cachedUser) {
+        setUser(JSON.parse(cachedUser));
+        setIsLoading(false);
+      } else if (!token) {
+        setIsLoading(false);
+      }
+    } catch {
+      // ignore invalid cache and fall back to refreshUser
+    }
     refreshUser();
-  }, []);
+  }, [refreshUser]);
 
   const login = async (payload: LoginPayload) => {
     const data = await authService.login(payload);
@@ -112,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
       }
-      router.push("/emis");
+      router.push("/dashboard");
     }
   };
 

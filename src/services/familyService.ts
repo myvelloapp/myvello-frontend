@@ -1,5 +1,6 @@
 import apiClient from "@/lib/api";
 import { ApiResponse } from "@/types";
+import type { GroupFeatureType } from "@/lib/groupFeatures";
 
 export interface FamilyMemberPreview {
   id: number;
@@ -11,12 +12,21 @@ export interface FamilySummary {
   id: number;
   name: string;
   invite_code?: string;
+  features?: GroupFeatureType[];
   owner_id: number;
   owner?: { id: number; name: string; email: string; profile_photo?: string | null };
   is_owner: boolean;
   my_role: "owner" | "admin" | "member";
   members_count: number;
   members_preview?: FamilyMemberPreview[];
+  emi_count?: number;
+  total_shared_debt?: number;
+  subscription_count?: number;
+  total_monthly_cost?: number;
+  document_count?: number;
+  vehicle_count?: number;
+  attention_vehicles_count?: number;
+  currency?: string;
   created_at: string;
 }
 
@@ -43,6 +53,7 @@ export interface IncomingInvitationItem {
   id: number;
   family_id: number;
   family_name: string;
+  features?: GroupFeatureType[];
   role: "admin" | "member";
   invited_by_name: string;
   invited_by_photo?: string | null;
@@ -57,7 +68,39 @@ export interface SharedEmiItem {
   lender_name: string;
   emi_amount: number;
   outstanding_principal: number;
+  currency?: string;
   status: string;
+  created_by: string;
+}
+
+export interface SharedSubscriptionItem {
+  id: number;
+  name: string;
+  merchant: string;
+  amount: number;
+  monthly_equivalent: number;
+  currency: string;
+  billing_cycle: string;
+  status: string;
+  next_payment_date?: string | null;
+  category_name?: string | null;
+  created_by: string;
+}
+
+export interface SharedVehicleItem {
+  id: number;
+  registration_number: string;
+  formatted_plate: string;
+  maker?: string | null;
+  model?: string | null;
+  variant?: string | null;
+  nickname?: string | null;
+  vehicle_class: string;
+  is_commercial: boolean;
+  status: string;
+  uploaded_docs_count: number;
+  total_required_docs: number;
+  is_compliance_complete: boolean;
   created_by: string;
 }
 
@@ -65,6 +108,7 @@ export interface FamilyDetail {
   id: number;
   name: string;
   invite_code?: string;
+  features?: GroupFeatureType[];
   owner_id: number;
   my_role: "owner" | "admin" | "member";
   is_owner: boolean;
@@ -72,23 +116,30 @@ export interface FamilyDetail {
   members: FamilyMemberItem[];
   pending_invitations: PendingInvitationItem[];
   shared_emis?: SharedEmiItem[];
+  shared_subscriptions?: SharedSubscriptionItem[];
+  shared_vehicles?: SharedVehicleItem[];
   created_at: string;
 }
 
 export const familyService = {
   /**
-   * List user's families
+   * List user's families (optionally filtered by feature scope)
    */
-  async getFamilies(): Promise<FamilySummary[]> {
-    const response = await apiClient.get<ApiResponse<FamilySummary[]>>("/families");
+  async getFamilies(featureType?: GroupFeatureType): Promise<FamilySummary[]> {
+    const response = await apiClient.get<ApiResponse<FamilySummary[]>>("/families", {
+      params: featureType ? { feature_type: featureType } : undefined,
+    });
     return response.data.data;
   },
 
   /**
-   * Create a new family workspace
+   * Create a new feature-scoped group
    */
-  async createFamily(name: string): Promise<FamilySummary> {
-    const response = await apiClient.post<ApiResponse<FamilySummary>>("/families", { name });
+  async createFamily(name: string, features?: GroupFeatureType[]): Promise<FamilySummary> {
+    const response = await apiClient.post<ApiResponse<FamilySummary>>("/families", {
+      name,
+      ...(features && features.length > 0 ? { features } : {}),
+    });
     return response.data.data;
   },
 
@@ -114,8 +165,20 @@ export const familyService = {
   /**
    * Accept an invitation using the plain token
    */
-  async acceptInvitation(token: string): Promise<{ family_id: number; family_name: string; role: string }> {
-    const response = await apiClient.post<ApiResponse<{ family_id: number; family_name: string; role: string }>>("/families/accept-invite", {
+  async acceptInvitation(token: string): Promise<{
+    family_id: number;
+    family_name: string;
+    features?: GroupFeatureType[];
+    role: string;
+  }> {
+    const response = await apiClient.post<
+      ApiResponse<{
+        family_id: number;
+        family_name: string;
+        features?: GroupFeatureType[];
+        role: string;
+      }>
+    >("/families/accept-invite", {
       token,
     });
     if (typeof window !== "undefined") {
@@ -144,10 +207,20 @@ export const familyService = {
   /**
    * 1-Click Accept an invitation by ID
    */
-  async acceptInvitationById(invitationId: number): Promise<{ family_id: number; family_name: string; role: string }> {
-    const response = await apiClient.post<ApiResponse<{ family_id: number; family_name: string; role: string }>>(
-      `/families/invitations/${invitationId}/accept`
-    );
+  async acceptInvitationById(invitationId: number): Promise<{
+    family_id: number;
+    family_name: string;
+    features?: GroupFeatureType[];
+    role: string;
+  }> {
+    const response = await apiClient.post<
+      ApiResponse<{
+        family_id: number;
+        family_name: string;
+        features?: GroupFeatureType[];
+        role: string;
+      }>
+    >(`/families/invitations/${invitationId}/accept`);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
       try {
@@ -200,12 +273,16 @@ export const familyService = {
   },
 
   /**
-   * Rename family workspace (owner only)
+   * Update group name and/or enabled features (owner only)
    */
-  async updateFamily(familyId: number, name: string): Promise<{ id: number; name: string }> {
-    const response = await apiClient.put<ApiResponse<{ id: number; name: string }>>(`/families/${familyId}`, {
-      name,
-    });
+  async updateFamily(
+    familyId: number,
+    payload: string | { name?: string; features?: GroupFeatureType[] }
+  ): Promise<{ id: number; name: string; features?: GroupFeatureType[] }> {
+    const body = typeof payload === "string" ? { name: payload } : payload;
+    const response = await apiClient.put<
+      ApiResponse<{ id: number; name: string; features?: GroupFeatureType[] }>
+    >(`/families/${familyId}`, body);
     return response.data.data;
   },
 

@@ -41,7 +41,10 @@ export function formatDate(dateStr?: string | null): string {
     if (/^\d{1,2}\s+[A-Za-z]{3},?\s+\d{4}$/.test(trimmed)) {
       return trimmed;
     }
-    const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+    const match = !hasTimezone
+      ? trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|\s)/)
+      : null;
     if (match) {
       const year = match[1];
       const monthIndex = parseInt(match[2], 10) - 1;

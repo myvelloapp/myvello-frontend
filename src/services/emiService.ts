@@ -19,6 +19,11 @@ export interface EmiListItem {
   payment_method?: string | null;
   debit_bank_name?: string | null;
   debit_account_number?: string | null;
+  reminder_enabled?: boolean;
+  reminder_days_before?: number[] | null;
+  reminder_time?: string | null;
+  effective_reminder_time?: string | null;
+  is_custom_reminder_time?: boolean;
   next_schedule_id?: number | null;
   next_due_date?: string | null;
   next_due_amount?: number | null;
@@ -100,9 +105,43 @@ export interface CreateEmiPayload {
   debit_account_number?: string;
   reminder_enabled?: boolean;
   reminder_days_before?: number[];
+  reminder_time?: string | null;
   ownership_type: "personal" | "family_shared";
   family_id?: number | null;
   notes?: string;
+  force_create?: boolean;
+}
+
+export interface UpdateEmiPayload {
+  loan_name?: string;
+  loan_category?: string;
+  lender_name?: string;
+  loan_reference?: string | null;
+  description?: string | null;
+  original_loan_amount?: number;
+  emi_amount?: number;
+  interest_rate?: number | null;
+  outstanding_principal?: number | null;
+  currency?: string;
+  loan_start_date?: string;
+  first_emi_date?: string;
+  due_day?: number;
+  loan_tenure_months?: number;
+  processing_fee?: number | null;
+  processing_fee_type?: "deducted" | "financed" | null;
+  first_emi_amount?: number | null;
+  first_emi_type?: "bpi" | "reamortize" | null;
+  net_disbursed_amount?: number | null;
+  payment_method?: string | null;
+  debit_bank_name?: string | null;
+  debit_account_number?: string | null;
+  reminder_enabled?: boolean;
+  reminder_days_before?: number[] | null;
+  reminder_time?: string | null;
+  ownership_type?: "personal" | "family_shared";
+  family_id?: number | null;
+  status?: "active" | "completed" | "closed" | "defaulted";
+  notes?: string | null;
 }
 
 export interface MarkAsPaidPayload {
@@ -158,7 +197,7 @@ export const emiService = {
   /**
    * Update an existing EMI
    */
-  async updateEmi(id: number, payload: Partial<CreateEmiPayload>): Promise<Emi & { schedules: EmiSchedule[]; payments: EmiPayment[] }> {
+  async updateEmi(id: number, payload: UpdateEmiPayload): Promise<Emi & { schedules: EmiSchedule[]; payments: EmiPayment[] }> {
     const response = await apiClient.put<ApiResponse<Emi & { schedules: EmiSchedule[]; payments: EmiPayment[] }>>(`/emis/${id}`, payload);
     return response.data.data;
   },
@@ -198,6 +237,16 @@ export const emiService = {
   },
 
   /**
+   * Revert a mistakenly marked paid schedule installment back to unpaid
+   */
+  async markScheduleAsUnpaid(emiId: number, scheduleId: number): Promise<void> {
+    await apiClient.post(`/emis/${emiId}/schedules/${scheduleId}/mark-unpaid`);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
+    }
+  },
+
+  /**
    * Foreclose / pre-close an EMI loan early
    */
   async forecloseEmi(emiId: number, payload: ForeclosurePayload): Promise<Emi> {
@@ -206,11 +255,19 @@ export const emiService = {
   },
 
   /**
-   * Get calendar schedule events for a specific month
+   * Get calendar schedule events for a specific month, scoped to the active workspace/group
    */
-  async getCalendarEvents(year: number, month: number): Promise<CalendarResponse> {
+  async getCalendarEvents(
+    year: number,
+    month: number,
+    familyId?: string | number
+  ): Promise<CalendarResponse> {
+    const params: Record<string, unknown> = { year, month };
+    if (familyId !== undefined && familyId !== null && familyId !== "all") {
+      params.family_id = familyId;
+    }
     const response = await apiClient.get<ApiResponse<CalendarResponse>>("/emis/calendar", {
-      params: { year, month },
+      params,
     });
     return response.data.data;
   },

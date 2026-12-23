@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { LogOut, X } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useAuth } from "@/modules/authentication/AuthContext";
 
 interface LogoutConfirmationModalProps {
@@ -11,6 +17,11 @@ interface LogoutConfirmationModalProps {
   onConfirm?: () => Promise<void> | void;
 }
 
+const emptySubscribe = () => () => {};
+
+/**
+ * Full-width light-red bottom-sheet dialog for signing out cleanly.
+ */
 export function LogoutConfirmationModal({
   isOpen: controlledIsOpen,
   onClose: controlledOnClose,
@@ -20,6 +31,12 @@ export function LogoutConfirmationModal({
   const { logout } = useAuth();
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = isControlled ? controlledIsOpen : uncontrolledIsOpen;
@@ -33,7 +50,6 @@ export function LogoutConfirmationModal({
     }
   }, [isControlled, controlledOnClose, isLoggingOut]);
 
-  // Listen to global "myvello:open_logout_modal" event when mounted uncontrolled
   useEffect(() => {
     if (isControlled) return;
 
@@ -44,7 +60,6 @@ export function LogoutConfirmationModal({
     };
   }, [isControlled]);
 
-  // Handle ESC key press
   useEffect(() => {
     if (!isOpen) return;
 
@@ -58,7 +73,7 @@ export function LogoutConfirmationModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, isLoggingOut, handleClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
   const handleConfirmLogout = async () => {
     setIsLoggingOut(true);
@@ -70,7 +85,6 @@ export function LogoutConfirmationModal({
         router.push("/login");
       }
     } catch {
-      // In case logout throws, still redirect to login
       router.push("/login");
     } finally {
       setIsLoggingOut(false);
@@ -78,63 +92,53 @@ export function LogoutConfirmationModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isLoggingOut) {
-          handleClose();
-        }
-      }}
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+      onClick={() => !isLoggingOut && handleClose()}
       role="dialog"
       aria-modal="true"
       aria-labelledby="logout-modal-title"
     >
-      <div className="relative w-full max-w-sm bg-white rounded-[24px] shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 p-6 space-y-4">
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={handleClose}
-          disabled={isLoggingOut}
-          className="absolute top-4 right-4 p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50 cursor-pointer"
-          aria-label="Close"
-        >
-          <X className="w-4 h-4" />
-        </button>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full sm:max-w-md bg-[#FFF3F4] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-rose-200/80 overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter"
+      >
+        <div className="w-10 h-1 bg-rose-950/15 rounded-full mx-auto sm:hidden" />
 
-        {/* Visual Icon */}
-        <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto shadow-2xs">
-          <LogOut className="w-6 h-6" />
+        <div className="pt-1 text-center space-y-2.5">
+          <div className="w-12 h-12 rounded-2xl bg-white border border-rose-200/80 shadow-xs text-rose-600 flex items-center justify-center mx-auto">
+            <LogOut className="w-5.5 h-5.5" />
+          </div>
+
+          <div className="space-y-1">
+            <h3
+              id="logout-modal-title"
+              className="text-[17px] font-black text-rose-950 tracking-tight"
+            >
+              Sign Out of Myvello?
+            </h3>
+            <p className="text-xs text-rose-900/65 leading-relaxed max-w-[280px] mx-auto font-medium">
+              Your active session on this device will be closed safely.
+            </p>
+          </div>
         </div>
 
-        {/* Header Text */}
-        <div className="text-center space-y-1.5 pb-1">
-          <h3
-            id="logout-modal-title"
-            className="text-base sm:text-lg font-black text-[#02361B]"
-          >
-            Sign Out of Myvello?
-          </h3>
-          <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-            Are you sure you want to log out? Your active session will be ended securely.
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center justify-center gap-3 pt-3 border-t border-slate-100">
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
           <button
             type="button"
             disabled={isLoggingOut}
             onClick={handleClose}
-            className="h-9 px-5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+            className="min-h-[46px] h-11.5 rounded-full border border-rose-200/80 bg-white hover:bg-rose-50/40 text-slate-700 text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-95 disabled:opacity-50"
           >
-            Cancel
+            Stay
           </button>
+
           <button
             type="button"
             disabled={isLoggingOut}
             onClick={handleConfirmLogout}
-            className="h-9 px-5 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 active:scale-95 transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+            className="min-h-[46px] h-11.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 active:scale-95 transition-all cursor-pointer touch-manipulation inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
           >
             {isLoggingOut ? (
               <>
@@ -150,6 +154,7 @@ export function LogoutConfirmationModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

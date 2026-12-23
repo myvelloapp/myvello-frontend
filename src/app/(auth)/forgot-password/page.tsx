@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft,
   AlertCircle,
   CheckCircle2,
   ShieldCheck,
@@ -15,6 +14,7 @@ import {
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { BackButton } from "@/components/common/BackButton";
 import { cn } from "@/lib/utils";
 
 export function ForgotPasswordSkeleton() {
@@ -122,22 +122,19 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-white relative overflow-x-hidden select-none">
+    <div className="theme-auth min-h-dvh lg:h-dvh lg:overflow-hidden w-full flex flex-col lg:flex-row bg-white relative overflow-x-hidden select-none">
       {/* Mobile top accent gradient bar */}
-      <div className="lg:hidden fixed top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#b0fd01] via-[#10b981] to-[#02361b] z-50 pointer-events-none" />
+      <div className="lg:hidden fixed top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#F59E0B] via-[#B45309] to-[#141210] z-50 pointer-events-none" />
 
       {/* Left Column: Password Recovery Form Section (Native Wrap & Thumb-Friendly Layout) */}
-      <div className="w-full lg:w-[460px] xl:w-[500px] 2xl:w-[560px] shrink-0 min-h-dvh bg-white relative flex flex-col justify-between px-4 sm:px-8 lg:px-10 xl:px-12 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,calc(1rem+env(safe-area-inset-bottom)))] overflow-y-auto">
+      <div className="w-full lg:w-[460px] xl:w-[500px] 2xl:w-[560px] shrink-0 min-h-dvh lg:h-dvh bg-white relative flex flex-col justify-between px-4 sm:px-8 lg:px-10 xl:px-12 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,calc(1rem+env(safe-area-inset-bottom)))] overflow-y-auto">
         {/* Top Header: Safe-Area Compliant 44px Back Button */}
         <div className="pt-2 sm:pt-0">
-          <button
-            type="button"
-            onClick={() => router.push("/login")}
-            className="w-11 h-11 rounded-[14px] sm:rounded-[16px] border border-slate-200/90 bg-white shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] hover:bg-slate-50 flex items-center justify-center transition-all text-slate-600 hover:text-slate-900 cursor-pointer hover:border-slate-300 active:scale-95 touch-manipulation"
-            aria-label="Back to Sign In"
-          >
-            <ChevronLeft className="w-5 h-5 text-slate-600" strokeWidth={2.2} />
-          </button>
+          <BackButton
+            variant="auth"
+            fallback="/login"
+            ariaLabel="Back to Sign In"
+          />
         </div>
 
         {/* Main Content: High-Fidelity Skeleton OR Form Body */}
@@ -153,12 +150,12 @@ export default function ForgotPasswordPage() {
             {isSubmitted ? (
               /* Success State (Touch-Optimized for Mobile) */
               <div className="space-y-5 animate-in fade-in duration-200">
-                <div className="w-13 h-13 rounded-2xl btn-gradient-glow text-white flex items-center justify-center shadow-md shadow-emerald-500/25">
+                <div className="w-13 h-13 rounded-2xl btn-gradient-obsidian text-white flex items-center justify-center shadow-md shadow-amber-700/25">
                   <CheckCircle2 className="w-7 h-7 text-white stroke-[2.5]" />
                 </div>
 
                 <div>
-                  <h1 className="text-2xl sm:text-[28px] font-black text-[#02361B] tracking-tight leading-[1.2] mb-2">
+                  <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-2">
                     Recovery link
                     <br />
                     sent
@@ -172,7 +169,7 @@ export default function ForgotPasswordPage() {
                 <div className="pt-2 space-y-3">
                   <Link
                     href="/login"
-                    className="w-full min-h-[48px] h-12 btn-gradient-glow text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-500/25 active:scale-[0.98] transition-all touch-manipulation"
+                    className="w-full min-h-[48px] h-12 btn-gradient-obsidian text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-amber-700/25 active:scale-[0.98] transition-all touch-manipulation"
                   >
                     Return to Sign In
                   </Link>
@@ -193,7 +190,7 @@ export default function ForgotPasswordPage() {
             ) : (
               /* Reset Request Form */
               <div>
-                <h1 className="text-2xl sm:text-[28px] font-black text-[#02361B] tracking-tight leading-[1.2] mb-2">
+                <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-2">
                   Reset your
                   <br />
                   password
@@ -226,7 +223,7 @@ export default function ForgotPasswordPage() {
                         "text-[16px] sm:text-[13px] text-slate-900 placeholder:text-slate-400 placeholder:font-normal",
                         emailError
                           ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 bg-rose-50/20 text-rose-900"
-                          : "border-slate-200/90 bg-white hover:border-slate-300 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          : "border-slate-200/90 bg-white hover:border-slate-300 focus:bg-white focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20"
                       )}
                     />
                     {emailError && (
@@ -250,7 +247,7 @@ export default function ForgotPasswordPage() {
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full min-h-[48px] h-12 btn-gradient-glow text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed active:scale-[0.98] transition-all touch-manipulation shadow-md shadow-emerald-500/25"
+                      className="w-full min-h-[48px] h-12 btn-gradient-obsidian text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed active:scale-[0.98] transition-all touch-manipulation shadow-md shadow-amber-700/25"
                     >
                       {isLoading ? (
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -266,7 +263,7 @@ export default function ForgotPasswordPage() {
                   Remember your password?{" "}
                   <Link
                     href="/login"
-                    className="font-bold text-emerald-600 hover:text-emerald-800 active:opacity-75 transition-colors py-2 inline-block touch-manipulation"
+                    className="font-bold text-amber-700 hover:text-amber-900 active:opacity-75 transition-colors py-2 inline-block touch-manipulation"
                   >
                     Sign In
                   </Link>
@@ -281,7 +278,7 @@ export default function ForgotPasswordPage() {
       </div>
 
       {/* Right Column: Fixed Brand Gradient Background with Pattern Overlay (Desktop Only) */}
-      <div className="hidden lg:flex flex-1 relative overflow-hidden min-h-dvh bg-theme-gradient flex-col justify-between p-10 xl:p-14 2xl:p-16 text-white select-none">
+      <div className="hidden lg:flex flex-1 relative overflow-hidden min-h-dvh lg:h-dvh bg-theme-gradient flex-col justify-between p-10 xl:p-14 2xl:p-16 text-white select-none">
         <div className="absolute inset-0 bg-auth-pattern" />
       </div>
     </div>

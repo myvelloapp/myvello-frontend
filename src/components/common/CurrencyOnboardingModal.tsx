@@ -1,269 +1,510 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowRight,
+  ChevronDown,
+  MapPin,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { profileService } from "@/services/profileService";
-import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { InlineSelectorDrawer } from "@/components/common/InlineSelectorDrawer";
 import {
+  formatLocalTime,
+  formatTimezoneLabel,
   getAllWorldCurrencies,
   getAllWorldTimezones,
-  getDefaultTimezoneForCurrency,
-  formatLocalTime,
   getCurrencyInfo,
   getCurrencySymbol,
   detectGeoPreferences,
   fetchGeoIpPreferences,
+  normalizeTimezoneAlias,
   DetectedGeoInfo,
 } from "@/lib/currencyTimezoneData";
-import { Coins, Clock, ArrowRight, ShieldCheck, MapPin } from "lucide-react";
+import { cn } from "@/lib/utils";
 
+const emptySubscribe = () => () => {};
+
+function AutoBadge({ label = "Auto", title }: { label?: string; title?: string }) {
+  return (
+    <span
+      title={title}
+      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-[10px] font-bold leading-none shrink-0"
+    >
+      <Sparkles className="w-2.5 h-2.5 shrink-0" />
+      <span>{label}</span>
+    </span>
+  );
+}
+
+/**
+ * First-time sign-in onboarding bottom sheet for confirming regional currency and time zone.
+ * Matches Myvello's #FDFBF7 Obsidian & Warm Amber/Gold dashboard base theme.
+ */
 export function CurrencyOnboardingModal() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
 
-  const [selectedCurrency, setSelectedCurrency] = useState<string>("INR");
-  const [selectedTimezone, setSelectedTimezone] = useState<string>("Asia/Kolkata");
-  const [detectedGeo, setDetectedGeo] = useState<DetectedGeoInfo | null>(null);
-  const [currentTime, setCurrentTime] = useState<string>("");
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [mounted, setMounted] = useState<boolean>(false);
-
-  useEffect(() => {
-    setMounted(true);
+  const initialGeo = useMemo(() => {
+    const geo = detectGeoPreferences();
+    return {
+      ...geo,
+      timezone: normalizeTimezoneAlias(geo.timezone, geo.currency),
+    };
   }, []);
 
-  // Auto-detect geo currency and timezone on mount
+  const [customSelection, setCustomSelection] = useState<{
+    currency?: string;
+    timezone?: string;
+  }>({});
+  const [ipGeo, setIpGeo] = useState<DetectedGeoInfo | null>(null);
+
+  const detectedGeo = ipGeo ?? initialGeo;
+  const hasSavedNonDefault = Boolean(
+    user?.preferred_currency && user.preferred_currency !== "INR"
+  );
+  const selectedCurrency =
+    customSelection.currency ??
+    (hasSavedNonDefault ? user!.preferred_currency : detectedGeo.currency);
+  const selectedTimezone =
+    customSelection.timezone ??
+    (hasSavedNonDefault && user?.timezone
+      ? normalizeTimezoneAlias(user.timezone, selectedCurrency)
+      : detectedGeo.timezone);
+
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
+  const [currencySearch, setCurrencySearch] = useState("");
+  const [isTimezoneOpen, setIsTimezoneOpen] = useState(false);
+  const [timezoneSearch, setTimezoneSearch] = useState("");
+
+  const [currentTime, setCurrentTime] = useState<string>(() =>
+    formatLocalTime(initialGeo.timezone)
+  );
+  const [alignNotice, setAlignNotice] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isRedetecting, setIsRedetecting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const alignNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
   useEffect(() => {
-    // If user already had preferences saved, prioritize them
-    if (user?.preferred_currency && user.preferred_currency !== "INR") {
-      setSelectedCurrency(user.preferred_currency);
-      if (user.timezone) setSelectedTimezone(user.timezone);
-      return;
-    }
-
-    // 1. Instant synchronous browser locale & timezone detection
-    const geo = detectGeoPreferences();
-    setDetectedGeo(geo);
-    setSelectedCurrency(geo.currency);
-    setSelectedTimezone(geo.timezone);
-
-    // 2. Asynchronously refine with IP geo-location if available
-    fetchGeoIpPreferences().then((ipGeo) => {
-      if (ipGeo && ipGeo.currency) {
-        setDetectedGeo(ipGeo);
-        setSelectedCurrency(ipGeo.currency);
-        setSelectedTimezone(ipGeo.timezone);
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (alignNoticeTimerRef.current) {
+        clearTimeout(alignNoticeTimerRef.current);
       }
-    });
-  }, [user]);
+    };
+  }, []);
 
-  // Keep live preview clock updated
+  const showAlignNotice = (message: string) => {
+    setAlignNotice(message);
+    if (alignNoticeTimerRef.current) {
+      clearTimeout(alignNoticeTimerRef.current);
+    }
+    alignNoticeTimerRef.current = setTimeout(() => {
+      if (isMountedRef.current) {
+        setAlignNotice(null);
+      }
+    }, 3000);
+  };
+
+  // Refine asynchronously with IP geolocation when using default/browser geo
   useEffect(() => {
-    setCurrentTime(formatLocalTime(selectedTimezone));
-    const interval = setInterval(() => {
-      setCurrentTime(formatLocalTime(selectedTimezone));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [selectedTimezone]);
+    if (!user || user.has_completed_onboarding || hasSavedNonDefault) return;
 
-  // Load all world ISO currencies
-  const allCurrencies = useMemo(() => getAllWorldCurrencies(), []);
+    let cancelled = false;
+    fetchGeoIpPreferences().then((fetchedIpGeo) => {
+      if (cancelled || !fetchedIpGeo || !fetchedIpGeo.currency) return;
+      const cleanTz = normalizeTimezoneAlias(
+        fetchedIpGeo.timezone,
+        fetchedIpGeo.currency
+      );
+      setIpGeo({ ...fetchedIpGeo, timezone: cleanTz });
+    });
 
-  const currencyOptions = useMemo(() => {
-    return allCurrencies.map((c) => ({
-      value: c.code,
-      label: `${c.flag} ${c.code} (${c.symbol}) - ${c.name}`,
-    }));
-  }, [allCurrencies]);
+    return () => {
+      cancelled = true;
+    };
+  }, [user, hasSavedNonDefault]);
+
+  // Keep live local time preview ticking every second while visible
+  useEffect(() => {
+    if (!mounted || !user || user.has_completed_onboarding) return;
+    const tick = () => setCurrentTime(formatLocalTime(selectedTimezone));
+    const initId = requestAnimationFrame(tick);
+    const interval = setInterval(tick, 1000);
+    return () => {
+      cancelAnimationFrame(initId);
+      clearInterval(interval);
+    };
+  }, [mounted, user, selectedTimezone]);
 
   const currencyInfo = useMemo(() => {
-    return getCurrencyInfo(selectedCurrency) || allCurrencies[0];
-  }, [allCurrencies, selectedCurrency]);
+    return (
+      getCurrencyInfo(selectedCurrency) || {
+        code: selectedCurrency || "INR",
+        name: selectedCurrency || "Indian Rupee",
+        symbol: getCurrencySymbol(selectedCurrency),
+      }
+    );
+  }, [selectedCurrency]);
 
-  // Load world timezones linked to selected currency
+  const selectedTimezoneLabel = useMemo(
+    () => formatTimezoneLabel(selectedTimezone),
+    [selectedTimezone]
+  );
+
+  const currencyOptions = useMemo(() => {
+    if (!isCurrencyOpen) return [];
+    return getAllWorldCurrencies().map((c) => ({
+      value: c.code,
+      label: `${c.code} (${c.symbol}) — ${c.name}`,
+      badge: c.flag,
+    }));
+  }, [isCurrencyOpen]);
+
   const timezoneOptions = useMemo(() => {
-    const tzs = getAllWorldTimezones(selectedCurrency);
-    return tzs.map((t) => ({
+    if (!isTimezoneOpen) return [];
+    return getAllWorldTimezones(selectedCurrency).map((t) => ({
       value: t.value,
       label: t.label,
       badge: t.badge,
     }));
-  }, [selectedCurrency]);
+  }, [isTimezoneOpen, selectedCurrency]);
 
-  // Handle currency selection with automatic timezone suggestion
+  const filteredCurrencyOptions = useMemo(() => {
+    if (!isCurrencyOpen) return [];
+    const q = currencySearch.toLowerCase().trim();
+    if (!q) return currencyOptions;
+    return currencyOptions.filter(
+      (c) =>
+        c.label.toLowerCase().includes(q) ||
+        c.value.toLowerCase().includes(q)
+    );
+  }, [isCurrencyOpen, currencyOptions, currencySearch]);
+
+  const filteredTimezoneOptions = useMemo(() => {
+    if (!isTimezoneOpen) return [];
+    const q = timezoneSearch.toLowerCase().trim();
+    if (!q) return timezoneOptions;
+    return timezoneOptions.filter(
+      (tz) =>
+        tz.label.toLowerCase().includes(q) ||
+        tz.value.toLowerCase().includes(q) ||
+        (tz.badge && tz.badge.toLowerCase().includes(q))
+    );
+  }, [isTimezoneOpen, timezoneOptions, timezoneSearch]);
+
   const handleCurrencyChange = (newCurrency: string) => {
-    setSelectedCurrency(newCurrency);
-    const suggestedTz = getDefaultTimezoneForCurrency(newCurrency);
-    if (suggestedTz) {
-      setSelectedTimezone(suggestedTz);
-      const friendlyTz = suggestedTz.replace(/_/g, " ");
-      setToastMessage(`Timezone auto-aligned to ${friendlyTz} for ${newCurrency}`);
-      setTimeout(() => setToastMessage(null), 3000);
+    const nextTz = normalizeTimezoneAlias(
+      newCurrency === detectedGeo.currency ? detectedGeo.timezone : undefined,
+      newCurrency
+    );
+    setCustomSelection({
+      currency: newCurrency,
+      timezone: nextTz || selectedTimezone,
+    });
+    if (nextTz) {
+      showAlignNotice(`Timezone auto-aligned to ${nextTz.replace(/_/g, " ")}`);
+    }
+  };
+
+  const handleRedetectRegion = async () => {
+    if (isRedetecting) return;
+    setIsRedetecting(true);
+    setErrorMessage(null);
+    setIsCurrencyOpen(false);
+    setIsTimezoneOpen(false);
+    setCustomSelection({});
+
+    const browserGeo = detectGeoPreferences();
+    const browserCleanTz = normalizeTimezoneAlias(browserGeo.timezone, browserGeo.currency);
+
+    try {
+      const fetchedIpGeo = await fetchGeoIpPreferences();
+      if (!isMountedRef.current) return;
+      if (fetchedIpGeo && fetchedIpGeo.currency) {
+        const cleanTz = normalizeTimezoneAlias(
+          fetchedIpGeo.timezone,
+          fetchedIpGeo.currency
+        );
+        setIpGeo({ ...fetchedIpGeo, timezone: cleanTz });
+        showAlignNotice(
+          `Auto-detected ${fetchedIpGeo.country || fetchedIpGeo.currency} • ${cleanTz.replace(/_/g, " ")}`
+        );
+      } else {
+        setIpGeo({ ...browserGeo, timezone: browserCleanTz });
+        showAlignNotice(
+          `Auto-detected ${browserGeo.currency} • ${browserCleanTz.replace(/_/g, " ")}`
+        );
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsRedetecting(false);
+      }
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setErrorMessage(null);
     try {
       await profileService.completeOnboarding({
         preferred_currency: selectedCurrency,
         timezone: selectedTimezone,
       });
       await refreshUser();
-      router.push("/emis");
-    } catch (err) {
-      console.error("Failed to complete onboarding:", err);
+      router.push("/dashboard");
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { data?: { message?: string } } };
+      setErrorMessage(
+        errorObj.response?.data?.message || "Could not save preferences. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Only render if user is logged in, email is verified, mounted on client, and has NOT completed onboarding yet
   if (!mounted || !user || user.has_completed_onboarding) {
     return null;
   }
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-950/60 backdrop-blur-xs animate-popup-backdrop select-none"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="onboarding-currency-title"
     >
-      <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-emerald-100/90 overflow-hidden animate-in zoom-in-95 duration-200">
-        {/* Modal Top Header Banner with Brand Emerald Gradient & Aurora Glow */}
-        <div className="p-6 bg-gradient-to-br from-[#02361B] via-[#014421] to-[#012513] text-white relative overflow-hidden border-b border-emerald-800/40">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-[#7CE617]/15 rounded-full blur-2xl pointer-events-none" />
+      <div className="relative w-full sm:max-w-lg bg-[#FDFBF7] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-amber-200/75 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] animate-sheet-up sm:animate-popup-enter">
+        {/* Sheet Top Header */}
+        <div className="px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0">
+          <div className="w-10 h-1 bg-[#141210]/15 rounded-full mx-auto mb-3 sm:hidden" />
 
-          <div className="relative z-10 space-y-1">
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-snug text-white">
-              Set Up Your Vault Currency
+          <div className="space-y-1">
+            <h2
+              id="onboarding-currency-title"
+              className="text-[20px] sm:text-[22px] font-black tracking-tight text-[#141210] leading-tight"
+            >
+              Set Your Currency &amp; Region
             </h2>
-            <p className="text-xs sm:text-sm text-emerald-100/85 font-medium leading-relaxed">
-              Choose your primary currency and time zone. This baseline powers all loan amortizations,
-              monthly summaries, and calendar alerts.
+            <p className="text-xs text-slate-500 font-medium leading-relaxed">
+              Powers your EMI calculations, payment schedules, and reminder alerts.
             </p>
           </div>
         </div>
 
-        {/* Modal Body Form */}
-        <form onSubmit={handleSave} className="p-6 space-y-5">
-          {/* Toast Notification for Auto-alignment */}
-          {toastMessage && (
-            <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200/80 animate-in fade-in slide-in-from-top-1">
-              <Clock className="w-4 h-4 shrink-0 text-emerald-700" />
-              <span>{toastMessage}</span>
-            </div>
-          )}
-
-          {/* Geo Auto-detection Region Notification */}
-          {detectedGeo && (
-            <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 text-emerald-950 text-xs">
-              <MapPin className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-              <div className="leading-snug space-y-0.5">
-                <div>
-                  <span className="font-extrabold text-[#02361B]">Auto-detected for your location:</span>{" "}
-                  <span className="font-bold text-emerald-900">
-                    {detectedGeo.country ? `${detectedGeo.country} — ` : ""}{detectedGeo.currency} ({getCurrencySymbol(detectedGeo.currency)}) & {detectedGeo.timezone.replace(/_/g, " ")}.
-                  </span>
+        {/* Scrollable Sheet Body + Sticky Footer */}
+        <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-3 space-y-3">
+            {/* Detected Location Banner Pill */}
+            {detectedGeo && (
+              <div className="bg-white rounded-[20px] border border-amber-200/75 shadow-[0_6px_24px_-6px_rgba(20,18,16,0.08)] p-3.5 flex items-center gap-2.5 animate-emi-loan-in">
+                <div className="w-8 h-8 rounded-[10px] bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4 stroke-[2.2]" />
                 </div>
-                <p className="text-[11px] text-emerald-700 font-medium">
-                  Confirm below or freely customize to another standard.
-                </p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-bold text-[#141210] leading-snug">
+                      Detected{" "}
+                      {detectedGeo.country ? `${detectedGeo.country} • ` : ""}
+                      {detectedGeo.currency} ({getCurrencySymbol(detectedGeo.currency)})
+                    </span>
+                    <AutoBadge title="Auto-detected from your location" />
+                  </div>
+                  <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
+                    {detectedGeo.timezone.replace(/_/g, " ")} — customize anytime below
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRedetectRegion}
+                  disabled={isRedetecting}
+                  title="Re-detect location, currency & timezone"
+                  aria-label="Re-detect location, currency and timezone"
+                  className="w-8 h-8 rounded-full hover:bg-amber-50 text-slate-400 hover:text-amber-700 flex items-center justify-center transition-colors cursor-pointer touch-manipulation shrink-0 disabled:opacity-60"
+                >
+                  <RefreshCw className={cn("w-4 h-4", isRedetecting && "animate-spin text-amber-700")} />
+                </button>
+              </div>
+            )}
+
+            {/* Inline Feedback / Auto-Align Notice */}
+            {alignNotice && (
+              <div className="p-3 rounded-[16px] bg-amber-50 border border-amber-200/90 text-amber-800 text-xs font-bold flex items-center gap-2 animate-emi-stat-in">
+                <Sparkles className="w-4 h-4 shrink-0 text-amber-700" />
+                <span>{alignNotice}</span>
+              </div>
+            )}
+
+            {errorMessage && (
+              <div className="p-3 rounded-[16px] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2 animate-emi-stat-in">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {/* Main White Key-Value Card (Matches Settings & Receipt Card Standard) */}
+            <div
+              style={{ animationDelay: "40ms" }}
+              className="bg-white rounded-[22px] border border-amber-200/75 shadow-[0_6px_24px_-6px_rgba(20,18,16,0.08)] divide-y divide-stone-100 px-4 sm:px-6 animate-emi-loan-in"
+            >
+              {/* Row 1: Currency * */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsTimezoneOpen(false);
+                    setIsCurrencyOpen((prev) => !prev);
+                  }}
+                  aria-expanded={isCurrencyOpen}
+                  className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer touch-manipulation"
+                >
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="text-xs sm:text-[13px] font-medium text-slate-500">
+                      Currency
+                    </span>
+                    <span className="text-rose-500 font-bold text-xs">*</span>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
+                    <span className="text-[14px] sm:text-[15px] font-black text-[#141210] truncate">
+                      {currencyInfo.code} ({currencyInfo.symbol})
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0",
+                        isCurrencyOpen && "rotate-180 text-amber-700"
+                      )}
+                    />
+                  </div>
+                </button>
+
+                {isCurrencyOpen && (
+                  <InlineSelectorDrawer
+                    options={filteredCurrencyOptions}
+                    selectedValue={selectedCurrency}
+                    searchQuery={currencySearch}
+                    onSearchChange={setCurrencySearch}
+                    searchPlaceholder="Search 160+ world currencies..."
+                    emptyText="No matching currency found."
+                    badgePlacement="left"
+                    theme="obsidian"
+                    onSelect={(val) => {
+                      handleCurrencyChange(val);
+                      setIsCurrencyOpen(false);
+                      setCurrencySearch("");
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* Row 2: Timezone * */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCurrencyOpen(false);
+                    setIsTimezoneOpen((prev) => !prev);
+                  }}
+                  aria-expanded={isTimezoneOpen}
+                  className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer touch-manipulation"
+                >
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="text-xs sm:text-[13px] font-medium text-slate-500">
+                      Timezone
+                    </span>
+                    <span className="text-rose-500 font-bold text-xs">*</span>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
+                    <span className="text-[13.5px] sm:text-[14px] font-bold text-[#141210] truncate">
+                      {selectedTimezoneLabel}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0",
+                        isTimezoneOpen && "rotate-180 text-amber-700"
+                      )}
+                    />
+                  </div>
+                </button>
+
+                {isTimezoneOpen && (
+                  <InlineSelectorDrawer
+                    options={filteredTimezoneOptions}
+                    selectedValue={selectedTimezone}
+                    searchQuery={timezoneSearch}
+                    onSearchChange={setTimezoneSearch}
+                    searchPlaceholder="Search city, region, or GMT offset..."
+                    emptyText="No matching timezone found."
+                    badgePlacement="right"
+                    theme="obsidian"
+                    onSelect={(val) => {
+                      setCustomSelection((prev) => ({ ...prev, timezone: val }));
+                      setIsTimezoneOpen(false);
+                      setTimezoneSearch("");
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* Row 3: Live Local Time & Currency Preview */}
+              <div className="min-h-[52px] py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-2 h-2 rounded-full bg-amber-600 animate-pulse shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-xs sm:text-[13px] font-medium text-slate-500 block">
+                      Local Time
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-medium truncate block">
+                      {currencyInfo.name}
+                    </span>
+                  </div>
+                </div>
+
+                <span className="text-xs sm:text-[13px] font-black font-mono text-amber-800 tabular-nums shrink-0">
+                  {currentTime || "—"}
+                </span>
               </div>
             </div>
-          )}
-
-          {/* Currency Dropdown */}
-          <div>
-            <label className="block text-xs font-extrabold text-slate-800 mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Coins className="w-3.5 h-3.5 text-emerald-700" />
-                Preferred Currency (World ISO Currencies)
-              </span>
-              <span className="text-[10px] text-slate-400 font-semibold">160+ Currencies</span>
-            </label>
-            <CustomDropdown
-              size="md"
-              searchable={true}
-              searchPlaceholder="Search 160+ world currencies..."
-              value={selectedCurrency}
-              onChange={handleCurrencyChange}
-              options={currencyOptions}
-              className="w-full"
-              triggerClassName="h-11 rounded-xl border-slate-200/90 hover:border-emerald-300 focus:border-emerald-600 shadow-2xs font-semibold text-xs"
-            />
           </div>
 
-          {/* Timezone Dropdown */}
-          <div>
-            <label className="block text-xs font-extrabold text-slate-800 mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-emerald-700" />
-                Regional Time Zone (Auto-Aligned)
-              </span>
-              <span className="text-[10px] text-emerald-800 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
-                Suggested
-              </span>
-            </label>
-            <CustomDropdown
-              size="md"
-              searchable={true}
-              searchPlaceholder="Search world timezones..."
-              value={selectedTimezone}
-              onChange={(val) => setSelectedTimezone(val)}
-              options={timezoneOptions}
-              className="w-full"
-              triggerClassName="h-11 rounded-xl border-slate-200/90 hover:border-emerald-300 focus:border-emerald-600 shadow-2xs font-semibold text-xs"
-            />
-          </div>
-
-          {/* Real-time Preview Pill */}
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-50/40 border border-emerald-100/90 shadow-2xs">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="text-2xl select-none">{currencyInfo?.flag}</span>
-              <div className="min-w-0">
-                <div className="text-xs font-black text-[#02361B] leading-tight">
-                  {currencyInfo?.code} ({currencyInfo?.symbol})
-                </div>
-                <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
-                  {currencyInfo?.name}
-                </div>
-              </div>
-            </div>
-
-            <div className="text-right shrink-0">
-              <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                Local Time
-              </div>
-              <div className="text-xs font-black text-emerald-700 font-mono mt-0.5">
-                {currentTime || "—"}
-              </div>
-            </div>
-          </div>
-
-
-          {/* Submit Action */}
-          <div className="pt-2">
+          {/* Sticky Primary Footer CTA */}
+          <div className="px-4 sm:px-6 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 shrink-0">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11.5 sm:h-12 px-5 rounded-xl btn-gradient-glow font-extrabold text-xs sm:text-sm text-white shadow-md shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed touch-manipulation"
+              className="w-full min-h-[46px] h-11.5 rounded-full btn-gradient-obsidian text-white text-xs sm:text-sm font-bold shadow-lg shadow-amber-700/25 active:scale-[0.98] transition-all cursor-pointer inline-flex items-center justify-center gap-2 touch-manipulation disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Configuring Vault Standard...</span>
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Saving Preferences...</span>
                 </>
               ) : (
                 <>
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Confirm Vault Preferences</span>
-                  <ArrowRight className="w-4 h-4 ml-0.5" />
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>Confirm &amp; Continue</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
                 </>
               )}
             </button>

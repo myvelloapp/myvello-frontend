@@ -62,23 +62,22 @@ export default function HomePage() {
   const [demoLoanTab, setDemoLoanTab] = useState<"active" | "all">("active");
   const [isStandalone, setIsStandalone] = useState(false);
 
-  // If launched as an installed app (desktop software or PWA), immediately bypass the landing page
+  // If launched as an installed mobile app, immediately bypass the landing page
   useEffect(() => {
     if (typeof window === "undefined") return;
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
-      window.matchMedia("(display-mode: window-controls-overlay)").matches ||
       window.matchMedia("(display-mode: minimal-ui)").matches ||
-      (window.navigator as any).standalone === true;
+      (window.navigator as { standalone?: boolean }).standalone === true;
 
     setIsStandalone(standalone);
 
     if (standalone && !isAuthLoading) {
-      router.replace(isAuthenticated ? "/emis" : "/register");
+      router.replace(isAuthenticated ? "/dashboard" : "/register");
     }
   }, [isAuthenticated, isAuthLoading, router]);
 
-  // Prevent flash of landing page in app/desktop software mode while redirecting
+  // Prevent flash of landing page in app mode while redirecting
   if (isStandalone) {
     return (
       <div className="min-h-screen bg-[#EDF8F2] flex items-center justify-center">
@@ -109,8 +108,8 @@ export default function HomePage() {
       a: "Yes! With Family Workspaces, you can invite co-borrowers or family members into a shared workspace. When one person records an EMI payment, it instantly syncs across everyone's devices.",
     },
     {
-      q: "Can I install Myvello on my iPhone, Android, or PC?",
-      a: "Yes. Myvello is built as a lightweight Progressive Web App (PWA). You can install it in 2 taps directly from Safari on iOS, Chrome on Android, or Chrome/Edge on Windows and Mac. It uses less than 2MB of phone storage and works offline.",
+      q: "Can I use Myvello on my iPhone, Android, or web browser?",
+      a: "Yes. You can use Myvello directly in your desktop or mobile browser, and install the mobile experience in 2 taps on iOS (Safari) or Android (Chrome).",
     },
   ];
 
@@ -153,7 +152,7 @@ export default function HomePage() {
               {/* Dual Primary Call-to-Actions */}
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
                 <Link
-                  href={isAuthenticated ? "/emis" : "/register"}
+                  href={isAuthenticated ? "/dashboard" : "/register"}
                   className="min-h-[46px] px-6 sm:px-8 rounded-xl btn-gradient-glow text-white text-sm font-bold shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all hover:scale-102 active:scale-95 touch-manipulation"
                 >
                   <span>{isAuthenticated ? "Open Your Loans Dashboard" : "Get Started Free – It's Free"}</span>
@@ -913,7 +912,7 @@ export default function HomePage() {
 
                 <div className="pt-4 flex flex-wrap items-center justify-center gap-3.5">
                   <Link
-                    href={isAuthenticated ? "/emis" : "/register"}
+                    href={isAuthenticated ? "/dashboard" : "/register"}
                     className="min-h-[46px] px-8 rounded-xl btn-gradient-glow text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/25 flex items-center gap-2 hover:scale-102 active:scale-95 transition-all touch-manipulation"
                   >
                     <span>{isAuthenticated ? "Open Your Dashboard" : "Create Free Account"}</span>

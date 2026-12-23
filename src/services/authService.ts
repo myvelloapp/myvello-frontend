@@ -82,7 +82,7 @@ export const authService = {
   /**
    * Fetch current authenticated user
    */
-  async getAuthenticatedUser(): Promise<User> {
+  async getAuthenticatedUser(signal?: AbortSignal): Promise<User> {
     const token = typeof window !== "undefined" ? localStorage.getItem("myvello_token") : null;
     if (token) {
       setAuthCookie(token);
@@ -94,7 +94,9 @@ export const authService = {
       }
       throw new Error("No authentication token found");
     }
-    const response = await apiClient.get<ApiResponse<{ user: User; email_verified: boolean }>>("/auth/user");
+    const response = await apiClient.get<ApiResponse<{ user: User; email_verified: boolean }>>("/auth/user", {
+      signal,
+    });
     const user = response.data.data.user;
     if (user && typeof window !== "undefined") {
       try {
@@ -176,6 +178,68 @@ export const authService = {
       ...(email ? { email: email.trim().toLowerCase() } : {}),
     });
     return response.data.message || "A fresh verification code has been sent.";
+  },
+
+  /**
+   * Start a passwordless WhatsApp Reverse-OTP Sign-Up / Sign-In session
+   */
+  async startWhatsAppAuth(payload: {
+    phone: string;
+    name?: string;
+    purpose?: "auth" | "link_phone";
+  }): Promise<{
+    verification_id: string;
+    phone: string;
+    code: string;
+    wa_url: string;
+    expires_at: string;
+    ttl_seconds: number;
+  }> {
+    const response = await apiClient.post<
+      ApiResponse<{
+        verification_id: string;
+        phone: string;
+        code: string;
+        wa_url: string;
+        expires_at: string;
+        ttl_seconds: number;
+      }>
+    >("/auth/whatsapp/start", payload);
+    return response.data.data;
+  },
+
+  /**
+   * Poll the status of a WhatsApp Reverse-OTP verification session
+   */
+  async checkWhatsAppAuthStatus(id: string): Promise<{
+    status: "pending" | "verified" | "mismatch" | "expired" | "consumed";
+    message?: string;
+    token?: string;
+    user?: User;
+    is_new_user?: boolean;
+  }> {
+    const response = await apiClient.get<
+      ApiResponse<{
+        status: "pending" | "verified" | "mismatch" | "expired" | "consumed";
+        message?: string;
+        token?: string;
+        user?: User;
+        is_new_user?: boolean;
+      }>
+    >(`/auth/whatsapp/status/${id}`);
+
+    const data = response.data.data;
+    if (data.status === "verified" && data.token) {
+      localStorage.setItem("myvello_token", data.token);
+      setAuthCookie(data.token);
+      apiClient.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;
+      if (data.user && typeof window !== "undefined") {
+        try {
+          localStorage.setItem("myvello_user", JSON.stringify(data.user));
+        } catch {}
+      }
+    }
+    return data;
   },
 
   /**

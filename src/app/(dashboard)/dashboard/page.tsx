@@ -1,593 +1,776 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, Suspense } from "react";
-import Link from "next/link";
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import {
-  CreditCard,
-  ShieldCheck,
-  CheckCircle2,
-  ChevronRight,
-  Plus,
-} from "lucide-react";
+import { Calendar, Menu, X } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { StatCardRow } from "@/components/dashboard/StatCardRow";
-import { NextPaymentCard } from "@/components/dashboard/NextPaymentCard";
-import { MiniCalendar } from "@/components/dashboard/MiniCalendar";
-import { QuickActionsGrid } from "@/components/dashboard/QuickActionsGrid";
-import { Button } from "@/components/ui/Button";
-import { MarkAsPaidModal, MarkAsPaidTarget } from "@/components/common/MarkAsPaidModal";
-import { formatCurrency } from "@/lib/formatters";
+import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
+import {
+  DashboardHeroCarousel3D,
+  getGreetingAndDate,
+} from "@/components/dashboard/DashboardHeroCarousel3D";
+import { DashboardWorkspaceSwitcher } from "@/components/dashboard/DashboardWorkspaceSwitcher";
+import { UnifiedDashboardCalendar } from "@/components/dashboard/UnifiedDashboardCalendar";
+import {
+  DashboardStatRow,
+  type DashboardMiniStats,
+} from "@/components/dashboard/DashboardStatRow";
+import {
+  GarageSwipeSection,
+  EmiSwipeSection,
+  SubscriptionSwipeSection,
+  DocumentsSwipeSection,
+} from "@/components/dashboard/DashboardSwipeSections";
+import {
+  DASHBOARD_MODULE_META,
+  type DashboardDueItem,
+} from "@/components/dashboard/dashboardTypes";
+import { MarkAsPaidModal, type MarkAsPaidTarget } from "@/components/common/MarkAsPaidModal";
 import { useAuth } from "@/modules/authentication/AuthContext";
-import { emiService, EmiIndexResponse } from "@/services/emiService";
-import { familyService } from "@/services/familyService";
-import { getCategoryIcon, getCategoryBgClass } from "@/lib/categoryConfig";
+import { useWorkspace, type WorkspaceId } from "@/context/WorkspaceContext";
+import { vehicleService } from "@/services/vehicleService";
+import { emiService, type EmiListItem } from "@/services/emiService";
+import { subscriptionService } from "@/services/subscriptionService";
+import { documentService } from "@/services/documentService";
+import {
+  GROUP_FEATURE_ORDER,
+  normalizeGroupFeatures,
+  type GroupFeatureType,
+} from "@/lib/groupFeatures";
+import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { getVehicleDisplayTitle, formatVehicleDate } from "@/lib/vehicles/presets";
+import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";
+import { getCategoryVisualTheme } from "@/lib/categoryConfig";
+import {
+  computeSubscriptionDaysUntil,
+  computeMonthlyEquivalent,
+  getSubscriptionVisualTheme,
+} from "@/lib/subscriptionBrands";
+import { getPresetMeta } from "@/lib/documents/presets";
+import type { Vehicle, VehicleDocumentItem } from "@/types/vehicle";
+import type { Subscription } from "@/types/subscription";
+import type { VaultDocument, DocumentFileMeta } from "@/types/document";
 
-/* -------------------------------------------------------------------------
-   Deep-Equality Diffing Helpers to Avoid Virtual DOM Thrashing & Re-renders
-------------------------------------------------------------------------- */
-function areSummaryEqual(a?: any, b?: any): boolean {
-  if (!a && !b) return true;
-  if (!a || !b) return false;
-  return (
-    a.active_emis === b.active_emis &&
-    a.monthly_emi === b.monthly_emi &&
-    a.outstanding === b.outstanding &&
-    a.paid_emis === b.paid_emis
-  );
-}
+const RecordSubscriptionPaymentModal = dynamic(
+  () =>
+    import("@/components/subscriptions/RecordSubscriptionPaymentModal").then(
+      (mod) => mod.RecordSubscriptionPaymentModal
+    ),
+  { ssr: false }
+);
 
-function areNextHeroEqual(a?: any, b?: any): boolean {
-  if (!a && !b) return true;
-  if (!a || !b) return false;
-  return (
-    a.emi_id === b.emi_id &&
-    a.schedule_id === b.schedule_id &&
-    a.amount === b.amount &&
-    a.days_remaining === b.days_remaining &&
-    a.loan_name === b.loan_name
-  );
-}
+const VehicleInspectionViewer = dynamic(
+  () =>
+    import("@/components/vehicles/VehicleInspectionViewer").then(
+      (mod) => mod.VehicleInspectionViewer
+    ),
+  { ssr: false }
+);
 
-function areEmiItemsEqual(a: any[], b: any[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (
-      a[i].id !== b[i].id ||
-      a[i].loan_name !== b[i].loan_name ||
-      a[i].emi_amount !== b[i].emi_amount ||
-      a[i].days_remaining !== b[i].days_remaining ||
-      a[i].next_due_status !== b[i].next_due_status ||
-      a[i].paid_emis !== b[i].paid_emis
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
+const DocumentQuickViewer = dynamic(
+  () =>
+    import("@/components/documents/DocumentQuickViewer").then(
+      (mod) => mod.DocumentQuickViewer
+    ),
+  { ssr: false }
+);
 
-function arePaymentsEqual(a: any[], b: any[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (
-      a[i].id !== b[i].id ||
-      a[i].amount !== b[i].amount ||
-      a[i].payment_date !== b[i].payment_date ||
-      a[i].transaction_reference !== b[i].transaction_reference
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/* -------------------------------------------------------------------------
-   High-Fidelity Shimmer Skeleton with Zero Layout Shift (CLS)
-------------------------------------------------------------------------- */
-function DashboardSkeleton() {
-  return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-6 select-none">
-      {/* Welcome Banner Skeleton */}
-      <div className="bg-slate-200/80 rounded-[16px] p-6 sm:p-8 animate-pulse h-48 sm:h-52 relative overflow-hidden flex flex-col justify-between">
-        <div className="space-y-3 max-w-2xl">
-          <div className="h-6 w-36 rounded-full bg-slate-300/80 animate-pulse" />
-          <div className="h-8 w-64 rounded-xl bg-slate-300/90 animate-pulse" />
-          <div className="space-y-1.5">
-            <div className="h-4 w-96 rounded bg-slate-300/70 animate-pulse" />
-            <div className="h-4 w-72 rounded bg-slate-300/60 animate-pulse" />
-          </div>
-          <div className="flex items-center gap-3 pt-2">
-            <div className="h-9 w-24 rounded-xl bg-slate-300/80 animate-pulse" />
-            <div className="h-9 w-28 rounded-xl bg-slate-300/70 animate-pulse" />
-          </div>
-        </div>
-      </div>
-
-      {/* 4 Stat Cards Row Skeleton */}
-      <StatCardRow isLoading={true} />
-
-      {/* 2-Column Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* Upcoming EMI Payments Skeleton */}
-          <div className="bg-white rounded-[16px] border border-slate-200/90 p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="space-y-1.5">
-                <div className="h-5 w-48 rounded bg-slate-200/80 animate-pulse" />
-                <div className="h-3.5 w-64 rounded bg-slate-200/60 animate-pulse" />
-              </div>
-              <div className="h-4 w-16 rounded bg-slate-200/60 animate-pulse" />
-            </div>
-
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-4 rounded-xl border border-slate-100"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-slate-200/70 animate-pulse shrink-0" />
-                    <div className="space-y-1.5">
-                      <div className="h-4 w-36 rounded bg-slate-200/80 animate-pulse" />
-                      <div className="h-3 w-48 rounded bg-slate-200/50 animate-pulse" />
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="space-y-1 text-right">
-                      <div className="h-5 w-20 rounded bg-slate-200/80 animate-pulse ml-auto" />
-                      <div className="h-2.5 w-12 rounded bg-slate-200/50 animate-pulse ml-auto" />
-                    </div>
-                    <div className="h-8 w-20 rounded-[8px] bg-slate-200/60 animate-pulse" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Recent Payment Ledger Skeleton */}
-          <div className="bg-white rounded-[16px] border border-slate-200/90 p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between mb-2">
-              <div className="space-y-1.5">
-                <div className="h-5 w-44 rounded bg-slate-200/80 animate-pulse" />
-                <div className="h-3.5 w-52 rounded bg-slate-200/60 animate-pulse" />
-              </div>
-              <div className="h-4 w-18 rounded bg-slate-200/60 animate-pulse" />
-            </div>
-            <div className="divide-y divide-slate-100">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="py-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-slate-200/70 animate-pulse shrink-0" />
-                    <div className="space-y-1.5">
-                      <div className="h-4 w-32 rounded bg-slate-200/70 animate-pulse" />
-                      <div className="h-3 w-40 rounded bg-slate-200/50 animate-pulse" />
-                    </div>
-                  </div>
-                  <div className="space-y-1 text-right">
-                    <div className="h-4 w-16 rounded bg-slate-200/70 animate-pulse ml-auto" />
-                    <div className="h-3 w-12 rounded bg-slate-200/50 animate-pulse ml-auto" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Rail (4 cols) */}
-        <div className="lg:col-span-4 space-y-5">
-          <NextPaymentCard isLoading={true} />
-
-          {/* Mini Calendar Skeleton */}
-          <div className="bg-white rounded-[16px] p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] border border-slate-100 space-y-4 animate-pulse">
-            <div className="flex items-center justify-between">
-              <div className="w-6 h-6 rounded-lg bg-slate-200" />
-              <div className="h-4 w-28 rounded bg-slate-200" />
-              <div className="w-6 h-6 rounded-lg bg-slate-200" />
-            </div>
-            <div className="grid grid-cols-7 gap-1 pt-2">
-              {Array.from({ length: 7 }).map((_, i) => (
-                <div key={i} className="h-3 rounded bg-slate-200 mx-auto w-6 mb-2" />
-              ))}
-              {Array.from({ length: 28 }).map((_, i) => (
-                <div key={i} className="h-7 w-7 rounded-xl bg-slate-100 mx-auto" />
-              ))}
-            </div>
-          </div>
-
-          {/* Quick Actions Skeleton */}
-          <div className="bg-white rounded-[16px] border border-slate-200/80 p-5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] space-y-4 animate-pulse">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-slate-200" />
-              <div className="h-4 w-28 rounded bg-slate-200" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-20 rounded-xl bg-slate-100" />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DashboardPageContent() {
+function DashboardContent() {
   const router = useRouter();
   const { user } = useAuth();
-  const [selectedEmiForPay, setSelectedEmiForPay] = useState<MarkAsPaidTarget | null>(null);
-  const [apiData, setApiData] = useState<EmiIndexResponse | null>(null);
-  const [familyName, setFamilyName] = useState<string | null>(null);
-  const [payments, setPayments] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { workspaces, activeWorkspace, switchWorkspace, isWorkspaceReady } = useWorkspace();
 
   const currency = user?.preferred_currency || "INR";
 
-  // Data loader with Deep-Equality Diffing to eliminate re-renders
-  const loadDashboardData = useCallback(async (isSilent = false) => {
-    if (!isSilent && !apiData) {
-      setIsLoading(true);
+  // Synced with global WorkspaceContext so left sidebar switcher drives Dashboard on desktop
+  const selectedWorkspaceId = activeWorkspace.id;
+  const setSelectedWorkspaceId = useCallback(
+    (id: WorkspaceId) => {
+      switchWorkspace(id);
+    },
+    [switchWorkspace]
+  );
+
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [emis, setEmis] = useState<EmiListItem[]>([]);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [documents, setDocuments] = useState<VaultDocument[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Interactive modals
+  const [isMobileCalendarOpen, setIsMobileCalendarOpen] = useState(false);
+  const [selectedEmiForPay, setSelectedEmiForPay] = useState<MarkAsPaidTarget | null>(null);
+  const [selectedSubForPay, setSelectedSubForPay] = useState<Subscription | null>(null);
+  const [inspectTarget, setInspectTarget] = useState<{
+    vehicle: Vehicle;
+    documents: VehicleDocumentItem[];
+  } | null>(null);
+  const [quickViewTarget, setQuickViewTarget] = useState<{
+    document: VaultDocument;
+    files: DocumentFileMeta[];
+  } | null>(null);
+
+  const activeWorkspaceObj = useMemo(
+    () => workspaces.find((w) => w.id === selectedWorkspaceId) || workspaces[0],
+    [workspaces, selectedWorkspaceId]
+  );
+
+  // Which modules are active in the selected workspace (Personal = all 4)
+  const activeModules = useMemo<GroupFeatureType[]>(() => {
+    if (!activeWorkspaceObj || activeWorkspaceObj.type !== "family") {
+      return GROUP_FEATURE_ORDER;
     }
-    try {
-      const [emisData, familiesData, historyData] = await Promise.allSettled([
-        emiService.getEmis(),
-        familyService.getFamilies(),
-        emiService.getPaymentHistory(1),
-      ]);
+    return normalizeGroupFeatures(activeWorkspaceObj.features);
+  }, [activeWorkspaceObj]);
 
-      if (emisData.status === "fulfilled" && emisData.value) {
-        setApiData((prev) => {
-          if (!prev) return emisData.value;
-          const summaryEqual = areSummaryEqual(prev.summary, emisData.value.summary);
-          const nextHeroEqual = areNextHeroEqual(prev.next_emi_hero, emisData.value.next_emi_hero);
-          const listEqual = areEmiItemsEqual(prev.emis || [], emisData.value.emis || []);
-          if (summaryEqual && nextHeroEqual && listEqual) {
-            return prev;
-          }
-          return emisData.value;
-        });
+  const isModuleEnabled = useCallback(
+    (mod: GroupFeatureType) => activeModules.includes(mod),
+    [activeModules]
+  );
+
+  const activeWorkspaceKey = `${activeWorkspaceObj?.id ?? "personal"}|${activeModules.join(",")}`;
+  const lastLoadedKeyRef = useRef<string | null>(null);
+  const requestSeqRef = useRef<number>(0);
+
+  const loadAllModules = useCallback(
+    async (isSilent = false) => {
+      const seq = ++requestSeqRef.current;
+      if (!isSilent) setIsLoading(true);
+      const isFamily = activeWorkspaceObj?.type === "family";
+      const familyParam = isFamily ? activeWorkspaceObj.id : "personal";
+      const workspaceType = isFamily ? "family" : "personal";
+
+      try {
+        const [vehRes, emiRes, subRes, docRes] = await Promise.allSettled([
+          activeModules.includes("vehicle")
+            ? vehicleService.getVehicles(familyParam)
+            : Promise.resolve(null),
+          activeModules.includes("emi")
+            ? emiService.getEmis({
+                family_id: isFamily ? activeWorkspaceObj.id : "personal",
+              })
+            : Promise.resolve(null),
+          activeModules.includes("subscription")
+            ? subscriptionService.getSubscriptions(
+                isFamily
+                  ? { workspace_type: "family", family_id: activeWorkspaceObj.id, status: "active" }
+                  : { workspace_type: workspaceType, status: "active" }
+              )
+            : Promise.resolve(null),
+          activeModules.includes("document")
+            ? documentService.getDocuments(
+                isFamily
+                  ? { workspace_type: "family", family_id: activeWorkspaceObj.id, status: "active" }
+                  : { workspace_type: workspaceType, status: "active" }
+              )
+            : Promise.resolve(null),
+        ]);
+
+        // Discard stale response if a newer workspace request started
+        if (seq !== requestSeqRef.current) return;
+
+        if (vehRes.status === "fulfilled" && vehRes.value) {
+          setVehicles(vehRes.value.vehicles || []);
+        } else if (!activeModules.includes("vehicle")) {
+          setVehicles([]);
+        }
+
+        if (emiRes.status === "fulfilled" && emiRes.value) {
+          setEmis(emiRes.value.emis || []);
+        } else if (!activeModules.includes("emi")) {
+          setEmis([]);
+        }
+
+        if (subRes.status === "fulfilled" && subRes.value) {
+          setSubscriptions(subRes.value.subscriptions || []);
+        } else if (!activeModules.includes("subscription")) {
+          setSubscriptions([]);
+        }
+
+        if (docRes.status === "fulfilled" && docRes.value) {
+          setDocuments(docRes.value.documents || []);
+        } else if (!activeModules.includes("document")) {
+          setDocuments([]);
+        }
+      } catch {
+        // Keep existing state on transient errors
+      } finally {
+        if (seq === requestSeqRef.current) {
+          setIsLoading(false);
+        }
       }
+    },
+    [activeWorkspaceObj, activeModules]
+  );
 
-      if (familiesData.status === "fulfilled" && familiesData.value && familiesData.value.length > 0) {
-        const primaryName = familiesData.value[0].name;
-        setFamilyName((prev) => (prev !== primaryName ? primaryName : prev));
-      }
-
-      if (historyData.status === "fulfilled" && historyData.value?.data) {
-        const newPayments = historyData.value.data;
-        setPayments((prev) => {
-          if (arePaymentsEqual(prev, newPayments)) {
-            return prev;
-          }
-          return newPayments;
-        });
-      }
-    } catch {
-      // offline/silent fallback
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiData]);
-
+  // Wait for WorkspaceContext hydration and only trigger once per workspace+modules key
   useEffect(() => {
-    loadDashboardData();
-  }, [loadDashboardData]);
+    if (!isWorkspaceReady) return;
+    if (lastLoadedKeyRef.current === activeWorkspaceKey) return;
+    lastLoadedKeyRef.current = activeWorkspaceKey;
+    loadAllModules(false);
+  }, [isWorkspaceReady, activeWorkspaceKey, loadAllModules]);
 
-  // Event-Driven Listeners for Real-Time Sync (No aggressive interval polling)
+  // Real-time refresh listeners
   useEffect(() => {
-    const handleRefresh = () => {
-      loadDashboardData(true);
-    };
-
-    window.addEventListener("focus", handleRefresh);
-    window.addEventListener("myvello:live_data_update", handleRefresh);
-    window.addEventListener("myvello:refresh_emis", handleRefresh);
-    window.addEventListener("myvello:refresh_payments", handleRefresh);
-    window.addEventListener("myvello:refresh_family", handleRefresh);
-
+    const refresh = () => loadAllModules(true);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("myvello:live_data_update", refresh);
+    window.addEventListener("myvello:refresh_emis", refresh);
+    window.addEventListener("myvello:refresh_subscriptions", refresh);
+    window.addEventListener("myvello:refresh_documents", refresh);
+    window.addEventListener("myvello:refresh_vehicles", refresh);
     return () => {
-      window.removeEventListener("focus", handleRefresh);
-      window.removeEventListener("myvello:live_data_update", handleRefresh);
-      window.removeEventListener("myvello:refresh_emis", handleRefresh);
-      window.removeEventListener("myvello:refresh_payments", handleRefresh);
-      window.removeEventListener("myvello:refresh_family", handleRefresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("myvello:live_data_update", refresh);
+      window.removeEventListener("myvello:refresh_emis", refresh);
+      window.removeEventListener("myvello:refresh_subscriptions", refresh);
+      window.removeEventListener("myvello:refresh_documents", refresh);
+      window.removeEventListener("myvello:refresh_vehicles", refresh);
     };
-  }, [loadDashboardData]);
+  }, [loadAllModules]);
 
-  const firstName = user?.name ? user.name.split(" ")[0] : "there";
-  const activeEmisCount = apiData?.summary?.active_emis ?? 0;
-  const monthlyEmiTotal = apiData?.summary?.monthly_emi ?? 0;
-  const upcomingLoans = apiData?.emis?.slice(0, 3) || [];
+  // Unified items for Hero Banner (strictly filtered to <= 30 days inside hero) & Unified Calendar
+  const unifiedDueItems = useMemo<DashboardDueItem[]>(() => {
+    const items: DashboardDueItem[] = [];
 
-  // Cold-load shimmer skeleton: strictly rendered only when data is not yet in memory
-  if (isLoading && !apiData) {
-    return (
-      <DashboardLayout>
-        <DashboardSkeleton />
-      </DashboardLayout>
+    if (isModuleEnabled("vehicle")) {
+      for (const v of vehicles) {
+        if (v.status === "archived") continue;
+        const targetDate = v.lifecycle?.target_date || null;
+        const days = v.lifecycle?.days_until_due ?? null;
+        if (!targetDate && days === null) continue;
+        const grad = buildVehicleThumbnailGradient(v.dominant_tint, Boolean(v.image_url));
+        items.push({
+          key: `vehicle-${v.id}`,
+          id: v.id,
+          module: "vehicle",
+          title: getVehicleDisplayTitle(v),
+          subtitle: v.formatted_plate,
+          primaryText: targetDate ? formatVehicleDate(targetDate) : v.formatted_plate,
+          secondaryLabel: v.lifecycle?.target_date_label || "Renewal",
+          dueDateIso: targetDate,
+          daysUntilDue: days,
+          imageUrl: v.image_url,
+          isPhotoBlend: Boolean(v.image_url),
+          href: `/vehicles/${v.id}`,
+          gradientBg: grad.background,
+          borderColor: grad.borderColor,
+          rimColor: grad.borderColor,
+        });
+      }
+    }
+
+    if (isModuleEnabled("emi")) {
+      for (const e of emis) {
+        if (e.status !== "active") continue;
+        const visual = getCategoryVisualTheme(e.loan_category, e.loan_name);
+        items.push({
+          key: `emi-${e.id}`,
+          id: e.id,
+          module: "emi",
+          title: e.loan_name,
+          subtitle: e.lender_name,
+          primaryText: formatCurrency(e.emi_amount, e.currency || currency),
+          secondaryLabel: e.loan_category,
+          dueDateIso: e.next_due_date || null,
+          daysUntilDue: e.days_remaining ?? null,
+          imageUrl: visual.imageUrl,
+          isPhotoBlend: visual.isPhoto,
+          href: `/emis/${e.id}`,
+          gradientBg: visual.heroGradient,
+          borderColor: visual.rimColor,
+          rimColor: visual.rimColor,
+        });
+      }
+    }
+
+    if (isModuleEnabled("subscription")) {
+      for (const s of subscriptions) {
+        if (s.status !== "active") continue;
+        const days = computeSubscriptionDaysUntil(s.next_payment_date);
+        const visual = getSubscriptionVisualTheme({
+          name: s.name,
+          merchant: s.merchant,
+          categoryName: s.category?.name,
+          websiteUrl: s.website_url,
+        });
+        items.push({
+          key: `subscription-${s.id}`,
+          id: s.id,
+          module: "subscription",
+          title: s.name,
+          subtitle: s.category?.name || visual.shortLabel,
+          primaryText: formatCurrency(s.amount, s.currency || currency),
+          secondaryLabel: s.category?.name || "Subscription",
+          dueDateIso: s.next_payment_date || null,
+          daysUntilDue: days,
+          imageUrl: s.logo_url || null,
+          href: `/subscriptions/${s.id}`,
+          gradientBg: visual.heroGradient,
+          borderColor: visual.rimColor,
+          rimColor: visual.rimColor,
+          subMeta: {
+            name: s.name,
+            merchant: s.merchant,
+            logoUrl: s.logo_url,
+            websiteUrl: s.website_url,
+            categoryName: s.category?.name,
+          },
+        });
+      }
+    }
+
+    if (isModuleEnabled("document")) {
+      for (const d of documents) {
+        if (d.status === "archived" || d.validity_mode === "lifetime") continue;
+        const targetDate = d.lifecycle?.target_date || d.expiry_date || d.next_renewal_date || null;
+        const days = d.lifecycle?.days_until_due ?? null;
+        if (!targetDate && days === null) continue;
+        const preset = getPresetMeta(d.preset_type);
+        const docRim =
+          d.lifecycle?.urgency_status === "expired"
+            ? "#F43F5E"
+            : d.lifecycle?.urgency_status === "expiring_soon"
+            ? "#FB923C"
+            : d.lifecycle?.urgency_status === "update_due"
+            ? "#F59E0B"
+            : "#FDBA74";
+        items.push({
+          key: `document-${d.id}`,
+          id: d.id,
+          module: "document",
+          title: d.title,
+          subtitle: preset.label,
+          primaryText: targetDate ? formatVehicleDate(targetDate) : preset.label,
+          secondaryLabel: preset.shortLabel || preset.label,
+          dueDateIso: targetDate,
+          daysUntilDue: days,
+          imageUrl: null,
+          href: `/documents/${d.id}`,
+          gradientBg: "linear-gradient(180deg, #FFFFFF 0%, #FFFBF4 100%)",
+          borderColor: docRim,
+          rimColor: docRim,
+          docMeta: {
+            documentId: d.id,
+            file: d.primary_file || d.files?.[0] || null,
+            presetType: d.preset_type,
+            title: d.title,
+          },
+        });
+      }
+    }
+
+    return items;
+  }, [vehicles, emis, subscriptions, documents, isModuleEnabled, currency]);
+
+  const miniStats = useMemo<DashboardMiniStats>(() => {
+    const activeVehiclesCount = isModuleEnabled("vehicle")
+      ? vehicles.filter((v) => v.status !== "archived").length
+      : 0;
+    const activeEmis = isModuleEnabled("emi")
+      ? emis.filter((e) => e.status === "active")
+      : [];
+    const activeSubs = isModuleEnabled("subscription")
+      ? subscriptions.filter((s) => s.status === "active")
+      : [];
+    const activeDocsCount = isModuleEnabled("document")
+      ? documents.filter((d) => d.status !== "archived").length
+      : 0;
+
+    const monthlyEmiSum = activeEmis.reduce(
+      (sum, e) => sum + (Number(e.emi_amount) || 0),
+      0
     );
-  }
+    const monthlySubSum = activeSubs.reduce((sum, s) => {
+      const amount =
+        s.converted_amount != null && s.currency?.toUpperCase() !== currency.toUpperCase()
+          ? Number(s.converted_amount)
+          : Number(s.amount) || 0;
+      return sum + computeMonthlyEquivalent(amount, s.billing_cycle, s.billing_interval);
+    }, 0);
+
+    const dueIn30Days = unifiedDueItems.filter(
+      (item) =>
+        item.daysUntilDue !== null &&
+        item.daysUntilDue >= 0 &&
+        item.daysUntilDue <= 30
+    ).length;
+
+    const overdueCount = unifiedDueItems.filter(
+      (item) => item.daysUntilDue !== null && item.daysUntilDue < 0
+    ).length;
+
+    return {
+      monthlyOutflow: Math.round(monthlyEmiSum + monthlySubSum),
+      dueIn30Days,
+      overdueCount,
+      totalActiveItems:
+        activeVehiclesCount + activeEmis.length + activeSubs.length + activeDocsCount,
+    };
+  }, [vehicles, emis, subscriptions, documents, unifiedDueItems, isModuleEnabled, currency]);
+
+  // Navigate to a module (preserving active group if enabled, else switching to Personal)
+  const navigateToModule = useCallback(
+    (mod: GroupFeatureType, targetPath?: string) => {
+      const targetMeta = DASHBOARD_MODULE_META[mod];
+      if (activeWorkspaceObj?.type === "family" && isModuleEnabled(mod)) {
+        switchWorkspace(activeWorkspaceObj.id, mod);
+      } else {
+        switchWorkspace("personal", mod);
+      }
+      router.push(targetPath || targetMeta.route);
+    },
+    [activeWorkspaceObj, isModuleEnabled, switchWorkspace, router]
+  );
+
+  const handleInspectVehicle = useCallback(
+    async (v: Vehicle) => {
+      try {
+        const full = await vehicleService.getVehicle(v.id);
+        setInspectTarget({ vehicle: full, documents: full.documents || [] });
+      } catch {
+        router.push(`/vehicles/${v.id}`);
+      }
+    },
+    [router]
+  );
+
+  const handleQuickViewDocument = useCallback(
+    async (d: VaultDocument) => {
+      if (d.files && d.files.length > 0) {
+        setQuickViewTarget({ document: d, files: d.files });
+        return;
+      }
+      try {
+        const full = await documentService.getDocument(d.id);
+        setQuickViewTarget({ document: full, files: full.files || [] });
+      } catch {
+        router.push(`/documents/${d.id}`);
+      }
+    },
+    [router]
+  );
+
+  const { greeting, dateLabel } = useMemo(() => getGreetingAndDate(), []);
+  const displayName = user?.name?.trim() || "there";
+
+  const handleOpenMobileMenu = () => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:open_mobile_menu"));
+    }
+  };
 
   return (
-    <DashboardLayout>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Welcome Banner */}
-        <div className="bg-theme-gradient rounded-[16px] p-6 sm:p-8 text-white shadow-xl shadow-indigo-950/20 relative overflow-hidden">
-          <div className="relative z-10 max-w-2xl space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-teal-300 border border-white/10 backdrop-blur-xs">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              {familyName ? `${familyName} Vault Active` : "Personal Vault Active"}
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Good day, {firstName} 👋
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-              {activeEmisCount > 0 ? (
-                <>
-                  You have <strong className="text-white">{activeEmisCount} active {activeEmisCount === 1 ? "EMI" : "EMIs"}</strong> totaling{" "}
-                  <strong className="text-teal-300">{formatCurrency(monthlyEmiTotal, currency)}</strong> due this month.
-                  {apiData?.next_emi_hero && (
-                    <> Next payment of <strong>{formatCurrency(apiData.next_emi_hero.amount, currency)}</strong> is due in {apiData.next_emi_hero.days_remaining} days.</>
-                  )}
-                </>
-              ) : (
-                <>
-                  Welcome to your digital vault. You have 0 active EMI commitments. Add your first EMI loan to track repayment schedules and reminders.
-                </>
-              )}
-            </p>
+    <DashboardLayout hideMobileHeader>
+      <div className="relative flex flex-col">
+        {/* Mobile Fixed Top Bar (Outside sticky z-10 hero so dropdown always floats above sheet & calendar orb) */}
+        <div className="lg:hidden fixed top-0 left-0 right-0 z-40 min-h-18 sm:min-h-18 pt-[max(env(safe-area-inset-top,0px),0.625rem)] pb-1.5 sm:pt-0 sm:pb-0 px-3.5 sm:px-6 flex items-center justify-between select-none pointer-events-none">
+          <button
+            type="button"
+            onClick={handleOpenMobileMenu}
+            aria-label="Open menu"
+            title="Menu"
+            className="pointer-events-auto w-11 h-11 rounded-[15px] bg-white/95 hover:bg-white text-slate-800 border border-white/80 backdrop-blur-md shadow-[0_4px_18px_-4px_rgba(10,9,8,0.32)] flex items-center justify-center cursor-pointer active:scale-95 transition-all touch-manipulation"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
 
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <Link href="/emis/new">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="btn-gradient-glow rounded-xl gap-1.5 text-xs font-extrabold"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Loan
-                </Button>
-              </Link>
-              {upcomingLoans.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedEmiForPay(upcomingLoans[0])}
-                  className="bg-white/10 hover:bg-white/20 text-white border-white/20 rounded-xl text-xs font-semibold backdrop-blur-xs"
-                >
-                  Quick Mark Paid
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Decorative glowing gradient circle */}
-          <div className="absolute right-0 bottom-0 translate-x-12 translate-y-12 w-64 h-64 rounded-full bg-gradient-to-tr from-indigo-500/20 to-teal-400/20 blur-2xl pointer-events-none" />
+          <DashboardWorkspaceSwitcher
+            workspaces={workspaces}
+            activeWorkspaceId={selectedWorkspaceId}
+            onSelect={setSelectedWorkspaceId}
+            variant="hero-pill"
+          />
         </div>
 
-        {/* 4 Summary Cards */}
-        <StatCardRow
-          stats={
-            apiData
-              ? {
-                  activeEmis: apiData.summary.active_emis,
-                  monthlyEmi: apiData.summary.monthly_emi,
-                  totalOutstanding: apiData.summary.outstanding,
-                  paidEmis: apiData.summary.paid_emis,
-                }
-              : {
-                  activeEmis: 0,
-                  monthlyEmi: 0,
-                  totalOutstanding: 0,
-                  paidEmis: 0,
-                }
-          }
-        />
+        {/* Mobile-First Sticky Obsidian + Gold Hero Banner */}
+        <div className="lg:hidden sticky top-0 z-10 shrink-0">
+          <DashboardHeroCarousel3D
+            variant="mobile-hero"
+            items={unifiedDueItems}
+            isLoading={isLoading}
+            userName={user?.name}
+          />
+        </div>
 
-        {/* 2-Column Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Main Area: Upcoming Payments & Recent History */}
-          <div className="lg:col-span-8 space-y-6">
-            {/* Upcoming Payments Priority Card */}
-            <div className="bg-white rounded-[16px] border border-slate-200/90 p-5 shadow-xs">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Upcoming EMI Payments
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Chronological schedule of payments due this month
-                  </p>
-                </div>
-                <Link
-                  href="/emis"
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
-                >
-                  View All
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-
-              {upcomingLoans.length > 0 ? (
-                <div className="space-y-3">
-                  {upcomingLoans.map((emi) => {
-                    const isDueSoon =
-                      emi.next_due_status === "due_soon" ||
-                      (emi.days_remaining !== null &&
-                        emi.days_remaining !== undefined &&
-                        emi.days_remaining <= 3);
-
-                    return (
-                      <div
-                        key={emi.id}
-                        onClick={() => router.push(`/emis/${emi.id}`)}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/70 transition-all gap-3 cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-3.5">
-                          <div
-                            className={cn(
-                              "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 border shadow-2xs group-hover:scale-105 transition-transform",
-                              getCategoryBgClass(emi.loan_category)
-                            )}
-                          >
-                            {getCategoryIcon(emi.loan_category, "w-5 h-5")}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors text-sm flex items-center gap-2">
-                              {emi.loan_name}
-                              {isDueSoon && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                                  Due in {emi.days_remaining}d
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs text-slate-400 mt-0.5">
-                              {emi.lender_name} • Due on {emi.next_due_date || "—"}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between sm:justify-end gap-4">
-                          <div className="text-left sm:text-right">
-                            <span suppressHydrationWarning className="text-base font-extrabold text-slate-900">
-                              {formatCurrency(emi.emi_amount, emi.currency || currency)}
-                            </span>
-                            <div className="text-[10px] text-slate-400 capitalize">
-                              {emi.loan_category}
-                            </div>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs font-semibold"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedEmiForPay(emi);
-                            }}
-                          >
-                            Mark Paid
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="py-8 text-center text-slate-400 space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mx-auto">
-                    <CreditCard className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-800">No Upcoming EMI Payments</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Add your first loan to generate payment schedules and reminders.</p>
-                  </div>
-                  <Link href="/emis/new">
-                    <Button variant="secondary" size="sm" className="btn-gradient-glow rounded-xl text-xs font-extrabold px-4 py-2">
-                      <Plus className="w-3.5 h-3.5 mr-1" />
-                      Add Loan
-                    </Button>
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Recent Payment Activity */}
-            <div className="bg-white rounded-[16px] border border-slate-200/90 p-5 shadow-xs">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Recent Payment Ledger
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    External payments recorded &amp; reconciled
-                  </p>
-                </div>
-                <Link
-                  href="/payment-history"
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
-                >
-                  Full History
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-
-              {payments.length > 0 ? (
-                <div className="divide-y divide-slate-100">
-                  {payments.slice(0, 4).map((record) => (
-                    <div
-                      key={record.id}
-                      className="py-3 flex items-center justify-between text-xs"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="font-bold text-slate-800">
-                            {record.loan_name || record.emi?.loan_name || "Loan Payment"} ({record.lender_name || record.emi?.lender_name || "Bank"})
-                          </div>
-                          <div className="text-[11px] text-slate-400">
-                            {record.payment_date} • Ref: {record.transaction_reference || "Direct"}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <span suppressHydrationWarning className="font-extrabold text-slate-900">
-                          {formatCurrency(record.paid_amount || record.amount, currency)}
-                        </span>
-                        <span className="block text-[10px] font-semibold text-emerald-700">
-                          Success
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-6 text-center text-slate-400 space-y-1">
-                  <p className="text-xs font-semibold text-slate-600">No Recent Payment Activity</p>
-                  <p className="text-[11px] text-slate-400">Recorded EMI payments and transaction references will appear here.</p>
-                </div>
-              )}
-            </div>
+        {/* Main Platinum/Stone Sheet below Hero Banner */}
+        <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
+          {/* Mobile Floating Calendar Action Orb on Bottom Edge of Hero */}
+          <div className="lg:hidden absolute -top-6 right-4 z-30 pointer-events-none">
+            <button
+              type="button"
+              onClick={() => setIsMobileCalendarOpen(true)}
+              aria-label="Open Unified Calendar"
+              className="pointer-events-auto w-12 h-12 rounded-full btn-liquid-glass-obsidian text-amber-200 flex items-center justify-center cursor-pointer touch-manipulation"
+            >
+              <Calendar className="relative z-10 w-5 h-5 stroke-[2.2]" />
+            </button>
           </div>
 
-          {/* Right Rail: Next Payment Highlight + Calendar + Quick Actions */}
-          <div className="lg:col-span-4 space-y-5">
-            <NextPaymentCard
-              cards={apiData?.upcoming_month_emis}
-              heroData={apiData?.next_emi_hero ?? null}
-              onPaymentRecorded={() => loadDashboardData(true)}
+          <div className="relative flex-1 bg-[#FDFBF7] lg:bg-transparent shadow-[0_-10px_28px_-10px_rgba(10,9,8,0.32)] lg:shadow-none pt-[28px] lg:pt-6 -mb-[calc(5.5rem+env(safe-area-inset-bottom))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:mb-0 lg:pb-0 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip">
+            <TopRightFlowingWaves
+              theme="obsidian"
+              gradientPrefix="dashboard-mobile"
+              className="lg:hidden top-0 right-0 z-0"
             />
-            <MiniCalendar />
-            <QuickActionsGrid />
+
+            <div className="relative z-10 max-w-[1360px] mx-auto">
+              <div className="flex flex-col lg:flex-row items-start gap-6">
+                {/* Left / Main Column */}
+                <div className="flex-1 min-w-0 w-full space-y-7 sm:space-y-8">
+                  {/* Desktop Header Bar (Aligned level with right-rail banner, matching EMI Management) */}
+                  <div className="hidden lg:flex items-center justify-between gap-4 !mb-5">
+                    <div>
+                      <h1 className="text-[28px] font-black tracking-tight text-[#141210] leading-tight">
+                        {greeting}, {displayName}
+                      </h1>
+                      <p className="text-xs font-medium text-slate-500 mt-0.5">
+                        {dateLabel}
+                        {activeWorkspaceObj?.type === "family"
+                          ? ` • Showing ${activeModules.length} enabled module${activeModules.length > 1 ? "s" : ""} for ${activeWorkspaceObj.name}`
+                          : " • All 4 modules • 30-day rolling due overview"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Quick Module Launcher Row (Exact pastel circle + pop-out 3D artwork style - mobile only) */}
+                  <div className="grid lg:hidden grid-cols-4 gap-2 sm:gap-4 pt-4 pb-1 !mb-[17px] sm:pt-2 sm:pb-1 sm:!mb-[21px]">
+                    {(
+                      [
+                        {
+                          mod: "vehicle" as const,
+                          line1: "Garage",
+                          line2: "Management",
+                          iconSrc: "/images/menu-categories/garage-groups.svg",
+                        },
+                        {
+                          mod: "emi" as const,
+                          line1: "EMI",
+                          line2: "Management",
+                          iconSrc: "/images/menu-categories/emi-groups.svg",
+                        },
+                        {
+                          mod: "subscription" as const,
+                          line1: "Subscription",
+                          line2: "Management",
+                          iconSrc: "/images/menu-categories/sub-groups.svg",
+                        },
+                        {
+                          mod: "document" as const,
+                          line1: "Documents",
+                          line2: "Vault",
+                          iconSrc: "/images/menu-categories/doc-groups.svg",
+                        },
+                      ]
+                    ).map(({ mod, line1, line2, iconSrc }) => {
+                      const activeInGroup =
+                        activeWorkspaceObj?.type !== "family" || isModuleEnabled(mod);
+
+                      return (
+                        <button
+                          key={mod}
+                          type="button"
+                          onClick={() => navigateToModule(mod)}
+                          className="group flex flex-col items-center gap-2.5 text-center cursor-pointer active:scale-95 transition-transform touch-manipulation"
+                        >
+                          <div
+                            className={cn(
+                              "relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-0.5",
+                              !activeInGroup && "opacity-60"
+                            )}
+                          >
+                            <img
+                              src={iconSrc}
+                              alt={`${line1} ${line2}`}
+                              className="w-14 h-14 sm:w-16 sm:h-16 object-contain pointer-events-none select-none"
+                            />
+                          </div>
+                          <span className="text-[11px] sm:text-[12px] font-bold text-[#141210] leading-[1.2] tracking-tight">
+                            {line1}
+                            <br />
+                            {line2}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Minimal Summary Counter Strip (Tinted band on mobile; transparent full-width grid on desktop) */}
+                  <div className="!mt-0 !mb-7 sm:!mt-1 sm:!mb-8 -mx-3.5 px-3.5 py-2.5 sm:mx-0 sm:px-3 sm:rounded-[16px] bg-gradient-to-r from-[#F6EFE0]/85 via-[#FAF5E9]/90 to-[#F6EFE0]/85 border-y sm:border border-[#ECE2CB]/85 lg:bg-none lg:bg-transparent lg:border-0 lg:p-0 lg:rounded-none">
+                    <DashboardStatRow
+                      stats={miniStats}
+                      currency={currency}
+                      isLoading={isLoading}
+                      onOpenDueCalendar={() => setIsMobileCalendarOpen(true)}
+                    />
+                  </div>
+
+                  {/* 4 Horizontal Swipeable Module Sections (Filtered by Option A) */}
+                  {isModuleEnabled("vehicle") && (
+                    <GarageSwipeSection
+                      vehicles={vehicles}
+                      currency={currency}
+                      isLoading={isLoading}
+                      onAdd={() => navigateToModule("vehicle", "/vehicles/new")}
+                      onViewAll={() => navigateToModule("vehicle")}
+                      onInspectVehicle={handleInspectVehicle}
+                      onDownloadOrShare={(v) => router.push(`/vehicles/${v.id}`)}
+                    />
+                  )}
+
+                  {isModuleEnabled("emi") && (
+                    <EmiSwipeSection
+                      emis={emis}
+                      currency={currency}
+                      isLoading={isLoading}
+                      onAdd={() => navigateToModule("emi", "/emis/new")}
+                      onViewAll={() => navigateToModule("emi")}
+                      onMarkPaid={(loan) => setSelectedEmiForPay(loan)}
+                    />
+                  )}
+
+                  {isModuleEnabled("subscription") && (
+                    <SubscriptionSwipeSection
+                      subscriptions={subscriptions}
+                      currency={currency}
+                      isLoading={isLoading}
+                      onAdd={() => navigateToModule("subscription", "/subscriptions/new")}
+                      onViewAll={() => navigateToModule("subscription")}
+                      onRecordPayment={(sub) => setSelectedSubForPay(sub)}
+                    />
+                  )}
+
+                  {isModuleEnabled("document") && (
+                    <DocumentsSwipeSection
+                      documents={documents}
+                      isLoading={isLoading}
+                      onAdd={() => navigateToModule("document", "/documents/new")}
+                      onViewAll={() => navigateToModule("document")}
+                      onQuickView={handleQuickViewDocument}
+                    />
+                  )}
+                </div>
+
+                {/* Desktop Right Rail: Obsidian Hero Carousel + Unified Calendar */}
+                <div className="hidden lg:block w-[375px] shrink-0 space-y-4">
+                  <DashboardHeroCarousel3D
+                    variant="desktop-widget"
+                    items={unifiedDueItems}
+                    isLoading={isLoading}
+                    userName={user?.name}
+                  />
+                  <UnifiedDashboardCalendar
+                    items={unifiedDueItems}
+                    activeModules={activeModules}
+                    isLoading={isLoading}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <BottomLeftFlowingWaves
+              theme="obsidian"
+              gradientPrefix="dashboard-mobile"
+              className="lg:hidden fixed bottom-0 left-0 z-0"
+            />
           </div>
         </div>
       </div>
 
+      {/* Mobile Unified Calendar Bottom Sheet */}
+      {isMobileCalendarOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden">
+          <div
+            className="fixed inset-0 bg-[#0A0908]/60 backdrop-blur-xs"
+            onClick={() => setIsMobileCalendarOpen(false)}
+          />
+          <div className="relative z-10 w-full sm:max-w-[400px] bg-[#FDFBF7] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-[#ECE3CC] shadow-2xl p-4 sm:p-5 animate-sheet-up max-h-[88dvh] overflow-y-auto">
+            <div className="w-10 h-1 rounded-full bg-stone-300 mx-auto mb-3 sm:hidden" />
+            <div className="flex items-center justify-between mb-3.5 px-0.5">
+              <div>
+                <h3 className="text-[15px] font-black text-[#141210] leading-tight">
+                  Unified Calendar
+                </h3>
+                <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                  All active module dues &amp; expiries
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileCalendarOpen(false)}
+                aria-label="Close calendar"
+                className="w-8 h-8 rounded-full bg-[#ECEAE4] hover:bg-[#DFDBD1] text-[#1C1917] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <UnifiedDashboardCalendar
+              items={unifiedDueItems}
+              activeModules={activeModules}
+              isLoading={isLoading}
+              onSelectItem={() => setIsMobileCalendarOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* EMI Mark as Paid Modal */}
       <MarkAsPaidModal
         isOpen={Boolean(selectedEmiForPay)}
         onClose={() => setSelectedEmiForPay(null)}
         emi={selectedEmiForPay}
-        onSuccess={() => {
-          loadDashboardData(true);
-        }}
+        onSuccess={() => loadAllModules(true)}
       />
+
+      {/* Subscription Mark as Paid Modal */}
+      {selectedSubForPay && (
+        <RecordSubscriptionPaymentModal
+          subscription={selectedSubForPay}
+          isOpen={Boolean(selectedSubForPay)}
+          onClose={() => setSelectedSubForPay(null)}
+          onSuccess={() => {
+            setSelectedSubForPay(null);
+            loadAllModules(true);
+          }}
+        />
+      )}
+
+      {/* Vehicle MVD Quick Inspection Viewer */}
+      {inspectTarget && (
+        <VehicleInspectionViewer
+          vehicle={inspectTarget.vehicle}
+          documents={inspectTarget.documents}
+          onClose={() => setInspectTarget(null)}
+        />
+      )}
+
+      {/* Document Quick Viewer */}
+      {quickViewTarget && (
+        <DocumentQuickViewer
+          document={quickViewTarget.document}
+          files={quickViewTarget.files}
+          onClose={() => setQuickViewTarget(null)}
+        />
+      )}
     </DashboardLayout>
   );
 }
 
-export default function DashboardOverviewPage() {
+export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <DashboardLayout>
-          <DashboardSkeleton />
+        <DashboardLayout hideMobileHeader>
+          <div className="min-h-dvh bg-[#FDFBF7] flex items-center justify-center">
+            <span className="w-6 h-6 border-2 border-[#B45309] border-t-transparent rounded-full animate-spin" />
+          </div>
         </DashboardLayout>
       }
     >
-      <DashboardPageContent />
+      <DashboardContent />
     </Suspense>
   );
 }

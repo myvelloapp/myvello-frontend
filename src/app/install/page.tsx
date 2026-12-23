@@ -5,79 +5,76 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Monitor,
   Smartphone,
   Download,
-  Apple,
   CheckCircle2,
   Share2,
-  Check,
-  Zap,
   ArrowRight,
   PlusSquare,
-  ShieldCheck,
   Star,
   Lock,
-  Bell,
   Sparkles,
   WifiOff,
   ChevronRight,
-  Info,
-  HelpCircle,
-  Laptop,
+  Zap,
 } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import { cn } from "@/lib/utils";
 
-type DeviceType = "windows" | "mac" | "ios" | "android";
+type DeviceType = "ios" | "android";
 
 export default function InstallPage() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuth();
-  const [selectedDevice, setSelectedDevice] = useState<DeviceType>("windows");
+  const { isAuthenticated } = useAuth();
+  const [selectedDevice, setSelectedDevice] = useState<DeviceType>("android");
   const [currentDevice, setCurrentDevice] = useState<DeviceType | null>(null);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<{
+    prompt: () => void;
+    userChoice: Promise<{ outcome: string }>;
+  } | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
-  const showToast = (_msg?: string) => {};
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Detect standalone PWA / desktop app mode
+    // Detect standalone PWA / mobile app mode
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
-      window.matchMedia("(display-mode: window-controls-overlay)").matches ||
       window.matchMedia("(display-mode: minimal-ui)").matches ||
-      (window.navigator as any).standalone === true;
-    setIsInstalled(isStandalone);
+      Boolean((window.navigator as { standalone?: boolean }).standalone);
+
+    Promise.resolve().then(() => setIsInstalled(isStandalone));
 
     if (isStandalone) {
-      router.replace(isAuthenticated ? "/emis" : "/register");
+      router.replace(isAuthenticated ? "/dashboard" : "/register");
       return;
     }
 
-    // Detect User Operating System
+    // Detect Mobile Operating System
     const ua = window.navigator.userAgent.toLowerCase();
-    let detected: DeviceType = "windows";
-    if (ua.includes("iphone") || ua.includes("ipad") || ua.includes("ipod")) {
-      detected = "ios";
-    } else if (ua.includes("android")) {
-      detected = "android";
-    } else if (ua.includes("mac")) {
-      detected = "mac";
-    } else {
-      detected = "windows";
-    }
+    const detected: DeviceType =
+      ua.includes("iphone") || ua.includes("ipad") || ua.includes("ipod")
+        ? "ios"
+        : "android";
 
-    setCurrentDevice(detected);
-    setSelectedDevice(detected);
+    Promise.resolve().then(() => {
+      setCurrentDevice(detected);
+      setSelectedDevice(detected);
+    });
 
-    // Capture PWA install prompt event
+    // Capture browser install prompt event
     const handlePrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(
+        e as unknown as {
+          prompt: () => void;
+          userChoice: Promise<{ outcome: string }>;
+        }
+      );
     };
 
     window.addEventListener("beforeinstallprompt", handlePrompt);
@@ -90,20 +87,18 @@ export default function InstallPage() {
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === "accepted") {
         setIsInstalled(true);
-        showToast("Myvello application installed successfully!");
-        router.push(isAuthenticated ? "/emis" : "/register");
+        showToast("Myvello mobile app added successfully!");
+        router.push(isAuthenticated ? "/dashboard" : "/register");
       }
       setDeferredPrompt(null);
     } else {
-      showToast("Look for the install icon (⊕) on the right side of your browser address bar.");
+      showToast("Use your browser menu to add Myvello to your home screen.");
     }
   };
 
   const devices: { id: DeviceType; label: string; icon: React.ElementType }[] = [
-    { id: "windows", label: "Windows PC", icon: Monitor },
-    { id: "mac", label: "macOS", icon: Apple },
-    { id: "ios", label: "iPhone / iPad", icon: Smartphone },
     { id: "android", label: "Android", icon: Smartphone },
+    { id: "ios", label: "iPhone / iPad", icon: Smartphone },
   ];
 
   const isCurrentDevice = currentDevice === selectedDevice;
@@ -142,7 +137,7 @@ export default function InstallPage() {
           <div className="flex items-center gap-3">
             {isAuthenticated ? (
               <Link
-                href="/emis"
+                href="/dashboard"
                 className="h-9 px-4 rounded-xl btn-gradient-glow text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all hover:scale-102 active:scale-95 touch-manipulation"
               >
                 <span>Go to Dashboard</span>
@@ -177,18 +172,18 @@ export default function InstallPage() {
             <div className="text-center max-w-3xl mx-auto space-y-4">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Next-Generation Progressive Web App (PWA)</span>
+                <span>Android &amp; iOS Mobile Experience</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[#02361B] leading-tight">
                 Install Myvello on{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4F46E5] to-[#8B5CF6]">
-                  Any Device
+                  Mobile
                 </span>
               </h1>
 
               <p className="text-sm sm:text-base text-slate-600 font-normal leading-relaxed max-w-2xl mx-auto">
-                No app store accounts or large downloads needed. Install Myvello directly from your browser in seconds for offline access, instant launch, and zero storage clutter (&lt;2MB).
+                Use Myvello directly in any web browser, or install it in seconds on Android &amp; iOS for instant home-screen access and smart reminders.
               </p>
 
               {/* OS Selector Tabs */}
@@ -291,108 +286,7 @@ export default function InstallPage() {
               </div>
 
               {/* Platform-Specific Step Content */}
-              {/* 1. WINDOWS */}
-              {selectedDevice === "windows" && (
-                <div className="space-y-5">
-                  <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-indigo-50/70 via-slate-50/40 to-white border border-indigo-100/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <h3 className="text-base font-bold text-[#02361B]">
-                        1-Click Windows Installation
-                      </h3>
-                      <p className="text-xs text-slate-500 font-medium">
-                        Pins Myvello directly to your Windows Taskbar and Start Menu.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleInstallClick}
-                      className="min-h-[44px] px-6 rounded-xl btn-gradient-glow text-white text-xs font-bold shadow-md shadow-emerald-500/25 active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-2 shrink-0"
-                    >
-                      <Download className="w-4 h-4 stroke-[2.5]" />
-                      <span>Install on Windows</span>
-                    </button>
-                  </div>
-
-                  <div className="space-y-3 pt-2">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                      Quick 3-Step Setup
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-md bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center">1</span>
-                          <span className="text-xs font-bold text-slate-900">Click Install</span>
-                        </div>
-                        <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                          Click &ldquo;Install on Windows&rdquo; above or the ⊕ icon on the right edge of your browser URL bar.
-                        </p>
-                      </div>
-
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-md bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center">2</span>
-                          <span className="text-xs font-bold text-slate-900">Confirm Prompt</span>
-                        </div>
-                        <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                          Confirm the dialog to install Myvello as a native standalone desktop app.
-                        </p>
-                      </div>
-
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-md bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center">3</span>
-                          <span className="text-xs font-bold text-slate-900">Pin to Taskbar</span>
-                        </div>
-                        <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                          Right-click the Myvello app icon on your Windows Taskbar and select &ldquo;Pin to taskbar&rdquo;.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 2. MACOS */}
-              {selectedDevice === "mac" && (
-                <div className="space-y-5">
-                  <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-indigo-50/70 via-slate-50/40 to-white border border-indigo-100/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <h3 className="text-base font-bold text-[#02361B]">
-                        Chrome, Edge or Brave on Mac
-                      </h3>
-                      <p className="text-xs text-slate-500 font-medium">
-                        Install directly into your Applications folder and macOS Dock.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleInstallClick}
-                      className="min-h-[44px] px-6 rounded-xl btn-gradient-glow text-white text-xs font-bold shadow-md shadow-emerald-500/25 active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-2 shrink-0"
-                    >
-                      <Download className="w-4 h-4 stroke-[2.5]" />
-                      <span>Install on Mac</span>
-                    </button>
-                  </div>
-
-                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
-                    <span className="text-xs font-bold text-slate-900 block">
-                      Using Safari on macOS (Sonoma &amp; Sequoia):
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600 font-medium">
-                      <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white border border-slate-200/80">
-                        <span className="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                        <span>Click <strong>File</strong> in the top Apple menu bar</span>
-                      </div>
-                      <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white border border-slate-200/80">
-                        <span className="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                        <span>Select <strong>&ldquo;Add to Dock...&rdquo;</strong> and click Add</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 3. IOS (IPHONE / IPAD) */}
+              {/* 1. IOS (IPHONE / IPAD) */}
               {selectedDevice === "ios" && (
                 <div className="space-y-5">
                   <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-indigo-50/70 via-slate-50/40 to-white border border-indigo-100/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -545,7 +439,7 @@ export default function InstallPage() {
               </div>
               <div className="flex items-center gap-3">
                 <Link
-                  href={isAuthenticated ? "/emis" : "/register"}
+                  href={isAuthenticated ? "/dashboard" : "/register"}
                   className="h-11 px-6 rounded-xl btn-gradient-glow text-white text-xs font-bold shadow-lg shadow-emerald-500/25 flex items-center gap-1.5 transition-all hover:scale-102 active:scale-95 touch-manipulation"
                 >
                   <span>{isAuthenticated ? "Open Dashboard" : "Get Started Free"}</span>

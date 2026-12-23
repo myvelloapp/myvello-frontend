@@ -1,103 +1,81 @@
 import React from "react";
 import { StatCardRow } from "@/components/dashboard/StatCardRow";
-import { NextPaymentCard } from "@/components/dashboard/NextPaymentCard";
+import { EmiHeroCarousel3D } from "@/components/dashboard/EmiHeroCarousel3D";
+import { EmiLoansSkeleton } from "@/components/dashboard/EmiLoansSkeleton";
+import { MiniCalendarSkeleton } from "@/components/dashboard/MiniCalendar";
+import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
 
 export default function EmiManagementLoading() {
   return (
-    <div className="relative pt-3.5 sm:pt-5 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-hidden select-none min-h-dvh">
-      <div className="relative z-10 max-w-[1500px] mx-auto space-y-2.5 sm:space-y-5">
-        {/* Page Heading Skeleton */}
-        <div className="flex items-center justify-between gap-3 min-h-[36px] animate-pulse">
+    <div className="relative flex flex-col">
+      {/* Mobile-First Sticky Hero Skeleton */}
+      <div className="lg:hidden sticky top-0 z-10 shrink-0">
+        <EmiHeroCarousel3D variant="mobile-hero" isLoading />
+      </div>
+
+      {/* EMI Management Sheet Skeleton */}
+      <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
+        {/* Overlapping Action Orb Placeholders: Calendar (Left) | Discoveries & + Add (Right) */}
+        <div className="lg:hidden absolute -top-7 left-0 right-0 z-30 px-4 flex items-center justify-between gap-2.5 pointer-events-none">
+          <div className="w-11 h-11 rounded-full bg-teal-800/85 border border-white/30 shadow-md animate-pulse" />
           <div className="flex items-center gap-2.5">
-            <div className="h-7 sm:h-8 w-48 rounded-lg bg-slate-200/80" />
-            <div className="hidden sm:block h-6 w-36 rounded-full bg-slate-100 border border-slate-200/60" />
+            <div className="w-11 h-11 rounded-full bg-teal-700/85 border border-white/30 shadow-md animate-pulse" />
+            <div className="w-14 h-14 rounded-full bg-emerald-700/90 border border-white/35 shadow-lg animate-pulse" />
           </div>
         </div>
 
-        {/* Two-Column Layout */}
-        <div className="flex flex-col lg:flex-row items-start gap-5 lg:gap-6">
-          {/* Left Column: Stat Cards, Mobile Next Due, Toolbar, Table/Cards */}
-          <div className="flex-1 min-w-0 space-y-3.5 sm:space-y-5 w-full">
-            {/* 4 Stat Cards Row Skeleton */}
-            <StatCardRow isLoading />
+        <div className="relative flex-1 bg-[#EDF8F2] lg:bg-transparent shadow-[0_-10px_28px_-10px_rgba(2,54,27,0.22)] lg:shadow-none pt-[32px] lg:pt-6 -mb-[calc(5.5rem+env(safe-area-inset-bottom))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:mb-0 lg:pb-0 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip select-none">
+          <TopRightFlowingWaves
+            gradientPrefix="emi-mobile-loading"
+            className="lg:hidden top-0 right-0 z-0"
+          />
 
-            {/* Mobile Next Due Stacked Banner Skeleton (lg:hidden) */}
-            <div className="w-full lg:hidden animate-pulse">
-              <div className="h-[62px] w-full rounded-[16px] bg-white border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] p-3.5 flex items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-xl bg-slate-100 shrink-0" />
-                  <div className="space-y-1.5 flex-1">
-                    <div className="h-3 w-32 rounded bg-slate-200/80" />
-                    <div className="h-2.5 w-24 rounded bg-slate-100" />
-                  </div>
+          <div className="relative z-10 max-w-[1360px] mx-auto">
+            <div className="flex flex-col lg:flex-row items-start gap-5 lg:gap-6">
+              {/* Left Column */}
+              <div className="flex-1 min-w-0 space-y-3 sm:space-y-4 w-full">
+                {/* Page Heading + Workspace Pill Skeleton */}
+                <div className="flex items-center gap-2.5 min-h-[32px] animate-pulse">
+                  <div className="h-7 sm:h-8 w-48 rounded-lg bg-slate-200/80" />
+                  <div className="hidden sm:block h-7 w-36 rounded-full bg-white/80 border border-emerald-200/60" />
                 </div>
-                <div className="h-7 w-16 rounded-full bg-slate-100 shrink-0" />
-              </div>
-            </div>
 
-            {/* Toolbar Skeleton */}
-            <div className="flex items-center justify-between gap-2 sm:gap-3 animate-pulse">
-              <div className="flex items-center gap-1.5">
-                <div className="h-9 w-24 sm:w-28 rounded-[8px] bg-white border border-slate-200/80" />
-                <div className="hidden sm:block h-9 w-24 rounded-[8px] bg-white border border-slate-200/80" />
-              </div>
-              <div className="h-9 w-20 sm:w-28 rounded-[12px] bg-slate-200/80" />
-            </div>
+                {/* Stat Cards Row Skeleton */}
+                <StatCardRow isLoading />
 
-            {/* Table & Cards Skeleton */}
-            <div className="bg-white rounded-[16px] border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] overflow-hidden animate-pulse">
-              {/* Desktop Toolbar Row */}
-              <div className="hidden sm:flex px-4 py-2.5 border-b border-slate-100 items-center justify-between gap-2.5 bg-white">
-                <div className="h-8 w-56 rounded-[10px] bg-slate-100" />
-                <div className="flex items-center gap-2">
-                  <div className="h-8 w-20 rounded-[8px] bg-slate-100" />
-                  <div className="h-8 w-16 rounded-[8px] bg-slate-100" />
-                </div>
-              </div>
-
-              {/* Rows */}
-              <div className="divide-y divide-slate-100">
-                {[1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className="p-3.5 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8.5 h-8.5 rounded-[10px] bg-slate-100 shrink-0" />
-                      <div className="space-y-1.5">
-                        <div className="h-3.5 w-32 rounded bg-slate-200/80" />
-                        <div className="h-2.5 w-20 rounded bg-slate-100" />
-                      </div>
+                {/* Active Loans Header + Standalone Toolbar Skeleton */}
+                <div className="pt-1 space-y-3">
+                  <div className="flex items-center justify-between gap-2 animate-pulse">
+                    <div className="flex items-center gap-2">
+                      <div className="h-6 w-32 rounded-lg bg-slate-200/80" />
+                      <div className="h-5 w-8 rounded-full bg-emerald-100" />
                     </div>
-                    <div className="h-4 w-16 rounded bg-slate-200/70" />
-                    <div className="hidden sm:block h-4 w-20 rounded bg-slate-100" />
-                    <div className="hidden sm:block h-5 w-16 rounded-full bg-slate-100" />
-                    <div className="h-7 w-16 rounded-[8px] bg-slate-100" />
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      <div className="hidden sm:block w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="hidden sm:block h-9 w-28 rounded-full bg-emerald-200/70" />
+                    </div>
                   </div>
-                ))}
+
+                  {/* Standalone Loan Card Skeletons */}
+                  <EmiLoansSkeleton />
+                </div>
+              </div>
+
+              {/* Right Column (Desktop Only): 3D Next Payment Carousel & Mini Calendar Skeletons */}
+              <div className="hidden lg:block w-[375px] shrink-0 space-y-4">
+                <EmiHeroCarousel3D variant="desktop-widget" isLoading />
+                <MiniCalendarSkeleton />
               </div>
             </div>
           </div>
 
-          {/* Right Column (Desktop Only): Next Payment Card & Mini Calendar Skeletons */}
-          <div className="hidden lg:block w-[350px] xl:w-[380px] shrink-0 space-y-5 animate-pulse">
-            <NextPaymentCard isLoading />
-            <div className="h-[280px] w-full rounded-[16px] bg-white border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <div className="h-4 w-28 rounded bg-slate-200/80" />
-                <div className="flex gap-1.5">
-                  <div className="h-6 w-6 rounded bg-slate-100" />
-                  <div className="h-6 w-6 rounded bg-slate-100" />
-                </div>
-              </div>
-              <div className="grid grid-cols-7 gap-2 my-auto">
-                {Array.from({ length: 28 }).map((_, idx) => (
-                  <div key={idx} className="h-6 w-6 rounded-full bg-slate-100 mx-auto" />
-                ))}
-              </div>
-              <div className="h-3 w-36 rounded bg-slate-100" />
-            </div>
-          </div>
+          <BottomLeftFlowingWaves
+            gradientPrefix="emi-mobile-loading"
+            className="lg:hidden fixed bottom-0 left-0 z-0"
+          />
         </div>
       </div>
     </div>

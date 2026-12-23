@@ -1,64 +1,83 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Bell,
   Menu,
-  ArrowLeft,
   CheckCheck,
   ChevronRight,
   ChevronDown,
-  Clock,
-  AlertTriangle,
-  CheckCircle2,
-  Users,
-  Shield,
   X,
   Settings,
   Sparkles,
-  Check,
 } from "lucide-react";
 import { useNotifications } from "@/context/NotificationContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
-import { BrandLogo } from "@/components/common/BrandLogo";
+import { useAppNavigation } from "@/context/NavigationContext";
+import { useToast } from "@/context/ToastContext";
+import { BackButton } from "@/components/common/BackButton";
+import {
+  NotificationFeedRow,
+  buildNotificationFilterTabs,
+  matchesNotificationFilter,
+  navigateFromNotificationAction,
+} from "@/components/notifications/NotificationFeedRow";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
+import { WorkspaceSwitcherMenu } from "@/components/layout/WorkspaceSwitcherMenu";
 import { familyService } from "@/services/familyService";
-import { getCategoryIcon, getCategoryBgClass } from "@/lib/categoryConfig";
-import { BankLogo } from "@/components/ui/BankLogo";
+import { NotificationItem, type NotificationFilter } from "@/services/notificationService";
 import { cn } from "@/lib/utils";
-
-function normalizeNotificationText(text?: string): string {
-  if (!text) return "";
-  return text
-    .replace(/\bfamily workspace\b/gi, "group")
-    .replace(/' Workspace\b/g, "' Group")
-    .replace(/" Workspace\b/g, '" Group')
-    .replace(/\bFamily Member Joined\b/g, "Group Member Joined")
-    .replace(/\bFamily Workspace Update\b/g, "Group Update")
-    .replace(/\bworkspace\b/gi, "group");
-}
 
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
   isPopupMode?: boolean;
   hideNotifications?: boolean;
+  hideOnMobile?: boolean;
 }
 
 export function Header({
   onOpenMobileMenu,
   isPopupMode = false,
   hideNotifications = false,
+  hideOnMobile = false,
 }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
-  const { activeWorkspace, workspaces, switchWorkspace, refreshWorkspaces } = useWorkspace();
+  const { goBack } = useAppNavigation();
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+  } = useNotifications();
+  const { showToast } = useToast();
+  const {
+    activeFeature,
+    activeWorkspace,
+    workspaces,
+    switchWorkspace,
+    refreshWorkspaces,
+    isSubscriptionTheme,
+    isDocumentTheme,
+    isVehicleTheme,
+  } = useWorkspace();
+  const activeUiTheme = isSubscriptionTheme
+    ? "violet"
+    : isDocumentTheme
+    ? "amber"
+    : isVehicleTheme
+    ? "maroon"
+    : "emerald";
+  const showWorkspaceSelector = !isPopupMode && activeFeature !== null;
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
   const [acceptingInviteId, setAcceptingInviteId] = useState<number | null>(null);
+  const [decliningInviteId, setDecliningInviteId] = useState<number | null>(null);
   const [acceptedInviteIds, setAcceptedInviteIds] = useState<Set<number>>(() => new Set<number>());
+  const [notifTab, setNotifTab] = useState<NotificationFilter>("all");
   const [isPopupExiting, setIsPopupExiting] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const workspaceDropdownRef = useRef<HTMLDivElement>(null);
@@ -80,22 +99,34 @@ export function Header({
       window.dispatchEvent(new CustomEvent("myvello:popup_closing"));
     }
     setTimeout(() => {
-      const returnPath = pathname.startsWith("/family") ? "/family" : "/emis";
-      router.push(returnPath);
+      const returnPath = pathname.startsWith("/family")
+        ? "/family"
+        : isSubscriptionTheme || pathname.startsWith("/subscriptions")
+        ? "/subscriptions"
+        : isDocumentTheme || pathname.startsWith("/documents")
+        ? "/documents"
+        : isVehicleTheme || pathname.startsWith("/vehicles")
+        ? "/vehicles"
+        : "/emis";
+      goBack({ fallback: returnPath });
     }, 220);
-  }, [isPopupExiting, router, pathname]);
+  }, [isPopupExiting, goBack, pathname, isSubscriptionTheme, isDocumentTheme, isVehicleTheme]);
+
+  const isHeroRootPage =
+    pathname === "/emis" ||
+    pathname === "/subscriptions" ||
+    pathname === "/documents" ||
+    pathname === "/vehicles";
 
   // Mobile App Back Button: Visible on secondary/sub-pages, hidden on primary home screen
-  const isMainPage = pathname === "/emis" || pathname === "/dashboard" || pathname === "/";
+  const isMainPage =
+    pathname === "/emis" ||
+    pathname === "/subscriptions" ||
+    pathname === "/documents" ||
+    pathname === "/vehicles" ||
+    pathname === "/dashboard" ||
+    pathname === "/";
   const showBackButton = !isMainPage;
-
-  const handleBack = useCallback(() => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/emis");
-    }
-  }, [router]);
 
   // Close notifications dropdown when clicking outside or pressing Escape
   useEffect(() => {
@@ -145,47 +176,158 @@ export function Header({
     };
   }, [isWorkspaceOpen]);
 
-  const handleItemClick = async (n: (typeof notifications)[0]) => {
+  const filteredPopoverNotifications = useMemo(
+    () =>
+      notifications.filter((item) => matchesNotificationFilter(item, notifTab)),
+    [notifications, notifTab]
+  );
+
+  const popoverTabs = useMemo(
+    () => buildNotificationFilterTabs(notifications),
+    [notifications]
+  );
+
+  const handleItemClick = async (n: NotificationItem) => {
     if (!n.is_read) {
       await markAsRead(n.id);
     }
     setIsNotificationsOpen(false);
     if (n.action_url) {
-      if (typeof window !== "undefined" && window.location.pathname === n.action_url.split("?")[0]) {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
-      }
-      router.push(n.action_url);
+      navigateFromNotificationAction(n.action_url, router);
     } else if (n.emi_id) {
       router.push(`/emis/${n.emi_id}`);
     }
   };
 
+  const handleActionClick = async (e: React.MouseEvent, n: NotificationItem) => {
+    e.stopPropagation();
+    if (!n.is_read) {
+      await markAsRead(n.id);
+    }
+    setIsNotificationsOpen(false);
+    if (n.action_url) {
+      navigateFromNotificationAction(n.action_url, router);
+    }
+  };
+
+  const handleAcceptInvite = async (
+    e: React.MouseEvent,
+    n: NotificationItem,
+    inviteId: number
+  ) => {
+    e.stopPropagation();
+    setAcceptingInviteId(inviteId);
+    try {
+      const res = await familyService.acceptInvitationById(inviteId);
+      if (!n.is_read) await markAsRead(n.id);
+      showToast(
+        res.family_name
+          ? `Welcome to '${res.family_name}'!`
+          : "Invitation accepted! Joined group."
+      );
+      setAcceptedInviteIds((prev) => {
+        const next = new Set(prev);
+        next.add(inviteId);
+        next.add(n.id);
+        return next;
+      });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
+        window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
+      }
+      await refreshWorkspaces();
+      if (res.family_id) {
+        switchWorkspace(res.family_id, res.features?.[0]);
+      }
+    } catch {
+      setAcceptedInviteIds((prev) => {
+        const next = new Set(prev);
+        next.add(inviteId);
+        next.add(n.id);
+        return next;
+      });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
+        window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
+      }
+    } finally {
+      setAcceptingInviteId(null);
+    }
+  };
+
+  const handleDeclineInvite = async (
+    e: React.MouseEvent,
+    n: NotificationItem,
+    inviteId: number
+  ) => {
+    e.stopPropagation();
+    setDecliningInviteId(inviteId);
+    try {
+      await familyService.declineInvitationById(inviteId);
+      await deleteNotification(n.id);
+      showToast("Invitation declined.");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
+      }
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { data?: { message?: string } } };
+      showToast(errorObj.response?.data?.message || "Failed to decline invitation.");
+    } finally {
+      setDecliningInviteId(null);
+    }
+  };
+
+  const handleDismissNotification = async (e: React.MouseEvent, id: number) => {
+    e.stopPropagation();
+    await deleteNotification(id);
+    showToast("Reminder dismissed");
+  };
+
   return (
-    <header className="sticky top-0 z-30 min-h-18 sm:min-h-18 lg:min-h-20 pt-[max(env(safe-area-inset-top,0px),0.625rem)] pb-1.5 sm:pt-0 sm:pb-0 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between select-none pointer-events-none">
-      {/* Left side: Brand Logo & Mobile Back Button (Omitted in popup mode) */}
+    <>
+      <header
+      className={cn(
+        "z-30 min-h-18 sm:min-h-18 lg:min-h-20 pt-[max(env(safe-area-inset-top,0px),0.625rem)] pb-1.5 sm:pt-0 sm:pb-0 px-3.5 sm:px-6 lg:px-8 items-center justify-between select-none pointer-events-none",
+        hideOnMobile ? "hidden lg:flex" : "flex",
+        isHeroRootPage
+          ? "fixed top-0 left-0 right-0 lg:sticky lg:left-auto lg:right-auto"
+          : "sticky top-0"
+      )}
+    >
+      {/* Left side: Mobile Back / Menu Button (Omitted in popup mode) */}
       <div className="flex items-center gap-2 pointer-events-auto">
         {!isPopupMode && (
           <div className="lg:hidden flex items-center gap-2">
-            {showBackButton && (
+            {showBackButton ? (
+              <BackButton variant="header" />
+            ) : isHeroRootPage && onOpenMobileMenu ? (
               <button
                 type="button"
-                onClick={handleBack}
-                className="w-11 h-11 rounded-[15px] sm:rounded-[16px] bg-white/90 hover:bg-white text-slate-700 hover:text-slate-900 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
-                aria-label="Go back"
-                title="Back"
+                onClick={onOpenMobileMenu}
+                className={cn(
+                  "w-11 h-11 rounded-[15px] bg-white/95 hover:bg-white text-slate-800 border border-white/80 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                  isSubscriptionTheme
+                    ? "shadow-[0_4px_18px_-4px_rgba(46,16,101,0.28)]"
+                    : isDocumentTheme
+                    ? "shadow-[0_4px_18px_-4px_rgba(120,53,15,0.26)]"
+                    : isVehicleTheme
+                    ? "shadow-[0_4px_18px_-4px_rgba(74,13,29,0.28)]"
+                    : "shadow-[0_4px_18px_-4px_rgba(2,54,27,0.22)]"
+                )}
+                aria-label="Open menu"
+                title="Menu"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <Menu className="w-5 h-5" />
               </button>
-            )}
-            <BrandLogo iconOnly className="" href="/emis" />
+            ) : null}
           </div>
         )}
       </div>
 
       {/* Right side: Workspace Selector & Notification Bell */}
       <div className="flex items-center gap-2 sm:gap-2.5 justify-end pointer-events-auto">
-        {/* Workspace Selector (Omitted in popup mode; on normal dashboard: mobile only) */}
-        {!isPopupMode && (
+        {/* Workspace Selector (Visible only on feature pages: EMI, Subscriptions, Documents) */}
+        {showWorkspaceSelector && (
           <div ref={workspaceDropdownRef} className="relative lg:hidden">
           <button
             type="button"
@@ -196,7 +338,15 @@ export function Header({
             className={cn(
               "h-11 px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px] backdrop-blur-md transition-all cursor-pointer flex items-center gap-2 select-none touch-manipulation active:scale-[0.98]",
               isWorkspaceOpen
-                ? "bg-white border-emerald-400 ring-2 ring-emerald-500/15 shadow-sm text-slate-900"
+                ? isSubscriptionTheme
+                  ? "bg-white border-violet-400 ring-2 ring-violet-500/15 shadow-sm text-slate-900 border"
+                  : isDocumentTheme
+                  ? "bg-white border-amber-400 ring-2 ring-amber-500/15 shadow-sm text-slate-900 border"
+                  : isVehicleTheme
+                  ? "bg-white border-[#881337]/50 ring-2 ring-[#881337]/15 shadow-sm text-slate-900 border"
+                  : "bg-white border-emerald-400 ring-2 ring-emerald-500/15 shadow-sm text-slate-900 border"
+                : isHeroRootPage
+                ? "bg-white hover:bg-white text-slate-800 shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)] border border-white"
                 : "bg-white/90 hover:bg-white text-slate-700 hover:text-slate-900 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60"
             )}
             aria-label="Switch workspace"
@@ -207,6 +357,7 @@ export function Header({
               count={activeWorkspace.members_count}
               type={activeWorkspace.type}
               size="sm"
+              theme={activeUiTheme}
             />
             <span className="font-extrabold text-[13px] text-slate-800 truncate max-w-[130px] sm:max-w-[170px] text-left">
               {activeWorkspace.name}
@@ -214,91 +365,30 @@ export function Header({
             <ChevronDown
               className={cn(
                 "w-4 h-4 text-slate-400 transition-transform shrink-0",
-                isWorkspaceOpen && "rotate-180 text-emerald-700"
+                isWorkspaceOpen &&
+                  (isSubscriptionTheme
+                    ? "rotate-180 text-violet-700"
+                    : isDocumentTheme
+                    ? "rotate-180 text-orange-700"
+                    : isVehicleTheme
+                    ? "rotate-180 text-[#881337]"
+                    : "rotate-180 text-emerald-700")
               )}
             />
           </button>
 
           {/* Workspace Switcher Popover */}
           {isWorkspaceOpen && (
-            <div className="absolute right-0 top-[calc(100%+0.5rem)] w-[290px] sm:w-[320px] max-w-[calc(100vw-24px)] bg-white/98 backdrop-blur-xl rounded-[20px] shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 overflow-hidden z-50 p-2 space-y-1 animate-in fade-in slide-in-from-top-2 duration-200">
-              <div className="flex items-center justify-between px-2.5 py-1 text-[10px] uppercase font-black text-slate-400 tracking-wider">
-                <span>WORKSPACES</span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/70">
-                  {workspaces.length} ACTIVE
-                </span>
-              </div>
-
-              <div className="space-y-1 pt-0.5 max-h-64 overflow-y-auto">
-                {workspaces.map((w) => {
-                  const isSelected = activeWorkspace.id === w.id;
-                  return (
-                    <button
-                      key={String(w.id)}
-                      type="button"
-                      onClick={() => {
-                        switchWorkspace(w.id);
-                        setIsWorkspaceOpen(false);
-                      }}
-                      className={cn(
-                        "w-full flex items-center justify-between p-2.5 rounded-[12px] text-xs transition-all cursor-pointer group text-left touch-manipulation active:scale-[0.99]",
-                        isSelected
-                          ? "bg-emerald-50 text-emerald-900 font-bold border border-emerald-200/80 shadow-2xs"
-                          : "hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-transparent"
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <MemberAvatarStack
-                          members={w.members_preview}
-                          count={w.members_count}
-                          type={w.type}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-extrabold text-xs truncate leading-tight">
-                              {w.name}
-                            </span>
-                            {w.type === "personal" ? (
-                              <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 shrink-0">
-                                Private
-                              </span>
-                            ) : (
-                              <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-teal-50 text-teal-700 border border-teal-200/60 shrink-0">
-                                Group
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[10px] font-medium text-slate-400 block leading-tight mt-0.5 truncate">
-                            {w.subtitle}
-                          </span>
-                        </div>
-                      </div>
-
-                      {isSelected && (
-                        <div className="w-5 h-5 rounded-full bg-[#1C9E30] text-white flex items-center justify-center shrink-0 ml-2 shadow-2xs">
-                          <Check className="w-3 h-3 stroke-[2.5]" />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="pt-1.5 mt-1 border-t border-slate-100">
-                <Link
-                  href="/family"
-                  onClick={() => setIsWorkspaceOpen(false)}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5" />
-                    <span>Manage Groups</span>
-                  </span>
-                  <ChevronRight className="w-3.5 h-3.5 text-emerald-500" />
-                </Link>
-              </div>
-            </div>
+            <WorkspaceSwitcherMenu
+              activeFeature={activeFeature}
+              activeWorkspaceId={activeWorkspace.id}
+              workspaces={workspaces}
+              pathname={pathname}
+              theme={activeUiTheme}
+              onSelectWorkspace={(id) => switchWorkspace(id)}
+              onClose={() => setIsWorkspaceOpen(false)}
+              className="absolute right-0 top-[calc(100%+0.5rem)] w-[300px] sm:w-[325px] max-w-[calc(100vw-24px)]"
+            />
           )}
         </div>
         )}
@@ -314,7 +404,13 @@ export function Header({
             className={cn(
               "relative w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] sm:rounded-[16px] backdrop-blur-md transition-all cursor-pointer flex items-center justify-center active:scale-[0.98] touch-manipulation",
               isNotificationsOpen
-                ? "bg-[#1C9E30] text-white shadow-[0_4px_16px_-4px_rgba(28,158,48,0.4)] border border-[#119230]"
+                ? isSubscriptionTheme
+                  ? "bg-[#7C3AED] text-white shadow-[0_4px_16px_-4px_rgba(124,58,237,0.45)] border border-[#6D28D9]"
+                  : isDocumentTheme
+                  ? "bg-[#EA580C] text-white shadow-[0_4px_16px_-4px_rgba(234,88,12,0.45)] border border-[#C2410C]"
+                  : isVehicleTheme
+                  ? "bg-[#881337] text-white shadow-[0_4px_16px_-4px_rgba(136,19,55,0.45)] border border-[#6B0F2B]"
+                  : "bg-[#1C9E30] text-white shadow-[0_4px_16px_-4px_rgba(28,158,48,0.4)] border border-[#119230]"
                 : "bg-white/90 hover:bg-white text-slate-700 hover:text-slate-900 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60"
             )}
             aria-label="View notifications"
@@ -327,29 +423,39 @@ export function Header({
             )}
           </button>
 
-          {/* Notifications Dropdown */}
+          {/* Reminders Popover (Synced 1:1 with /notifications UI & rules) */}
           {isNotificationsOpen && (
-            <div className="absolute right-0 top-13 sm:top-14 w-[360px] sm:w-[420px] max-w-[calc(100vw-24px)] bg-white/98 backdrop-blur-xl rounded-[20px] shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] border border-slate-200/90 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+            <div
+              className={cn(
+                "absolute right-0 top-13 sm:top-14 w-[400px] sm:w-[440px] max-w-[calc(100vw-24px)] bg-white rounded-[22px] border border-slate-200/85 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200",
+                isDocumentTheme ? "shadow-[0_20px_50px_-12px_rgba(120,53,15,0.22)]" : isSubscriptionTheme ? "shadow-[0_20px_50px_-12px_rgba(46,16,101,0.22)]" : isVehicleTheme ? "shadow-[0_20px_50px_-12px_rgba(74,13,29,0.24)]" : "shadow-[0_20px_50px_-12px_rgba(2,54,27,0.22)]"
+              )}
+            >
               {/* Header */}
-              <div className="px-4 py-3 bg-gradient-to-r from-slate-50/90 via-white to-emerald-50/40 border-b border-slate-100 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-[#1C9E30] text-white flex items-center justify-center shadow-xs shrink-0">
-                    <Bell className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-black text-[#02361B] uppercase tracking-wider truncate">
-                      Notifications
-                    </span>
-                    {unreadCount > 0 ? (
-                      <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[10px] font-black border border-rose-200/60 shrink-0">
-                        {unreadCount} unread
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold shrink-0">
-                        All read
-                      </span>
+              <div className="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3
+                    className={cn(
+                      "text-[15px] font-black tracking-tight truncate",
+                      isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : isVehicleTheme ? "text-[#4A0D1D]" : "text-[#02361B]"
                     )}
-                  </div>
+                  >
+                    Reminders
+                  </h3>
+                  {unreadCount > 0 ? (
+                    <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10.5px] font-extrabold border border-rose-200 shrink-0">
+                      {unreadCount} unread
+                    </span>
+                  ) : (
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full border text-[10.5px] font-bold shrink-0",
+                        isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DBC9FA]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] border-[#F5D5DC]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
+                      )}
+                    >
+                      All read
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -359,276 +465,189 @@ export function Header({
                       onClick={async (e) => {
                         e.stopPropagation();
                         await markAllAsRead();
+                        showToast("All reminders marked as read");
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80 transition-colors cursor-pointer"
+                      className={cn(
+                        "h-8 px-3 rounded-full border inline-flex items-center gap-1 text-[11px] font-bold transition-colors cursor-pointer active:scale-95",
+                        isDocumentTheme ? "bg-[#FFF3EB] hover:bg-[#FFE5D4] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] hover:bg-[#E4D5FD] text-[#5B21B6] border-[#DBC9FA]" : isVehicleTheme ? "bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#881337] border-[#E9B8C3]" : "bg-[#E9F9EF] hover:bg-[#DCF4E5] text-[#0E6A39] border-[#9ADBB8]"
+                      )}
                       title="Mark all as read"
                     >
-                      <CheckCheck className="w-3.5 h-3.5" />
+                      <CheckCheck className="w-3.5 h-3.5 stroke-[2.3]" />
                       <span>Read all</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setIsNotificationsOpen(false)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                    className={cn(
+                      "w-8 h-8 rounded-[11px] bg-slate-50 hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors cursor-pointer active:scale-95",
+                      isDocumentTheme ? "hover:text-[#451A03]" : isSubscriptionTheme ? "hover:text-[#1E1042]" : "hover:text-[#02361B]"
+                    )}
                     aria-label="Close"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4 stroke-[2.2]" />
                   </button>
                 </div>
               </div>
 
-              {/* Notification List */}
-              <div className="divide-y divide-slate-100/90 max-h-[380px] overflow-y-auto overscroll-contain">
-                {notifications.slice(0, 5).map((n) => {
-                  const hasEmi = !!n.emi;
-                  const emiCategory = n.emi?.loan_category || "";
-                  const emiLender = n.emi?.lender_name || "";
-
-                  return (
-                    <div
-                      key={n.id}
-                      onClick={() => handleItemClick(n)}
-                      className={cn(
-                        "group p-3.5 transition-all cursor-pointer flex items-start gap-3 relative",
-                        !n.is_read
-                          ? "bg-emerald-50/40 hover:bg-emerald-50/70"
-                          : "bg-white hover:bg-slate-50/90"
-                      )}
-                    >
-                      {/* Left Icon: Dedicated EMI category icon with bank badge OR notification type icon */}
-                      <div className="relative shrink-0 mt-0.5">
-                        {hasEmi ? (
-                          <div
-                            className={cn(
-                              "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-slate-200/80 shadow-2xs transition-transform duration-200 group-hover:scale-105",
-                              getCategoryBgClass(emiCategory)
-                            )}
-                            title={`${emiCategory} (${emiLender})`}
-                          >
-                            {getCategoryIcon(emiCategory, "w-5 h-5")}
-                          </div>
-                        ) : (
-                          <div
-                            className={cn(
-                              "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs transition-transform duration-200 group-hover:scale-105",
-                              n.type === "urgent"
-                                ? "bg-rose-50 border-rose-100 text-rose-600"
-                                : n.type === "success"
-                                ? "bg-emerald-50 border-emerald-100 text-emerald-600"
-                                : n.type === "family"
-                                ? "bg-teal-50 border-teal-100 text-teal-600"
-                                : n.type === "system"
-                                ? "bg-slate-100 border-slate-200 text-slate-700"
-                                : "bg-emerald-50 border-emerald-100 text-emerald-700"
-                            )}
-                          >
-                            {n.type === "urgent" && <AlertTriangle className="w-5 h-5" />}
-                            {n.type === "success" && <CheckCircle2 className="w-5 h-5" />}
-                            {n.type === "family" && <Users className="w-5 h-5" />}
-                            {n.type === "system" && <Shield className="w-5 h-5" />}
-                            {n.type === "reminder" && <Clock className="w-5 h-5" />}
-                          </div>
+              {/* Filter Pill Tabs (Exact 1:1 continuity with /notifications) */}
+              <div className="px-4 py-2 border-b border-slate-100 bg-white overflow-x-auto no-scrollbar">
+                <div role="tablist" aria-label="Filter reminders" className="flex items-center gap-1.5">
+                  {popoverTabs.map((tab) => {
+                    const isActive = notifTab === tab.key;
+                    const useMaroonTab =
+                      tab.key === "garage_dues" ||
+                      (tab.key !== "emi_dues" &&
+                        tab.key !== "sub_dues" &&
+                        tab.key !== "doc_dues" &&
+                        isVehicleTheme);
+                    const useVioletTab =
+                      tab.key === "sub_dues" ||
+                      (tab.key !== "emi_dues" &&
+                        tab.key !== "doc_dues" &&
+                        tab.key !== "garage_dues" &&
+                        isSubscriptionTheme);
+                    const useAmberTab =
+                      tab.key === "doc_dues" ||
+                      (tab.key !== "emi_dues" &&
+                        tab.key !== "sub_dues" &&
+                        tab.key !== "garage_dues" &&
+                        isDocumentTheme);
+                    const showRoseCount = tab.key === "unread" && !isActive && tab.count > 0;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setNotifTab(tab.key)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                          isActive
+                            ? useMaroonTab
+                              ? "bg-[#FCEEF1] text-[#881337] border-[#ECCBD4] font-bold shadow-2xs"
+                              : useVioletTab
+                              ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DBC9FA] font-bold shadow-2xs"
+                              : useAmberTab
+                              ? "bg-[#FFF4DB] text-[#9A3412] border-[#F8DFAC] font-bold shadow-2xs"
+                              : "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8] font-bold shadow-2xs"
+                            : cn(
+                                "bg-transparent border-transparent text-slate-600 hover:bg-slate-50 font-semibold",
+                                isSubscriptionTheme
+                                  ? "hover:text-[#1E1042]"
+                                  : isDocumentTheme
+                                  ? "hover:text-[#451A03]"
+                                  : "hover:text-[#02361B]"
+                              )
                         )}
-
-                        {/* Corner Bank Logo Badge if EMI lender is known */}
-                        {hasEmi && emiLender && (
-                          <div className="absolute -bottom-1 -right-1 p-0.5 bg-white rounded-full shadow-2xs border border-slate-200">
-                            <BankLogo bankName={emiLender} size="xs" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Content */}
-                      <div className="flex-1 min-w-0">
-                        {/* Meta: EMI Tag / Type Badge & Timestamp */}
-                        <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                          {hasEmi ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 max-w-[200px] truncate border border-slate-200/60">
-                              <span className="truncate">{emiLender || n.emi?.loan_name}</span>
-                              <span className="text-slate-400">•</span>
-                              <span className="capitalize text-slate-600 truncate">{emiCategory}</span>
-                            </span>
-                          ) : (
-                            <span
-                              className={cn(
-                                "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider",
-                                n.type === "urgent"
-                                  ? "bg-rose-100 text-rose-700"
-                                  : n.type === "success"
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : n.type === "family"
-                                  ? "bg-teal-100 text-teal-700"
-                                  : "bg-slate-100 text-slate-700"
-                              )}
-                            >
-                              {n.type === "family" ? "GROUP" : n.type}
-                            </span>
-                          )}
-
-                          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                            <span className="text-[10px] text-slate-400 font-medium">{n.timestamp}</span>
-                            {!n.is_read && (
-                              <span className="w-2 h-2 rounded-full bg-[#1C9E30] ring-2 ring-emerald-200 shrink-0" />
+                      >
+                        <span>{tab.label}</span>
+                        {(tab.key !== "unread" || tab.count > 0) && (
+                          <span
+                            className={cn(
+                              "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[16px] text-center",
+                              isActive
+                                ? useMaroonTab
+                                  ? "bg-[#881337] text-white"
+                                  : useVioletTab
+                                  ? "bg-[#6D28D9] text-white"
+                                  : useAmberTab
+                                  ? "bg-[#EA580C] text-white"
+                                  : "bg-[#1C9E30] text-white"
+                                : showRoseCount
+                                ? "bg-rose-500 text-white"
+                                : "bg-slate-100 text-slate-500"
                             )}
-                          </div>
-                        </div>
+                          >
+                            {tab.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                        {/* Title */}
-                        <h4 className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-1 leading-snug">
-                          {normalizeNotificationText(n.title)}
-                        </h4>
-
-                        {/* Message */}
-                        <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
-                          {normalizeNotificationText(n.message)}
-                        </p>
-
-                        {/* Direct 1-Click Action for Workspace Invitations */}
-                        {(() => {
-                          const inviteIdMatch =
-                            n.action_url?.match(/invitation_id=(\d+)/) ||
-                            n.trigger_key?.match(/invite_(\d+)/);
-                          const inviteId = inviteIdMatch ? Number(inviteIdMatch[1]) : null;
-                          const isFamilyInvite =
-                            n.type === "family" &&
-                            (inviteId !== null ||
-                              n.title.toLowerCase().includes("invitation") ||
-                              n.message.toLowerCase().includes("invited you"));
-
-                          if (!isFamilyInvite) return null;
-
-                          const isAccepted =
-                            n.action_label === "Accepted" ||
-                            (inviteId !== null && acceptedInviteIds.has(inviteId)) ||
-                            acceptedInviteIds.has(n.id);
-
-                          return (
-                            <div className="mt-2.5 flex items-center gap-2 pt-1 border-t border-slate-100/80">
-                              {isAccepted ? (
-                                <span className="h-7 px-2.5 rounded-[6px] bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-bold inline-flex items-center gap-1 shadow-2xs select-none">
-                                  <Check className="w-3 h-3 text-emerald-600 stroke-[2.5]" />
-                                  Accepted
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={acceptingInviteId === (inviteId || n.id)}
-                                  onClick={async (e) => {
-                                    e.stopPropagation();
-                                    const currentInviteId = inviteId || n.id;
-                                    setAcceptingInviteId(currentInviteId);
-
-                                    if (!n.is_read) {
-                                      await markAsRead(n.id);
-                                    }
-
-                                    try {
-                                      let resFamilyId: number | null = null;
-                                      if (inviteId) {
-                                        const res = await familyService.acceptInvitationById(inviteId);
-                                        if (res?.family_id) resFamilyId = res.family_id;
-                                      }
-
-                                      setAcceptedInviteIds((prev) => {
-                                        const next = new Set(prev);
-                                        if (inviteId) next.add(inviteId);
-                                        next.add(n.id);
-                                        return next;
-                                      });
-
-                                      if (typeof window !== "undefined") {
-                                        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
-                                        window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
-                                      }
-                                      await refreshWorkspaces();
-                                      if (resFamilyId) {
-                                        switchWorkspace(resFamilyId);
-                                      }
-                                    } catch {
-                                      setAcceptedInviteIds((prev) => {
-                                        const next = new Set(prev);
-                                        if (inviteId) next.add(inviteId);
-                                        next.add(n.id);
-                                        return next;
-                                      });
-                                      if (typeof window !== "undefined") {
-                                        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
-                                        window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
-                                      }
-                                    } finally {
-                                      setAcceptingInviteId(null);
-                                    }
-                                  }}
-                                  className="h-7 px-2.5 rounded-[6px] btn-gradient-glow text-white text-[11px] font-bold shadow-xs active:scale-95 transition-all inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                  {acceptingInviteId === (inviteId || n.id) ? (
-                                    <>
-                                      <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                      <span>Joining...</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Check className="w-3 h-3 stroke-[3]" />
-                                      <span>Accept &amp; Join</span>
-                                    </>
-                                  )}
-                                </button>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setIsNotificationsOpen(false);
-                                  if (!n.is_read) markAsRead(n.id);
-                                  if (typeof window !== "undefined" && window.location.pathname === "/family") {
-                                    window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
-                                  }
-                                  router.push(n.action_url || "/family");
-                                }}
-                                className="h-7 px-2.5 rounded-[6px] border border-slate-200 hover:bg-slate-100 text-slate-600 text-[11px] font-semibold transition-all cursor-pointer inline-flex items-center"
-                              >
-                                View Details
-                              </button>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  );
-                })}
+              {/* Reminders Feed List */}
+              <div className="divide-y divide-slate-100 max-h-[390px] overflow-y-auto overscroll-contain bg-white">
+                {filteredPopoverNotifications.slice(0, 8).map((item, idx) => (
+                  <NotificationFeedRow
+                    key={item.id}
+                    item={item}
+                    index={idx}
+                    variant="compact"
+                    acceptingInviteId={acceptingInviteId}
+                    decliningInviteId={decliningInviteId}
+                    acceptedInviteIds={acceptedInviteIds}
+                    onItemClick={handleItemClick}
+                    onActionClick={handleActionClick}
+                    onAcceptInvite={handleAcceptInvite}
+                    onDeclineInvite={handleDeclineInvite}
+                    onMarkRead={async (e, id) => {
+                      e.stopPropagation();
+                      await markAsRead(id);
+                    }}
+                    onDismiss={handleDismissNotification}
+                  />
+                ))}
 
                 {/* Empty State */}
-                {notifications.length === 0 && (
-                  <div className="py-10 px-4 text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2.5">
+                {filteredPopoverNotifications.length === 0 && (
+                  <div className="py-10 px-4 text-center bg-white">
+                    <div
+                      className={cn(
+                        "w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto mb-2.5",
+                        isVehicleTheme ? "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] border-[#DBC9FA] text-[#5B21B6]" : "bg-[#E9F9EF] border-[#CBEFE0] text-[#0E6A39]"
+                      )}
+                    >
                       <Sparkles className="w-5 h-5" />
                     </div>
-                    <p className="text-xs font-black text-slate-800">All caught up!</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">No notifications or pending alerts</p>
+                    <p
+                      className={cn(
+                        "text-xs font-black",
+                        isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : isVehicleTheme ? "text-[#4A0D1D]" : "text-[#02361B]"
+                      )}
+                    >
+                      All caught up!
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      No reminders in this view right now.
+                    </p>
                   </div>
                 )}
               </div>
 
               {/* Footer */}
-              <div className="px-4 py-2.5 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between text-xs">
+              <div
+                className={cn(
+                  "px-4 py-2.5 border-t border-slate-100 flex items-center justify-between text-xs",
+                  isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : isVehicleTheme ? "bg-[#FDF6F7]" : "bg-[#FAFCFB]"
+                )}
+              >
                 <Link
                   href="/notifications"
                   onClick={() => setIsNotificationsOpen(false)}
-                  className="font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 text-[11px] transition-all hover:gap-1.5"
+                  className={cn(
+                    "font-bold inline-flex items-center gap-1 text-[11.5px] transition-all hover:gap-1.5",
+                    isDocumentTheme ? "text-[#9A3412] hover:text-[#451A03]" : isSubscriptionTheme ? "text-[#5B21B6] hover:text-[#1E1042]" : isVehicleTheme ? "text-[#881337] hover:text-[#4A0D1D]" : "text-[#0E6A39] hover:text-[#02361B]"
+                  )}
                 >
                   <span>Open Reminders</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
 
                 <Link
-                  href="/account?tab=settings"
+                  href="/notifications?preferences=true"
                   onClick={() => setIsNotificationsOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 p-1 rounded-md transition-colors"
-                  title="Notification Preferences"
+                  className={cn(
+                    "w-8 h-8 rounded-full text-slate-400 hover:bg-slate-100 flex items-center justify-center transition-colors",
+                    isDocumentTheme ? "hover:text-[#451A03]" : isSubscriptionTheme ? "hover:text-[#1E1042]" : "hover:text-[#02361B]"
+                  )}
+                  title="Reminder Preferences"
+                  aria-label="Reminder Preferences"
                 >
-                  <Settings className="w-3.5 h-3.5" />
+                  <Settings className="w-4 h-4" />
                 </Link>
               </div>
             </div>
@@ -636,8 +655,8 @@ export function Header({
         </div>
         )}
 
-        {/* Mobile Menu Trigger (Drawer) - Omitted in popup mode */}
-        {!isPopupMode && (
+        {/* Mobile Menu Trigger (Drawer) - Omitted in popup mode & hero root routes (/emis, /subscriptions) */}
+        {!isPopupMode && !isHeroRootPage && (
           <button
             type="button"
             onClick={onOpenMobileMenu}
@@ -667,5 +686,6 @@ export function Header({
         )}
       </div>
     </header>
+    </>
   );
 }

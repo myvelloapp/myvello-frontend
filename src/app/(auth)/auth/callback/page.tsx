@@ -32,10 +32,10 @@ function CallbackHandler() {
       setAuthCookie(token);
       refreshUser()
         .then(() => {
-          router.push("/emis");
+          router.push("/dashboard");
         })
         .catch(() => {
-          router.push("/emis");
+          router.push("/dashboard");
         });
     } else {
       setError("No authentication token received. Redirecting to sign in...");
@@ -46,12 +46,12 @@ function CallbackHandler() {
   }, [searchParams, refreshUser, router]);
 
   return (
-    <div className="min-h-screen min-h-dvh w-full relative overflow-hidden bg-[#EDF8F2] flex items-center justify-center p-6 select-none">
+    <div className="theme-auth min-h-screen min-h-dvh w-full relative overflow-hidden bg-[#FDFBF7] flex items-center justify-center p-6 select-none">
       {/* Soft Ambient Vector Wave Background matching the rest of the application */}
-      <AppWaveBackground />
+      <AppWaveBackground theme="obsidian" />
 
       {/* Clean, Minimalist Centered Card */}
-      <div className="relative z-10 w-full max-w-[360px] bg-white/90 backdrop-blur-xl rounded-2xl border border-white/80 p-8 sm:p-9 shadow-[0_16px_36px_-6px_rgba(2,54,27,0.08),0_4px_12px_-2px_rgba(2,54,27,0.04)] text-center animate-fade-in">
+      <div className="relative z-10 w-full max-w-[360px] bg-white/90 backdrop-blur-xl rounded-2xl border border-white/80 p-8 sm:p-9 shadow-[0_16px_36px_-6px_rgba(20,18,16,0.08),0_4px_12px_-2px_rgba(20,18,16,0.04)] text-center animate-fade-in">
         {/* Brand Logo */}
         <div className="mb-6 flex justify-center">
           <BrandLogo className="h-8 w-auto" href="" />
@@ -65,7 +65,7 @@ function CallbackHandler() {
             </div>
 
             <div>
-              <h2 className="text-base font-bold text-[#02361B] tracking-tight">
+              <h2 className="text-base font-bold text-[#141210] tracking-tight">
                 Authentication Failed
               </h2>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">{error}</p>
@@ -74,7 +74,7 @@ function CallbackHandler() {
             <div className="pt-2">
               <Link
                 href="/login"
-                className="w-full h-10 btn-gradient-glow text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                className="w-full h-10 btn-gradient-obsidian text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-xs"
               >
                 Return to Sign In
               </Link>
@@ -83,14 +83,14 @@ function CallbackHandler() {
         ) : (
           /* Minimalist Loading State */
           <div className="space-y-4">
-            {/* Elegant Emerald Ring Spinner */}
+            {/* Elegant Amber Ring Spinner */}
             <div className="flex items-center justify-center py-2">
-              <div className="w-8 h-8 rounded-full border-2 border-emerald-500/20 border-t-emerald-600 animate-spin" />
+              <div className="w-8 h-8 rounded-full border-2 border-amber-500/25 border-t-amber-700 animate-spin" />
             </div>
 
             {/* Clean Typography */}
             <div>
-              <h2 className="text-base font-bold text-[#02361B] tracking-tight">
+              <h2 className="text-base font-bold text-[#141210] tracking-tight">
                 Signing you in...
               </h2>
               <p className="text-xs text-slate-500 mt-1">
@@ -108,8 +108,8 @@ export default function GoogleAuthCallbackPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen min-h-dvh bg-[#EDF8F2] flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-emerald-500/20 border-t-emerald-600 rounded-full animate-spin" />
+        <div className="min-h-screen min-h-dvh bg-[#FDFBF7] flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-amber-500/25 border-t-amber-700 rounded-full animate-spin" />
         </div>
       }
     >

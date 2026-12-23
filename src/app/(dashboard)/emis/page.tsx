@@ -1,6 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -8,7 +16,6 @@ import {
   LayoutList,
   LayoutGrid,
   MoreHorizontal,
-  ChevronRight,
   Eye,
   Check,
   CreditCard,
@@ -25,11 +32,15 @@ import {
   Layers,
   SlidersHorizontal,
   CheckCircle2,
+  Sparkles,
+  ChevronDown,
 } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { StatCardRow } from "@/components/dashboard/StatCardRow";
-import { NextPaymentCard } from "@/components/dashboard/NextPaymentCard";
+import { EmiHeroCarousel3D } from "@/components/dashboard/EmiHeroCarousel3D";
+import { EmiLoansSkeleton } from "@/components/dashboard/EmiLoansSkeleton";
 import { MiniCalendar } from "@/components/dashboard/MiniCalendar";
+import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
 import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import type { MarkAsPaidTarget } from "@/components/common/MarkAsPaidModal";
@@ -39,7 +50,14 @@ const MarkAsPaidModal = dynamic(
   { ssr: false }
 );
 import { emiService, EmiIndexResponse, EmiListItem, NextEmiHeroData } from "@/services/emiService";
-import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { detectedEventService, type DetectedEventRecord } from "@/services/detectedEventService";
+import { buildDraftFromExtractedEvent, saveScannedEmiDraft } from "@/lib/omniParser";
+import { syncAndroidCapturedEvents } from "@/lib/androidCapture";
+import {
+  SmartDiscoveriesSheet,
+  SmartDiscoveriesQueryTrigger,
+} from "@/components/capture/SmartDiscoveriesSheet";
+import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { formatCurrency } from "@/lib/formatters";
@@ -48,8 +66,10 @@ import { BankLogo } from "@/components/ui/BankLogo";
 import {
   LOAN_CATEGORY_OPTIONS,
   getCategoryIcon,
-  getCategoryBgClass,
+  getCategoryVisualTheme,
 } from "@/lib/categoryConfig";
+
+const emptySubscribe = () => () => {};
 
 function EmptyEmiState({
   isFiltered,
@@ -102,144 +122,6 @@ function EmptyEmiState({
   );
 }
 
-function TableSkeleton() {
-  return (
-    <>
-      {/* Mobile High-Fidelity Shimmer Card Skeleton (sm:hidden) */}
-      <div className="sm:hidden space-y-2.5">
-        {[1, 2, 3].map((row) => (
-          <div
-            key={row}
-            className="bg-white rounded-[16px] p-3.5 space-y-2.5 animate-pulse border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]"
-          >
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-slate-100 shrink-0" />
-                <div className="space-y-1.5 flex-1">
-                  <div className="h-3.5 bg-slate-200/80 rounded w-28" />
-                  <div className="h-2.5 bg-slate-100 rounded w-20" />
-                </div>
-              </div>
-              <div className="h-4 bg-slate-200/80 rounded w-16" />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="h-3 bg-slate-100 rounded w-24" />
-              <div className="h-4 bg-slate-100 rounded-full w-16" />
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex justify-between">
-                <div className="h-2 bg-slate-100 rounded w-12" />
-                <div className="h-2 bg-slate-100 rounded w-8" />
-              </div>
-              <div className="h-1.5 bg-slate-100 rounded-full w-full" />
-            </div>
-
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
-              <div className="flex-1 h-8 rounded-full bg-slate-100" />
-              <div className="h-8 w-8 rounded-full bg-slate-100 shrink-0" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Desktop Rich Table Skeleton (hidden sm:block) */}
-      <div className="hidden sm:block overflow-x-auto min-h-[160px]">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-slate-100/90 text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50/50">
-              <th className="py-2.5 px-4 sm:px-5">LOAN DETAILS</th>
-              <th className="py-2.5 px-3 sm:px-4">EMI AMOUNT</th>
-              <th className="py-2.5 px-3 sm:px-4">NEXT DUE DATE</th>
-              <th className="py-2.5 px-3 sm:px-4">STATUS</th>
-              <th className="py-2.5 px-3 sm:px-4">PROGRESS</th>
-              <th className="py-2.5 px-4 sm:px-5 text-right">ACTIONS</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 text-xs">
-            {[1, 2, 3].map((row) => (
-              <tr key={row} className="animate-pulse">
-                <td className="py-3.5 px-4 sm:px-5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8.5 h-8.5 rounded-[10px] bg-slate-100 shrink-0 border border-slate-100" />
-                    <div className="space-y-1.5 flex-1 max-w-[160px]">
-                      <div className="h-3.5 bg-slate-200/80 rounded w-28" />
-                      <div className="h-2.5 bg-slate-100 rounded w-20" />
-                    </div>
-                  </div>
-                </td>
-                <td className="py-3.5 px-3 sm:px-4 whitespace-nowrap">
-                  <div className="h-3.5 bg-slate-200/80 rounded w-16 mb-1" />
-                  <div className="h-2 bg-slate-100 rounded w-12" />
-                </td>
-                <td className="py-3.5 px-3 sm:px-4 whitespace-nowrap">
-                  <div className="h-3.5 bg-slate-200/80 rounded w-20 mb-1" />
-                  <div className="h-3 bg-slate-100 rounded-full w-16" />
-                </td>
-                <td className="py-3.5 px-3 sm:px-4 whitespace-nowrap">
-                  <div className="h-5 bg-slate-100 rounded-full w-20" />
-                </td>
-                <td className="py-3.5 px-3 sm:px-4 min-w-[120px]">
-                  <div className="h-2.5 bg-slate-100 rounded w-14 mb-1.5" />
-                  <div className="w-full h-1.5 bg-slate-100 rounded-full" />
-                </td>
-                <td className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap">
-                  <div className="inline-flex items-center gap-1.5 justify-end">
-                    <div className="h-7 w-12 rounded-[8px] bg-slate-100" />
-                    <div className="h-7 w-7 rounded-[8px] bg-slate-100" />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-}
-
-function GridSkeleton() {
-  return (
-    <div className="p-3 sm:p-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-        {[1, 2, 3, 4].map((item) => (
-          <div
-            key={item}
-            className="bg-white rounded-[16px] p-4 sm:p-5 border border-slate-100 space-y-4 animate-pulse shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-slate-100 shrink-0" />
-                <div className="space-y-1.5 flex-1">
-                  <div className="h-4 bg-slate-200/80 rounded w-28 sm:w-32" />
-                  <div className="h-3 bg-slate-100 rounded w-20 sm:w-24" />
-                </div>
-              </div>
-              <div className="h-5 bg-slate-200/80 rounded w-16 shrink-0" />
-            </div>
-
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <div className="h-3 bg-slate-100 rounded w-16" />
-              <div className="h-3 bg-slate-100 rounded w-24" />
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="h-2.5 bg-slate-100 rounded w-20" />
-              <div className="h-1.5 bg-slate-100 rounded-full w-full" />
-            </div>
-
-            <div className="pt-2 flex items-center gap-2">
-              <div className="flex-1 h-9 rounded-[12px] sm:rounded-[10px] bg-slate-100" />
-              <div className="flex-1 h-9 rounded-[12px] sm:rounded-[10px] bg-slate-100" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function areEmiResponsesEqual(
   a: EmiIndexResponse | null,
   b: EmiIndexResponse | null
@@ -251,21 +133,206 @@ function areEmiResponsesEqual(
   if (a.summary.monthly_emi !== b.summary.monthly_emi) return false;
   if (a.summary.outstanding !== b.summary.outstanding) return false;
   if (a.summary.paid_emis !== b.summary.paid_emis) return false;
+  if (a.summary.completed_emis !== b.summary.completed_emis) return false;
+  if (a.summary.archived_emis !== b.summary.archived_emis) return false;
   if (a.next_emi_hero?.schedule_id !== b.next_emi_hero?.schedule_id) return false;
-  return JSON.stringify(a) === JSON.stringify(b);
+  if ((a.upcoming_month_emis?.length ?? 0) !== (b.upcoming_month_emis?.length ?? 0)) return false;
+
+  for (let i = 0; i < a.emis.length; i++) {
+    const x = a.emis[i];
+    const y = b.emis[i];
+    if (
+      x.id !== y.id ||
+      x.status !== y.status ||
+      x.paid_emis !== y.paid_emis ||
+      x.emi_amount !== y.emi_amount ||
+      x.next_schedule_id !== y.next_schedule_id ||
+      x.next_due_date !== y.next_due_date ||
+      x.next_due_status !== y.next_due_status ||
+      x.loan_name !== y.loan_name ||
+      x.ownership_type !== y.ownership_type
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+// Per-user, per-workspace in-memory cache so workspace switching & back navigation render in 0ms
+const emiWorkspaceCache = new Map<string, EmiIndexResponse>();
+
+/**
+ * Renders the category 3D image / isometric SVG inside the borderless banner-shade thumbnail tile.
+ */
+function CategoryLoanThumb({
+  category,
+  loanName,
+  size = "md",
+  animatePop = false,
+  popDelayMs = 0,
+}: {
+  category: string;
+  loanName?: string;
+  size?: "sm" | "md" | "lg";
+  animatePop?: boolean;
+  popDelayMs?: number;
+}) {
+  const theme = getCategoryVisualTheme(category, loanName);
+  const sizeClasses =
+    size === "sm"
+      ? "w-[74px] h-[54px] rounded-[12px] p-1"
+      : size === "lg"
+      ? "w-[96px] h-[72px] rounded-[14px] p-1.5"
+      : "w-[82px] h-[58px] sm:w-[96px] sm:h-[72px] rounded-[14px] p-1.5";
+
+  return (
+    <div
+      style={{ background: theme.heroGradient }}
+      className={cn(
+        "relative shrink-0 overflow-hidden flex items-center justify-center group-hover:scale-[1.03] transition-transform duration-200 select-none",
+        sizeClasses
+      )}
+    >
+      <img
+        src={theme.imageUrl}
+        alt={category}
+        style={animatePop ? { animationDelay: `${popDelayMs}ms` } : undefined}
+        className={cn(
+          "max-h-full max-w-full object-contain select-none pointer-events-none",
+          theme.isPhoto && "mix-blend-multiply scale-105",
+          animatePop && "animate-emi-thumb-pop"
+        )}
+        loading="lazy"
+      />
+    </div>
+  );
+}
+
+/**
+ * Shared dropdown action popover for each EMI loan card/row.
+ */
+function LoanActionMenu({
+  loan,
+  isCompleted,
+  isArchived,
+  isLastRow,
+  onClose,
+  onMarkPaid,
+  onToggleArchive,
+  onDelete,
+}: {
+  loan: EmiListItem;
+  isCompleted: boolean;
+  isArchived: boolean;
+  isLastRow: boolean;
+  onClose: () => void;
+  onMarkPaid: () => void;
+  onToggleArchive: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className={cn(
+        "absolute right-0 z-50 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 text-left space-y-0.5 animate-fade-in",
+        isLastRow ? "bottom-full mb-1.5" : "top-full mt-1.5"
+      )}
+    >
+      <Link
+        href={`/emis/${loan.id}`}
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors touch-manipulation"
+      >
+        <Eye className="w-4 h-4 text-slate-400" />
+        <span>View EMI Account</span>
+      </Link>
+
+      {!isCompleted && !isArchived && (
+        <button
+          type="button"
+          onClick={() => {
+            onMarkPaid();
+            onClose();
+          }}
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-black text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer text-left touch-manipulation"
+        >
+          <Check className="w-4 h-4 text-emerald-700" />
+          <span>Mark as Paid</span>
+        </button>
+      )}
+
+      <button
+        type="button"
+        onClick={() => {
+          onClose();
+          onToggleArchive();
+        }}
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left touch-manipulation"
+      >
+        {isArchived ? (
+          <>
+            <ArchiveRestore className="w-4 h-4 text-emerald-700" />
+            <span>Reactivate Account</span>
+          </>
+        ) : (
+          <>
+            <Archive className="w-4 h-4 text-slate-400" />
+            <span>Archive Account</span>
+          </>
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          onClose();
+          onDelete();
+        }}
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left touch-manipulation"
+      >
+        <Trash2 className="w-4 h-4 text-rose-500" />
+        <span>Delete Commitment</span>
+      </button>
+    </div>
+  );
 }
 
 export default function EmiManagementPage() {
   const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
-  const { activeWorkspace, switchWorkspace } = useWorkspace();
+  const { user } = useAuth();
+  const { activeWorkspace, isWorkspaceReady } = useWorkspace();
   const [activeTab, setActiveTab] = useState<"active" | "completed" | "archived">("active");
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [bankFilter, setBankFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [viewMode, setViewMode] = useState<"list" | "grid" | "calendar">("list");
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [openFilterSection, setOpenFilterSection] = useState<
+    "category" | "bank" | "status" | null
+  >(null);
+  const [isMobileCalendarOpen, setIsMobileCalendarOpen] = useState(false);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+
+  const closeMobileFilters = useCallback(() => {
+    setIsMobileFilterOpen(false);
+    setOpenFilterSection(null);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileCalendarOpen && !isMobileFilterOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileCalendarOpen(false);
+        closeMobileFilters();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMobileCalendarOpen, isMobileFilterOpen, closeMobileFilters]);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const [isDesktopFilterOpen, setIsDesktopFilterOpen] = useState(false);
   const [selectedEmiForPay, setSelectedEmiForPay] = useState<MarkAsPaidTarget | null>(null);
   const [activeActionMenuId, setActiveActionMenuId] = useState<number | null>(null);
 
@@ -303,52 +370,159 @@ export default function EmiManagementPage() {
   const [loanToDelete, setLoanToDelete] = useState<EmiListItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Live API State
-  const [apiData, setApiData] = useState<EmiIndexResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const workspaceCacheKey = `${user?.id ?? "anon"}:${activeWorkspace.id}`;
+  const initialCachedData = emiWorkspaceCache.get(workspaceCacheKey) ?? null;
+
+  // Live API State (initialized from cache when available for instant 0ms back-navigation)
+  const [apiData, setApiData] = useState<EmiIndexResponse | null>(initialCachedData);
+  const [loadedWorkspaceId, setLoadedWorkspaceId] = useState<string | number | null>(
+    initialCachedData ? activeWorkspace.id : null
+  );
+  const [isLoading, setIsLoading] = useState(!initialCachedData);
+  const [emiDiscoveries, setEmiDiscoveries] = useState<DetectedEventRecord[]>([]);
+  const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
+  const [barsFilled, setBarsFilled] = useState(false);
+  const [introFinished, setIntroFinished] = useState(false);
+  const prevCacheKeyRef = useRef(workspaceCacheKey);
+  const latestFetchSeqRef = useRef(0);
+  const lastFetchAtRef = useRef<number>(0);
+  const inFlightLoadRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+
+  const isWorkspaceTransitioning =
+    loadedWorkspaceId !== null && loadedWorkspaceId !== activeWorkspace.id;
+  const safeApiData = isWorkspaceTransitioning ? null : apiData;
+
+  // Replay entrance animations cleanly whenever user or Workspace / Group changes; use cache if already visited
+  useEffect(() => {
+    if (prevCacheKeyRef.current !== workspaceCacheKey) {
+      prevCacheKeyRef.current = workspaceCacheKey;
+      const cached = emiWorkspaceCache.get(workspaceCacheKey) ?? null;
+      setIntroFinished(false);
+      setBarsFilled(false);
+      setApiData(cached);
+      setLoadedWorkspaceId(cached ? activeWorkspace.id : null);
+      setIsLoading(!cached);
+    }
+  }, [workspaceCacheKey, activeWorkspace.id]);
+
+  // Trigger progress bar fill & intro completion safely without ref-lockouts across StrictMode / async updates
+  useEffect(() => {
+    if ((isLoading && !safeApiData) || !safeApiData || isWorkspaceTransitioning || barsFilled) return;
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      setBarsFilled(true);
+      setIntroFinished(true);
+      return;
+    }
+
+    const barTimer = setTimeout(() => setBarsFilled(true), 140);
+    return () => clearTimeout(barTimer);
+  }, [isLoading, safeApiData, isWorkspaceTransitioning, barsFilled]);
+
+  useEffect(() => {
+    if (!barsFilled || introFinished) return;
+    const doneTimer = setTimeout(() => setIntroFinished(true), 820);
+    return () => clearTimeout(doneTimer);
+  }, [barsFilled, introFinished]);
 
   const loadEmis = useCallback(
     async (isSilent = false) => {
-      if (!isSilent) {
+      if (!isWorkspaceReady) return;
+
+      const targetWorkspaceId = activeWorkspace.id;
+      const cacheKey = `${user?.id ?? "anon"}:${targetWorkspaceId}`;
+
+      if (!isSilent && inFlightLoadRef.current?.key === cacheKey) {
+        return inFlightLoadRef.current.promise;
+      }
+
+      const fetchSeq = ++latestFetchSeqRef.current;
+      const hasCached = emiWorkspaceCache.has(cacheKey);
+      if (!isSilent && !hasCached) {
         setIsLoading(true);
       }
-      try {
-        const familyFilter =
-          activeWorkspace.id === "all" ? undefined : activeWorkspace.id;
 
-        const data = await emiService.getEmis({
-          status: "all",
-          family_id: familyFilter,
-        });
+      const promise = (async () => {
+        try {
+          const familyFilter =
+            targetWorkspaceId === "all" ? undefined : targetWorkspaceId;
 
-        setApiData((prev) => (areEmiResponsesEqual(prev, data) ? prev : data));
-      } catch (err) {
-        console.error("Failed to fetch EMIs:", err);
-      } finally {
-        setIsLoading(false);
-      }
+          await syncAndroidCapturedEvents().catch(() => 0);
+
+          // Fetch pending EMI discoveries in background without blocking main EMI payload
+          void detectedEventService
+            .getEvents({ status: "pending_review", suggested_module: "emi" })
+            .then((eventsRes) => {
+              if (fetchSeq === latestFetchSeqRef.current && eventsRes) {
+                setEmiDiscoveries(eventsRes.events || []);
+              }
+            })
+            .catch(() => null);
+
+          const data = await emiService.getEmis({
+            status: "all",
+            family_id: familyFilter,
+          });
+
+          // Discard stale responses if user switched workspace while request was in flight
+          if (fetchSeq !== latestFetchSeqRef.current) return;
+
+          lastFetchAtRef.current = Date.now();
+          emiWorkspaceCache.set(cacheKey, data);
+          setLoadedWorkspaceId(targetWorkspaceId);
+          setApiData((prev) => (areEmiResponsesEqual(prev, data) ? prev : data));
+        } catch (err) {
+          if (fetchSeq !== latestFetchSeqRef.current) return;
+          if (isSilent) {
+            console.warn("Failed to refresh EMIs:", err);
+          } else {
+            console.error("Failed to fetch EMIs:", err);
+          }
+        } finally {
+          if (inFlightLoadRef.current?.key === cacheKey) {
+            inFlightLoadRef.current = null;
+          }
+          if (fetchSeq === latestFetchSeqRef.current) {
+            setIsLoading(false);
+          }
+        }
+      })();
+
+      inFlightLoadRef.current = { key: cacheKey, promise };
+      return promise;
     },
-    [activeWorkspace.id]
+    [isWorkspaceReady, activeWorkspace.id, user?.id]
   );
 
   useEffect(() => {
+    if (!isWorkspaceReady) return;
     loadEmis();
-  }, [loadEmis]);
+  }, [isWorkspaceReady, loadEmis]);
 
-  // Event-driven real-time background sync (no aggressive 5s polling loop)
+  // Event-driven real-time background sync (with 30s throttle on window focus)
   useEffect(() => {
     const handleRefresh = () => {
       loadEmis(true);
     };
+    const handleFocusRefresh = () => {
+      if (Date.now() - lastFetchAtRef.current > 30_000) {
+        loadEmis(true);
+      }
+    };
 
     window.addEventListener("myvello:refresh_emis", handleRefresh);
+    window.addEventListener("myvello:smart-discoveries-updated", handleRefresh);
     window.addEventListener("myvello:live_data_update", handleRefresh);
-    window.addEventListener("focus", handleRefresh);
+    window.addEventListener("focus", handleFocusRefresh);
 
     return () => {
       window.removeEventListener("myvello:refresh_emis", handleRefresh);
+      window.removeEventListener("myvello:smart-discoveries-updated", handleRefresh);
       window.removeEventListener("myvello:live_data_update", handleRefresh);
-      window.removeEventListener("focus", handleRefresh);
+      window.removeEventListener("focus", handleFocusRefresh);
     };
   }, [loadEmis]);
 
@@ -361,63 +535,41 @@ export default function EmiManagementPage() {
     }
   }, [activeActionMenuId]);
 
-  const rawRealLoans = apiData?.emis || [];
+  const rawRealLoans = useMemo(() => safeApiData?.emis ?? [], [safeApiData]);
 
-  // Stacked deck cards for "Next EMI Payment" showing all upcoming EMIs of that target month
+  // Stacked deck cards for "Next EMI Payment" showing all active loans
   const upcomingMonthCards: NextEmiHeroData[] = useMemo(() => {
-    if (apiData?.upcoming_month_emis && apiData.upcoming_month_emis.length > 0) {
-      return apiData.upcoming_month_emis;
+    if (safeApiData?.upcoming_month_emis && safeApiData.upcoming_month_emis.length > 0) {
+      return safeApiData.upcoming_month_emis;
     }
 
     if (!rawRealLoans || rawRealLoans.length === 0) {
-      return apiData?.next_emi_hero ? [apiData.next_emi_hero] : [];
+      return safeApiData?.next_emi_hero ? [safeApiData.next_emi_hero] : [];
     }
 
-    // Active loans with upcoming unpaid schedule
-    const activeWithDue = rawRealLoans.filter(
-      (l) => l.status === "active" && l.next_due_date && l.next_due_amount
-    );
+    const activeLoans = rawRealLoans.filter((l) => l.status === "active");
 
-    if (activeWithDue.length === 0) {
-      return apiData?.next_emi_hero ? [apiData.next_emi_hero] : [];
+    if (activeLoans.length === 0) {
+      return safeApiData?.next_emi_hero ? [safeApiData.next_emi_hero] : [];
     }
-
-    // Sort ascending by due date
-    const sorted = [...activeWithDue].sort((a, b) => {
-      return new Date(a.next_due_date!).getTime() - new Date(b.next_due_date!).getTime();
-    });
 
     const now = new Date();
-    const curYear = now.getFullYear();
-    const curMonth = now.getMonth();
 
-    // Check if any active loan is due in the current calendar month
-    const thisMonthLoans = sorted.filter((l) => {
-      const d = new Date(l.next_due_date!);
-      return d.getFullYear() === curYear && d.getMonth() === curMonth;
+    // Sort ascending by days remaining / due date across all active loans
+    const sorted = [...activeLoans].sort((a, b) => {
+      const aTime = a.next_due_date ? new Date(a.next_due_date).getTime() : Number.MAX_SAFE_INTEGER;
+      const bTime = b.next_due_date ? new Date(b.next_due_date).getTime() : Number.MAX_SAFE_INTEGER;
+      return aTime - bTime;
     });
 
-    const targetLoans =
-      thisMonthLoans.length > 0
-        ? thisMonthLoans
-        : (() => {
-            // Find earliest upcoming month
-            const earliest = sorted[0];
-            const eDate = new Date(earliest.next_due_date!);
-            const tYear = eDate.getFullYear();
-            const tMonth = eDate.getMonth();
-            return sorted.filter((l) => {
-              const d = new Date(l.next_due_date!);
-              return d.getFullYear() === tYear && d.getMonth() === tMonth;
-            });
-          })();
-
-    return targetLoans.map((l) => {
-      const d = new Date(l.next_due_date!);
-      const diffDays =
-        l.days_remaining !== undefined && l.days_remaining !== null
-          ? l.days_remaining
-          : Math.ceil((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    return sorted.map((l) => {
+      const hasDue = Boolean(l.next_due_date);
+      const d = hasDue ? new Date(l.next_due_date!) : now;
+      const diffDays = !hasDue
+        ? 999
+        : l.days_remaining !== undefined && l.days_remaining !== null
+        ? l.days_remaining
+        : Math.ceil((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
       const formattedDate = d.toLocaleDateString("en-US", {
         day: "2-digit",
@@ -433,54 +585,15 @@ export default function EmiManagementPage() {
         lender_name: l.lender_name,
         amount: l.next_due_amount || l.emi_amount,
         due_date: formattedDate,
-        due_date_iso: l.next_due_date!,
+        due_date_iso: l.next_due_date || now.toISOString().slice(0, 10),
         days_remaining: diffDays,
-        status: (l.next_due_status || "upcoming") as "upcoming" | "due_soon" | "overdue",
+        status: (hasDue ? l.next_due_status || "upcoming" : "paid") as
+          | "upcoming"
+          | "due_soon"
+          | "overdue",
       };
     });
-  }, [apiData, rawRealLoans]);
-
-  // Mobile Quick Glance Cycle State & Handlers
-  const [mobileEmiIndex, setMobileEmiIndex] = useState(0);
-  const [mobileCycling, setMobileCycling] = useState(false);
-  const [mobileTouchStartX, setMobileTouchStartX] = useState<number | null>(null);
-
-  const mobileTotal = upcomingMonthCards.length;
-  const safeMobileIndex = mobileTotal > 0 ? mobileEmiIndex % mobileTotal : 0;
-  const currentMobileEmi = mobileTotal > 0 ? upcomingMonthCards[safeMobileIndex] : null;
-  const mobileCardBehindLeft = mobileTotal >= 2 ? upcomingMonthCards[(safeMobileIndex + 1) % mobileTotal] : null;
-  const mobileCardBehindRight = mobileTotal >= 3 ? upcomingMonthCards[(safeMobileIndex + 2) % mobileTotal] : null;
-
-  const handleMobileNextEmi = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    if (mobileTotal <= 1 || mobileCycling) return;
-    setMobileCycling(true);
-    setTimeout(() => {
-      setMobileEmiIndex((prev) => (prev + 1) % mobileTotal);
-      setMobileCycling(false);
-    }, 150);
-  };
-
-  const handleMobileTouchStart = (e: React.TouchEvent) => {
-    setMobileTouchStartX(e.touches[0].clientX);
-  };
-
-  const handleMobileTouchEnd = (e: React.TouchEvent) => {
-    if (mobileTouchStartX === null) return;
-    const diff = mobileTouchStartX - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 35 && mobileTotal > 1) {
-      if (diff > 0) {
-        handleMobileNextEmi();
-      } else {
-        setMobileCycling(true);
-        setTimeout(() => {
-          setMobileEmiIndex((prev) => (prev - 1 + mobileTotal) % mobileTotal);
-          setMobileCycling(false);
-        }, 150);
-      }
-    }
-    setMobileTouchStartX(null);
-  };
+  }, [safeApiData, rawRealLoans]);
 
   // Dynamic category filter options: only show categories present in user's loans (+ All Categories)
   const categoryFilterOptions = useMemo(() => {
@@ -737,11 +850,18 @@ export default function EmiManagementPage() {
     setStatusFilter("All");
   };
 
+  const refreshAfterMutation = useCallback(() => {
+    loadEmis(true);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:refresh_calendar"));
+    }
+  }, [loadEmis]);
+
   // Archive / Reactivate
   const handleToggleArchive = async (loan: EmiListItem) => {
     try {
       await emiService.archiveEmi(loan.id);
-      loadEmis(true);
+      refreshAfterMutation();
     } catch (err) {
       console.error("Failed to archive/unarchive loan:", err);
     }
@@ -754,7 +874,7 @@ export default function EmiManagementPage() {
     try {
       await emiService.deleteEmi(loanToDelete.id);
       setLoanToDelete(null);
-      loadEmis(true);
+      refreshAfterMutation();
     } catch (err) {
       console.error("Failed to delete loan commitment:", err);
     } finally {
@@ -762,569 +882,753 @@ export default function EmiManagementPage() {
     }
   };
 
-  const activeLoansCount = apiData?.summary.active_emis ?? 0;
-  const completedLoansCount = apiData?.summary.completed_emis ?? 0;
-  const archivedLoansCount = apiData?.summary.archived_emis ?? 0;
-  const isInitialLoading = isLoading && !apiData;
+  const activeLoansCount = safeApiData?.summary.active_emis ?? 0;
+  const completedLoansCount = safeApiData?.summary.completed_emis ?? 0;
+  const archivedLoansCount = safeApiData?.summary.archived_emis ?? 0;
+  const isInitialLoading = (isLoading && !safeApiData) || isWorkspaceTransitioning;
+
+  // Reveal Desktop Sidebar, KPI strip, Active Loans, Hero Carousel, and MiniCalendar in unison
+  useEffect(() => {
+    if (isInitialLoading || typeof window === "undefined") return;
+    (window as Window & { __myvelloEmiReady?: boolean }).__myvelloEmiReady = true;
+    window.dispatchEvent(new CustomEvent("myvello:emi_page_ready"));
+  }, [isInitialLoading]);
+
+  const handleEditEmiDiscovery = useCallback(
+    (event: DetectedEventRecord) => {
+      saveScannedEmiDraft(
+        buildDraftFromExtractedEvent(event.extracted_data, {
+          discoveryId: event.id,
+          source: event.source,
+        })
+      );
+      router.push("/emis/new?from_scan=1");
+    },
+    [router]
+  );
+
+  const handleRefreshDiscoveries = useCallback(() => {
+    void loadEmis(true);
+  }, [loadEmis]);
+
+  const pendingEmiDiscoveriesCount = useMemo(
+    () => emiDiscoveries.filter((ev) => ev.suggested_module === "emi").length,
+    [emiDiscoveries]
+  );
 
   return (
     <DashboardLayout>
-      {/* Unified Main Viewport */}
-      <div className="relative pt-3.5 sm:pt-5 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-hidden select-none min-h-dvh">
-        {/* Content Container */}
-        <div className="relative z-10 max-w-[1500px] mx-auto space-y-2.5 sm:space-y-5">
-          {/* Page Heading */}
-          <div className="flex items-center justify-between gap-3 min-h-[36px]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-[#02361B] truncate">
-                EMI Management
-              </h1>
-              <span
-                className={cn(
-                  "hidden sm:inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full text-xs font-bold border shadow-2xs",
-                  activeWorkspace.type === "personal"
-                    ? "bg-emerald-50 text-[#02361B] border-emerald-200/80"
-                    : "bg-teal-50 text-teal-800 border-teal-200/80"
-                )}
-                title="Current Active Workspace Filter"
+      {/* Mobile Sticky Hero Banner + Scrolling EMI Management Sheet */}
+      <div className="relative flex flex-col">
+        {/* Mobile-First Full-Bleed 3D Hero Carousel: stays fixed at top while EMI section scrolls over it */}
+        <div className="lg:hidden sticky top-0 z-10 shrink-0">
+          <EmiHeroCarousel3D
+            key={`mobile-hero-${activeWorkspace.id}`}
+            variant="mobile-hero"
+            cards={upcomingMonthCards}
+            heroData={safeApiData?.next_emi_hero}
+            onPaymentRecorded={refreshAfterMutation}
+            isLoading={isInitialLoading}
+          />
+        </div>
+
+        {/* Scrolling EMI Management Sheet: overlaps and hides the fixed banner while scrolling */}
+        <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
+          {/* Overlapping Action Orbs: Calendar (Left) | Discoveries & + Add (Right) */}
+          <div className="lg:hidden absolute -top-7 left-0 right-0 z-30 px-4 flex items-center justify-between gap-2.5 pointer-events-none">
+            <button
+              type="button"
+              onClick={() => setIsMobileCalendarOpen(true)}
+              aria-label="Open EMI Due Calendar"
+              className="pointer-events-auto w-11 h-11 rounded-full btn-liquid-glass-teal text-white flex items-center justify-center cursor-pointer touch-manipulation"
+            >
+              <Calendar className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(0,30,26,0.45)]" />
+            </button>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsDiscoveriesOpen(true)}
+                aria-label="Open Smart Discoveries"
+                className="pointer-events-auto relative w-11 h-11 rounded-full btn-liquid-glass-jade text-white flex items-center justify-center cursor-pointer touch-manipulation"
               >
-                <MemberAvatarStack
-                  members={activeWorkspace.members_preview}
-                  count={activeWorkspace.members_count}
-                  type={activeWorkspace.type}
-                  size="sm"
-                />
-                <span>{activeWorkspace.name}</span>
-              </span>
+                <Sparkles className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(0,30,26,0.45)]" />
+                {pendingEmiDiscoveriesCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#EDF8F2] shadow-xs">
+                    {pendingEmiDiscoveriesCount > 9 ? "9+" : pendingEmiDiscoveriesCount}
+                  </span>
+                )}
+              </button>
+
+              <Link
+                href="/emis/new"
+                aria-label="Add New EMI"
+                className="pointer-events-auto w-14 h-14 rounded-full btn-liquid-glass-emerald text-white flex items-center justify-center cursor-pointer touch-manipulation"
+              >
+                <Plus className="relative z-10 w-7 h-7 stroke-[2.65] drop-shadow-[0_1.5px_2.5px_rgba(0,38,16,0.45)]" />
+              </Link>
             </div>
           </div>
 
+          {/* Unified Main Viewport */}
+          <div className="relative flex-1 bg-[#EDF8F2] lg:bg-transparent shadow-[0_-10px_28px_-10px_rgba(2,54,27,0.22)] lg:shadow-none pt-[32px] lg:pt-6 -mb-[calc(5.5rem+env(safe-area-inset-bottom))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:mb-0 lg:pb-0 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip select-none">
+            {/* Mobile-Only Right-Side Wave Design starting flush below the main hero banner */}
+            <TopRightFlowingWaves
+              gradientPrefix="emi-mobile"
+              className="lg:hidden top-0 right-0 z-0"
+            />
+
+            {/* Content Container */}
+            <div className="relative z-10 max-w-[1360px] mx-auto">
           {/* Unified Two-Column Main Layout */}
           <div className="flex flex-col lg:flex-row items-start gap-5 lg:gap-6">
-            {/* Left Column: Stat Cards, Tabs with Add Button, and Loans Management */}
-            <div className="flex-1 min-w-0 space-y-3.5 sm:space-y-5 w-full">
-              {/* Row 1: 4 Stat Cards */}
+            {/* Left Column: Heading, Stat Cards, Alerts, and Active Loans */}
+            <div className="flex-1 min-w-0 space-y-3 sm:space-y-4 w-full">
+              {/* Page Heading + Active Workspace Pill */}
+              {isInitialLoading ? (
+                <div className="flex items-center gap-2.5 min-h-[32px] animate-pulse">
+                  <div className="h-7 sm:h-8 w-48 rounded-lg bg-slate-200/80" />
+                  <div className="hidden sm:block h-7 w-36 rounded-full bg-white/80 border border-emerald-200/60" />
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3 min-h-[32px] animate-emi-stat-in">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <h1 className="text-[22px] sm:text-2xl lg:text-[28px] font-black tracking-tight text-[#02361B] truncate">
+                      EMI Management
+                    </h1>
+                    <span
+                      className={cn(
+                        "hidden sm:inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full text-xs font-bold border shadow-2xs",
+                        activeWorkspace.type === "personal"
+                          ? "bg-emerald-50 text-[#02361B] border-emerald-200/80"
+                          : "bg-teal-50 text-teal-800 border-teal-200/80"
+                      )}
+                      title="Current Active Workspace Filter"
+                    >
+                      <MemberAvatarStack
+                        members={activeWorkspace.members_preview}
+                        count={activeWorkspace.members_count}
+                        type={activeWorkspace.type}
+                        size="sm"
+                      />
+                      <span>{activeWorkspace.name}</span>
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Row 1: 3 Horizontal Stat Cards (Monthly EMI, Outstanding, Paid EMIs) */}
               <StatCardRow
+                key={`stats-${activeWorkspace.id}`}
                 stats={
-                  apiData
+                  safeApiData
                     ? {
-                        activeEmis: apiData.summary.active_emis,
-                        monthlyEmi: apiData.summary.monthly_emi,
-                        totalOutstanding: apiData.summary.outstanding,
-                        paidEmis: apiData.summary.paid_emis,
+                        activeEmis: safeApiData.summary.active_emis,
+                        monthlyEmi: safeApiData.summary.monthly_emi,
+                        totalOutstanding: safeApiData.summary.outstanding,
+                        paidEmis: safeApiData.summary.paid_emis,
                       }
                     : undefined
                 }
                 isLoading={isInitialLoading}
               />
 
-              {/* Mobile Next Payment Stacked Deck Banner with Under Dots */}
-              {currentMobileEmi && (
-                <div className="w-full lg:hidden select-none space-y-1">
-                  {/* Stacked Deck Container */}
-                  <div className="relative w-full">
-                    {/* Layer 2: Peek Card Behind 2 (if 3+ cards) */}
-                    {mobileCardBehindRight && (
-                      <div
-                        className="absolute inset-x-5 top-2 -bottom-2 bg-slate-100/90 rounded-[16px] border border-slate-200/60 shadow-2xs pointer-events-none transition-all duration-300 -z-10"
-                        aria-hidden="true"
-                      />
-                    )}
+              {/* Row 2 & 3: Standalone Active Loans Section (Unified Mobile & Desktop) */}
+              <div className="pt-1 space-y-3">
+                {/* Unified Header Row: Section Title (Count) on Left + Separate Search / Filter / ••• / Add New EMI on Right */}
+                {isInitialLoading ? (
+                  <div className="flex items-center justify-between gap-2 animate-pulse">
+                    <div className="flex items-center gap-2">
+                      <div className="h-6 w-32 rounded-lg bg-slate-200/80" />
+                      <div className="h-5 w-8 rounded-full bg-emerald-100" />
+                    </div>
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      <div className="hidden sm:block w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="hidden sm:block h-9 w-28 rounded-full bg-emerald-200/70" />
+                    </div>
+                  </div>
+                ) : (
+                <div
+                  style={{ animationDelay: "55ms" }}
+                  className="relative z-30 flex items-center justify-between gap-2 animate-emi-stat-in"
+                >
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <h2 className="text-[19px] sm:text-xl font-black text-[#02361B] tracking-tight truncate">
+                      {activeTab === "active"
+                        ? "Active Loans"
+                        : activeTab === "completed"
+                        ? "Completed Loans"
+                        : "Archived Loans"}
+                    </h2>
+                    <span className="text-sm sm:text-base font-extrabold text-emerald-600 shrink-0">
+                      ({isInitialLoading ? "…" : filteredRealLoans.length})
+                    </span>
+                  </div>
 
-                    {/* Layer 1: Peek Card Behind 1 (if 2+ cards) */}
-                    {mobileCardBehindLeft && (
-                      <div
-                        className="absolute inset-x-2.5 top-1 -bottom-1 bg-white/95 rounded-[16px] border border-slate-200/80 shadow-2xs pointer-events-none transition-all duration-300 z-0"
-                        aria-hidden="true"
-                      />
-                    )}
-
-                    {/* Active Front Banner */}
-                    <div
-                      onTouchStart={handleMobileTouchStart}
-                      onTouchEnd={handleMobileTouchEnd}
-                      className={cn(
-                        "relative z-10 w-full px-3.5 py-3 rounded-[16px] bg-white border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] flex items-center justify-between gap-2.5 transition-all duration-150",
-                        mobileCycling ? "opacity-0 scale-98 translate-x-3" : "opacity-100 scale-100 translate-x-0"
-                      )}
-                    >
-                      {/* Category Icon */}
-                      <div
-                        onClick={() => router.push(`/emis/${currentMobileEmi.emi_id}`)}
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      {/* Desktop Smart Discoveries Trigger */}
+                      <button
+                        type="button"
+                        onClick={() => setIsDiscoveriesOpen(true)}
+                        aria-label="Open Smart Discoveries"
+                        title="Smart Discoveries"
                         className={cn(
-                          "w-9.5 h-9.5 rounded-xl flex items-center justify-center shrink-0 border border-slate-100/80 shadow-2xs cursor-pointer",
-                          getCategoryBgClass(currentMobileEmi.loan_category || currentMobileEmi.loan_name)
+                          "hidden sm:flex relative w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 shadow-2xs items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                          (isDiscoveriesOpen || pendingEmiDiscoveriesCount > 0) &&
+                            "bg-emerald-50/90 text-emerald-700 border-emerald-200"
                         )}
                       >
-                        {getCategoryIcon(currentMobileEmi.loan_category || currentMobileEmi.loan_name, "w-4.5 h-4.5")}
-                      </div>
-
-                      {/* Info Text */}
-                      <div
-                        onClick={() => router.push(`/emis/${currentMobileEmi.emi_id}`)}
-                        className="min-w-0 flex-1 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-1.5 truncate">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 shrink-0">
-                            NEXT DUE:
+                        <Sparkles className="w-4 h-4" />
+                        {pendingEmiDiscoveriesCount > 0 && (
+                          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-xs">
+                            {pendingEmiDiscoveriesCount > 9
+                              ? "9+"
+                              : pendingEmiDiscoveriesCount}
                           </span>
-                          <span className="text-xs font-bold text-slate-800 truncate">
-                            {currentMobileEmi.loan_name}
-                          </span>
-                          {mobileTotal > 1 && (
-                            <span className="text-[9px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-1.5 py-0.2 rounded-full shrink-0">
-                              {safeMobileIndex + 1}/{mobileTotal}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] font-semibold text-slate-500 mt-0.5 truncate flex items-center gap-1.5">
-                          <strong className="text-slate-900 font-extrabold text-xs sm:text-sm shrink-0">
-                            {formatCurrency(currentMobileEmi.amount, user?.preferred_currency || "INR")}
-                          </strong>
-                          <span className="text-slate-300 shrink-0">•</span>
-                          <span className="truncate">Due {currentMobileEmi.due_date}</span>
-                          {currentMobileEmi.days_remaining !== null && (
-                            <span className="text-amber-700 font-bold shrink-0">
-                              ({currentMobileEmi.days_remaining}d left)
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                        )}
+                      </button>
 
-                      {/* Paid Button */}
+                      {/* Search Toggle */}
                       <button
                         type="button"
-                        onClick={() =>
-                          setSelectedEmiForPay({
-                            id: currentMobileEmi.emi_id,
-                            loanName: currentMobileEmi.loan_name,
-                            bankName: currentMobileEmi.lender_name,
-                            emiAmount: currentMobileEmi.amount,
-                            nextDueDate: currentMobileEmi.due_date,
-                            scheduleId: currentMobileEmi.schedule_id,
-                          })
-                        }
-                        className="shrink-0 flex items-center gap-1 px-3.5 py-1.5 rounded-full btn-gradient-glow text-xs font-extrabold active:scale-95 transition-all cursor-pointer"
-                      >
-                        <span>Paid</span>
-                        <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Under Dots / Pagination for Multiple EMIs like Desktop */}
-                  {mobileTotal > 1 && (
-                    <div className="flex items-center justify-center gap-1.5 pt-3 pb-0.5">
-                      {upcomingMonthCards.map((_, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => {
-                            if (idx !== safeMobileIndex && !mobileCycling) {
-                              setMobileCycling(true);
-                              setTimeout(() => {
-                                setMobileEmiIndex(idx);
-                                setMobileCycling(false);
-                              }, 150);
+                        onClick={() => {
+                          setIsSearchOpen((prev) => {
+                            const next = !prev;
+                            if (next) {
+                              setIsDesktopFilterOpen(false);
+                              setTimeout(() => searchInputRef.current?.focus(), 40);
                             }
-                          }}
-                          className={cn(
-                            "h-1.5 rounded-full transition-all duration-300 cursor-pointer touch-manipulation",
-                            idx === safeMobileIndex
-                              ? "w-5 bg-[#1C9E30] shadow-2xs"
-                              : "w-1.5 bg-slate-300 hover:bg-slate-400"
-                          )}
-                          aria-label={`Go to EMI ${idx + 1}`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+                            return next;
+                          });
+                        }}
+                        aria-label="Search loans"
+                        aria-expanded={isSearchOpen}
+                        className={cn(
+                          "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                          (isSearchOpen || searchQuery.trim() !== "") &&
+                            "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        )}
+                      >
+                        <Search className="w-4 h-4" />
+                      </button>
 
-              {/* Row 2 & 3: Tabs/Action Header + Loans Management Table Card */}
-              <div className="space-y-2 sm:space-y-3.5">
-                {/* Mobile Only (sm:hidden): Section Title + 3-Dot Dropdown Tab Selector + Add Button */}
-                <div className="sm:hidden flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h2 className="text-xl font-black text-[#02361B] tracking-tight truncate">
-                    {activeTab === "active"
-                      ? "Active Loans"
-                      : activeTab === "completed"
-                      ? "Completed Loans"
-                      : "Archived Loans"}
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  {/* 3-Dot Tab Selector Popover */}
-                  <div className="relative shrink-0" ref={tabMenuRef}>
-                    <button
-                      type="button"
-                      onClick={() => setIsTabMenuOpen((prev) => !prev)}
-                      aria-label="Filter loans by tab"
-                      aria-expanded={isTabMenuOpen}
-                      className={cn(
-                        "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                        isTabMenuOpen && "bg-slate-100 border-emerald-300 ring-2 ring-emerald-500/20"
-                      )}
-                    >
-                      <MoreHorizontal className="w-5 h-5 text-slate-700" />
-                    </button>
-
-                    {/* Dropdown Menu Popover matching Screenshot */}
-                    {isTabMenuOpen && (
-                      <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right">
-                        {/* Pointer Tip Arrow */}
-                        <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-white border-t border-l border-slate-200/90 rotate-45 z-10" />
-
-                        <div className="relative z-20 space-y-0.5">
-                          {/* Active Loans */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveTab("active");
-                              setIsTabMenuOpen(false);
-                            }}
-                            className={cn(
-                              "w-full px-3.5 py-2.5 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer active:scale-[0.98] touch-manipulation",
-                              activeTab === "active"
-                                ? "bg-emerald-50 text-emerald-800 font-bold"
-                                : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
-                            )}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <Layers className={cn("w-4 h-4", activeTab === "active" ? "text-emerald-700" : "text-slate-500")} />
-                              <span>Active Loans</span>
-                            </div>
-                            <span
-                              className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                                activeTab === "active"
-                                  ? "bg-[#1C9E30] text-white"
-                                  : "bg-slate-100 text-slate-600"
-                              )}
-                            >
-                              {activeLoansCount}
-                            </span>
-                          </button>
-
-                          {/* Completed Loans */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveTab("completed");
-                              setIsTabMenuOpen(false);
-                            }}
-                            className={cn(
-                              "w-full px-3.5 py-2.5 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer active:scale-[0.98] touch-manipulation",
-                              activeTab === "completed"
-                                ? "bg-emerald-50 text-emerald-800 font-bold"
-                                : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
-                            )}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <CheckCircle2 className={cn("w-4 h-4", activeTab === "completed" ? "text-emerald-700" : "text-slate-500")} />
-                              <span>Completed Loans</span>
-                            </div>
-                            <span
-                              className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                                activeTab === "completed"
-                                  ? "bg-[#1C9E30] text-white"
-                                  : "bg-slate-100 text-slate-600"
-                              )}
-                            >
-                              {completedLoansCount}
-                            </span>
-                          </button>
-
-                          {/* Archived Loans */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveTab("archived");
-                              setIsTabMenuOpen(false);
-                            }}
-                            className={cn(
-                              "w-full px-3.5 py-2.5 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer active:scale-[0.98] touch-manipulation",
-                              activeTab === "archived"
-                                ? "bg-emerald-50 text-emerald-800 font-bold"
-                                : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
-                            )}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <Archive className={cn("w-4 h-4", activeTab === "archived" ? "text-emerald-700" : "text-slate-500")} />
-                              <span>Archived Loans</span>
-                            </div>
-                            <span
-                              className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                                activeTab === "archived"
-                                  ? "bg-[#1C9E30] text-white"
-                                  : "bg-slate-100 text-slate-600"
-                              )}
-                            >
-                              {archivedLoansCount}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* + Add Button */}
-                  <Link href="/emis/new" className="inline-block shrink-0">
-                    <button
-                      type="button"
-                      className="h-9 px-3.5 rounded-[12px] btn-gradient-glow text-white text-xs font-bold shadow-md shadow-emerald-500/25 flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation active:scale-95"
-                    >
-                      <Plus className="w-4 h-4 stroke-[2.5]" />
-                      <span>Add</span>
-                    </button>
-                  </Link>
-                </div>
-              </div>
-
-              {/* Desktop Only (hidden sm:flex): Themed Segmented Tab Control on Left & Add New EMI on Right */}
-              <div className="hidden sm:flex items-center justify-between gap-3 pt-0.5">
-                {/* Themed Segmented Tab Control */}
-                <div className="p-1 rounded-[8px] bg-white border border-slate-200/80 shadow-2xs flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("active")}
-                    className={cn(
-                      "px-3.5 py-1.5 rounded-[6px] text-xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 min-h-[32px] touch-manipulation active:scale-95",
-                      activeTab === "active"
-                        ? "btn-gradient-glow text-white font-bold shadow-xs shadow-emerald-500/25"
-                        : "text-slate-600 hover:text-slate-900 font-semibold hover:bg-slate-100/70"
-                    )}
-                  >
-                    <span>Active Loans</span>
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-colors min-w-[18px] text-center",
-                        activeTab === "active"
-                          ? "bg-white/25 text-white"
-                          : "bg-slate-100 text-slate-500"
-                      )}
-                    >
-                      {isInitialLoading ? (
-                        <span className="w-3.5 h-2 bg-slate-300/60 rounded-full inline-block animate-pulse align-middle" />
-                      ) : (
-                        activeLoansCount
-                      )}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("completed")}
-                    className={cn(
-                      "px-3.5 py-1.5 rounded-[6px] text-xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 min-h-[32px] touch-manipulation active:scale-95",
-                      activeTab === "completed"
-                        ? "btn-gradient-glow text-white font-bold shadow-xs shadow-emerald-500/25"
-                        : "text-slate-600 hover:text-slate-900 font-semibold hover:bg-slate-100/70"
-                    )}
-                  >
-                    <span>Completed</span>
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-colors min-w-[18px] text-center",
-                        activeTab === "completed"
-                          ? "bg-white/25 text-white"
-                          : "bg-slate-100 text-slate-500"
-                      )}
-                    >
-                      {isInitialLoading ? (
-                        <span className="w-3.5 h-2 bg-slate-300/60 rounded-full inline-block animate-pulse align-middle" />
-                      ) : (
-                        completedLoansCount
-                      )}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("archived")}
-                    className={cn(
-                      "px-3.5 py-1.5 rounded-[6px] text-xs transition-all cursor-pointer flex items-center gap-1.5 shrink-0 min-h-[32px] touch-manipulation active:scale-95",
-                      activeTab === "archived"
-                        ? "btn-gradient-glow text-white font-bold shadow-xs shadow-emerald-500/25"
-                        : "text-slate-600 hover:text-slate-900 font-semibold hover:bg-slate-100/70"
-                    )}
-                  >
-                    <span>Archived</span>
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-colors min-w-[18px] text-center",
-                        activeTab === "archived"
-                          ? "bg-white/25 text-white"
-                          : "bg-slate-100 text-slate-500"
-                      )}
-                    >
-                      {isInitialLoading ? (
-                        <span className="w-3.5 h-2 bg-slate-300/60 rounded-full inline-block animate-pulse align-middle" />
-                      ) : (
-                        archivedLoansCount
-                      )}
-                    </span>
-                  </button>
-                </div>
-
-                {/* + Add New EMI Button on Desktop */}
-                <Link href="/emis/new" className="inline-block shrink-0">
-                  <button
-                    type="button"
-                    className="h-9 min-h-[36px] px-4 rounded-[8px] btn-gradient-glow text-white text-xs font-bold shadow-md shadow-emerald-500/25 flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation active:scale-95"
-                  >
-                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>Add New EMI</span>
-                  </button>
-                </Link>
-              </div>
-
-              {/* Mobile Only: Standalone Header Toolbar Card (sm:hidden) */}
-              <div className="sm:hidden bg-white rounded-[16px] p-3 border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] space-y-2.5">
-                <div className="flex items-center gap-2">
-                  {/* Search Input */}
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="text"
-                      inputMode="search"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck="false"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search loans, banks..."
-                      className="w-full h-10 pl-9 pr-8 text-xs font-medium text-slate-800 bg-slate-50 focus:bg-white border border-slate-200/80 rounded-[12px] focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all placeholder:text-slate-400 placeholder:text-xs"
-                    />
-                    {searchQuery && (
+                      {/* Filter Toggle: Bottom Sheet on Mobile, Inline Filters on Desktop */}
                       <button
                         type="button"
-                        onClick={() => setSearchQuery("")}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 min-w-[28px] min-h-[28px] flex items-center justify-center cursor-pointer touch-manipulation"
-                        aria-label="Clear search"
+                        onClick={() => {
+                          if (typeof window !== "undefined" && window.innerWidth < 640) {
+                            setIsMobileFilterOpen(true);
+                          } else {
+                            setIsDesktopFilterOpen((prev) => {
+                              const next = !prev;
+                              if (next) setIsSearchOpen(false);
+                              return next;
+                            });
+                          }
+                        }}
+                        aria-label="Filter loans"
+                        className={cn(
+                          "relative w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                          (isDesktopFilterOpen || activeFiltersCount > 0) &&
+                            "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        )}
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <SlidersHorizontal className="w-4 h-4" />
+                        {activeFiltersCount > 0 && (
+                          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#1C9E30] text-white text-[9px] font-black flex items-center justify-center shadow-xs">
+                            {activeFiltersCount}
+                          </span>
+                        )}
                       </button>
-                    )}
-                  </div>
 
-                  {/* Filter Button with Count Badge */}
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileFilterOpen(true)}
-                    className={cn(
-                      "h-10 px-3 rounded-[12px] border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer touch-manipulation active:scale-95",
-                      activeFiltersCount > 0
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-800 shadow-2xs"
-                        : "bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50"
-                    )}
-                    aria-label="Filter loans"
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>Filters</span>
-                    {activeFiltersCount > 0 && (
-                      <span className="w-4.5 h-4.5 rounded-full bg-[#1C9E30] text-white text-[10px] font-black flex items-center justify-center">
-                        {activeFiltersCount}
-                      </span>
-                    )}
-                  </button>
+                      {/* 3-Dot Tabs & View Mode Popover */}
+                      <div className="relative shrink-0" ref={tabMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() => setIsTabMenuOpen((prev) => !prev)}
+                          aria-label="Loan tabs and view options"
+                          aria-expanded={isTabMenuOpen}
+                          className={cn(
+                            "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                            isTabMenuOpen && "bg-emerald-50 text-emerald-700 border-emerald-200 ring-2 ring-emerald-500/20"
+                          )}
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </button>
 
-                  {/* Mobile View Toggle: List vs Due Calendar */}
-                  <div className="flex items-center p-0.5 bg-slate-100 rounded-[10px] border border-slate-200/60 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("list")}
-                      className={cn(
-                        "w-8 h-8 rounded-[8px] transition-all cursor-pointer flex items-center justify-center touch-manipulation active:scale-95",
-                        viewMode === "list"
-                          ? "bg-white text-emerald-700 shadow-2xs font-bold"
-                          : "text-slate-400 hover:text-slate-700"
-                      )}
-                      aria-label="List view"
-                      title="List view"
-                    >
-                      <LayoutList className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("calendar")}
-                      className={cn(
-                        "w-8 h-8 rounded-[8px] transition-all cursor-pointer flex items-center justify-center touch-manipulation active:scale-95",
-                        viewMode === "calendar"
-                          ? "bg-white text-emerald-700 shadow-2xs font-bold"
-                          : "text-slate-400 hover:text-slate-700"
-                      )}
-                      aria-label="Due calendar view"
-                      title="Due Calendar View"
-                    >
-                      <Calendar className="w-4 h-4" />
-                    </button>
+                        {isTabMenuOpen && (
+                          <div className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right">
+                            <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-white border-t border-l border-slate-200/90 rotate-45 z-10" />
+                            <div className="relative z-20 space-y-0.5">
+                              <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                Loan Status
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveTab("active");
+                                  setIsTabMenuOpen(false);
+                                }}
+                                className={cn(
+                                  "w-full px-3 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation",
+                                  activeTab === "active"
+                                    ? "bg-emerald-50 text-emerald-800 font-bold"
+                                    : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
+                                )}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <Layers className="w-3.5 h-3.5" />
+                                  <span>Active Loans</span>
+                                </div>
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                                    activeTab === "active"
+                                      ? "bg-[#1C9E30] text-white"
+                                      : "bg-slate-100 text-slate-600"
+                                  )}
+                                >
+                                  {activeLoansCount}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveTab("completed");
+                                  setIsTabMenuOpen(false);
+                                }}
+                                className={cn(
+                                  "w-full px-3 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation",
+                                  activeTab === "completed"
+                                    ? "bg-emerald-50 text-emerald-800 font-bold"
+                                    : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
+                                )}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Completed Loans</span>
+                                </div>
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                                    activeTab === "completed"
+                                      ? "bg-[#1C9E30] text-white"
+                                      : "bg-slate-100 text-slate-600"
+                                  )}
+                                >
+                                  {completedLoansCount}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveTab("archived");
+                                  setIsTabMenuOpen(false);
+                                }}
+                                className={cn(
+                                  "w-full px-3 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation",
+                                  activeTab === "archived"
+                                    ? "bg-emerald-50 text-emerald-800 font-bold"
+                                    : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
+                                )}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <Archive className="w-3.5 h-3.5" />
+                                  <span>Archived Loans</span>
+                                </div>
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                                    activeTab === "archived"
+                                      ? "bg-[#1C9E30] text-white"
+                                      : "bg-slate-100 text-slate-600"
+                                  )}
+                                >
+                                  {archivedLoansCount}
+                                </span>
+                              </button>
+
+                              <div className="hidden sm:block">
+                                <div className="my-1 border-t border-slate-100" />
+                                <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                  View Layout
+                                </div>
+                                <div className="grid grid-cols-2 gap-1 px-1 pb-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setViewMode("list");
+                                      setIsTabMenuOpen(false);
+                                    }}
+                                    className={cn(
+                                      "py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors",
+                                      viewMode === "list"
+                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                        : "text-slate-600 hover:bg-slate-50"
+                                    )}
+                                  >
+                                    <LayoutList className="w-3.5 h-3.5" />
+                                    <span>List</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setViewMode("grid");
+                                      setIsTabMenuOpen(false);
+                                    }}
+                                    className={cn(
+                                      "py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors",
+                                      viewMode === "grid"
+                                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                        : "text-slate-600 hover:bg-slate-50"
+                                    )}
+                                  >
+                                    <LayoutGrid className="w-3.5 h-3.5" />
+                                    <span>Grid</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Desktop + Add New EMI Button */}
+                    <Link href="/emis/new" className="hidden sm:inline-block shrink-0">
+                      <button
+                        type="button"
+                        className="h-9 px-4 rounded-full btn-gradient-glow text-white text-xs font-bold shadow-md shadow-emerald-500/25 flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation active:scale-95"
+                      >
+                        <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                        <span>Add New EMI</span>
+                      </button>
+                    </Link>
                   </div>
                 </div>
+                )}
 
-                {/* Active Filter Chips with Reset (if active on mobile) */}
-                {hasActiveFilters && (
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {categoryFilter !== "All" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/60">
-                          <span>{categoryFilter}</span>
-                          <button type="button" onClick={() => setCategoryFilter("All")}>
-                            <X className="w-2.5 h-2.5" />
+                {/* Collapsible Pill Search Bar & Filters (Matches Payment History Pill Standard) */}
+                {(isSearchOpen || searchQuery.trim() !== "" || isDesktopFilterOpen || activeFiltersCount > 0) && (
+                  <div className="relative z-20 space-y-2.5 animate-emi-loan-in">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+                      {(isSearchOpen || (!isDesktopFilterOpen && searchQuery.trim() !== "")) && (
+                        <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
+                          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            ref={searchInputRef}
+                            type="text"
+                            inputMode="search"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck="false"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Search loans, banks, or account..."
+                            className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#02361B] bg-white border border-emerald-200 rounded-full focus:outline-none focus:border-[#009345] shadow-2xs transition-colors placeholder:text-slate-400"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (searchQuery) {
+                                setSearchQuery("");
+                                searchInputRef.current?.focus();
+                              } else {
+                                setIsSearchOpen(false);
+                              }
+                            }}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 w-7 h-7 flex items-center justify-center rounded-full cursor-pointer touch-manipulation"
+                            aria-label={searchQuery ? "Clear search" : "Close search"}
+                          >
+                            <X className="w-3.5 h-3.5" />
                           </button>
-                        </span>
+                        </div>
                       )}
-                      {bankFilter !== "All" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/60">
-                          <span>{bankFilter}</span>
-                          <button type="button" onClick={() => setBankFilter("All")}>
-                            <X className="w-2.5 h-2.5" />
-                          </button>
-                        </span>
-                      )}
-                      {statusFilter !== "All" && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/60">
-                          <span>Status: {statusFilter}</span>
-                          <button type="button" onClick={() => setStatusFilter("All")}>
-                            <X className="w-2.5 h-2.5" />
-                          </button>
-                        </span>
+
+                      {!isSearchOpen && (isDesktopFilterOpen || activeFiltersCount > 0) && (
+                        <div className="hidden sm:flex items-center gap-1.5 flex-wrap">
+                          <CustomDropdown
+                            value={categoryFilter}
+                            onChange={setCategoryFilter}
+                            options={categoryFilterOptions}
+                            triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
+                          />
+                          <CustomDropdown
+                            value={bankFilter}
+                            onChange={setBankFilter}
+                            options={bankFilterOptions}
+                            triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
+                          />
+                          <CustomDropdown
+                            value={statusFilter}
+                            onChange={setStatusFilter}
+                            options={statusFilterOptions}
+                            triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
+                          />
+                          {activeFiltersCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={resetAllFilters}
+                              className="h-10 inline-flex items-center gap-1 px-3 rounded-full text-xs font-bold text-rose-600 bg-white hover:bg-rose-50 border border-rose-200/70 shadow-2xs transition-colors cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Reset</span>
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={resetAllFilters}
-                      className="text-[11px] font-bold text-rose-600 hover:text-rose-700 shrink-0 ml-2"
-                    >
-                      Reset All
-                    </button>
+                    {/* Mobile Active Filter Chips */}
+                    {activeFiltersCount > 0 && (
+                      <div className="flex sm:hidden items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {[
+                            {
+                              key: "category",
+                              val: categoryFilter,
+                              clear: () => setCategoryFilter("All"),
+                            },
+                            {
+                              key: "bank",
+                              val: bankFilter,
+                              clear: () => setBankFilter("All"),
+                            },
+                            {
+                              key: "status",
+                              val: statusFilter,
+                              clear: () => setStatusFilter("All"),
+                            },
+                          ]
+                            .filter((item) => item.val !== "All")
+                            .map((chip) => (
+                              <span
+                                key={chip.key}
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#E9F9EF] text-[#02361B] border border-[#9ADBB8]"
+                              >
+                                <span>{chip.val}</span>
+                                <button
+                                  type="button"
+                                  onClick={chip.clear}
+                                  className="p-0.5 cursor-pointer"
+                                  aria-label={`Remove ${chip.key} filter`}
+                                >
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </span>
+                            ))}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={resetAllFilters}
+                          className="text-[11px] font-bold text-rose-600 hover:text-rose-700 shrink-0 cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
-              </div>
 
-              {/* Mobile Only: Standalone Minimal Cards or Calendar (sm:hidden) */}
-              <div className="sm:hidden">
-                {viewMode === "calendar" ? (
-                  <div className="bg-white rounded-[16px] p-3.5 border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
-                    <MiniCalendar />
-                  </div>
-                ) : isInitialLoading ? (
-                  <TableSkeleton />
+                {/* Unified Loans Content: List vs Grid */}
+                {isInitialLoading ? (
+                  <EmiLoansSkeleton />
                 ) : filteredRealLoans.length === 0 ? (
-                  <div className="bg-white rounded-[16px] p-6 border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
+                  <div className="bg-white rounded-[18px] p-6 border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
                     <EmptyEmiState
                       isFiltered={hasActiveFilters}
                       onResetFilters={resetAllFilters}
                     />
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
+                  <>
+                    {/* Desktop-only Grid View when selected */}
+                    {viewMode === "grid" && (
+                      <div
+                        key={`loans-grid-${activeWorkspace.id}`}
+                        className="hidden sm:grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"
+                      >
+                    {filteredRealLoans.map((loan, index) => {
+                      const isOverdue =
+                        loan.next_due_status === "overdue" ||
+                        (loan.days_remaining !== null &&
+                          loan.days_remaining !== undefined &&
+                          loan.days_remaining < 0);
+
+                      const isDueSoon =
+                        !isOverdue &&
+                        (loan.next_due_status === "due_soon" ||
+                          (loan.days_remaining !== null &&
+                            loan.days_remaining !== undefined &&
+                            loan.days_remaining <= 3 &&
+                            loan.days_remaining >= 0));
+
+                      const isCompleted = loan.status === "completed";
+                      const isArchived = loan.status === "closed";
+                      const animateCard = !introFinished && index < 6;
+
+                      return (
+                        <div
+                          key={loan.id}
+                          onClick={() => router.push(`/emis/${loan.id}`)}
+                          style={animateCard ? { animationDelay: `${index * 55}ms` } : undefined}
+                          className={cn(
+                            "bg-white rounded-[18px] p-4 shadow-[0_2px_18px_-4px_rgba(2,54,27,0.07)] border border-emerald-100/90 space-y-3.5 hover:border-emerald-200 hover:shadow-lg transition-all cursor-pointer group",
+                            animateCard && "animate-emi-loan-in"
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <CategoryLoanThumb
+                                category={loan.loan_category}
+                                loanName={loan.loan_name}
+                                size="sm"
+                                animatePop={animateCard}
+                                popDelayMs={index * 55 + 110}
+                              />
+                              <div className="min-w-0">
+                                <Link
+                                  href={`/emis/${loan.id}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="font-black text-slate-900 group-hover:text-emerald-700 transition-colors block text-sm truncate"
+                                >
+                                  {loan.loan_name}
+                                </Link>
+                                <span className="text-[11px] font-medium text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
+                                  <BankLogo bankName={loan.lender_name} size="xs" />
+                                  <span className="font-semibold text-slate-600 truncate">
+                                    {loan.lender_name}
+                                  </span>
+                                  <span>•</span>
+                                  <span className="truncate">{loan.loan_category}</span>
+                                </span>
+                              </div>
+                            </div>
+
+                            <span
+                              suppressHydrationWarning
+                              className="text-sm font-black text-[#02361B] shrink-0"
+                            >
+                              {formatCurrency(loan.emi_amount, loan.currency || user?.preferred_currency || "INR")}
+                            </span>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span className="text-slate-500 font-medium">Next Due:</span>
+                            <div className="text-right">
+                              {isCompleted ? (
+                                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
+                                  All Paid
+                                </span>
+                              ) : isArchived ? (
+                                <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                                  Archived
+                                </span>
+                              ) : (
+                                <>
+                                  <span className="font-bold text-slate-800">
+                                    {loan.next_due_date || "—"}
+                                  </span>
+                                  {loan.days_remaining !== null && (
+                                    <span
+                                      className={cn(
+                                        "text-[10px] font-black ml-1.5 px-2 py-0.5 rounded-full border",
+                                        isOverdue
+                                          ? "bg-rose-100/80 text-rose-800 border-rose-200"
+                                          : isDueSoon
+                                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                                          : "bg-amber-50 text-amber-800 border-amber-200/80"
+                                      )}
+                                    >
+                                      {isOverdue
+                                        ? `${Math.abs(loan.days_remaining ?? 0)}d overdue`
+                                        : `${loan.days_remaining}d left`}
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between text-[11px] font-black text-slate-600 mb-1.5">
+                              <span>
+                                {loan.paid_emis} / {loan.total_emis} EMIs
+                              </span>
+                              <span className="text-emerald-700 font-black">
+                                {loan.progress_percentage}%
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className={cn(
+                                  "h-full rounded-full transition-all duration-700 ease-out",
+                                  loan.progress_percentage > 0
+                                    ? "bg-gradient-to-r from-emerald-500 to-[#1C9E30]"
+                                    : "bg-transparent"
+                                )}
+                                style={{ width: `${barsFilled ? loan.progress_percentage : 0}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="pt-1 flex items-center gap-2">
+                            {isCompleted || isArchived ? (
+                              <Link href={`/emis/${loan.id}`} className="w-full" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  className="w-full h-9 rounded-full border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold bg-white hover:bg-slate-50 transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                                >
+                                  <span>View Account Details</span>
+                                  <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+                                </button>
+                              </Link>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedEmiForPay(loan);
+                                  }}
+                                  className="flex-1 h-9 rounded-full btn-gradient-glow text-white text-xs font-black shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Mark Paid</span>
+                                </button>
+                                <Link href={`/emis/${loan.id}`} className="flex-1" onClick={(e) => e.stopPropagation()}>
+                                  <button
+                                    type="button"
+                                    className="w-full h-9 rounded-full border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold bg-white hover:bg-slate-50 transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                                  >
+                                    <span>Details</span>
+                                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+                                  </button>
+                                </Link>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                      </div>
+                    )}
+
+                    {/* Unified Responsive Loan Cards: Always List on Mobile, List on Desktop unless Grid is selected */}
+                    <div
+                      key={`loans-list-${activeWorkspace.id}`}
+                      className={cn(
+                        "space-y-2.5 sm:space-y-3",
+                        viewMode === "grid" && "sm:hidden"
+                      )}
+                    >
                     {filteredRealLoans.map((loan, index) => {
                       const isActionOpen = activeActionMenuId === loan.id;
                       const isLastRow = index >= filteredRealLoans.length - 1;
@@ -1345,27 +1649,243 @@ export default function EmiManagementPage() {
 
                       const isCompleted = loan.status === "completed";
                       const isArchived = loan.status === "closed";
+                      const animateCard = !introFinished && index < 6;
+                      const mobileTheme = getCategoryVisualTheme(loan.loan_category, loan.loan_name);
 
                       return (
                         <div
                           key={loan.id}
                           onClick={() => router.push(`/emis/${loan.id}`)}
-                          className="bg-white rounded-[16px] p-3.5 border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] space-y-2.5 hover:border-slate-300 transition-all cursor-pointer group active:scale-[0.99] touch-manipulation relative"
+                          style={animateCard ? { animationDelay: `${index * 55}ms` } : undefined}
+                          className={cn(
+                            "bg-white rounded-[18px] p-3 sm:px-4 sm:py-3.5 border border-emerald-100/90 shadow-[0_2px_18px_-4px_rgba(2,54,27,0.07)] hover:border-emerald-200 hover:shadow-[0_8px_24px_-6px_rgba(2,54,27,0.09)] transition-all cursor-pointer group active:scale-[0.995] touch-manipulation relative",
+                            animateCard && "animate-emi-loan-in"
+                          )}
                         >
-                          {/* Top: Category Icon + Title/Bank + Amount */}
-                          <div className="flex items-start justify-between gap-2.5">
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div
-                                className={cn(
-                                  "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-slate-100 shadow-2xs group-hover:scale-105 transition-transform",
-                                  getCategoryBgClass(loan.loan_category)
-                                )}
-                              >
-                                {getCategoryIcon(loan.loan_category)}
+                          {/* Mobile Rearranged Loan Card Layout (sm:hidden) */}
+                          <div className="sm:hidden flex items-stretch gap-3">
+                            {/* Left Category Tile: uses banner heroGradient shades without border + Monthly EMI */}
+                            <div
+                              style={{ background: mobileTheme.heroGradient }}
+                              className="w-[96px] shrink-0 rounded-[14px] px-2 py-2.5 flex flex-col items-center justify-center gap-2 overflow-hidden select-none"
+                            >
+                              <div className="w-full h-[64px] flex items-center justify-center overflow-hidden shrink-0">
+                                <img
+                                  src={mobileTheme.imageUrl}
+                                  alt={loan.loan_category}
+                                  style={animateCard ? { animationDelay: `${index * 55 + 110}ms` } : undefined}
+                                  className={cn(
+                                    "max-h-full max-w-full object-contain pointer-events-none select-none",
+                                    mobileTheme.isPhoto && "mix-blend-multiply scale-105",
+                                    animateCard && "animate-emi-thumb-pop"
+                                  )}
+                                  loading="lazy"
+                                />
                               </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-bold text-slate-900 text-[13px] leading-tight truncate group-hover:text-emerald-700 transition-colors">
+
+                              <div className="w-full text-center min-w-0">
+                                <span
+                                  suppressHydrationWarning
+                                  className="font-black text-[#02361B] text-[15px] leading-tight tracking-tight block truncate"
+                                >
+                                  {formatCurrency(loan.emi_amount, loan.currency || user?.preferred_currency || "INR")}
+                                </span>
+                                <span className="text-[10px] font-medium text-slate-400 block leading-tight mt-0.5">
+                                  per month
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Right Details Column */}
+                            <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+                              {/* Top Identity Group: Title + Bank/Category + Auto-Debit */}
+                              <div className="space-y-1.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className="font-bold text-slate-900 text-[13.5px] leading-snug truncate group-hover:text-emerald-700 transition-colors">
+                                        {loan.loan_name}
+                                      </span>
+                                      {loan.ownership_type === "family_shared" && (
+                                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-teal-50 text-teal-700 border border-teal-200/60 shrink-0">
+                                          Shared
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 truncate">
+                                      <BankLogo bankName={loan.lender_name} size="xs" />
+                                      <span className="font-semibold text-slate-600 truncate max-w-[115px]">
+                                        {loan.lender_name}
+                                      </span>
+                                      <span>•</span>
+                                      <span className="truncate">{loan.loan_category}</span>
+                                    </div>
+                                  </div>
+
+                                  <div className="relative shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveActionMenuId(isActionOpen ? null : loan.id);
+                                      }}
+                                      className={cn(
+                                        "w-7.5 h-7.5 rounded-full text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
+                                        isActionOpen && "bg-slate-200 text-slate-900"
+                                      )}
+                                      aria-label="More actions"
+                                    >
+                                      <MoreHorizontal className="w-3.5 h-3.5" />
+                                    </button>
+
+                                    {isActionOpen && (
+                                      <LoanActionMenu
+                                        loan={loan}
+                                        isCompleted={isCompleted}
+                                        isArchived={isArchived}
+                                        isLastRow={false}
+                                        onClose={() => setActiveActionMenuId(null)}
+                                        onMarkPaid={() => setSelectedEmiForPay(loan)}
+                                        onToggleArchive={() => handleToggleArchive(loan)}
+                                        onDelete={() => setLoanToDelete(loan)}
+                                      />
+                                    )}
+                                  </div>
+                                </div>
+
+                                {(loan.payment_method === "Auto Debit" || loan.debit_bank_name) && (
+                                  <div>
+                                    <div
+                                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-[3px] rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 max-w-full truncate"
+                                      title={`Auto-debit registered with ${loan.debit_bank_name || loan.lender_name}${loan.debit_account_number ? ` (A/c ${loan.debit_account_number})` : ""}`}
+                                    >
+                                      <RotateCcw className="w-2.5 h-2.5 shrink-0" />
+                                      <span className="truncate">
+                                        Auto-Debit: {loan.debit_bank_name || loan.lender_name}
+                                      </span>
+                                      {loan.debit_account_number && (
+                                        <span className="text-emerald-600/80 font-mono">
+                                          ({loan.debit_account_number})
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Middle Progress Group: Text + Due Date + Percentage Row & Bar */}
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between gap-2 text-[10px] leading-none">
+                                  <span className="font-semibold text-slate-400 truncate min-w-0">
+                                    {loan.paid_emis} of {loan.total_emis} EMIs paid
+                                  </span>
+
+                                  <div className="flex items-center gap-1 font-semibold text-slate-700 shrink-0">
+                                    <Calendar className="w-3 h-3 text-sky-600 shrink-0" />
+                                    <span className="whitespace-nowrap">
+                                      {isCompleted ? "All Paid" : isArchived ? "Archived" : loan.next_due_date || "—"}
+                                    </span>
+                                  </div>
+
+                                  <span className="text-slate-800 font-bold shrink-0 tabular-nums">
+                                    {loan.progress_percentage}%
+                                  </span>
+                                </div>
+
+                                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                  <div
+                                    className={cn(
+                                      "h-full rounded-full transition-all duration-700 ease-out",
+                                      loan.progress_percentage > 0
+                                        ? "bg-gradient-to-r from-emerald-500 to-[#1C9E30] shadow-2xs"
+                                        : "bg-transparent"
+                                    )}
+                                    style={{ width: `${barsFilled ? loan.progress_percentage : 0}%` }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Bottom Action Row: Days Remaining / Status Pill on Left + Primary Mark as Paid CTA on Right */}
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1 min-w-0 flex-wrap">
+                                  {!isCompleted && !isArchived && loan.days_remaining !== null && loan.days_remaining !== undefined && (
+                                    isOverdue ? (
+                                      <span className="h-7 inline-flex items-center gap-1 text-[10px] font-bold px-2.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 shrink-0">
+                                        <AlertCircle className="w-3 h-3 shrink-0" />
+                                        {Math.abs(loan.days_remaining)}d overdue
+                                      </span>
+                                    ) : isDueSoon ? (
+                                      <span className="h-7 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/70 shrink-0">
+                                        <Clock className="w-3 h-3 shrink-0" />
+                                        {loan.days_remaining}d left
+                                      </span>
+                                    ) : (
+                                      <span className="h-7 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 shrink-0">
+                                        <Clock className="w-3 h-3 shrink-0" />
+                                        {loan.days_remaining}d left
+                                      </span>
+                                    )
+                                  )}
+
+                                  {isArchived ? (
+                                    <span className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                                      <Archive className="w-3 h-3 text-slate-500 shrink-0" />
+                                      Archived
+                                    </span>
+                                  ) : isCompleted ? (
+                                    <span className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
+                                      <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                      Paid
+                                    </span>
+                                  ) : null}
+                                </div>
+
+                                <div className="shrink-0">
+                                  {isCompleted || isArchived ? (
+                                    <Link href={`/emis/${loan.id}`} onClick={(e) => e.stopPropagation()}>
+                                      <button
+                                        type="button"
+                                        className="h-8 px-3.5 rounded-full text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1 active:scale-95 touch-manipulation"
+                                      >
+                                        <span>Details</span>
+                                        <ArrowUpRight className="w-3 h-3 text-slate-400" />
+                                      </button>
+                                    </Link>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedEmiForPay(loan);
+                                      }}
+                                      className="h-8 px-3.5 rounded-full text-[11px] font-extrabold text-white btn-gradient-glow transition-all cursor-pointer active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap touch-manipulation"
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.3] shrink-0" />
+                                      <span>Mark as Paid</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Desktop Horizontal Loan Card Layout (hidden sm:flex — preserves desktop positions with mobile styles & borderless heroGradient thumbnail) */}
+                          <div className="hidden sm:flex items-center gap-4">
+                            {/* Category Image + Banner Shade Thumbnail (Borderless) */}
+                            <CategoryLoanThumb
+                              category={loan.loan_category}
+                              loanName={loan.loan_name}
+                              animatePop={animateCard}
+                              popDelayMs={index * 55 + 110}
+                            />
+
+                            {/* Details + Progress */}
+                            <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-2 lg:gap-4 items-center">
+                              {/* Left Info: Name, Bank, Category, Auto-Debit */}
+                              <div className="lg:col-span-6 min-w-0 space-y-1">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className="font-bold text-slate-900 text-sm leading-tight truncate group-hover:text-emerald-700 transition-colors">
                                     {loan.loan_name}
                                   </span>
                                   {loan.ownership_type === "family_shared" && (
@@ -1374,949 +1894,449 @@ export default function EmiManagementPage() {
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[11px] font-medium text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
+
+                                <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 truncate">
                                   <BankLogo bankName={loan.lender_name} size="xs" />
-                                  <span className="font-semibold text-slate-600 truncate max-w-[120px]">
+                                  <span className="font-semibold text-slate-600 truncate max-w-[160px]">
                                     {loan.lender_name}
                                   </span>
                                   <span>•</span>
                                   <span className="truncate">{loan.loan_category}</span>
                                 </div>
-                              </div>
-                            </div>
 
-                            <div className="text-right shrink-0">
-                              <span
-                                suppressHydrationWarning
-                                className="font-black text-slate-900 text-sm block leading-tight"
-                              >
-                                {formatCurrency(loan.emi_amount, loan.currency || user?.preferred_currency || "INR")}
-                              </span>
-                              <span className="text-[10px] text-slate-400 font-normal block">
-                                per month
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Auto-Debit Chip (compact) if present */}
-                          {(loan.payment_method === "Auto Debit" || loan.debit_bank_name) && (
-                            <div className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 max-w-full truncate">
-                              <RotateCcw className="w-2.5 h-2.5 shrink-0" />
-                              <span className="truncate">Auto-Debit: {loan.debit_bank_name || loan.lender_name}</span>
-                              {loan.debit_account_number && (
-                                <span className="text-emerald-600/80 font-mono">({loan.debit_account_number})</span>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Progress Bar & Stats */}
-                          <div>
-                            <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 mb-1">
-                              <span>
-                                {loan.paid_emis} of {loan.total_emis} EMIs paid
-                              </span>
-                              <span className="text-slate-700 font-bold">{loan.progress_percentage}%</span>
-                            </div>
-                            <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-                              <div
-                                className={cn(
-                                  "h-full rounded-full transition-all duration-500",
-                                  loan.progress_percentage > 0
-                                    ? "bg-gradient-to-r from-emerald-500 to-[#1C9E30] shadow-2xs"
-                                    : "bg-transparent"
-                                )}
-                                style={{ width: `${loan.progress_percentage}%` }}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Bottom Row: Due Info (Left) + Minimal Actions (Right) */}
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                            {/* Left: Due Date and Days Left / Status */}
-                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                              <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-600">
-                                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                <span className="truncate">{loan.next_due_date || "—"}</span>
-                              </div>
-
-                              {loan.days_remaining !== null && loan.days_remaining !== undefined && (
-                                isOverdue ? (
-                                  <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-200 shrink-0">
-                                    <AlertCircle className="w-2.5 h-2.5" />
-                                    {Math.abs(loan.days_remaining)}d overdue
-                                  </span>
-                                ) : isDueSoon ? (
-                                  <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/70 shrink-0">
-                                    <Clock className="w-2.5 h-2.5" />
-                                    {loan.days_remaining}d left
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 shrink-0">
-                                    <Clock className="w-2.5 h-2.5" />
-                                    {loan.days_remaining}d left
-                                  </span>
-                                )
-                              )}
-
-                              {isArchived ? (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                                  <Archive className="w-2.5 h-2.5 text-slate-500" />
-                                  Archived
-                                </span>
-                              ) : isCompleted ? (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
-                                  <Check className="w-2.5 h-2.5 text-emerald-600" />
-                                  Paid
-                                </span>
-                              ) : null}
-                            </div>
-
-                            {/* Right: Minimal Actions */}
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {isCompleted || isArchived ? (
-                                <Link
-                                  href={`/emis/${loan.id}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <button
-                                    type="button"
-                                    className="h-8 px-2.5 rounded-full text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1 active:scale-95 touch-manipulation"
-                                  >
-                                    <span>Details</span>
-                                    <ArrowUpRight className="w-3 h-3 text-slate-400" />
-                                  </button>
-                                </Link>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedEmiForPay(loan);
-                                  }}
-                                  className="h-8 px-3 rounded-full text-[11px] font-extrabold text-white btn-gradient-glow shadow-xs hover:shadow-emerald-500/25 transition-all cursor-pointer active:scale-95 inline-flex items-center gap-1 touch-manipulation"
-                                >
-                                  <Check className="w-3 h-3 stroke-[2.5]" />
-                                  <span>Paid</span>
-                                </button>
-                              )}
-
-                              {/* 3-Dot More Actions Menu */}
-                              <div className="relative inline-block text-left">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveActionMenuId(isActionOpen ? null : loan.id);
-                                  }}
-                                  className={cn(
-                                    "w-8 h-8 rounded-full text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
-                                    isActionOpen && "bg-slate-200 text-slate-900"
-                                  )}
-                                  aria-label="More actions"
-                                >
-                                  <MoreHorizontal className="w-3.5 h-3.5" />
-                                </button>
-
-                                {isActionOpen && (
+                                {(loan.payment_method === "Auto Debit" || loan.debit_bank_name) && (
                                   <div
-                                    onClick={(e) => e.stopPropagation()}
-                                    className={cn(
-                                      "absolute right-0 z-50 w-48 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 text-left space-y-0.5 animate-fade-in",
-                                      isLastRow ? "bottom-full mb-1.5" : "top-full mt-1.5"
-                                    )}
+                                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-[3px] rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 max-w-full truncate"
+                                    title={`Auto-debit registered with ${loan.debit_bank_name || loan.lender_name}${loan.debit_account_number ? ` (A/c ${loan.debit_account_number})` : ""}`}
                                   >
-                                    <Link
-                                      href={`/emis/${loan.id}`}
-                                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors touch-manipulation"
-                                    >
-                                      <Eye className="w-3.5 h-3.5 text-slate-400" />
-                                      <span>View Account</span>
-                                    </Link>
-
-                                    {!isCompleted && !isArchived && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setSelectedEmiForPay(loan);
-                                          setActiveActionMenuId(null);
-                                        }}
-                                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-black text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer text-left touch-manipulation"
-                                      >
-                                        <Check className="w-3.5 h-3.5 text-emerald-700" />
-                                        <span>Mark as Paid</span>
-                                      </button>
+                                    <RotateCcw className="w-2.5 h-2.5 shrink-0" />
+                                    <span className="truncate">
+                                      Auto-Debit: {loan.debit_bank_name || loan.lender_name}
+                                    </span>
+                                    {loan.debit_account_number && (
+                                      <span className="text-emerald-600/80 font-mono">
+                                        ({loan.debit_account_number})
+                                      </span>
                                     )}
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveActionMenuId(null);
-                                        handleToggleArchive(loan);
-                                      }}
-                                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left touch-manipulation"
-                                    >
-                                      {isArchived ? (
-                                        <>
-                                          <ArchiveRestore className="w-3.5 h-3.5 text-emerald-700" />
-                                          <span>Reactivate Account</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Archive className="w-3.5 h-3.5 text-slate-400" />
-                                          <span>Archive Account</span>
-                                        </>
-                                      )}
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveActionMenuId(null);
-                                        setLoanToDelete(loan);
-                                      }}
-                                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left touch-manipulation"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                                      <span>Delete Loan</span>
-                                    </button>
                                   </div>
                                 )}
+                              </div>
+
+                              {/* Center Progress + Due Date */}
+                              <div className="lg:col-span-6 min-w-0 space-y-1.5">
+                                <div>
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 mb-1">
+                                    <span>
+                                      {loan.paid_emis} of {loan.total_emis} EMIs paid
+                                    </span>
+                                    <span className="text-slate-800 font-bold tabular-nums">
+                                      {loan.progress_percentage}%
+                                    </span>
+                                  </div>
+                                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div
+                                      className={cn(
+                                        "h-full rounded-full transition-all duration-700 ease-out",
+                                        loan.progress_percentage > 0
+                                          ? "bg-gradient-to-r from-emerald-500 to-[#1C9E30] shadow-2xs"
+                                          : "bg-transparent"
+                                      )}
+                                      style={{ width: `${barsFilled ? loan.progress_percentage : 0}%` }}
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-2 pt-0.5">
+                                  {/* Due Date & Days Remaining Badge */}
+                                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                    <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                                      <Calendar className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                      <span className="truncate">{loan.next_due_date || "—"}</span>
+                                    </div>
+
+                                    {loan.days_remaining !== null && loan.days_remaining !== undefined && (
+                                      isOverdue ? (
+                                        <span className="h-6.5 inline-flex items-center gap-1 text-[10px] font-bold px-2.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 shrink-0">
+                                          <AlertCircle className="w-3 h-3 shrink-0" />
+                                          {Math.abs(loan.days_remaining)}d overdue
+                                        </span>
+                                      ) : isDueSoon ? (
+                                        <span className="h-6.5 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/70 shrink-0">
+                                          <Clock className="w-3 h-3 shrink-0" />
+                                          {loan.days_remaining}d left
+                                        </span>
+                                      ) : (
+                                        <span className="h-6.5 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 shrink-0">
+                                          <Clock className="w-3 h-3 shrink-0" />
+                                          {loan.days_remaining}d left
+                                        </span>
+                                      )
+                                    )}
+
+                                    {isArchived ? (
+                                      <span className="h-6.5 inline-flex items-center gap-1 px-2.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                                        <Archive className="w-3 h-3 text-slate-500 shrink-0" />
+                                        Archived
+                                      </span>
+                                    ) : isCompleted ? (
+                                      <span className="h-6.5 inline-flex items-center gap-1 px-2.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
+                                        <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                        Paid
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Desktop Right Column: Monthly EMI + Mark as Paid CTA + More Menu */}
+                            <div className="flex flex-col items-end justify-between gap-2 shrink-0 pl-2">
+                              <div className="text-right">
+                                <span
+                                  suppressHydrationWarning
+                                  className="font-black text-[#02361B] text-[15px] block leading-tight"
+                                >
+                                  {formatCurrency(loan.emi_amount, loan.currency || user?.preferred_currency || "INR")}
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-medium block">
+                                  per month
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                {isCompleted || isArchived ? (
+                                  <Link href={`/emis/${loan.id}`} onClick={(e) => e.stopPropagation()}>
+                                    <button
+                                      type="button"
+                                      className="h-8 px-3.5 rounded-full text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1 active:scale-95 touch-manipulation"
+                                    >
+                                      <span>View</span>
+                                      <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+                                    </button>
+                                  </Link>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedEmiForPay(loan);
+                                    }}
+                                    className="h-8 px-3.5 rounded-full text-xs font-extrabold text-white btn-gradient-glow shadow-xs hover:shadow-emerald-500/25 transition-all cursor-pointer active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap touch-manipulation"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.3] shrink-0" />
+                                    <span>Mark as Paid</span>
+                                  </button>
+                                )}
+
+                                <div className="relative inline-block text-left">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveActionMenuId(isActionOpen ? null : loan.id);
+                                    }}
+                                    className={cn(
+                                      "w-8 h-8 rounded-full text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
+                                      isActionOpen && "bg-slate-200 text-slate-900"
+                                    )}
+                                    aria-label="More actions"
+                                  >
+                                    <MoreHorizontal className="w-4 h-4" />
+                                  </button>
+
+                                  {isActionOpen && (
+                                    <LoanActionMenu
+                                      loan={loan}
+                                      isCompleted={isCompleted}
+                                      isArchived={isArchived}
+                                      isLastRow={isLastRow}
+                                      onClose={() => setActiveActionMenuId(null)}
+                                      onMarkPaid={() => setSelectedEmiForPay(loan)}
+                                      onToggleArchive={() => handleToggleArchive(loan)}
+                                      onDelete={() => setLoanToDelete(loan)}
+                                    />
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </div>
                         </div>
                       );
                     })}
-                  </div>
-                )}
-              </div>
-
-              {/* Desktop Unified Loans Management Table Card (hidden sm:block) */}
-              <div className="hidden sm:block bg-white rounded-[16px] shadow-[0_4px_20px_-4px_rgba(28,158,48,0.06)] border border-slate-200/80 relative">
-                {/* Desktop Single-Row Unified Toolbar (100% Locked for Desktop) */}
-                <div className="flex px-4 py-2.5 border-b border-slate-100 flex-wrap items-center justify-between gap-2.5 bg-white rounded-t-[16px]">
-                  {/* Left: Search Input & Inline Filter Selects */}
-                  <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-                    {/* Search Input */}
-                    <div className="relative w-full sm:w-56 max-w-full sm:max-w-xs">
-                      <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3 sm:left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        inputMode="search"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck="false"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search loans, banks, account..."
-                        className="w-full h-10 sm:h-8 pl-9 sm:pl-8 pr-8 sm:pr-7 text-xs font-medium text-slate-800 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200/80 rounded-[8px] focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all placeholder:text-slate-400"
-                      />
-                      {searchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery("")}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 min-w-[28px] min-h-[28px] flex items-center justify-center cursor-pointer touch-manipulation"
-                          aria-label="Clear search"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
                     </div>
-
-                    {/* Filter Selects */}
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <CustomDropdown
-                        value={categoryFilter}
-                        onChange={setCategoryFilter}
-                        options={categoryFilterOptions}
-                      />
-
-                      <CustomDropdown
-                        value={bankFilter}
-                        onChange={setBankFilter}
-                        options={bankFilterOptions}
-                      />
-
-                      <CustomDropdown
-                        value={statusFilter}
-                        onChange={setStatusFilter}
-                        options={statusFilterOptions}
-                      />
-
-                      {hasActiveFilters && (
-                        <button
-                          type="button"
-                          onClick={resetAllFilters}
-                          className="h-9 sm:h-8 min-h-[36px] sm:min-h-[32px] inline-flex items-center gap-1 px-2.5 rounded-[8px] text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-200/60 transition-colors cursor-pointer touch-manipulation active:scale-95"
-                          title="Reset Filters"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                          <span>Reset</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Right: View Mode Toggle */}
-                  <div className="flex items-center p-0.5 bg-slate-100 rounded-[8px] border border-slate-200/60 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("list")}
-                      className={cn(
-                        "w-8 h-8 sm:w-7 sm:h-7 min-w-[32px] min-h-[32px] rounded-[6px] transition-all cursor-pointer flex items-center justify-center touch-manipulation active:scale-95",
-                        viewMode === "list"
-                          ? "bg-white text-emerald-700 shadow-2xs border border-emerald-200/80"
-                          : "text-slate-400 hover:text-slate-700"
-                      )}
-                      aria-label="List view"
-                      title="List view"
-                    >
-                      <LayoutList className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("grid")}
-                      className={cn(
-                        "w-8 h-8 sm:w-7 sm:h-7 min-w-[32px] min-h-[32px] rounded-[6px] transition-all cursor-pointer flex items-center justify-center touch-manipulation active:scale-95",
-                        viewMode === "grid"
-                          ? "bg-white text-emerald-700 shadow-2xs border border-emerald-200/80"
-                          : "text-slate-400 hover:text-slate-700"
-                      )}
-                      aria-label="Grid view"
-                      title="Grid view"
-                    >
-                      <LayoutGrid className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* View Switching: Due Calendar View vs List Table vs Grid */}
-                {viewMode === "calendar" ? (
-                  <div className="p-3 sm:p-5">
-                    <MiniCalendar />
-                  </div>
-                ) : viewMode === "list" ? (
-                  isInitialLoading ? (
-                    <TableSkeleton />
-                  ) : filteredRealLoans.length === 0 ? (
-                    <EmptyEmiState
-                      isFiltered={hasActiveFilters}
-                      onResetFilters={resetAllFilters}
-                    />
-                  ) : (
-                    /* Desktop Rich Table View */
-                    <div className="overflow-x-auto min-h-[160px]">
-                        <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-slate-100/90 text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50/50">
-                            <th className="py-2.5 px-4 sm:px-5">LOAN DETAILS</th>
-                            <th className="py-2.5 px-3 sm:px-4">EMI AMOUNT</th>
-                            <th className="py-2.5 px-3 sm:px-4">NEXT DUE DATE</th>
-                            <th className="py-2.5 px-3 sm:px-4">STATUS</th>
-                            <th className="py-2.5 px-3 sm:px-4">PROGRESS</th>
-                            <th className="py-2.5 px-4 sm:px-5 text-right">ACTIONS</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 text-xs">
-                          {filteredRealLoans.map((loan, index) => {
-                            const isActionOpen = activeActionMenuId === loan.id;
-                            const isLastRow = index >= filteredRealLoans.length - 1;
-
-                            const isOverdue =
-                              loan.next_due_status === "overdue" ||
-                              (loan.days_remaining !== null &&
-                                loan.days_remaining !== undefined &&
-                                loan.days_remaining < 0);
-
-                            const isDueSoon =
-                              !isOverdue &&
-                              (loan.next_due_status === "due_soon" ||
-                                (loan.days_remaining !== null &&
-                                  loan.days_remaining !== undefined &&
-                                  loan.days_remaining <= 3 &&
-                                  loan.days_remaining >= 0));
-
-                            const isCompleted = loan.status === "completed";
-                            const isArchived = loan.status === "closed";
-
-                            return (
-                              <tr
-                                key={loan.id}
-                                onClick={() => router.push(`/emis/${loan.id}`)}
-                                className="hover:bg-slate-50/70 transition-colors group cursor-pointer"
-                              >
-                                {/* Loan Details */}
-                                <td className="py-3 px-4 sm:px-5">
-                                  <div className="flex items-center gap-3">
-                                    <div
-                                      className={cn(
-                                        "w-8.5 h-8.5 rounded-[10px] flex items-center justify-center shrink-0 border border-slate-100/80 shadow-2xs group-hover:scale-105 transition-transform",
-                                        getCategoryBgClass(loan.loan_category)
-                                      )}
-                                    >
-                                      {getCategoryIcon(loan.loan_category)}
-                                    </div>
-                                    <div className="min-w-0">
-                                      <Link
-                                        href={`/emis/${loan.id}`}
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors flex items-center gap-1.5 text-xs truncate"
-                                      >
-                                        <span>{loan.loan_name}</span>
-                                        {loan.ownership_type === "family_shared" && (
-                                          <span
-                                            title="Family Shared Record"
-                                            className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-teal-50 text-teal-700 border border-teal-200/60 shrink-0"
-                                          >
-                                            Shared
-                                          </span>
-                                        )}
-                                      </Link>
-                                      <div className="text-[11px] font-medium text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                                        <BankLogo bankName={loan.lender_name} size="xs" />
-                                        <span className="font-semibold text-slate-600 truncate max-w-[150px]">
-                                          {loan.lender_name}
-                                        </span>
-                                        <span>•</span>
-                                        <span>{loan.loan_category}</span>
-                                        {(loan.payment_method === "Auto Debit" || loan.debit_bank_name) && (
-                                          <span
-                                            className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                                            title={`Auto-debit registered with ${loan.debit_bank_name || loan.lender_name}${loan.debit_account_number ? ` (A/c ${loan.debit_account_number})` : ""}`}
-                                          >
-                                            <RotateCcw className="w-2.5 h-2.5" />
-                                            <span>Auto-Debit: {loan.debit_bank_name || loan.lender_name}</span>
-                                            {loan.debit_account_number && (
-                                              <span className="text-emerald-600/80 font-mono">({loan.debit_account_number})</span>
-                                            )}
-                                          </span>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                </td>
-
-                                {/* EMI Amount */}
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
-                                  <span
-                                    suppressHydrationWarning
-                                    className="font-bold text-slate-900 text-xs block"
-                                  >
-                                    {formatCurrency(loan.emi_amount, loan.currency || user?.preferred_currency || "INR")}
-                                  </span>
-                                  <span className="text-[10px] text-slate-400 font-normal block">
-                                    per month
-                                  </span>
-                                </td>
-
-                                {/* Next Due Date */}
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
-                                  {isCompleted ? (
-                                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100 inline-block">
-                                      All EMIs Cleared
-                                    </span>
-                                  ) : isArchived ? (
-                                    <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 inline-block">
-                                      Account Closed
-                                    </span>
-                                  ) : (
-                                    <>
-                                      <div className="font-semibold text-slate-700 text-xs flex items-center gap-1.5">
-                                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                        <span>{loan.next_due_date || "—"}</span>
-                                      </div>
-                                      {loan.days_remaining !== null && (
-                                        <div className="mt-0.5">
-                                          {isOverdue ? (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-rose-100/80 text-rose-800 border border-rose-200">
-                                              <AlertCircle className="w-2.5 h-2.5" />
-                                              {Math.abs(loan.days_remaining ?? 0)} {Math.abs(loan.days_remaining ?? 0) === 1 ? "day overdue" : "days overdue"}
-                                            </span>
-                                          ) : isDueSoon ? (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-rose-50 text-rose-700 border border-rose-200/70">
-                                              <Clock className="w-2.5 h-2.5" />
-                                              {loan.days_remaining} {loan.days_remaining === 1 ? "day left" : "days left"}
-                                            </span>
-                                          ) : (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70">
-                                              <Clock className="w-2.5 h-2.5" />
-                                              {loan.days_remaining} {loan.days_remaining === 1 ? "day left" : "days left"}
-                                            </span>
-                                          )}
-                                        </div>
-                                      )}
-                                    </>
-                                  )}
-                                </td>
-
-                                {/* Status Badge */}
-                                <td className="py-3 px-3 sm:px-4 whitespace-nowrap">
-                                  {isArchived ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                                      <Archive className="w-3 h-3 text-slate-500" />
-                                      Archived
-                                    </span>
-                                  ) : isCompleted ? (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-                                      <Check className="w-3 h-3 text-emerald-600" />
-                                      Paid
-                                    </span>
-                                  ) : isOverdue ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80">
-                                      <AlertCircle className="w-3 h-3 text-rose-600" />
-                                      Overdue
-                                    </span>
-                                  ) : isDueSoon ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                      Due Soon
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/60">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shadow-2xs" />
-                                      Upcoming
-                                    </span>
-                                  )}
-                                </td>
-
-                                {/* Progress */}
-                                <td className="py-3 px-3 sm:px-4 min-w-[120px]">
-                                  <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1">
-                                    <span>
-                                      {loan.paid_emis} / {loan.total_emis}
-                                    </span>
-                                    <span className="text-slate-800 font-bold">
-                                      {loan.progress_percentage}%
-                                    </span>
-                                  </div>
-                                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                    <div
-                                      className={cn(
-                                        "h-full rounded-full transition-all duration-500",
-                                        loan.progress_percentage > 0
-                                          ? "bg-gradient-to-r from-emerald-500 to-[#1C9E30] shadow-2xs"
-                                          : "bg-transparent"
-                                      )}
-                                      style={{ width: `${loan.progress_percentage}%` }}
-                                    />
-                                  </div>
-                                </td>
-
-                                {/* Actions */}
-                                <td className="py-3 px-4 sm:px-5 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1.5 justify-end">
-                                    {isCompleted || isArchived ? (
-                                      <Link href={`/emis/${loan.id}`} onClick={(e) => e.stopPropagation()}>
-                                        <button
-                                          type="button"
-                                          className="h-8 px-3 rounded-[8px] text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1 active:scale-95 touch-manipulation"
-                                        >
-                                          <span>View</span>
-                                          <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-                                        </button>
-                                      </Link>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setSelectedEmiForPay(loan);
-                                        }}
-                                        className="h-8 px-3 rounded-[6px] text-xs font-bold text-white btn-gradient-glow shadow-2xs hover:shadow-xs transition-all cursor-pointer active:scale-95 inline-flex items-center gap-1.5 justify-center touch-manipulation"
-                                      >
-                                        <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                                        <span>Paid</span>
-                                      </button>
-                                    )}
-
-                                    <div className="relative inline-block text-left">
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setActiveActionMenuId(isActionOpen ? null : loan.id);
-                                        }}
-                                        className={cn(
-                                          "w-8 h-8 rounded-[8px] text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
-                                          isActionOpen && "bg-slate-100 text-slate-800"
-                                        )}
-                                        aria-label="More actions"
-                                      >
-                                        <MoreHorizontal className="w-4 h-4" />
-                                      </button>
-
-                                      {isActionOpen && (
-                                        <div
-                                          onClick={(e) => e.stopPropagation()}
-                                          className={cn(
-                                            "absolute right-0 z-50 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 text-left space-y-0.5 animate-fade-in",
-                                            isLastRow
-                                              ? "bottom-full mb-1.5"
-                                              : "top-full mt-1.5"
-                                          )}
-                                        >
-                                          <Link
-                                            href={`/emis/${loan.id}`}
-                                            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors touch-manipulation"
-                                          >
-                                            <Eye className="w-4 h-4 text-slate-400" />
-                                            <span>View EMI Account</span>
-                                          </Link>
-
-                                          {!isCompleted && !isArchived && (
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setSelectedEmiForPay(loan);
-                                                setActiveActionMenuId(null);
-                                              }}
-                                              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-black text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer text-left touch-manipulation"
-                                            >
-                                              <Check className="w-4 h-4 text-emerald-700" />
-                                              <span>Mark as Paid</span>
-                                            </button>
-                                          )}
-
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setActiveActionMenuId(null);
-                                              handleToggleArchive(loan);
-                                            }}
-                                            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left touch-manipulation"
-                                          >
-                                            {isArchived ? (
-                                              <>
-                                                <ArchiveRestore className="w-4 h-4 text-emerald-700" />
-                                                <span>Reactivate Account</span>
-                                              </>
-                                            ) : (
-                                              <>
-                                                <Archive className="w-4 h-4 text-slate-400" />
-                                                <span>Archive Account</span>
-                                              </>
-                                            )}
-                                          </button>
-
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setActiveActionMenuId(null);
-                                              setLoanToDelete(loan);
-                                            }}
-                                            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left touch-manipulation"
-                                          >
-                                            <Trash2 className="w-4 h-4 text-rose-500" />
-                                            <span>Delete Commitment</span>
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )
-                ) : (
-                  /* Grid View Alternative */
-                  isInitialLoading ? (
-                    <GridSkeleton />
-                  ) : (
-                    <div className="p-4 sm:p-5">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {filteredRealLoans.length === 0 ? (
-                          <div className="sm:col-span-2">
-                            <EmptyEmiState
-                              isFiltered={hasActiveFilters}
-                              onResetFilters={resetAllFilters}
-                            />
-                          </div>
-                        ) : (
-                          filteredRealLoans.map((loan) => {
-                            const isOverdue =
-                              loan.next_due_status === "overdue" ||
-                              (loan.days_remaining !== null &&
-                                loan.days_remaining !== undefined &&
-                                loan.days_remaining < 0);
-
-                            const isDueSoon =
-                              !isOverdue &&
-                              (loan.next_due_status === "due_soon" ||
-                                (loan.days_remaining !== null &&
-                                  loan.days_remaining !== undefined &&
-                                  loan.days_remaining <= 3 &&
-                                  loan.days_remaining >= 0));
-
-                            const isCompleted = loan.status === "completed";
-                            const isArchived = loan.status === "closed";
-
-                            return (
-                              <div
-                                key={loan.id}
-                                onClick={() => router.push(`/emis/${loan.id}`)}
-                                className="bg-white rounded-[16px] p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] border border-slate-100 space-y-4 hover:shadow-lg transition-all cursor-pointer group"
-                              >
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="flex items-center gap-3 min-w-0">
-                                    <div
-                                      className={cn(
-                                        "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs group-hover:scale-105 transition-transform",
-                                        getCategoryBgClass(loan.loan_category)
-                                      )}
-                                    >
-                                      {getCategoryIcon(loan.loan_category)}
-                                    </div>
-                                    <div className="min-w-0">
-                                      <Link
-                                        href={`/emis/${loan.id}`}
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="font-black text-slate-900 group-hover:text-emerald-700 transition-colors block text-sm truncate"
-                                      >
-                                        {loan.loan_name}
-                                      </Link>
-                                      <span className="text-[11px] font-medium text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
-                                        <BankLogo bankName={loan.lender_name} size="xs" />
-                                        <span className="font-semibold text-slate-600 truncate">
-                                          {loan.lender_name}
-                                        </span>
-                                        <span>•</span>
-                                        <span className="truncate">{loan.loan_category}</span>
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  <span
-                                    suppressHydrationWarning
-                                    className="text-base font-black text-[#02361B] shrink-0"
-                                  >
-                                    {formatCurrency(loan.emi_amount, loan.currency || user?.preferred_currency || "INR")}
-                                  </span>
-                                </div>
-
-                                {(loan.payment_method === "Auto Debit" || loan.debit_bank_name) && (
-                                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                                    <span className="text-slate-500 font-medium">Auto-Debit Mandate:</span>
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                                      <RotateCcw className="w-2.5 h-2.5" />
-                                      <span>{loan.debit_bank_name || loan.lender_name}</span>
-                                      {loan.debit_account_number && (
-                                        <span className="text-emerald-600/80 font-mono">({loan.debit_account_number})</span>
-                                      )}
-                                    </span>
-                                  </div>
-                                )}
-
-                                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                                  <span className="text-slate-500 font-medium">Next Due:</span>
-                                  <div className="text-right">
-                                    {isCompleted ? (
-                                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-                                        All Paid
-                                      </span>
-                                    ) : isArchived ? (
-                                      <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
-                                        Archived
-                                      </span>
-                                    ) : (
-                                      <>
-                                        <span className="font-bold text-slate-800">
-                                          {loan.next_due_date || "—"}
-                                        </span>
-                                        {loan.days_remaining !== null && (
-                                          <span
-                                            className={cn(
-                                              "text-[10px] font-black ml-1.5 px-2 py-0.5 rounded-full border",
-                                              isOverdue
-                                                ? "bg-rose-100/80 text-rose-800 border-rose-200"
-                                                : isDueSoon
-                                                ? "bg-rose-50 text-rose-700 border-rose-200"
-                                                : "bg-amber-50 text-amber-800 border-amber-200/80"
-                                            )}
-                                          >
-                                            {isOverdue
-                                              ? `${Math.abs(loan.days_remaining ?? 0)}d overdue`
-                                              : `${loan.days_remaining}d left`}
-                                          </span>
-                                        )}
-                                      </>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div>
-                                  <div className="flex items-center justify-between text-[11px] font-black text-slate-600 mb-1.5">
-                                    <span>
-                                      {loan.paid_emis} / {loan.total_emis} EMIs
-                                    </span>
-                                    <span className="text-emerald-700 font-black">
-                                      {loan.progress_percentage}%
-                                    </span>
-                                  </div>
-                                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                    <div
-                                      className={cn(
-                                        "h-full rounded-full transition-all duration-500",
-                                        loan.progress_percentage > 0
-                                          ? "bg-gradient-to-r from-emerald-500 to-[#1C9E30] shadow-2xs"
-                                          : "bg-transparent"
-                                      )}
-                                      style={{ width: `${loan.progress_percentage}%` }}
-                                    />
-                                  </div>
-                                </div>
-
-                                <div className="pt-2 flex items-center gap-2">
-                                  {isCompleted || isArchived ? (
-                                    <Link href={`/emis/${loan.id}`} className="w-full" onClick={(e) => e.stopPropagation()}>
-                                      <button
-                                        type="button"
-                                        className="w-full h-10 sm:h-9 min-h-[40px] sm:min-h-[36px] rounded-[12px] sm:rounded-[10px] border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold bg-white hover:bg-slate-50 transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95 touch-manipulation"
-                                      >
-                                        <span>View Account Details</span>
-                                        <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-                                      </button>
-                                    </Link>
-                                  ) : (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setSelectedEmiForPay(loan);
-                                        }}
-                                        className="flex-1 h-10 sm:h-9 min-h-[40px] sm:min-h-[36px] rounded-[12px] sm:rounded-[10px] btn-gradient-glow text-white text-xs font-black shadow-xs hover:shadow-emerald-500/25 flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 touch-manipulation"
-                                      >
-                                        <Check className="w-3.5 h-3.5" />
-                                        <span>Mark Paid</span>
-                                      </button>
-                                      <Link href={`/emis/${loan.id}`} className="flex-1" onClick={(e) => e.stopPropagation()}>
-                                        <button
-                                          type="button"
-                                          className="w-full h-10 sm:h-9 min-h-[40px] sm:min-h-[36px] rounded-[12px] sm:rounded-[10px] border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold bg-white hover:bg-slate-50 transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95 touch-manipulation"
-                                        >
-                                          <span>Details</span>
-                                          <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-                                        </button>
-                                      </Link>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
-                    </div>
-                  )
+                  </>
                 )}
               </div>
             </div>
-          </div>
 
-            {/* Right Column (Desktop Only - Locked): Next Payment & Mini Calendar */}
-            <div className="hidden lg:block w-[350px] xl:w-[380px] shrink-0 space-y-5">
-              <NextPaymentCard
+
+            {/* Right Column (Desktop Only): 3D Next Payment Carousel & Mini Calendar */}
+            <div className="hidden lg:block w-[375px] shrink-0 space-y-4">
+              <EmiHeroCarousel3D
+                key={`desktop-hero-${activeWorkspace.id}`}
+                variant="desktop-widget"
                 cards={upcomingMonthCards}
-                heroData={apiData?.next_emi_hero}
-                onPaymentRecorded={loadEmis}
+                heroData={safeApiData?.next_emi_hero}
+                onPaymentRecorded={refreshAfterMutation}
                 isLoading={isInitialLoading}
               />
-              <MiniCalendar />
+              <MiniCalendar
+                key={`cal-${activeWorkspace.id}`}
+                isExternalLoading={isInitialLoading}
+              />
             </div>
+          </div>
+            </div>
+
+            {/* Mobile-Only Bottom-Left Wave Design seamlessly blended inside the sheet */}
+            <BottomLeftFlowingWaves
+              gradientPrefix="emi-mobile"
+              className="lg:hidden fixed bottom-0 left-0 z-0"
+            />
           </div>
         </div>
       </div>
 
-      {/* Mobile Bottom Sheet Filters Tray */}
-      {isMobileFilterOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:hidden bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150 select-none">
-          <div className="bg-white rounded-t-[28px] border-t border-slate-200/90 shadow-2xl w-full p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-4 animate-in slide-in-from-bottom duration-200 max-h-[85vh] overflow-y-auto">
-            {/* Drag Handle */}
-            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto -mt-1 mb-2" />
+      {/* Mobile Bottom Sheet EMI Due Calendar (Matches #EDF8F2 Sheet & White Card Standard) */}
+      {isMobileCalendarOpen &&
+        mounted &&
+        createPortal(
+          <div
+            onClick={() => setIsMobileCalendarOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-emi-calendar-title"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-lg bg-[#EDF8F2] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-emerald-100/80 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] animate-sheet-up sm:animate-popup-enter"
+            >
+              {/* Sheet Header */}
+              <div className="px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0">
+                <div className="w-10 h-1 bg-emerald-950/15 rounded-full mx-auto mb-3 sm:hidden" />
 
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-emerald-700" />
-                <h3 className="text-base font-black text-[#02361B]">Filters & Refinements</h3>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3
+                      id="mobile-emi-calendar-title"
+                      className="text-[20px] sm:text-[22px] font-black tracking-tight text-[#02361B] leading-tight"
+                    >
+                      EMI Due Calendar
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
+                      Track monthly due dates and upcoming EMIs.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileCalendarOpen(false)}
+                    className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white text-[#02361B] hover:text-emerald-700 border border-white/90 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
+                    aria-label="Close EMI Due Calendar"
+                  >
+                    <X className="w-4.5 h-4.5 stroke-[2.2]" />
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsMobileFilterOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center touch-manipulation active:scale-95"
-                aria-label="Close filters"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            {/* Filter by Category */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Loan Category
-              </label>
-              <CustomDropdown
-                value={categoryFilter}
-                onChange={setCategoryFilter}
-                options={categoryFilterOptions}
-                className="w-full"
-              />
+              {/* Calendar Body */}
+              <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
+                <MiniCalendar
+                  key={`mobile-cal-${activeWorkspace.id}`}
+                  onSelectEvent={() => setIsMobileCalendarOpen(false)}
+                />
+              </div>
             </div>
+          </div>,
+          document.body
+        )}
 
-            {/* Filter by Bank */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Lending Bank
-              </label>
-              <CustomDropdown
-                value={bankFilter}
-                onChange={setBankFilter}
-                options={bankFilterOptions}
-                className="w-full"
-              />
-            </div>
+      {/* Mobile Bottom Sheet Filters Tray (Matches #EDF8F2 Sheet & White Card Standard) */}
+      {isMobileFilterOpen &&
+        mounted &&
+        createPortal(
+          <div
+            onClick={closeMobileFilters}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-emi-filters-title"
+            className="fixed inset-0 z-[100] flex items-end sm:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full bg-[#EDF8F2] rounded-t-[28px] border-t border-emerald-100/80 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] animate-sheet-up"
+            >
+              {/* Sheet Header */}
+              <div className="px-4 pt-2.5 pb-3 shrink-0">
+                <div className="w-10 h-1 bg-emerald-950/15 rounded-full mx-auto mb-3" />
 
-            {/* Filter by Status */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Payment Status
-              </label>
-              <CustomDropdown
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={statusFilterOptions}
-                className="w-full"
-              />
-            </div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3
+                      id="mobile-emi-filters-title"
+                      className="text-[20px] font-black tracking-tight text-[#02361B] leading-tight"
+                    >
+                      Filters &amp; Refinements
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
+                      Narrow down loans by category, lender, or status.
+                    </p>
+                  </div>
 
-            {/* Bottom Sheet Actions */}
-            <div className="flex items-center gap-2.5 pt-3 border-t border-slate-100">
-              {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={closeMobileFilters}
+                    className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white text-[#02361B] hover:text-emerald-700 border border-white/90 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
+                    aria-label="Close filters"
+                  >
+                    <X className="w-4.5 h-4.5 stroke-[2.2]" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Main White Key-Value Accordion Filter Card */}
+              <div className="flex-1 overflow-y-auto px-4 pb-3">
+                <div className="bg-white rounded-[22px] border border-emerald-100/85 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] divide-y divide-slate-100 px-4 animate-emi-loan-in">
+                  {[
+                    {
+                      key: "category" as const,
+                      label: "Loan Category",
+                      value: categoryFilter,
+                      onChange: setCategoryFilter,
+                      options: categoryFilterOptions as DropdownOption[],
+                    },
+                    {
+                      key: "bank" as const,
+                      label: "Lending Bank",
+                      value: bankFilter,
+                      onChange: setBankFilter,
+                      options: bankFilterOptions as DropdownOption[],
+                    },
+                    {
+                      key: "status" as const,
+                      label: "Payment Status",
+                      value: statusFilter,
+                      onChange: setStatusFilter,
+                      options: statusFilterOptions as DropdownOption[],
+                    },
+                  ].map((section) => {
+                    const isSectionOpen = openFilterSection === section.key;
+                    const selectedOption = section.options.find(
+                      (opt) => opt.value === section.value
+                    );
+                    const isFiltered = section.value !== "All";
+
+                    return (
+                      <div key={section.key}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenFilterSection((prev) =>
+                              prev === section.key ? null : section.key
+                            )
+                          }
+                          aria-expanded={isSectionOpen}
+                          className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer touch-manipulation"
+                        >
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-xs font-medium text-slate-500">
+                              {section.label}
+                            </span>
+                            {isFiltered && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#1C9E30] shrink-0" />
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
+                            {selectedOption?.icon && (
+                              <span className="shrink-0 flex items-center">
+                                {selectedOption.icon}
+                              </span>
+                            )}
+                            <span
+                              className={cn(
+                                "text-[13.5px] font-bold truncate",
+                                isFiltered ? "text-[#0E6A39]" : "text-[#02361B]"
+                              )}
+                            >
+                              {selectedOption?.label || section.value}
+                            </span>
+                            <ChevronDown
+                              className={cn(
+                                "w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0",
+                                isSectionOpen && "rotate-180 text-[#0E6A39]"
+                              )}
+                            />
+                          </div>
+                        </button>
+
+                        {isSectionOpen && (
+                          <div className="pb-3.5 pt-0.5 flex flex-wrap gap-1.5 max-h-44 overflow-y-auto animate-in fade-in duration-150">
+                            {section.options.map((opt) => {
+                              const isSelected = section.value === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => {
+                                    section.onChange(opt.value);
+                                    setOpenFilterSection(null);
+                                  }}
+                                  className={cn(
+                                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95 touch-manipulation",
+                                    isSelected
+                                      ? "bg-[#E9F9EF] border-[#9ADBB8] text-[#02361B] shadow-2xs"
+                                      : "bg-[#F8FCFA] hover:bg-emerald-50/60 border-slate-200/80 text-slate-600"
+                                  )}
+                                >
+                                  {opt.icon && (
+                                    <span className="shrink-0 flex items-center">{opt.icon}</span>
+                                  )}
+                                  <span>{opt.label}</span>
+                                  {isSelected && (
+                                    <Check className="w-3 h-3 text-[#1C9E30] stroke-[2.6] shrink-0" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Sticky Pill Footer CTA */}
+              <div className="px-4 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 shrink-0">
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetAllFilters();
+                      closeMobileFilters();
+                    }}
+                    className="h-11.5 px-5 rounded-full border border-emerald-200/80 bg-white text-[#02361B] text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation"
+                  >
+                    Reset
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => {
-                    resetAllFilters();
-                    setIsMobileFilterOpen(false);
-                  }}
-                  className="flex-1 h-11 rounded-[12px] border border-slate-200 bg-white text-slate-700 text-xs font-bold active:scale-95 touch-manipulation"
+                  onClick={closeMobileFilters}
+                  className="flex-1 min-h-[46px] h-11.5 rounded-full btn-gradient-glow text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-600/20 active:scale-[0.98] transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 touch-manipulation"
                 >
-                  Reset All
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>
+                    Apply Filters{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
+                  </span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsMobileFilterOpen(false)}
-                className="flex-1 h-11 rounded-[12px] btn-gradient-glow text-white text-xs font-bold active:scale-95 touch-manipulation shadow-xs"
-              >
-                Apply Filters {activeFiltersCount > 0 ? `(${activeFiltersCount})` : ""}
-              </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Delete Confirmation Modal - Native Bottom Sheet on Mobile */}
       {loanToDelete && (
@@ -2362,9 +2382,20 @@ export default function EmiManagementPage() {
         isOpen={Boolean(selectedEmiForPay)}
         onClose={() => setSelectedEmiForPay(null)}
         emi={selectedEmiForPay}
-        onSuccess={() => {
-          loadEmis();
-        }}
+        onSuccess={refreshAfterMutation}
+      />
+
+      {/* Smart Discoveries Bottom Sheet (Mobile) / Centered Modal (Desktop) */}
+      <SmartDiscoveriesQueryTrigger onOpen={() => setIsDiscoveriesOpen(true)} />
+      <SmartDiscoveriesSheet
+        isOpen={isDiscoveriesOpen}
+        onClose={() => setIsDiscoveriesOpen(false)}
+        module="emi"
+        theme="emerald"
+        events={emiDiscoveries}
+        onRefresh={handleRefreshDiscoveries}
+        onEditDiscovery={handleEditEmiDiscovery}
+        onApprovalSuccess={refreshAfterMutation}
       />
     </DashboardLayout>
   );

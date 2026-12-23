@@ -1,18 +1,44 @@
 import React from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { DocumentStatCardRow } from "@/components/documents/DocumentStatCardRow";
+import { DocumentListSkeleton } from "@/components/documents/DocumentListSkeleton";
+import { TopRightFlowingWaves } from "@/components/layout/AppWaveBackground";
 
 export default function DocumentsLoading() {
   return (
     <DashboardLayout>
-      <div className="relative pt-3.5 sm:pt-5 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-hidden select-none min-h-[calc(100dvh-6rem)] flex items-center justify-center">
-        <div className="relative z-10 w-full max-w-sm mx-auto text-center space-y-5 py-6 animate-pulse">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-200/80 mx-auto" />
-          <div className="space-y-2">
-            <div className="h-8 w-36 bg-slate-200/80 rounded-xl mx-auto" />
-            <div className="h-6 w-24 bg-slate-200/50 rounded-full mx-auto" />
+      <TopRightFlowingWaves
+        theme="amber"
+        gradientPrefix="doc-mobile-loading"
+        className="lg:hidden fixed top-0 right-0 z-0"
+      />
+      <div className="relative z-10 mx-auto max-w-[1360px] px-3.5 sm:px-6 lg:px-8 xl:px-10 py-5 sm:py-6">
+        <div className="flex flex-col lg:flex-row gap-5 xl:gap-6 items-start">
+          {/* Main Left Column */}
+          <div className="flex-1 min-w-0 w-full space-y-4 sm:space-y-5">
+            <div className="flex items-center gap-3 animate-pulse">
+              <div className="h-7 sm:h-8 w-44 rounded-lg bg-amber-100/80" />
+              <div className="h-6 w-28 rounded-full bg-amber-50 border border-amber-100" />
+            </div>
+
+            <DocumentStatCardRow isLoading={true} />
+
+            <div className="flex items-center justify-between gap-2 animate-pulse pt-1">
+              <div className="h-6 w-36 rounded-lg bg-amber-100/70" />
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-full bg-white border border-amber-100" />
+                <div className="w-9 h-9 rounded-full bg-white border border-amber-100" />
+                <div className="hidden sm:block h-9 w-32 rounded-full bg-amber-200/70" />
+              </div>
+            </div>
+
+            <DocumentListSkeleton viewMode="grid" count={6} />
           </div>
-          <div className="pt-2">
-            <div className="h-10 w-48 bg-slate-200/70 rounded-xl mx-auto" />
+
+          {/* Desktop Right Rail */}
+          <div className="hidden lg:block w-[375px] shrink-0 space-y-4 animate-pulse">
+            <div className="h-[260px] rounded-[24px] bg-gradient-to-br from-[#FFFBF2] via-[#FFF1D6] to-[#FFE7C2] border border-amber-100/90" />
+            <div className="h-[340px] rounded-[22px] bg-white border border-amber-100/90 shadow-[0_12px_34px_-8px_rgba(74,20,3,0.08)]" />
           </div>
         </div>
       </div>

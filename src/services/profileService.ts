@@ -3,6 +3,8 @@ import { ApiResponse } from "@/types";
 
 export interface NotificationPreferences {
   email_enabled: boolean;
+  browser_push_enabled?: boolean;
+  mobile_push_enabled?: boolean;
   rem_7_days: boolean;
   rem_3_days: boolean;
   rem_1_day: boolean;
@@ -10,6 +12,7 @@ export interface NotificationPreferences {
   rem_overdue: boolean;
   email_receipts?: boolean;
   group_payment_push?: boolean;
+  default_reminder_time?: string;
 }
 
 export interface ProfileDetails {
@@ -117,21 +120,10 @@ export const profileService = {
   },
 
   /**
-   * Export all vault data as JSON file
-   */
-  async exportData(): Promise<Blob> {
-    const response = await apiClient.get<ApiResponse<unknown>>("/profile/export");
-    const jsonStr = JSON.stringify(response.data.data, null, 2);
-    return new Blob([jsonStr], { type: "application/json" });
-  },
-
-  /**
    * Delete account and personal vault
    */
-  async deleteAccount(confirmPassword?: string): Promise<void> {
-    await apiClient.delete("/profile", {
-      data: { confirm_password: confirmPassword },
-    });
+  async deleteAccount(): Promise<void> {
+    await apiClient.delete("/profile");
   },
 };
 

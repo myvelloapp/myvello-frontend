@@ -17,6 +17,9 @@ export interface User {
   has_completed_onboarding?: boolean;
   is_currency_locked?: boolean;
   active_emis_count?: number;
+  notification_preferences?: {
+    default_reminder_time?: string;
+  };
   status: "active" | "suspended" | "pending";
   created_at: string;
   updated_at: string;
@@ -84,6 +87,9 @@ export interface Emi {
   loan_tenure_months: number;
   total_emis: number;
   reminder_days_before?: number[] | null;
+  reminder_time?: string | null;
+  effective_reminder_time?: string | null;
+  is_custom_reminder_time?: boolean;
   payment_method?: string | null;
   debit_bank_name?: string | null;
   debit_account_number?: string | null;
@@ -178,4 +184,58 @@ export interface ApiResponse<T = unknown> {
   message?: string;
   data: T;
   errors?: Record<string, string[]>;
+}
+
+export type UnifiedPaymentModule = "all" | "emi" | "subscription" | (string & {});
+
+export interface UnifiedPaymentEntity {
+  id: number;
+  type: string;
+  url?: string;
+  merchant?: string;
+  logo_url?: string | null;
+  website_url?: string | null;
+  category_name?: string | null;
+  billing_cycle?: string;
+  installment_number?: number;
+  ownership_type?: string;
+  family_id?: number | null;
+}
+
+export interface UnifiedPaymentItem {
+  id: string;
+  record_id: number;
+  module: string;
+  module_label: string;
+  title: string;
+  subtitle?: string | null;
+  provider_name?: string | null;
+  category?: string | null;
+  cycle_label?: string | null;
+  currency?: string;
+  amount: string | number;
+  paid_amount?: string | number;
+  payment_date: string;
+  payment_method: string;
+  transaction_reference?: string | null;
+  payment_status?: string;
+  source?: string;
+  notes?: string | null;
+  created_at?: string;
+  user?: PaymentUserSummary | null;
+  entity?: UnifiedPaymentEntity | null;
+  emi_id?: number | null;
+  emi_schedule_id?: number | null;
+  emi?: EmiPaymentEmiSummary | null;
+  schedule?: EmiPaymentScheduleSummary | null;
+}
+
+export interface UnifiedPaymentHistoryResponse {
+  data: UnifiedPaymentItem[];
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+  module_counts: Record<string, number>;
+  available_modules?: Array<{ key: string; label: string }>;
 }

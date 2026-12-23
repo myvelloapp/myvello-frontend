@@ -1,11 +1,20 @@
 import axios from "axios";
 
-const BACKEND_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || `${BACKEND_BASE_URL}/api/v1`;
+function normalizeLocalBackendUrl(url: string): string {
+  // php artisan serve binds IPv4 127.0.0.1:8000 only; bypass Windows ::1 IPv6 connect refusal delay
+  return url.replace(/^http:\/\/localhost:8000(?=\/|$)/i, "http://127.0.0.1:8000");
+}
+
+const BACKEND_BASE_URL = normalizeLocalBackendUrl(
+  process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000"
+);
+const API_BASE_URL = normalizeLocalBackendUrl(
+  process.env.NEXT_PUBLIC_API_URL || `${BACKEND_BASE_URL}/api/v1`
+);
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 30000,
   headers: {
     "Accept": "application/json",
     "Content-Type": "application/json",
@@ -35,7 +44,14 @@ apiClient.interceptors.response.use(
       document.cookie = "myvello_token=; path=/; max-age=0; SameSite=Lax";
 
       const pathname = window.location.pathname;
-      const isPublicPath = ["/login", "/register", "/forgot-password", "/verify-email", "/auth"].some(
+      const isPublicPath = [
+        "/login",
+        "/register",
+        "/forgot-password",
+        "/verify-email",
+        "/auth",
+        "/shared-document",
+      ].some(
         (p) => pathname === p || pathname.startsWith(`${p}/`)
       );
 

@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft,
   Eye,
   EyeOff,
   AlertCircle,
@@ -17,6 +16,8 @@ import {
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { BackButton } from "@/components/common/BackButton";
+import { WhatsAppInlineButton } from "@/components/auth/WhatsAppInlineButton";
 import { cn } from "@/lib/utils";
 
 export function LoginFormSkeleton() {
@@ -135,7 +136,7 @@ export default function LoginPage() {
           return;
         }
       }
-      router.replace("/emis");
+      router.replace("/dashboard");
     }
   }, [isAuthLoading, isAuthenticated, user, router]);
 
@@ -208,23 +209,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-white relative overflow-x-hidden select-none">
+    <div className="theme-auth min-h-dvh lg:h-dvh lg:overflow-hidden w-full flex flex-col lg:flex-row bg-white relative overflow-x-hidden select-none">
       {/* Mobile top accent gradient bar */}
-      <div className="lg:hidden fixed top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#b0fd01] via-[#10b981] to-[#02361b] z-50 pointer-events-none" />
+      <div className="lg:hidden fixed top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#F59E0B] via-[#B45309] to-[#141210] z-50 pointer-events-none" />
 
       {/* Left Column: Login Form Section (Native Wrap & Thumb-Friendly Mobile Layout) */}
-      <div className="w-full lg:w-[460px] xl:w-[500px] 2xl:w-[560px] shrink-0 min-h-dvh bg-white relative flex flex-col justify-between px-4 sm:px-8 lg:px-10 xl:px-12 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,calc(1rem+env(safe-area-inset-bottom)))] overflow-y-auto">
+      <div className="w-full lg:w-[460px] xl:w-[500px] 2xl:w-[560px] shrink-0 min-h-dvh lg:h-dvh bg-white relative flex flex-col justify-between px-4 sm:px-8 lg:px-10 xl:px-12 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,calc(1rem+env(safe-area-inset-bottom)))] overflow-y-auto">
         {/* Top Header: Safe-Area Compliant 44px Back Button (hidden in standalone app mode to prevent backing to marketing landing page) */}
         {!isStandalone ? (
           <div className="pt-2 sm:pt-0">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="w-11 h-11 rounded-[14px] sm:rounded-[16px] border border-slate-200/90 bg-white shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] hover:bg-slate-50 flex items-center justify-center transition-all text-slate-600 hover:text-slate-900 cursor-pointer hover:border-slate-300 active:scale-95 touch-manipulation"
-              aria-label="Go back"
-            >
-              <ChevronLeft className="w-5 h-5 text-slate-600" strokeWidth={2.2} />
-            </button>
+            <BackButton variant="auth" fallback="/" />
           </div>
         ) : (
           <div className="pt-2 sm:pt-0 h-11" />
@@ -241,17 +235,20 @@ export default function LoginPage() {
             </div>
 
             {/* Heading */}
-            <h1 className="text-2xl sm:text-[28px] font-black text-[#02361B] tracking-tight leading-[1.2] mb-6">
+            <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-6">
               Welcome back to
               <br />
               your account
             </h1>
 
+            {/* WhatsApp Passwordless Sign-in Option (Inline Geo Country Code + Reverse OTP) */}
+            <WhatsAppInlineButton mode="login" />
+
             {/* Google Sign-in Option (44px Minimum Touch Target) */}
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="w-full min-h-[44px] h-11 flex items-center justify-center gap-2.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-extrabold shadow-2xs transition-all cursor-pointer hover:border-slate-300 active:scale-[0.98] touch-manipulation"
+              className="mt-2.5 w-full min-h-[44px] h-11 flex items-center justify-center gap-2.5 rounded-xl border border-stone-200/90 bg-[#FAF9F7] hover:bg-stone-100/80 hover:border-stone-300 text-[#141210] text-xs sm:text-sm font-extrabold shadow-2xs transition-all cursor-pointer active:scale-[0.98] touch-manipulation"
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -308,7 +305,7 @@ export default function LoginPage() {
                     "text-[16px] sm:text-[13px] text-slate-900 placeholder:text-slate-400 placeholder:font-normal",
                     emailError
                       ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 bg-rose-50/20 text-rose-900"
-                      : "border-slate-200/90 bg-white hover:border-slate-300 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      : "border-slate-200/90 bg-white hover:border-slate-300 focus:bg-white focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20"
                   )}
                 />
                 {emailError && (
@@ -326,7 +323,7 @@ export default function LoginPage() {
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="text-xs font-bold text-emerald-600 hover:text-emerald-800 active:opacity-75 transition-colors py-1 px-1.5 -mr-1.5 touch-manipulation inline-flex items-center"
+                    className="text-xs font-bold text-amber-700 hover:text-amber-900 active:opacity-75 transition-colors py-1 px-1.5 -mr-1.5 touch-manipulation inline-flex items-center"
                   >
                     Forgot password?
                   </Link>
@@ -350,7 +347,7 @@ export default function LoginPage() {
                       "text-[16px] sm:text-[13px] text-slate-900 placeholder:text-slate-400 placeholder:font-normal",
                       passwordError
                         ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 bg-rose-50/20 text-rose-900"
-                        : "border-slate-200/90 bg-white hover:border-slate-300 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                        : "border-slate-200/90 bg-white hover:border-slate-300 focus:bg-white focus:border-amber-600 focus:ring-2 focus:ring-amber-500/20"
                     )}
                   />
                   <button
@@ -384,7 +381,7 @@ export default function LoginPage() {
                       className={cn(
                         "w-4 h-4 rounded-[5px] flex items-center justify-center transition-all duration-200",
                         rememberMe
-                          ? "btn-gradient-glow text-white shadow-xs shadow-emerald-500/25"
+                          ? "btn-gradient-obsidian text-white shadow-xs shadow-amber-700/25"
                           : "border border-slate-300 bg-white group-hover:border-slate-400 group-hover:bg-slate-50/50"
                       )}
                     >
@@ -397,8 +394,8 @@ export default function LoginPage() {
 
               {/* Email Verified Success Message */}
               {successMessage && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-start gap-2.5 text-emerald-700 text-xs font-semibold animate-in fade-in duration-150">
-                  <Check className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 flex items-start gap-2.5 text-amber-800 text-xs font-semibold animate-in fade-in duration-150">
+                  <Check className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
                   <span className="leading-relaxed">{successMessage}</span>
                 </div>
               )}
@@ -416,7 +413,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full min-h-[48px] h-12 btn-gradient-glow text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed active:scale-[0.98] transition-all touch-manipulation shadow-md shadow-emerald-500/25"
+                  className="w-full min-h-[48px] h-12 btn-gradient-obsidian text-white text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed active:scale-[0.98] transition-all touch-manipulation shadow-md shadow-amber-700/25"
                 >
                   {isLoading ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -432,7 +429,7 @@ export default function LoginPage() {
               Don&apos;t have an account?{" "}
               <Link
                 href="/register"
-                className="font-bold text-emerald-600 hover:text-emerald-800 active:opacity-75 transition-colors py-2 inline-block touch-manipulation"
+                className="font-bold text-amber-700 hover:text-amber-900 active:opacity-75 transition-colors py-2 inline-block touch-manipulation"
               >
                 Sign Up
               </Link>
@@ -445,7 +442,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Column: Fixed Brand Gradient Background with Pattern Overlay (Desktop Only) */}
-      <div className="hidden lg:flex flex-1 relative overflow-hidden min-h-dvh bg-theme-gradient flex-col justify-between p-10 xl:p-14 2xl:p-16 text-white select-none">
+      <div className="hidden lg:flex flex-1 relative overflow-hidden min-h-dvh lg:h-dvh bg-theme-gradient flex-col justify-between p-10 xl:p-14 2xl:p-16 text-white select-none">
         <div className="absolute inset-0 bg-auth-pattern" />
       </div>
     </div>

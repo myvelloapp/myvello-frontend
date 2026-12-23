@@ -37,7 +37,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand Info */}
           <div className="space-y-4 md:col-span-1">
-            <BrandLogo className="h-8 w-auto" />
+            <BrandLogo className="h-8 lg:h-9 w-auto" />
             <p className="text-xs text-slate-500 leading-relaxed font-normal">
               Myvello is India&apos;s intelligent, private loan and EMI central tracker. Designed for families and individuals to safeguard bank balances and prevent costly auto-debit bounce penalties.
             </p>

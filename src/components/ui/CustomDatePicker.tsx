@@ -13,12 +13,15 @@ interface CustomDatePickerProps {
   value: string; // ISO date string "YYYY-MM-DD"
   onChange: (value: string) => void;
   placeholder?: string;
+  label?: string;
   minDate?: string;
   maxDate?: string;
   disabled?: boolean;
   required?: boolean;
   className?: string;
   hasError?: boolean;
+  variant?: "default" | "grouped";
+  theme?: "emerald" | "violet" | "amber" | "maroon";
 }
 
 const MONTH_NAMES = [
@@ -42,13 +45,20 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   value,
   onChange,
   placeholder = "Select date...",
+  label,
   minDate: _minDate,
   maxDate: _maxDate,
   disabled = false,
   required = false,
   className,
   hasError = false,
+  variant = "default",
+  theme = "emerald",
 }) => {
+  const isGrouped = variant === "grouped";
+  const isViolet = theme === "violet";
+  const isAmber = theme === "amber";
+  const isMaroon = theme === "maroon";
   const [isOpen, setIsOpen] = useState(false);
   const [openUpwards, setOpenUpwards] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -91,9 +101,9 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     }
   }, [isOpen]);
 
-  // Auto-detect if popover should open upwards
+  // Auto-detect if floating popover should open upwards (only needed for default non-grouped popover)
   useEffect(() => {
-    if (isOpen && containerRef.current && typeof window !== "undefined") {
+    if (!isGrouped && isOpen && containerRef.current && typeof window !== "undefined") {
       const rect = containerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       if (spaceBelow < 320 && rect.top > spaceBelow) {
@@ -102,7 +112,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
         setOpenUpwards(false);
       }
     }
-  }, [isOpen]);
+  }, [isGrouped, isOpen]);
 
   // Navigate months
   const handlePrevMonth = () => {
@@ -138,7 +148,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     onChange("");
   };
 
-  // Format date for button display: "08 Nov, 2026"
+  // Format date for button display: "09 Dec 2026" (grouped) or "08 Nov, 2026"
   const formattedDisplay = useMemo(() => {
     if (!value) return "";
     const parts = value.split("-");
@@ -148,7 +158,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     const d = parseInt(parts[2], 10);
     const dateObj = new Date(y, m, d);
     if (isNaN(dateObj.getTime())) return value;
-    return dateObj.toLocaleDateString("en-IN", {
+    return dateObj.toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -222,144 +232,435 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     setIsOpen(false);
   };
 
+  const renderCalendarContent = () => (
+    <>
+      {/* Month / Year Navigation */}
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={handlePrevMonth}
+          className={cn(
+            "w-8 h-8 rounded-lg bg-white border flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
+            isMaroon
+              ? "border-[#F5D5DC] text-[#6B0F2B] hover:bg-[#FCEEF1] hover:border-[#881337]/40 hover:text-[#4A0D1D]"
+              : isViolet
+              ? "border-slate-200/80 text-slate-600 hover:border-violet-300 hover:text-[#1E1042]"
+              : isAmber
+              ? "border-slate-200/80 text-slate-600 hover:border-amber-300 hover:text-[#451A03]"
+              : "border-slate-200/80 text-slate-600 hover:border-emerald-300 hover:text-[#02361B]"
+          )}
+          title="Previous Month"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        <div
+          className={cn(
+            "text-xs font-black tracking-tight",
+            isViolet
+              ? "text-[#1E1042]"
+              : isAmber
+              ? "text-[#451A03]"
+              : isMaroon
+              ? "text-[#4A0D1D]"
+              : "text-[#02361B]"
+          )}
+        >
+          {MONTH_NAMES[viewMonth]} {viewYear}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleNextMonth}
+          className={cn(
+            "w-8 h-8 rounded-lg bg-white border flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
+            isMaroon
+              ? "border-[#F5D5DC] text-[#6B0F2B] hover:bg-[#FCEEF1] hover:border-[#881337]/40 hover:text-[#4A0D1D]"
+              : isViolet
+              ? "border-slate-200/80 text-slate-600 hover:border-violet-300 hover:text-[#1E1042]"
+              : isAmber
+              ? "border-slate-200/80 text-slate-600 hover:border-amber-300 hover:text-[#451A03]"
+              : "border-slate-200/80 text-slate-600 hover:border-emerald-300 hover:text-[#02361B]"
+          )}
+          title="Next Month"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Weekday Row */}
+      <div className="grid grid-cols-7 gap-1 text-center">
+        {WEEKDAYS.map((w) => (
+          <span
+            key={w}
+            className={cn(
+              "text-[10px] font-bold uppercase py-0.5",
+              isMaroon ? "text-[#8F5A66]" : "text-slate-400"
+            )}
+          >
+            {w}
+          </span>
+        ))}
+      </div>
+
+      {/* Days Grid */}
+      <div className="grid grid-cols-7 gap-1 text-xs">
+        {calendarCells.map((cell) => {
+          const isCurrentMonth = cell.monthOffset === 0;
+
+          return (
+            <button
+              key={cell.dateStr}
+              type="button"
+              onClick={() => handleSelectDay(cell.dateStr)}
+              className={cn(
+                "h-9 sm:h-8 w-full rounded-xl flex items-center justify-center text-xs font-semibold border transition-colors cursor-pointer active:scale-95 touch-manipulation",
+                cell.isSelected
+                  ? isViolet
+                    ? "bg-[#6D28D9] text-white border-[#6D28D9] font-bold shadow-2xs"
+                    : isAmber
+                    ? "bg-[#EA580C] text-white border-[#EA580C] font-bold shadow-2xs"
+                    : isMaroon
+                    ? "bg-gradient-to-br from-[#9F1239] to-[#6B0F2B] text-white border-[#881337] font-black shadow-xs"
+                    : "bg-[#0B8F3B] text-white border-[#0B8F3B] font-bold shadow-2xs"
+                  : isCurrentMonth
+                  ? cell.isToday
+                    ? isViolet
+                      ? "bg-violet-50 text-[#5B21B6] font-black border-violet-200/90"
+                      : isAmber
+                      ? "bg-amber-50 text-[#C2410C] font-black border-amber-200/90"
+                      : isMaroon
+                      ? "bg-[#FCEEF1] text-[#881337] font-black border-[#E5A4B4]"
+                      : "bg-emerald-50 text-[#0E6A39] font-black border-emerald-200/90"
+                    : isViolet
+                    ? "bg-white text-[#1E1042] border-slate-200/60 hover:border-violet-300 hover:bg-violet-50/40"
+                    : isAmber
+                    ? "bg-white text-[#451A03] border-slate-200/60 hover:border-amber-300 hover:bg-amber-50/40"
+                    : isMaroon
+                    ? "bg-white text-[#4A0D1D] border-[#F5D5DC] hover:border-[#881337]/45 hover:bg-[#FCEEF1]/70"
+                    : "bg-white text-[#02361B] border-slate-200/60 hover:border-emerald-300 hover:bg-emerald-50/40"
+                  : isMaroon
+                  ? "bg-transparent border-transparent text-[#8F5A66]/40 hover:text-[#6B0F2B]"
+                  : "bg-transparent border-transparent text-slate-300 hover:text-slate-500"
+              )}
+            >
+              {cell.day}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Quick Footer Row */}
+      <div
+        className={cn(
+          "pt-2 border-t flex items-center justify-between text-[11px]",
+          isMaroon ? "border-[#F5D5DC]" : "border-slate-100/90"
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            onChange("");
+            setIsOpen(false);
+          }}
+          className={cn(
+            "font-semibold cursor-pointer py-1 px-2 rounded-lg active:scale-95 touch-manipulation transition-colors",
+            isMaroon
+              ? "text-[#8F5A66] hover:text-[#4A0D1D] hover:bg-[#FCEEF1]"
+              : "text-slate-500 hover:text-slate-800"
+          )}
+        >
+          Clear
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToday}
+          className={cn(
+            "h-7 px-3 rounded-lg text-white text-[11px] font-bold cursor-pointer active:scale-95 touch-manipulation transition-opacity hover:opacity-95",
+            isViolet
+              ? "bg-[#5B21B6]"
+              : isAmber
+              ? "bg-[#C2410C]"
+              : isMaroon
+              ? "bg-gradient-to-r from-[#9F1239] to-[#6B0F2B] shadow-2xs"
+              : "bg-[#025E31]"
+          )}
+        >
+          Today
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <div ref={containerRef} className={cn("relative inline-block w-full text-left", className)}>
       {/* Trigger Button Input */}
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(
-          "w-full h-11 sm:h-10 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-xl border text-[16px] sm:text-sm font-semibold flex items-center justify-between transition-all select-none cursor-pointer group shadow-2xs active:scale-[0.99] touch-manipulation",
-          hasError
-            ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 bg-rose-50/20 text-rose-900"
-            : isOpen
-            ? "bg-white border-emerald-500 ring-2 ring-emerald-500/20 text-[#02361B]"
-            : "bg-white hover:bg-emerald-50/20 border-slate-200/90 text-[#02361B] hover:border-emerald-300",
-          disabled && "opacity-50 cursor-not-allowed bg-slate-50"
-        )}
-      >
-        <div className="flex items-center gap-2 truncate">
-          <CalendarIcon
-            className={cn(
-              "w-4 h-4 sm:w-3.5 sm:h-3.5 transition-colors shrink-0",
-              isOpen || value ? "text-emerald-700" : "text-slate-400 group-hover:text-emerald-600"
-            )}
-          />
-          {value ? (
-            <span className="font-bold text-slate-900 tracking-tight">{formattedDisplay}</span>
-          ) : (
-            <span className="text-slate-400 font-normal">{placeholder}</span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1">
-          {value && !disabled && (
-            <span
-              onClick={handleClear}
-              className="p-1.5 sm:p-0.5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center active:scale-95 touch-manipulation"
-              title="Clear date"
-            >
-              <X className="w-3.5 h-3.5" />
-            </span>
-          )}
-        </div>
-      </button>
-
-      {/* Floating Modern Calendar Popover */}
-      {isOpen && (
+      {isGrouped && isMaroon ? (
         <div
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          onClick={() => !disabled && setIsOpen((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (!disabled && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              setIsOpen((prev) => !prev);
+            }
+          }}
           className={cn(
-            "absolute z-50 w-[min(calc(100vw-2.5rem),19rem)] sm:w-72 bg-white rounded-2xl border border-slate-200/90",
-            "shadow-[0_12px_36px_-6px_rgba(15,23,42,0.14),0_4px_14px_-2px_rgba(15,23,42,0.06)]",
-            "p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150 right-0 sm:right-auto left-auto sm:left-0",
-            openUpwards ? "bottom-full mb-1.5" : "top-full mt-1.5"
+            "w-full px-4 py-2 min-h-[54px] flex items-center justify-between gap-2 transition-colors select-none cursor-pointer touch-manipulation",
+            hasError
+              ? "bg-rose-50/20"
+              : isOpen
+              ? "bg-[#FCEEF1]/55"
+              : "hover:bg-[#FDF6F7]",
+            disabled && "opacity-50 cursor-not-allowed"
           )}
         >
-          {/* Calendar Header with Navigation */}
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={handlePrevMonth}
-              className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
-              title="Previous Month"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <div className="text-xs font-black text-[#02361B] tracking-tight">
-              {MONTH_NAMES[viewMonth]} {viewYear}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleNextMonth}
-              className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
-              title="Next Month"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Weekday Row */}
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {WEEKDAYS.map((w) => (
-              <span key={w} className="text-[10px] font-extrabold text-slate-400 uppercase py-0.5">
-                {w}
+          <div className="flex-1 min-w-0">
+            <span className="text-[10.5px] font-bold text-[#8F5A66] block leading-none mb-1 truncate">
+              {label || placeholder}
+              {required && <span className="text-rose-500 font-bold ml-1">*</span>}
+            </span>
+            {value ? (
+              <span className="text-[14px] sm:text-sm font-bold text-[#4A0D1D] block leading-snug">
+                {formattedDisplay}
               </span>
-            ))}
+            ) : (
+              <span className="text-[14px] sm:text-sm font-medium text-[#8F5A66]/60 block leading-snug">
+                {placeholder}
+              </span>
+            )}
           </div>
 
-          {/* Days Grid */}
-          <div className="grid grid-cols-7 gap-1 text-xs">
-            {calendarCells.map((cell) => {
-              const isCurrentMonth = cell.monthOffset === 0;
-
-              return (
-                <button
-                  key={cell.dateStr}
-                  type="button"
-                  onClick={() => handleSelectDay(cell.dateStr)}
-                  className={cn(
-                    "h-9 sm:h-7 w-full rounded-lg flex items-center justify-center text-xs font-semibold transition-all cursor-pointer active:scale-95 touch-manipulation",
-                    cell.isSelected
-                      ? "btn-gradient-glow text-white font-bold shadow-xs shadow-emerald-500/25 scale-[1.02]"
-                      : isCurrentMonth
-                      ? cell.isToday
-                        ? "bg-emerald-50 text-emerald-800 font-black border border-emerald-200/80"
-                        : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#02361B]"
-                      : "text-slate-300 hover:text-slate-500 hover:bg-slate-50"
-                  )}
-                >
-                  {cell.day}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Quick Footer Action Row */}
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-            <button
-              type="button"
-              onClick={() => {
-                onChange("");
-                setIsOpen(false);
-              }}
-              className="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer py-1 px-2 rounded-lg active:scale-95 touch-manipulation"
-            >
-              Clear
-            </button>
-
-            <button
-              type="button"
-              onClick={handleToday}
-              className="text-emerald-700 hover:text-emerald-800 font-bold hover:underline cursor-pointer flex items-center gap-1 py-1 px-2 rounded-lg active:scale-95 touch-manipulation"
-            >
-              <span>Today</span>
-            </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {value && !disabled && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="p-1 rounded-md hover:bg-[#FCEEF1] text-[#8F5A66] hover:text-[#4A0D1D] transition-colors cursor-pointer"
+                title="Clear date"
+                aria-label="Clear date"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <CalendarIcon
+              className={cn(
+                "w-4 h-4 transition-colors",
+                isOpen || value ? "text-[#881337]" : "text-[#8F5A66]/65"
+              )}
+            />
           </div>
         </div>
+      ) : isGrouped ? (
+        <div
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          onClick={() => !disabled && setIsOpen((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (!disabled && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              setIsOpen((prev) => !prev);
+            }
+          }}
+          className={cn(
+            "w-full h-13 min-h-[52px] px-4 flex items-center justify-between gap-2 transition-colors select-none cursor-pointer touch-manipulation",
+            hasError
+              ? "bg-rose-50/20"
+              : isOpen
+              ? isViolet
+                ? "bg-violet-50/35"
+                : isAmber
+                ? "bg-amber-50/35"
+                : isMaroon
+                ? "bg-[#FCEEF1]/60"
+                : "bg-emerald-50/25"
+              : isMaroon
+              ? "hover:bg-[#FDF6F7]"
+              : "hover:bg-slate-50/50",
+            disabled && "opacity-50 cursor-not-allowed"
+          )}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={cn(
+                "w-6 h-6 rounded-md border flex items-center justify-center shrink-0",
+                isViolet
+                  ? "bg-violet-50 border-violet-200/70 text-[#5B21B6]"
+                  : isAmber
+                  ? "bg-amber-50 border-amber-200/80 text-[#9A3412]"
+                  : isMaroon
+                  ? "bg-[#FCEEF1] border-[#F5D5DC] text-[#881337]"
+                  : "bg-emerald-50 border-emerald-200/70 text-[#02361B]"
+              )}
+            >
+              <CalendarIcon
+                className={cn(
+                  "w-3.5 h-3.5",
+                  isViolet
+                    ? "text-[#6D28D9]"
+                    : isAmber
+                    ? "text-[#EA580C]"
+                    : isMaroon
+                    ? "text-[#881337]"
+                    : "text-emerald-700"
+                )}
+              />
+            </div>
+            <span
+              className={cn(
+                "text-[13px] sm:text-sm truncate",
+                isMaroon
+                  ? "font-semibold text-[#6B0F2B]"
+                  : "font-medium text-slate-500"
+              )}
+            >
+              {label || placeholder}
+              {required && <span className="text-rose-500 font-bold ml-1">*</span>}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {value ? (
+              <span
+                className={cn(
+                  "text-[14px] sm:text-sm font-black tracking-tight",
+                  isViolet
+                    ? "text-[#1E1042]"
+                    : isAmber
+                    ? "text-[#451A03]"
+                    : isMaroon
+                    ? "text-[#4A0D1D]"
+                    : "text-[#02361B]"
+                )}
+              >
+                {formattedDisplay}
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  "text-xs font-medium",
+                  isMaroon ? "text-[#8F5A66]/65" : "text-slate-400"
+                )}
+              >
+                {placeholder}
+              </span>
+            )}
+            {value && !disabled && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className={cn(
+                  "p-1 rounded-md transition-colors cursor-pointer",
+                  isMaroon
+                    ? "hover:bg-[#FCEEF1] text-[#8F5A66] hover:text-[#4A0D1D]"
+                    : "hover:bg-slate-100 text-slate-400 hover:text-slate-600"
+                )}
+                title="Clear date"
+                aria-label="Clear date"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setIsOpen((prev) => !prev)}
+          className={cn(
+            "w-full h-11 sm:h-10 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-xl border text-[16px] sm:text-sm font-semibold flex items-center justify-between transition-all select-none cursor-pointer group shadow-2xs active:scale-[0.99] touch-manipulation",
+            hasError
+              ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 bg-rose-50/20 text-rose-900"
+              : isOpen
+              ? isViolet
+                ? "bg-white border-violet-500 ring-2 ring-violet-500/20 text-[#1E1042]"
+                : isAmber
+                ? "bg-white border-orange-500 ring-2 ring-orange-500/20 text-[#451A03]"
+                : isMaroon
+                ? "bg-white border-[#881337] ring-2 ring-[#881337]/20 text-[#4A0D1D]"
+                : "bg-white border-emerald-500 ring-2 ring-emerald-500/20 text-[#02361B]"
+              : isViolet
+              ? "bg-white hover:bg-violet-50/20 border-slate-200/90 text-[#1E1042] hover:border-violet-300"
+              : isAmber
+              ? "bg-white hover:bg-amber-50/30 border-slate-200/90 text-[#451A03] hover:border-amber-300"
+              : isMaroon
+              ? "bg-white hover:bg-[#FCEEF1]/40 border-[#F5D5DC] text-[#4A0D1D] hover:border-[#881337]/40"
+              : "bg-white hover:bg-emerald-50/20 border-slate-200/90 text-[#02361B] hover:border-emerald-300",
+            disabled && "opacity-50 cursor-not-allowed bg-slate-50"
+          )}
+        >
+          <div className="flex items-center gap-2 truncate">
+            <CalendarIcon
+              className={cn(
+                "w-4 h-4 sm:w-3.5 sm:h-3.5 transition-colors shrink-0",
+                isOpen || value
+                  ? isViolet
+                    ? "text-[#6D28D9]"
+                    : isAmber
+                    ? "text-[#EA580C]"
+                    : isMaroon
+                    ? "text-[#881337]"
+                    : "text-emerald-700"
+                  : isViolet
+                  ? "text-slate-400 group-hover:text-violet-600"
+                  : isAmber
+                  ? "text-slate-400 group-hover:text-orange-500"
+                  : isMaroon
+                  ? "text-slate-400 group-hover:text-[#881337]"
+                  : "text-slate-400 group-hover:text-emerald-600"
+              )}
+            />
+            {value ? (
+              <span className="font-bold text-slate-900 tracking-tight">{formattedDisplay}</span>
+            ) : (
+              <span className="text-slate-400 font-normal">{placeholder}</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1">
+            {value && !disabled && (
+              <span
+                onClick={handleClear}
+                className="p-1.5 sm:p-0.5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center active:scale-95 touch-manipulation"
+                title="Clear date"
+              >
+                <X className="w-3.5 h-3.5" />
+              </span>
+            )}
+          </div>
+        </button>
       )}
+
+      {/* Calendar Drawer: Inline inside grouped card (matches Due Day / Tenure / Reminder drawers), or floating in default modal inputs */}
+      {isOpen &&
+        (isGrouped ? (
+          <div
+            className={cn(
+              "px-4 pb-3.5 pt-2.5 border-t space-y-2.5 animate-dropdown-down",
+              isMaroon
+                ? "border-[#F5D5DC] bg-[#FDF6F7]"
+                : "border-slate-100 bg-slate-50/60"
+            )}
+          >
+            {renderCalendarContent()}
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "absolute z-50 w-[min(calc(100vw-2.5rem),19rem)] sm:w-72 bg-slate-50/95 backdrop-blur-xs rounded-2xl border",
+              isMaroon
+                ? "border-[#F5D5DC] shadow-[0_12px_28px_-6px_rgba(74,13,29,0.16)]"
+                : "border-emerald-100/90 shadow-[0_12px_28px_-6px_rgba(2,54,27,0.14)]",
+              "p-3.5 space-y-2.5 animate-dropdown-down right-0 sm:right-auto left-auto sm:left-0",
+              openUpwards ? "bottom-full mb-1.5" : "top-full mt-1.5"
+            )}
+          >
+            {renderCalendarContent()}
+          </div>
+        ))}
     </div>
   );
 };
