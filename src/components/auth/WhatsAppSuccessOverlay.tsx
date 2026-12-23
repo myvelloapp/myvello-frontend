@@ -61,7 +61,7 @@ export function WhatsAppSuccessOverlay({
     >
       <style>{`
         .wa-success-bg {
-          background: radial-gradient(circle at 50% 42%, #25D366 0%, #16A34A 48%, #0E6F52 100%);
+          background: radial-gradient(circle at 50% 40%, #25D366 0%, #128C7E 60%, #075E54 100%);
           animation: waOverlayFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         @keyframes waOverlayFadeIn {
@@ -177,9 +177,9 @@ export function WhatsAppSuccessOverlay({
           />
         ))}
 
-        {/* Pop-in White Circle + Drawn Green Check */}
+        {/* Pop-in White Circle + Drawn Official WhatsApp Green Check + Corner WhatsApp Badge */}
         <div
-          className="relative w-24 h-24 rounded-full bg-white flex items-center justify-center shadow-[0_18px_50px_-10px_rgba(0,0,0,0.28)]"
+          className="relative w-24 h-24 rounded-full bg-white flex items-center justify-center shadow-[0_18px_50px_-10px_rgba(0,0,0,0.3)]"
           style={{ animation: "waCirclePop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both" }}
         >
           <svg
@@ -191,7 +191,7 @@ export function WhatsAppSuccessOverlay({
           >
             <path
               d="M14 27.5L22.5 36L38.5 18"
-              stroke="#16A34A"
+              stroke="#128C7E"
               strokeWidth="5.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -202,6 +202,23 @@ export function WhatsAppSuccessOverlay({
               }}
             />
           </svg>
+
+          {/* Crisp Official WhatsApp Corner Badge */}
+          <div
+            className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-md"
+            style={{ animation: "waCirclePop 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.52s both" }}
+          >
+            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+              <path
+                fill="#25D366"
+                d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.55 1.74 6.53L3 29l6.65-1.74A12.94 12.94 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3z"
+              />
+              <path
+                fill="#FFFFFF"
+                d="M22.5 19.35c-.3-.15-1.77-.87-2.05-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"
+              />
+            </svg>
+          </div>
         </div>
       </div>
 
@@ -210,11 +227,15 @@ export function WhatsAppSuccessOverlay({
         className="flex flex-col items-center text-center max-w-sm space-y-2.5"
         style={{ animation: "waSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both" }}
       >
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/18 border border-white/25 backdrop-blur-xs text-xs font-bold tracking-wide">
-          <svg width="14" height="14" viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 border border-white/30 backdrop-blur-xs text-xs font-bold tracking-wide">
+          <svg width="15" height="15" viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
             <path
               fill="#FFFFFF"
-              d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.55 1.74 6.53L3 29l6.65-1.74A12.94 12.94 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3zm6.5 16.35c-.3-.15-1.77-.87-2.05-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"
+              d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.55 1.74 6.53L3 29l6.65-1.74A12.94 12.94 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3z"
+            />
+            <path
+              fill="#128C7E"
+              d="M22.5 19.35c-.3-.15-1.77-.87-2.05-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"
             />
           </svg>
           <span>Verified via WhatsApp</span>
