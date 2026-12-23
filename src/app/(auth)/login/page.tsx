@@ -18,6 +18,7 @@ import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { BackButton } from "@/components/common/BackButton";
 import { WhatsAppInlineButton } from "@/components/auth/WhatsAppInlineButton";
+import { EmailSuccessOverlay } from "@/components/auth/EmailSuccessOverlay";
 import { cn } from "@/lib/utils";
 
 export function LoginFormSkeleton() {
@@ -83,7 +84,10 @@ export function LoginFormSkeleton() {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading: isAuthLoading, login } = useAuth();
+  const { user, isAuthenticated, isLoading: isAuthLoading, refreshUser } = useAuth();
+  const [showEmailSuccess, setShowEmailSuccess] = useState(false);
+  const [successEmail, setSuccessEmail] = useState<string>("");
+  const [successRedirect, setSuccessRedirect] = useState<string>("/dashboard");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -182,7 +186,25 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      await login({ email: emailTrimmed.toLowerCase(), password, remember: rememberMe });
+      const normalizedEmail = emailTrimmed.toLowerCase();
+      const data = await authService.login({ email: normalizedEmail, password, remember: rememberMe });
+      if (!data.email_verified) {
+        await refreshUser();
+        router.push("/verify-email");
+        return;
+      }
+
+      let target = "/dashboard";
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const redirectParam = params.get("redirect");
+        if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
+          target = redirectParam;
+        }
+      }
+      setSuccessEmail(normalizedEmail);
+      setSuccessRedirect(target);
+      setShowEmailSuccess(true);
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
       setErrorMessage(
@@ -207,6 +229,19 @@ export default function LoginPage() {
       );
     }
   };
+
+  if (showEmailSuccess) {
+    return (
+      <EmailSuccessOverlay
+        email={successEmail}
+        isNewUser={false}
+        onComplete={async () => {
+          await refreshUser();
+          router.replace(successRedirect);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="theme-auth min-h-dvh lg:h-dvh lg:overflow-hidden w-full flex flex-col lg:flex-row bg-white relative overflow-x-hidden select-none">

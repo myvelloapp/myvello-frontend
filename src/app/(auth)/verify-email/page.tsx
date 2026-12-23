@@ -14,6 +14,7 @@ import { useAuth } from "@/modules/authentication/AuthContext";
 import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
+import { EmailSuccessOverlay } from "@/components/auth/EmailSuccessOverlay";
 import { cn } from "@/lib/utils";
 
 export default function VerifyEmailPage() {
@@ -70,11 +71,7 @@ export default function VerifyEmailPage() {
 
     try {
       await authService.verifyOtp(code, emailOverride || user?.email);
-      await refreshUser();
       setIsVerified(true);
-      setTimeout(() => {
-        router.push("/dashboard");
-      }, 1200);
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { message?: string } } };
       setErrorMessage(
@@ -232,21 +229,25 @@ export default function VerifyEmailPage() {
         {/* Minimal Main Card */}
         <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-amber-200/70 p-7 sm:p-9 shadow-[0_12px_40px_-8px_rgba(20,18,16,0.08)] text-center relative overflow-hidden space-y-6">
           {isVerified ? (
-            /* Verified Success State */
-            <div className="space-y-4 py-4 animate-in fade-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center mx-auto shadow-2xs">
-                <CheckCircle2 className="w-9 h-9 stroke-[2.2]" />
-              </div>
-              <div className="space-y-1.5">
+            /* Verified Success State — Full-screen MyVello Amber celebration overlay */
+            <>
+              <div className="space-y-4 py-4">
+                <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center mx-auto shadow-2xs">
+                  <CheckCircle2 className="w-9 h-9 stroke-[2.2]" />
+                </div>
                 <h2 className="text-xl font-black text-[#141210] tracking-tight">
                   Email Verified!
                 </h2>
-                <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-                  Your account is activated. Redirecting you to your EMI dashboard...
-                </p>
               </div>
-              <div className="w-6 h-6 border-2 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto mt-2" />
-            </div>
+              <EmailSuccessOverlay
+                email={user?.email}
+                isNewUser={true}
+                onComplete={async () => {
+                  await refreshUser();
+                  router.replace("/dashboard");
+                }}
+              />
+            </>
           ) : (
             /* Unverified OTP Form State */
             <form onSubmit={handleSubmit} className="space-y-5">
