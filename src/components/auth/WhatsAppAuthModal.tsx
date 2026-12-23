@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { authService } from "@/services/authService";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { WhatsAppSuccessOverlay } from "@/components/auth/WhatsAppSuccessOverlay";
 
 interface WhatsAppAuthModalProps {
   isOpen: boolean;
@@ -40,8 +41,10 @@ export function WhatsAppAuthModal({
   const [code, setCode] = useState<string | null>(null);
   const [waUrl, setWaUrl] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [isNewUser, setIsNewUser] = useState(false);
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pendingSuccessRef = useRef(false);
 
   const clearPolling = () => {
     if (pollTimerRef.current) {
@@ -53,12 +56,14 @@ export function WhatsAppAuthModal({
   useEffect(() => {
     if (!isOpen) {
       clearPolling();
+      pendingSuccessRef.current = false;
       setStep("input");
       setErrorMessage(null);
       setVerificationId(null);
       setCode(null);
       setWaUrl(null);
       setSecondsLeft(0);
+      setIsNewUser(false);
     }
     return () => clearPolling();
   }, [isOpen]);
@@ -73,23 +78,36 @@ export function WhatsAppAuthModal({
   }, [step, secondsLeft]);
 
   // Poll GET /api/v1/auth/whatsapp/status/{id} every 3 seconds
+  // Wait until user returns to this tab/window before playing the celebration overlay
   useEffect(() => {
     if (step !== "waiting" || !verificationId) {
       clearPolling();
       return;
     }
 
+    const triggerCelebrationIfVisible = () => {
+      if (!pendingSuccessRef.current) return;
+      const isVisible = document.visibilityState === "visible";
+      const isFocused = typeof document.hasFocus === "function" ? document.hasFocus() : true;
+      if (isVisible && isFocused) {
+        pendingSuccessRef.current = false;
+        clearPolling();
+        setStep("verified");
+      }
+    };
+
     const poll = async () => {
+      if (pendingSuccessRef.current) {
+        triggerCelebrationIfVisible();
+        return;
+      }
       try {
         const res = await authService.checkWhatsAppAuthStatus(verificationId);
         if (res.status === "verified") {
           clearPolling();
-          await refreshUser();
-          setStep("verified");
-          setTimeout(() => {
-            onClose();
-            router.push("/dashboard");
-          }, 900);
+          setIsNewUser(Boolean(res.is_new_user));
+          pendingSuccessRef.current = true;
+          triggerCelebrationIfVisible();
         } else if (res.status === "mismatch" || res.status === "expired" || res.status === "consumed") {
           clearPolling();
           setErrorMessage(
@@ -105,9 +123,30 @@ export function WhatsAppAuthModal({
       }
     };
 
+    const handleReturnToTab = () => {
+      if (pendingSuccessRef.current) {
+        triggerCelebrationIfVisible();
+      } else if (document.visibilityState === "visible") {
+        void poll();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleReturnToTab);
+    window.addEventListener("focus", handleReturnToTab);
     pollTimerRef.current = setInterval(poll, 3000);
-    return () => clearPolling();
-  }, [step, verificationId, onClose, refreshUser, router]);
+
+    return () => {
+      clearPolling();
+      document.removeEventListener("visibilitychange", handleReturnToTab);
+      window.removeEventListener("focus", handleReturnToTab);
+    };
+  }, [step, verificationId]);
+
+  const handleSuccessComplete = async () => {
+    await refreshUser();
+    onClose();
+    router.replace("/dashboard");
+  };
 
   if (!isOpen || typeof document === "undefined") {
     return null;
@@ -338,15 +377,17 @@ export function WhatsAppAuthModal({
 
           {step === "verified" && (
             <div className="py-6 text-center space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8 stroke-[2.2]" />
               </div>
               <h3 className="text-lg font-black text-[#141210]">
                 WhatsApp Verified!
               </h3>
-              <p className="text-xs text-slate-500 font-medium">
-                Signing you in to your Myvello dashboard…
-              </p>
+              <WhatsAppSuccessOverlay
+                phone={phone.trim()}
+                isNewUser={isNewUser}
+                onComplete={handleSuccessComplete}
+              />
             </div>
           )}
 

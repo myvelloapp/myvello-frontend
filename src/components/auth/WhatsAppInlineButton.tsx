@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { authService } from "@/services/authService";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { WhatsAppSuccessOverlay } from "@/components/auth/WhatsAppSuccessOverlay";
 import {
   detectGeoPreferences,
   fetchGeoIpPreferences,
@@ -174,8 +175,10 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
   const [code, setCode] = useState<string | null>(null);
   const [waUrl, setWaUrl] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [isNewUser, setIsNewUser] = useState(false);
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pendingSuccessRef = useRef(false);
   const countryDropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -224,22 +227,36 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
   }, [step, secondsLeft]);
 
   // Poll GET /api/v1/auth/whatsapp/status/{id} every 3 seconds
+  // Wait until user actually returns to this tab/window before playing the celebration overlay
   useEffect(() => {
     if (step !== "waiting" || !verificationId) {
       clearPolling();
       return;
     }
 
+    const triggerCelebrationIfVisible = () => {
+      if (!pendingSuccessRef.current) return;
+      const isVisible = document.visibilityState === "visible";
+      const isFocused = typeof document.hasFocus === "function" ? document.hasFocus() : true;
+      if (isVisible && isFocused) {
+        pendingSuccessRef.current = false;
+        clearPolling();
+        setStep("verified");
+      }
+    };
+
     const poll = async () => {
+      if (pendingSuccessRef.current) {
+        triggerCelebrationIfVisible();
+        return;
+      }
       try {
         const res = await authService.checkWhatsAppAuthStatus(verificationId);
         if (res.status === "verified") {
           clearPolling();
-          await refreshUser();
-          setStep("verified");
-          setTimeout(() => {
-            router.push("/dashboard");
-          }, 900);
+          setIsNewUser(Boolean(res.is_new_user));
+          pendingSuccessRef.current = true;
+          triggerCelebrationIfVisible();
         } else if (
           res.status === "mismatch" ||
           res.status === "expired" ||
@@ -259,9 +276,29 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
       }
     };
 
+    const handleReturnToTab = () => {
+      if (pendingSuccessRef.current) {
+        triggerCelebrationIfVisible();
+      } else if (document.visibilityState === "visible") {
+        void poll();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleReturnToTab);
+    window.addEventListener("focus", handleReturnToTab);
     pollTimerRef.current = setInterval(poll, 3000);
-    return () => clearPolling();
-  }, [step, verificationId, refreshUser, router]);
+
+    return () => {
+      clearPolling();
+      document.removeEventListener("visibilitychange", handleReturnToTab);
+      window.removeEventListener("focus", handleReturnToTab);
+    };
+  }, [step, verificationId]);
+
+  const handleSuccessComplete = async () => {
+    await refreshUser();
+    router.replace("/dashboard");
+  };
 
   useEffect(() => () => clearPolling(), []);
 
@@ -273,11 +310,13 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
 
   const handleCancel = () => {
     clearPolling();
+    pendingSuccessRef.current = false;
     setIsCountryOpen(false);
     setErrorMessage(null);
     setVerificationId(null);
     setCode(null);
     setWaUrl(null);
+    setIsNewUser(false);
     setStep("idle");
   };
 
@@ -548,13 +587,20 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
     );
   }
 
-  // Verified State
+  // Verified State — Full-screen PhonePe-style green celebration overlay
   if (step === "verified") {
     return (
-      <div className="w-full min-h-[44px] h-11 rounded-xl border border-amber-300 bg-amber-50 text-[#141210] text-xs font-extrabold flex items-center justify-center gap-2 animate-dropdown-down">
-        <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
-        <span>WhatsApp Verified! Signing you in…</span>
-      </div>
+      <>
+        <div className="w-full min-h-[44px] h-11 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-extrabold flex items-center justify-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>WhatsApp Verified!</span>
+        </div>
+        <WhatsAppSuccessOverlay
+          phone={`${selectedCountry.dial} ${phoneDigits}`}
+          isNewUser={isNewUser}
+          onComplete={handleSuccessComplete}
+        />
+      </>
     );
   }
 
