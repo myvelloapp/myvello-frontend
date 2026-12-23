@@ -683,12 +683,12 @@ export function Sidebar() {
           </div>
         </div>
 
-        {/* Bottom PWA Install Card */}
+        {/* Bottom PWA Install Card (Mobile drawer only — no desktop app) */}
         {isPwaCardVisible && (
           <div
             style={shouldAnimateIntro ? { animationDelay: "220ms" } : undefined}
             className={cn(
-              "p-3 pb-3",
+              "p-3 pb-3 lg:hidden",
               shouldAnimateIntro ? "animate-emi-loan-in" : "animate-fade-in"
             )}
           >
