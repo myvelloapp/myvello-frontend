@@ -8,12 +8,14 @@ import { setAuthCookie } from "@/services/authService";
 import { AlertCircle } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
+import { GoogleSuccessOverlay } from "@/components/auth/GoogleSuccessOverlay";
 
 function CallbackHandler() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
     const token = searchParams.get("token");
@@ -30,13 +32,10 @@ function CallbackHandler() {
     if (token) {
       localStorage.setItem("myvello_token", token);
       setAuthCookie(token);
-      refreshUser()
-        .then(() => {
-          router.push("/dashboard");
-        })
-        .catch(() => {
-          router.push("/dashboard");
-        });
+      setShowSuccess(true);
+      void refreshUser().catch(() => {
+        // Proceed to dashboard after overlay finishes even if profile fetch lags
+      });
     } else {
       setError("No authentication token received. Redirecting to sign in...");
       setTimeout(() => {
@@ -44,6 +43,17 @@ function CallbackHandler() {
       }, 2500);
     }
   }, [searchParams, refreshUser, router]);
+
+  if (showSuccess) {
+    return (
+      <GoogleSuccessOverlay
+        email={user?.email}
+        onComplete={() => {
+          router.replace("/dashboard");
+        }}
+      />
+    );
+  }
 
   return (
     <div className="theme-auth min-h-screen min-h-dvh w-full relative overflow-hidden bg-[#FDFBF7] flex items-center justify-center p-6 select-none">
