@@ -147,8 +147,8 @@ export function SidebarSkeleton() {
         </div>
       </div>
 
-      {/* Bottom Install App Banner Placeholder (Mobile only — no desktop app) */}
-      <div className="p-3 pb-3 lg:hidden">
+      {/* Bottom Install App Banner Placeholder */}
+      <div className="p-3 pb-3">
         <div
           className={cn(
             "p-4 rounded-[14px] border space-y-3",
