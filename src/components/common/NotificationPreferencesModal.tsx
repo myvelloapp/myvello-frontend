@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, Check, AlertCircle, Loader2, Mail, Receipt, Users, Clock } from "lucide-react";
+import { X, Check, AlertCircle, Loader2, Mail, Users, Clock } from "lucide-react";
 import { profileService, NotificationPreferences } from "@/services/profileService";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -340,53 +340,7 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                         />
                       </label>
 
-                      {/* Email Payment Receipts */}
-                      <label
-                        className={cn(
-                          "p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-colors touch-manipulation",
-                          isDashboardTheme ? "hover:bg-[#FAF9F7]" : isVehicleTheme ? "hover:bg-[#FDF6F7]" : isDocumentTheme ? "hover:bg-[#FFFBF5]" : isSubscriptionTheme ? "hover:bg-[#FAF8FE]" : "hover:bg-[#F8FCFA]"
-                        )}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={cn(
-                              "w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0 border transition-colors",
-                              preferences.email_receipts
-                                ? isDashboardTheme ? "bg-[#F4F1EB] text-[#92400E] border-[#D8D1C4]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DDD6FE]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
-                                : "bg-slate-100 text-slate-400 border-slate-200/80"
-                            )}
-                          >
-                            <Receipt className="w-4 h-4 stroke-[2.2]" />
-                          </div>
-                          <div className="min-w-0">
-                            <span
-                              className={cn(
-                                "text-xs sm:text-[13px] font-bold block leading-tight",
-                                isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
-                              )}
-                            >
-                              Email Payment Receipts
-                            </span>
-                            <span className="text-[11px] text-slate-400 font-medium block mt-0.5 truncate">
-                              Confirmation receipt &amp; UTR for your records
-                            </span>
-                          </div>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={preferences.email_receipts}
-                          onChange={(e) =>
-                            setPreferences((prev) => ({
-                              ...prev,
-                              email_receipts: e.target.checked,
-                            }))
-                          }
-                          className={cn(
-                            "w-5 h-5 rounded-md cursor-pointer shrink-0",
-                            isDashboardTheme ? "text-[#B45309] accent-[#B45309]" : isVehicleTheme ? "text-[#881337] accent-[#881337]" : isDocumentTheme ? "text-orange-700 accent-[#EA580C]" : isSubscriptionTheme ? "text-violet-700 accent-[#6D28D9]" : "text-emerald-700 accent-[#0B8F3B]"
-                          )}
-                        />
-                      </label>
+                      {/* Email Payment Receipts temporarily hidden to save email quota */}
 
                       {/* Group Member Payment Alerts */}
                       <label
