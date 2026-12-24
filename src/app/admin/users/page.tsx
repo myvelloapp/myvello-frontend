@@ -2,9 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { FancySelect, FancySelectOption } from "@/components/admin/FancySelect";
 import { adminService, AdminUserItem } from "@/services/adminService";
 import {
   AlertCircle,
+  ArrowUpDown,
+  CalendarDays,
   Car,
   CheckCircle2,
   CreditCard,
@@ -26,6 +29,73 @@ const AUTH_PILLS = [
   { key: "email", label: "Email" },
   { key: "linked", label: "Both Linked" },
 ];
+
+const STATUS_OPTIONS: FancySelectOption[] = [
+  { value: "all", label: "All Status", dotColor: "bg-stone-300" },
+  { value: "active", label: "Active", dotColor: "bg-emerald-500" },
+  { value: "suspended", label: "Suspended", dotColor: "bg-rose-500" },
+  { value: "pending", label: "Pending", dotColor: "bg-amber-500" },
+];
+
+const SORT_OPTIONS: FancySelectOption[] = [
+  { value: "newest", label: "Newest", hint: "Latest signups first" },
+  { value: "last_active", label: "Last Active", hint: "Recent activity first" },
+  { value: "most_records", label: "Most Records", hint: "Highest module usage" },
+];
+
+const DATE_PRESET_OPTIONS: FancySelectOption[] = [
+  { value: "all", label: "All Time", hint: "Every registered user" },
+  { value: "today", label: "Today", hint: "Joined today (IST)" },
+  { value: "yesterday", label: "Yesterday", hint: "Joined yesterday" },
+  { value: "7d", label: "Last 7 Days", hint: "Past week signups" },
+  { value: "30d", label: "Last 30 Days", hint: "Past month signups" },
+  { value: "this_month", label: "This Month", hint: "Current calendar month" },
+  { value: "custom", label: "Custom Range", hint: "Pick start & end date" },
+];
+
+function toDateInputValue(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function resolveDateRange(preset: string, customFrom: string, customTo: string): { from?: string; to?: string } {
+  if (preset === "all") return {};
+  if (preset === "custom") {
+    return {
+      from: customFrom || undefined,
+      to: customTo || undefined,
+    };
+  }
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (preset === "today") {
+    const s = toDateInputValue(today);
+    return { from: s, to: s };
+  }
+  if (preset === "yesterday") {
+    const y = new Date(today);
+    y.setDate(y.getDate() - 1);
+    const s = toDateInputValue(y);
+    return { from: s, to: s };
+  }
+  if (preset === "7d") {
+    const start = new Date(today);
+    start.setDate(start.getDate() - 6);
+    return { from: toDateInputValue(start), to: toDateInputValue(today) };
+  }
+  if (preset === "30d") {
+    const start = new Date(today);
+    start.setDate(start.getDate() - 29);
+    return { from: toDateInputValue(start), to: toDateInputValue(today) };
+  }
+  if (preset === "this_month") {
+    const start = new Date(today.getFullYear(), today.getMonth(), 1);
+    return { from: toDateInputValue(start), to: toDateInputValue(today) };
+  }
+  return {};
+}
 
 function formatBytes(bytes?: number): string {
   if (!bytes || bytes <= 0) return "0 B";
@@ -75,6 +145,9 @@ export default function AdminUsersPage() {
   const [authFilter, setAuthFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
+  const [datePreset, setDatePreset] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [lastPage, setLastPage] = useState(1);
@@ -87,11 +160,14 @@ export default function AdminUsersPage() {
     setLoading(true);
     setError(null);
     try {
+      const range = resolveDateRange(datePreset, dateFrom, dateTo);
       const res = await adminService.getUsers({
         search: search.trim() || undefined,
         auth: authFilter,
         status: statusFilter,
         sort: sortBy,
+        date_from: range.from,
+        date_to: range.to,
         page,
       });
       setItems(res.items);
@@ -103,7 +179,7 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, authFilter, statusFilter, sortBy, page]);
+  }, [search, authFilter, statusFilter, sortBy, datePreset, dateFrom, dateTo, page]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 220);
@@ -229,32 +305,39 @@ export default function AdminUsersPage() {
             )}
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => {
+          <FancySelect
+            value={datePreset}
+            onChange={(val) => {
               setPage(1);
-              setStatusFilter(e.target.value);
+              setDatePreset(val);
+              if (val !== "custom") {
+                setDateFrom("");
+                setDateTo("");
+              }
             }}
-            className="h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210] focus:outline-none focus:border-[#B45309]"
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="suspended">Suspended</option>
-            <option value="pending">Pending</option>
-          </select>
+            options={DATE_PRESET_OPTIONS}
+            icon={<CalendarDays className="w-3.5 h-3.5" />}
+          />
 
-          <select
-            value={sortBy}
-            onChange={(e) => {
+          <FancySelect
+            value={statusFilter}
+            onChange={(val) => {
               setPage(1);
-              setSortBy(e.target.value);
+              setStatusFilter(val);
             }}
-            className="h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210] focus:outline-none focus:border-[#B45309]"
-          >
-            <option value="newest">Sort: Newest</option>
-            <option value="last_active">Sort: Last Active</option>
-            <option value="most_records">Sort: Most Records</option>
-          </select>
+            options={STATUS_OPTIONS}
+          />
+
+          <FancySelect
+            value={sortBy}
+            onChange={(val) => {
+              setPage(1);
+              setSortBy(val);
+            }}
+            options={SORT_OPTIONS}
+            icon={<ArrowUpDown className="w-3.5 h-3.5" />}
+            prefix="Sort:"
+          />
 
           <button
             type="button"
@@ -266,6 +349,58 @@ export default function AdminUsersPage() {
             <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
           </button>
         </div>
+
+        {/* Custom Start / End Date Picker Row (DB-backed) */}
+        {datePreset === "custom" && (
+          <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-500">
+              <CalendarDays className="w-3.5 h-3.5 text-[#B45309]" />
+              Joined Date
+            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
+                <span>From</span>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  max={dateTo || undefined}
+                  onChange={(e) => {
+                    setPage(1);
+                    setDateFrom(e.target.value);
+                  }}
+                  className="h-9 px-2.5 rounded-lg bg-white border border-[#E7E5E0] text-xs font-bold text-[#141210] focus:outline-none focus:border-[#B45309]"
+                />
+              </label>
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
+                <span>To</span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  onChange={(e) => {
+                    setPage(1);
+                    setDateTo(e.target.value);
+                  }}
+                  className="h-9 px-2.5 rounded-lg bg-white border border-[#E7E5E0] text-xs font-bold text-[#141210] focus:outline-none focus:border-[#B45309]"
+                />
+              </label>
+              {(dateFrom || dateTo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setDateFrom("");
+                    setDateTo("");
+                    setDatePreset("all");
+                  }}
+                  className="h-9 px-3 rounded-lg text-[11px] font-bold text-stone-600 hover:text-[#141210] hover:bg-white border border-transparent hover:border-[#E7E5E0] transition-colors cursor-pointer"
+                >
+                  Clear dates
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Auth Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">

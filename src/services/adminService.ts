@@ -178,6 +178,8 @@ export const adminService = {
     auth?: string;
     status?: string;
     sort?: string;
+    date_from?: string;
+    date_to?: string;
     page?: number;
   }): Promise<{
     items: AdminUserItem[];
