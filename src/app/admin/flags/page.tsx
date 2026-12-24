@@ -50,7 +50,7 @@ const FLAG_META: Record<string, { group: "auth" | "modules" | "system"; impact: 
   },
   vehicle_lookup_enabled: {
     group: "modules",
-    impact: "Controls external RC/vehicle lookup API requests",
+    impact: "Controls external RC/vehicle lookup API requests (requires provider API key in .env)",
     icon: <Car className="w-4 h-4 text-[#881337]" />,
     iconBg: "bg-rose-50 border-rose-200/80",
   },
@@ -168,6 +168,11 @@ export default function AdminFlagsPage() {
               >
                 {flag.enabled ? (danger ? "Active — Site Paused" : "Enabled") : "Disabled"}
               </span>
+              {flag.key === "vehicle_lookup_enabled" && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold border bg-amber-50 text-amber-700 border-amber-200">
+                  API Not Set
+                </span>
+              )}
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 hidden sm:inline">
                 {flag.key}
               </span>
