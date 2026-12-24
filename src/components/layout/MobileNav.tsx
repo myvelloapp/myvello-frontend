@@ -20,6 +20,8 @@ import {
   Car,
   LayoutGrid,
   Download,
+  Crown,
+  Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/context/NotificationContext";
@@ -462,17 +464,39 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                     </div>
 
                     <div className="min-w-0">
-                      <span className="text-[10px] uppercase font-black tracking-wider text-slate-400 block leading-tight">
-                        Account
-                      </span>
                       <span
                         className={cn(
-                          "text-xs font-black truncate block leading-tight mt-0.5",
+                          "text-xs font-black truncate block leading-tight",
                           isDashboardTheme ? "text-[#141210]" : "text-slate-800"
                         )}
                       >
-                        {user?.name || "Junaid KT"}
+                        {user?.name || "Account"}
                       </span>
+                      {(() => {
+                        const planId = String(
+                          (user as { current_plan_id?: string } | null)?.current_plan_id || "free"
+                        ).toLowerCase();
+                        const planLabel =
+                          planId === "ultra"
+                            ? "Ultra Account"
+                            : planId === "pro"
+                            ? "Pro Account"
+                            : "Free Account";
+                        return (
+                          <span
+                            className={cn(
+                              "text-[10px] font-bold tracking-wide block leading-tight mt-0.5 truncate",
+                              planId === "ultra"
+                                ? "text-emerald-600"
+                                : planId === "pro"
+                                ? "text-[#B45309]"
+                                : "text-slate-400"
+                            )}
+                          >
+                            {planLabel}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -547,6 +571,61 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                         </Link>
                       );
                     })}
+
+                    {/* Plan & Billing Link */}
+                    {(() => {
+                      const planId = String(
+                        (user as { current_plan_id?: string } | null)?.current_plan_id || "free"
+                      ).toLowerCase();
+                      return (
+                        <Link
+                          href="/account/billing"
+                          onClick={onClose}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all active:scale-[0.98] touch-manipulation"
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <Crown className="w-4 h-4 text-[#B45309] shrink-0" />
+                            <span className="truncate">Plan &amp; Billing</span>
+                          </span>
+                          <span
+                            className={cn(
+                              "px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider border shrink-0",
+                              planId === "ultra"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : planId === "pro"
+                                ? "bg-amber-50 text-[#92400E] border-amber-200"
+                                : "bg-stone-100 text-stone-500 border-stone-200"
+                            )}
+                          >
+                            {planId}
+                          </span>
+                        </Link>
+                      );
+                    })()}
+
+                    {/* Owner / Team Admin Panel Link */}
+                    {(() => {
+                      const meta = user as {
+                        is_super_admin?: boolean;
+                        is_any_admin?: boolean;
+                        admin_permissions?: string[] | null;
+                      } | null;
+                      const canOpenAdmin =
+                        Boolean(meta?.is_super_admin) ||
+                        Boolean(meta?.is_any_admin) ||
+                        (Array.isArray(meta?.admin_permissions) && meta.admin_permissions.length > 0);
+                      if (!canOpenAdmin) return null;
+                      return (
+                        <Link
+                          href="/admin"
+                          onClick={onClose}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[12px] text-xs font-extrabold text-[#92400E] bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/70 transition-all mt-1 active:scale-[0.98] touch-manipulation"
+                        >
+                          <Shield className="w-4 h-4 text-[#B45309] shrink-0" />
+                          <span>{meta?.is_super_admin ? "Super Admin" : "Admin Panel"}</span>
+                        </Link>
+                      );
+                    })()}
 
                     {/* Logout in Red */}
                     <div className="pt-1 mt-1 border-t border-slate-100">
