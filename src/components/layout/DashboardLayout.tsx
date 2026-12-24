@@ -12,6 +12,8 @@ import { LogoutConfirmationModal } from "@/components/common/LogoutConfirmationM
 import { BrandLogo, resolveBrandLogoTheme } from "@/components/common/BrandLogo";
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
+import { Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CurrencyOnboardingModal = dynamic(
@@ -38,7 +40,13 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { isLoading, isAuthenticated, user } = useAuth();
+  const flags = useFeatureFlags();
   const { moduleTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
+  const adminUser = user as { is_super_admin?: boolean; admin_permissions?: string[] } | null;
+  const isAdminUser = Boolean(
+    adminUser?.is_super_admin ||
+      (Array.isArray(adminUser?.admin_permissions) && adminUser.admin_permissions.length > 0)
+  );
   const router = useRouter();
   const pathname = usePathname();
 
@@ -134,6 +142,36 @@ export function DashboardLayout({
             />
             <span>Verifying secure session...</span>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Maintenance mode blocks regular users while keeping Super Admin & Team Admins unblocked
+  if (flags.maintenance_mode && !isAdminUser) {
+    return (
+      <div className="min-h-screen min-h-dvh flex flex-col items-center justify-center p-6 text-center bg-[#FDFBF7] relative">
+        <AppWaveBackground theme="obsidian" />
+        <div className="relative z-10 max-w-md w-full bg-white/95 backdrop-blur-sm border border-[#E7E2D9] rounded-3xl p-8 shadow-sm">
+          <div className="mb-5 flex items-center justify-center">
+            <BrandLogo className="h-9 w-auto" href="" theme="dashboard" />
+          </div>
+          <div className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-[#B45309]">
+            <Wrench className="w-6 h-6" />
+          </div>
+          <h1 className="text-xl font-extrabold text-[#1C1917] tracking-tight">
+            We&apos;ll be right back
+          </h1>
+          <p className="mt-2 text-sm text-[#57534E] leading-relaxed">
+            MyVello is currently undergoing scheduled maintenance to improve your experience. Please check back in a few minutes.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#1C1917] hover:bg-[#292524] text-white text-sm font-bold px-5 py-2.5 transition-colors cursor-pointer"
+          >
+            Refresh Page
+          </button>
         </div>
       </div>
     );
