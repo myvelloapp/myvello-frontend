@@ -129,7 +129,13 @@ export function MaintenanceScreen({
         </div>
 
         <p className="mt-5 text-center text-[11px] font-medium text-[#78716C]">
-          Need urgent help? Contact support@myvello.app
+          Need urgent help? Contact{" "}
+          <a
+            href="mailto:myvelloapp@gmail.com"
+            className="font-semibold text-[#57534E] hover:text-[#1C1917] underline underline-offset-2 transition-colors"
+          >
+            myvelloapp@gmail.com
+          </a>
         </p>
       </div>
     </div>
