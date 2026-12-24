@@ -9,6 +9,7 @@ import { SidebarSkeleton } from "@/components/layout/SidebarSkeleton";
 import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { LogoutConfirmationModal } from "@/components/common/LogoutConfirmationModal";
+import { UpgradePlanModal } from "@/components/common/UpgradePlanModal";
 import { BrandLogo, resolveBrandLogoTheme } from "@/components/common/BrandLogo";
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -222,6 +223,9 @@ export function DashboardLayout({
 
       {/* Global Logout Confirmation Modal */}
       <LogoutConfirmationModal />
+
+      {/* Global Plan Limit Upgrade Modal */}
+      <UpgradePlanModal />
 
       {/* Mobile Navigation Drawer & Bottom Bar (Omitted in popup modal flow) */}
       {!isPopupMode && (

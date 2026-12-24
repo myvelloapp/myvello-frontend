@@ -59,6 +59,25 @@ apiClient.interceptors.response.use(
         window.location.href = `/login?redirect=${encodeURIComponent(pathname)}`;
       }
     }
+
+    if (
+      error.response?.status === 403 &&
+      error.response?.data?.code === "PLAN_LIMIT_REACHED" &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("myvello:plan_limit_reached", {
+          detail: {
+            message: error.response.data.message,
+            module: error.response.data.module,
+            used: error.response.data.used,
+            limit: error.response.data.limit,
+            plan_id: error.response.data.plan_id,
+          },
+        })
+      );
+    }
+
     return Promise.reject(error);
   }
 );

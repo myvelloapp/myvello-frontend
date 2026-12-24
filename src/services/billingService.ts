@@ -18,6 +18,9 @@ export interface BillingStatusData {
     id: string;
     name: string;
     expires_at: string | null;
+    in_grace_period?: boolean;
+    grace_days_left?: number;
+    is_expired?: boolean;
     limits: Partial<PlanLimits>;
     entitlements: Partial<PlanEntitlements>;
   };

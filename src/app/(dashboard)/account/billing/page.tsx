@@ -178,6 +178,19 @@ function BillingContent() {
           )}
         </div>
 
+        {data?.current_plan.in_grace_period && (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-[#92400E] text-xs sm:text-sm font-bold flex items-center gap-2.5">
+            <AlertCircle className="w-5 h-5 text-[#B45309] shrink-0" />
+            <span>
+              Your <strong>{data.current_plan.name}</strong> plan has expired. You have{" "}
+              <strong>
+                {data.current_plan.grace_days_left} day{data.current_plan.grace_days_left === 1 ? "" : "s"}
+              </strong>{" "}
+              left in your grace period to renew without pausing new additions.
+            </span>
+          </div>
+        )}
+
         {success && (
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-bold flex items-center gap-2.5">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
