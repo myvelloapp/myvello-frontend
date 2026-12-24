@@ -1,27 +1,27 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import React, { useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { FancySelect } from "@/components/admin/FancySelect";
 import {
   siteConfigService,
   SeoScriptsConfig,
-  PricingConfig,
-  PricingPlanItem,
-  DEFAULT_PRICING_CONFIG,
+  GlobalMetaConfig,
+  StaticPagesSeoMap,
+  DEFAULT_GLOBAL_META,
+  DEFAULT_STATIC_PAGES_SEO,
 } from "@/services/siteConfigService";
 import {
   AlertCircle,
   BarChart3,
   CheckCircle2,
   Code2,
-  CreditCard,
   ExternalLink,
-  Plus,
+  FileText,
+  Globe,
   Save,
   ShieldAlert,
   Sparkles,
-  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -40,12 +40,25 @@ const EMPTY_SEO: SeoScriptsConfig = {
   scripts_scope: "public_only",
 };
 
-type TabKey = "analytics" | "scripts" | "pricing";
+type TabKey = "global" | "pages" | "analytics" | "scripts";
+
+function FieldLabel({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 mb-1.5">
+      <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+        {label}
+      </label>
+      {hint && <span className="text-[10.5px] font-medium text-stone-400">{hint}</span>}
+    </div>
+  );
+}
 
 export default function AdminSeoPage() {
-  const [tab, setTab] = useState<TabKey>("analytics");
+  const [tab, setTab] = useState<TabKey>("global");
+  const [meta, setMeta] = useState<GlobalMetaConfig>(DEFAULT_GLOBAL_META);
+  const [pages, setPages] = useState<StaticPagesSeoMap>(DEFAULT_STATIC_PAGES_SEO);
+  const [selectedPageKey, setSelectedPageKey] = useState<string>("home");
   const [seo, setSeo] = useState<SeoScriptsConfig>(EMPTY_SEO);
-  const [pricing, setPricing] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,9 +70,12 @@ export default function AdminSeoPage() {
       .adminGet()
       .then((data) => {
         if (data.seo) setSeo({ ...EMPTY_SEO, ...data.seo });
-        if (data.pricing) setPricing({ ...DEFAULT_PRICING_CONFIG, ...data.pricing });
+        if (data.meta) setMeta({ ...DEFAULT_GLOBAL_META, ...data.meta });
+        if (data.pages) {
+          setPages((prev) => ({ ...prev, ...data.pages }));
+        }
       })
-      .catch((err) => setError(err?.response?.data?.message || "Could not load site configuration."))
+      .catch((err) => setError(err?.response?.data?.message || "Could not load SEO configuration."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -69,55 +85,42 @@ export default function AdminSeoPage() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const handleSave = async () => {
+  const handleSave = async (message = "SEO settings saved & published live.") => {
     setSaving(true);
     setError(null);
     try {
-      const updated = await siteConfigService.adminUpdate({ seo, pricing });
+      const updated = await siteConfigService.adminUpdate({ seo, meta, pages });
       if (updated.seo) setSeo({ ...EMPTY_SEO, ...updated.seo });
-      if (updated.pricing) setPricing({ ...DEFAULT_PRICING_CONFIG, ...updated.pricing });
-      setToast("Saved & published live.");
+      if (updated.meta) setMeta({ ...DEFAULT_GLOBAL_META, ...updated.meta });
+      if (updated.pages) setPages({ ...DEFAULT_STATIC_PAGES_SEO, ...updated.pages });
+      setToast(message);
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
-      setError(e?.response?.data?.message || "Failed to save configuration.");
+      setError(e?.response?.data?.message || "Failed to save SEO settings.");
     } finally {
       setSaving(false);
     }
   };
 
-  const updatePlan = (index: number, patch: Partial<PricingPlanItem>) => {
-    setPricing((prev) => ({
-      ...prev,
-      plans: prev.plans.map((p, i) => (i === index ? { ...p, ...patch } : p)),
-    }));
-  };
+  const pageOptions = useMemo(
+    () =>
+      Object.entries(pages).map(([key, p]) => ({
+        value: key,
+        label: p.label || key,
+        hint: p.path,
+      })),
+    [pages]
+  );
 
-  const addPlan = () => {
-    setPricing((prev) => ({
-      ...prev,
-      plans: [
-        ...prev.plans,
-        {
-          id: `plan_${Date.now()}`,
-          name: "New Plan",
-          badge: "Planned",
-          tagline: "Describe who this plan is for.",
-          price_monthly: 0,
-          price_yearly: 0,
-          highlighted: false,
-          cta_label: "Get Started",
-          cta_href: "/register",
-          status: "coming_soon",
-          features: ["Feature 1", "Feature 2"],
-        },
-      ],
-    }));
-  };
+  const activePage = pages[selectedPageKey] || DEFAULT_STATIC_PAGES_SEO.home;
 
-  const removePlan = (index: number) => {
-    setPricing((prev) => ({
+  const updateActivePage = (patch: Partial<typeof activePage>) => {
+    setPages((prev) => ({
       ...prev,
-      plans: prev.plans.filter((_, i) => i !== index),
+      [selectedPageKey]: {
+        ...(prev[selectedPageKey] || DEFAULT_STATIC_PAGES_SEO.home),
+        ...patch,
+      },
     }));
   };
 
@@ -152,36 +155,27 @@ export default function AdminSeoPage() {
 
   return (
     <AdminShell
-      title="SEO, Scripts & Plans"
-      subtitle="Owner-only control for analytics, header/footer scripts, and public /pricing plans"
+      title="SEO & Scripts"
+      subtitle="Database-backed global metadata, per-page SEO, analytics, and custom scripts"
       headerAction={
-        <div className="flex items-center gap-2">
-          <Link
-            href="/pricing"
-            target="_blank"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-white hover:bg-stone-50 border border-[#E7E5E0] text-xs font-bold text-[#141210]"
-          >
-            <span>View /pricing</span>
-            <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            disabled={saving || loading}
-            className="inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-[#141210] hover:bg-stone-800 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>{saving ? "Saving..." : "Save Changes"}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void handleSave()}
+          disabled={saving || loading}
+          className="inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-[#141210] hover:bg-stone-800 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+        >
+          <Save className="w-3.5 h-3.5" />
+          <span>{saving ? "Saving..." : "Save All"}</span>
+        </button>
       }
     >
       {/* Tabs */}
       <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white border border-[#E7E5E0] shadow-2xs overflow-x-auto max-w-full">
         {[
-          { key: "analytics" as TabKey, label: "Analytics & Verification", icon: BarChart3 },
+          { key: "global" as TabKey, label: "Global SEO", icon: Globe },
+          { key: "pages" as TabKey, label: "Static Pages SEO", icon: FileText },
+          { key: "analytics" as TabKey, label: "Analytics", icon: BarChart3 },
           { key: "scripts" as TabKey, label: "Header & Footer Scripts", icon: Code2 },
-          { key: "pricing" as TabKey, label: "Pricing & Plans", icon: CreditCard },
         ].map((t) => {
           const Icon = t.icon;
           const active = tab === t.key;
@@ -215,10 +209,340 @@ export default function AdminSeoPage() {
         <div className="h-64 rounded-2xl bg-white border border-[#E7E5E0] animate-pulse" />
       ) : (
         <>
-          {/* TAB 1: ANALYTICS & VERIFICATION */}
+          {/* TAB 1: GLOBAL SEO & ORGANIZATION */}
+          {tab === "global" && (
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <div className="xl:col-span-2 space-y-4">
+                {/* Identity & Meta */}
+                <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-stone-500">
+                    Site Identity &amp; Search Meta
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <FieldLabel label="Site Title" />
+                      <input
+                        type="text"
+                        value={meta.site_title}
+                        onChange={(e) => setMeta((m) => ({ ...m, site_title: e.target.value }))}
+                        className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel label="Site Tagline" />
+                      <input
+                        type="text"
+                        value={meta.site_tagline}
+                        onChange={(e) => setMeta((m) => ({ ...m, site_tagline: e.target.value }))}
+                        className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <FieldLabel label="Meta Title" hint={`${meta.meta_title.length} / 60 chars`} />
+                    <input
+                      type="text"
+                      value={meta.meta_title}
+                      onChange={(e) => setMeta((m) => ({ ...m, meta_title: e.target.value }))}
+                      className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <FieldLabel
+                      label="Meta Description"
+                      hint={`${meta.meta_description.length} / 160 chars`}
+                    />
+                    <textarea
+                      rows={3}
+                      value={meta.meta_description}
+                      onChange={(e) => setMeta((m) => ({ ...m, meta_description: e.target.value }))}
+                      className="w-full p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-medium text-[#141210] leading-relaxed focus:outline-none focus:border-[#B45309] focus:bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <FieldLabel label="Canonical URL" />
+                    <input
+                      type="url"
+                      value={meta.canonical_url}
+                      onChange={(e) => setMeta((m) => ({ ...m, canonical_url: e.target.value }))}
+                      placeholder="https://myvello.app"
+                      className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-mono font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* Open Graph */}
+                <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-stone-500">
+                    Open Graph (WhatsApp / LinkedIn / Social Share)
+                  </h2>
+                  <div>
+                    <FieldLabel label="OG Title" />
+                    <input
+                      type="text"
+                      value={meta.og_title}
+                      onChange={(e) => setMeta((m) => ({ ...m, og_title: e.target.value }))}
+                      className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel label="OG Description" />
+                    <textarea
+                      rows={3}
+                      value={meta.og_description}
+                      onChange={(e) => setMeta((m) => ({ ...m, og_description: e.target.value }))}
+                      className="w-full p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-medium text-[#141210] leading-relaxed focus:outline-none focus:border-[#B45309] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel label="OG Image URL" hint="1200 × 630 px recommended" />
+                    <input
+                      type="url"
+                      value={meta.og_image_url}
+                      onChange={(e) => setMeta((m) => ({ ...m, og_image_url: e.target.value }))}
+                      placeholder="https://myvello.app/images/og.png"
+                      className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-mono font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* Organization Info */}
+                <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-stone-500">
+                    Organization &amp; Schema Details (JSON-LD)
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <FieldLabel label="Organization Name" />
+                      <input
+                        type="text"
+                        value={meta.organization_name}
+                        onChange={(e) =>
+                          setMeta((m) => ({ ...m, organization_name: e.target.value }))
+                        }
+                        className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel label="Business Type" />
+                      <input
+                        type="text"
+                        value={meta.business_type}
+                        onChange={(e) => setMeta((m) => ({ ...m, business_type: e.target.value }))}
+                        className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel label="Contact Email" />
+                      <input
+                        type="email"
+                        value={meta.contact_email}
+                        onChange={(e) => setMeta((m) => ({ ...m, contact_email: e.target.value }))}
+                        className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel label="Contact Phone" hint="Optional" />
+                      <input
+                        type="text"
+                        value={meta.contact_phone}
+                        onChange={(e) => setMeta((m) => ({ ...m, contact_phone: e.target.value }))}
+                        placeholder="+91-XXXXXXXXXX"
+                        className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Live Preview & Endpoints */}
+              <div className="space-y-4">
+                <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-stone-500">
+                    Google Search Preview
+                  </p>
+                  <div className="rounded-xl border border-stone-200 bg-white p-3.5 space-y-1">
+                    <p className="text-[11px] text-emerald-700 truncate">
+                      {meta.canonical_url || "https://myvello.app"}
+                    </p>
+                    <p className="text-sm font-semibold text-[#1a0dab] leading-snug line-clamp-2">
+                      {meta.meta_title || meta.site_title}
+                    </p>
+                    <p className="text-xs text-stone-600 leading-relaxed line-clamp-3">
+                      {meta.meta_description}
+                    </p>
+                  </div>
+                </div>
+
+                {meta.og_image_url && (
+                  <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs space-y-2.5">
+                    <p className="text-[11px] font-black uppercase tracking-wider text-stone-500">
+                      Social Share Card Preview
+                    </p>
+                    <div className="rounded-xl border border-stone-200 overflow-hidden bg-[#FAF8F4]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={meta.og_image_url}
+                        alt="OG preview"
+                        className="w-full h-36 object-cover"
+                      />
+                      <div className="p-3">
+                        <p className="text-[10px] uppercase font-bold text-stone-400">
+                          myvello.app
+                        </p>
+                        <p className="text-xs font-extrabold text-[#141210] line-clamp-1 mt-0.5">
+                          {meta.og_title}
+                        </p>
+                        <p className="text-[11px] text-stone-500 line-clamp-2 mt-0.5">
+                          {meta.og_description}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-[#FAF8F4] rounded-2xl border border-[#E7E5E0] p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#141210]">
+                    <Sparkles className="w-4 h-4 text-[#B45309]" />
+                    <span>Live SEO &amp; GEO Files</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { label: "robots.txt", href: "/robots.txt" },
+                      { label: "sitemap.xml", href: "/sitemap.xml" },
+                      { label: "llms.txt", href: "/llms.txt" },
+                    ].map((item) => (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#E7E5E0] text-[11px] font-bold text-stone-700 hover:border-[#B45309]"
+                      >
+                        {item.label} <ExternalLink className="w-3 h-3 text-stone-400" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: STATIC PAGES SEO */}
+          {tab === "pages" && (
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <div className="xl:col-span-2 bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-black text-[#141210]">Static Pages SEO</h2>
+                    <p className="text-[11.5px] text-stone-500">
+                      Customize Meta &amp; Open Graph tags individually for each public page.
+                    </p>
+                  </div>
+                  <FancySelect
+                    value={selectedPageKey}
+                    onChange={setSelectedPageKey}
+                    options={pageOptions}
+                    icon={<FileText className="w-3.5 h-3.5" />}
+                  />
+                </div>
+
+                <div>
+                  <FieldLabel
+                    label="Meta Title"
+                    hint={`${(activePage.meta_title || "").length} / 60 chars`}
+                  />
+                  <input
+                    type="text"
+                    value={activePage.meta_title}
+                    onChange={(e) => updateActivePage({ meta_title: e.target.value })}
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <FieldLabel
+                    label="Meta Description"
+                    hint={`${(activePage.meta_description || "").length} / 160 chars`}
+                  />
+                  <textarea
+                    rows={3}
+                    value={activePage.meta_description}
+                    onChange={(e) => updateActivePage({ meta_description: e.target.value })}
+                    className="w-full p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-medium text-[#141210] leading-relaxed focus:outline-none focus:border-[#B45309] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <FieldLabel label="OG Title" />
+                  <input
+                    type="text"
+                    value={activePage.og_title}
+                    onChange={(e) => updateActivePage({ og_title: e.target.value })}
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <FieldLabel label="OG Description" />
+                  <textarea
+                    rows={3}
+                    value={activePage.og_description}
+                    onChange={(e) => updateActivePage({ og_description: e.target.value })}
+                    className="w-full p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-medium text-[#141210] leading-relaxed focus:outline-none focus:border-[#B45309] focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <FieldLabel label="OG Image URL" hint="Leave default or paste custom URL" />
+                  <input
+                    type="url"
+                    value={activePage.og_image_url}
+                    onChange={(e) => updateActivePage({ og_image_url: e.target.value })}
+                    placeholder="https://myvello.app/images/og.png"
+                    className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-mono font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
+                  />
+                </div>
+
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleSave(`Saved SEO for ${activePage.label}.`)}
+                    className="w-full sm:w-auto px-5 h-10 rounded-xl bg-[#141210] hover:bg-stone-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{saving ? "Saving..." : "Save Page SEO"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3 h-fit">
+                <p className="text-[11px] font-black uppercase tracking-wider text-stone-500">
+                  Preview: {activePage.label}
+                </p>
+                <div className="rounded-xl border border-stone-200 bg-white p-3.5 space-y-1">
+                  <p className="text-[11px] text-emerald-700 truncate">
+                    {(meta.canonical_url || "https://myvello.app").replace(/\/$/, "")}
+                    {activePage.path === "/" ? "" : activePage.path}
+                  </p>
+                  <p className="text-sm font-semibold text-[#1a0dab] leading-snug line-clamp-2">
+                    {activePage.meta_title}
+                  </p>
+                  <p className="text-xs text-stone-600 leading-relaxed line-clamp-3">
+                    {activePage.meta_description}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: ANALYTICS & VERIFICATION */}
           {tab === "analytics" && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Google Analytics 4 */}
               <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -246,11 +570,10 @@ export default function AdminSeoPage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] font-bold text-[#B45309] hover:underline"
                 >
-                  Open Google Analytics Dashboard <ExternalLink className="w-3 h-3" />
+                  Open Google Analytics <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
 
-              {/* Google Search Console */}
               <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
                 <div>
                   <h3 className="text-sm font-black text-[#141210]">Google Search Console</h3>
@@ -275,7 +598,6 @@ export default function AdminSeoPage() {
                 </a>
               </div>
 
-              {/* Microsoft Clarity */}
               <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -294,7 +616,7 @@ export default function AdminSeoPage() {
                   type="text"
                   value={seo.clarity_project_id}
                   onChange={(e) => setSeo((s) => ({ ...s, clarity_project_id: e.target.value }))}
-                  placeholder="Clarity Project ID (e.g. k9x8a2z)"
+                  placeholder="Clarity Project ID"
                   className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-mono font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
                 />
                 <a
@@ -307,7 +629,6 @@ export default function AdminSeoPage() {
                 </a>
               </div>
 
-              {/* Meta Pixel */}
               <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -330,36 +651,10 @@ export default function AdminSeoPage() {
                   className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-mono font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
                 />
               </div>
-
-              {/* Quick SEO Files Card */}
-              <div className="lg:col-span-2 bg-[#FAF8F4] rounded-2xl border border-[#E7E5E0] p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#141210]">
-                  <Sparkles className="w-4 h-4 text-[#B45309]" />
-                  <span>Live SEO &amp; GEO Endpoints</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {[
-                    { label: "robots.txt", href: "/robots.txt" },
-                    { label: "sitemap.xml", href: "/sitemap.xml" },
-                    { label: "llms.txt (AI Search)", href: "/llms.txt" },
-                    { label: "/pricing", href: "/pricing" },
-                  ].map((item) => (
-                    <a
-                      key={item.href}
-                      href={item.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#E7E5E0] text-[11px] font-bold text-stone-700 hover:border-[#B45309] transition-colors"
-                    >
-                      {item.label} <ExternalLink className="w-3 h-3 text-stone-400" />
-                    </a>
-                  ))}
-                </div>
-              </div>
             </div>
           )}
 
-          {/* TAB 2: CUSTOM HEADER & FOOTER SCRIPTS */}
+          {/* TAB 4: HEADER & FOOTER SCRIPTS */}
           {tab === "scripts" && (
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
@@ -405,7 +700,6 @@ export default function AdminSeoPage() {
                 </div>
               </div>
 
-              {/* Header Scripts */}
               <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -430,7 +724,6 @@ export default function AdminSeoPage() {
                 />
               </div>
 
-              {/* Footer Scripts */}
               <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -456,190 +749,9 @@ export default function AdminSeoPage() {
               </div>
             </div>
           )}
-
-          {/* TAB 3: PRICING & SUBSCRIPTION PLANS */}
-          {tab === "pricing" && (
-            <div className="space-y-4">
-              <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="md:col-span-2">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-                    Top Notice Banner on /pricing
-                  </label>
-                  <input
-                    type="text"
-                    value={pricing.billing_notice}
-                    onChange={(e) => setPricing((p) => ({ ...p, billing_notice: e.target.value }))}
-                    className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-                    Display Currency
-                  </label>
-                  <div className="flex gap-1.5">
-                    {(["INR", "USD"] as const).map((curr) => (
-                      <button
-                        key={curr}
-                        type="button"
-                        onClick={() => setPricing((p) => ({ ...p, currency: curr }))}
-                        className={cn(
-                          "flex-1 h-10 rounded-xl border text-xs font-bold cursor-pointer transition-colors",
-                          pricing.currency === curr
-                            ? "bg-[#141210] text-white border-[#141210]"
-                            : "bg-[#FAF8F4] text-stone-600 border-[#E7E5E0]"
-                        )}
-                      >
-                        {curr === "INR" ? "₹ INR" : "$ USD"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-                {pricing.plans.map((plan, idx) => (
-                  <div
-                    key={plan.id}
-                    className={cn(
-                      "bg-white rounded-2xl border p-5 shadow-2xs space-y-3",
-                      plan.highlighted ? "border-[#B45309] ring-1 ring-amber-500/20" : "border-[#E7E5E0]"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-black uppercase tracking-wider text-stone-400">
-                        Plan {idx + 1}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <label className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-600 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={plan.highlighted}
-                            onChange={(e) => updatePlan(idx, { highlighted: e.target.checked })}
-                            className="accent-[#B45309]"
-                          />
-                          Popular
-                        </label>
-                        {pricing.plans.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removePlan(idx)}
-                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
-                            title="Delete plan"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={plan.name}
-                        onChange={(e) => updatePlan(idx, { name: e.target.value })}
-                        placeholder="Plan name"
-                        className="h-9 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210]"
-                      />
-                      <input
-                        type="text"
-                        value={plan.badge}
-                        onChange={(e) => updatePlan(idx, { badge: e.target.value })}
-                        placeholder="Badge (e.g. Popular)"
-                        className="h-9 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-semibold text-[#141210]"
-                      />
-                    </div>
-
-                    <input
-                      type="text"
-                      value={plan.tagline}
-                      onChange={(e) => updatePlan(idx, { tagline: e.target.value })}
-                      placeholder="Short tagline"
-                      className="w-full h-9 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs text-stone-700"
-                    />
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <span className="text-[10px] font-bold text-stone-400">Monthly Price</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={plan.price_monthly}
-                          onChange={(e) =>
-                            updatePlan(idx, { price_monthly: Number(e.target.value) || 0 })
-                          }
-                          className="w-full h-9 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210]"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-stone-400">Yearly Price</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={plan.price_yearly}
-                          onChange={(e) =>
-                            updatePlan(idx, { price_yearly: Number(e.target.value) || 0 })
-                          }
-                          className="w-full h-9 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <select
-                        value={plan.status}
-                        onChange={(e) =>
-                          updatePlan(idx, {
-                            status: e.target.value as "active" | "coming_soon" | "hidden",
-                          })
-                        }
-                        className="h-9 px-2.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210]"
-                      >
-                        <option value="active">Active</option>
-                        <option value="coming_soon">Coming Soon</option>
-                        <option value="hidden">Hidden</option>
-                      </select>
-                      <input
-                        type="text"
-                        value={plan.cta_label}
-                        onChange={(e) => updatePlan(idx, { cta_label: e.target.value })}
-                        placeholder="Button text"
-                        className="h-9 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210]"
-                      />
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] font-bold text-stone-400 block mb-1">
-                        Features (one per line)
-                      </span>
-                      <textarea
-                        rows={5}
-                        value={plan.features.join("\n")}
-                        onChange={(e) =>
-                          updatePlan(idx, {
-                            features: e.target.value.split("\n"),
-                          })
-                        }
-                        className="w-full p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs text-stone-700 leading-relaxed focus:outline-none focus:border-[#B45309] focus:bg-white"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={addPlan}
-                className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-white hover:bg-stone-50 border border-dashed border-stone-300 text-xs font-bold text-stone-700 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Add Another Plan
-              </button>
-            </div>
-          )}
         </>
       )}
 
-      {/* Floating Bottom-Right Toast */}
       {toast && (
         <div
           role="status"

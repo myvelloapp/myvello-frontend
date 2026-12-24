@@ -16,6 +16,33 @@ export interface SeoScriptsConfig {
   scripts_scope: "public_only" | "all_except_admin";
 }
 
+export interface GlobalMetaConfig {
+  site_title: string;
+  site_tagline: string;
+  meta_title: string;
+  meta_description: string;
+  canonical_url: string;
+  og_title: string;
+  og_description: string;
+  og_image_url: string;
+  organization_name: string;
+  business_type: string;
+  contact_email: string;
+  contact_phone: string;
+}
+
+export interface StaticPageSeo {
+  label: string;
+  path: string;
+  meta_title: string;
+  meta_description: string;
+  og_title: string;
+  og_description: string;
+  og_image_url: string;
+}
+
+export type StaticPagesSeoMap = Record<string, StaticPageSeo>;
+
 export interface PricingPlanItem {
   id: string;
   name: string;
@@ -38,8 +65,82 @@ export interface PricingConfig {
 
 export interface SiteConfigData {
   seo: SeoScriptsConfig;
+  meta?: GlobalMetaConfig;
+  pages?: StaticPagesSeoMap;
   pricing: PricingConfig;
 }
+
+export const DEFAULT_GLOBAL_META: GlobalMetaConfig = {
+  site_title: "MyVello — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
+  site_tagline: "Your Life. Your Records. One Place.",
+  meta_title: "MyVello — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
+  meta_description:
+    "Private personal and family platform to track loan EMIs, vehicle RC & insurance expiries, recurring subscriptions, and important documents with timely reminders.",
+  canonical_url: "https://myvello.app",
+  og_title: "MyVello — Your Life. Your Records. One Place.",
+  og_description:
+    "Track loan EMIs, vehicle RC & insurance renewals, recurring subscriptions, and important family documents with timely reminders.",
+  og_image_url: "https://myvello.app/images/og.png",
+  organization_name: "MyVello",
+  business_type: "Personal Finance & Record Management SaaS",
+  contact_email: "myvelloapp@gmail.com",
+  contact_phone: "",
+};
+
+export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
+  home: {
+    label: "Home Page",
+    path: "/",
+    meta_title: "MyVello — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
+    meta_description:
+      "Never miss a loan EMI, car insurance, PUC renewal, subscription bill, or document expiry. MyVello keeps your personal and family records organized in one secure place.",
+    og_title: "MyVello — Your Life. Your Records. One Place.",
+    og_description:
+      "Track loan EMIs, vehicle RC & insurance renewals, recurring subscriptions, and important family documents with timely reminders.",
+    og_image_url: "https://myvello.app/images/og.png",
+  },
+  pricing: {
+    label: "Pricing & Plans",
+    path: "/pricing",
+    meta_title: "Pricing & Plans | MyVello",
+    meta_description:
+      "Explore MyVello plans for personal and family EMI, vehicle, subscription, and document tracking. Start free with no credit card required.",
+    og_title: "MyVello Pricing & Plans",
+    og_description:
+      "Simple, transparent plans to track EMIs, vehicle renewals, recurring subscriptions, and family document expiries.",
+    og_image_url: "https://myvello.app/images/og.png",
+  },
+  install: {
+    label: "Install App",
+    path: "/install",
+    meta_title: "Install MyVello App | Android & iOS",
+    meta_description:
+      "Install MyVello as a fast, lightweight Progressive Web App on your Android or iPhone home screen.",
+    og_title: "Install MyVello App",
+    og_description:
+      "Quick one-tap access to your EMIs, vehicle documents, subscriptions, and reminders from your phone home screen.",
+    og_image_url: "https://myvello.app/images/og.png",
+  },
+  privacy: {
+    label: "Privacy Policy",
+    path: "/privacy",
+    meta_title: "Privacy Policy | MyVello",
+    meta_description:
+      "Learn how MyVello protects your personal records, uploaded documents, and account privacy.",
+    og_title: "Privacy Policy — MyVello",
+    og_description: "Your records stay private to your account. Read our privacy commitments.",
+    og_image_url: "https://myvello.app/images/og.png",
+  },
+  terms: {
+    label: "Terms & Conditions",
+    path: "/terms",
+    meta_title: "Terms & Conditions | MyVello",
+    meta_description: "Read the terms and conditions for using MyVello.",
+    og_title: "Terms & Conditions — MyVello",
+    og_description: "Terms of service governing use of the MyVello platform.",
+    og_image_url: "https://myvello.app/images/og.png",
+  },
+};
 
 export const DEFAULT_PRICING_CONFIG: PricingConfig = {
   billing_notice: "MyVello is currently free while we roll out Pro plans for larger families.",
