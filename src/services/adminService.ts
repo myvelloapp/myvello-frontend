@@ -61,9 +61,23 @@ export interface AdminHealthData {
   integrations: {
     google_oauth_configured: boolean;
     gemini_configured: boolean;
+    gemini_model?: string;
     mail_configured: boolean;
+    mail_driver?: string;
+    push_relay_configured?: boolean;
+    fx_api_provider?: string;
+    vehicle_lookup_provider?: string;
+    vehicle_lookup_configured?: boolean;
+    google_cse_configured?: boolean;
     google_cse_used_today: number;
     google_cse_daily_limit: number;
+    google_cse_remaining_today?: number;
+    serper_configured?: boolean;
+    serper_used_today?: number;
+    serper_used_total?: number;
+    serper_balance?: number | null;
+    serper_rate_limit?: number | null;
+    serper_dashboard_url?: string;
   };
   storage: {
     avatar_files: number;
