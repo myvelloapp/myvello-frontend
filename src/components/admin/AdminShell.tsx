@@ -122,9 +122,6 @@ export function AdminShell({
                       : "text-stone-600 hover:bg-stone-100/80 hover:text-[#141210] border border-transparent"
                   )}
                 >
-                  {active && (
-                    <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#B45309]" />
-                  )}
                   <Icon
                     className={cn(
                       "w-4 h-4 shrink-0",
