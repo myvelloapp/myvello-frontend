@@ -1,38 +1,68 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, ArrowLeft, LayoutDashboard, Shield, ToggleLeft, Users } from "lucide-react";
+import {
+  Activity,
+  ArrowLeft,
+  LayoutDashboard,
+  Menu,
+  Shield,
+  ToggleLeft,
+  Users,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/health", label: "System Health", icon: Activity },
-  { href: "/admin/flags", label: "Feature Flags", icon: ToggleLeft },
+const NAV_GROUPS = [
+  {
+    title: "Platform",
+    items: [
+      { href: "/admin", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/users", label: "Users", icon: Users },
+    ],
+  },
+  {
+    title: "Operations",
+    items: [
+      { href: "/admin/health", label: "System Health", icon: Activity },
+      { href: "/admin/flags", label: "Feature Flags", icon: ToggleLeft },
+    ],
+  },
 ];
 
 export function AdminShell({
   title,
   subtitle,
+  headerAction,
   children,
 }: {
   title: string;
   subtitle?: string;
+  headerAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const isSuperAdmin = Boolean((user as { is_super_admin?: boolean } | null)?.is_super_admin);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isSuperAdmin = Boolean(
+    (user as { is_super_admin?: boolean } | null)?.is_super_admin
+  );
 
   useEffect(() => {
     if (!isLoading && (!user || !isSuperAdmin)) {
       router.replace("/dashboard");
     }
   }, [isLoading, user, isSuperAdmin, router]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   if (isLoading) {
     return (
@@ -46,68 +76,165 @@ export function AdminShell({
     return null;
   }
 
+  const sidebarContent = (
+    <div className="flex flex-col h-full">
+      {/* Brand Header */}
+      <div className="px-5 pt-5 pb-4 border-b border-[#EFEAE0]">
+        <div className="flex items-center justify-between gap-2">
+          <BrandLogo className="h-7.5 w-auto" href="/admin" />
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="lg:hidden w-8 h-8 rounded-lg hover:bg-stone-100 flex items-center justify-center text-stone-500"
+            aria-label="Close menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141210] text-amber-400 text-[10px] font-black uppercase tracking-[0.14em]">
+          <Shield className="w-3 h-3" />
+          <span>Super Admin</span>
+        </div>
+      </div>
+
+      {/* Navigation Groups */}
+      <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title} className="space-y-1">
+            <p className="px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-stone-400 mb-1.5">
+              {group.title}
+            </p>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const active =
+                item.href === "/admin"
+                  ? pathname === "/admin"
+                  : pathname.startsWith(item.href);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-bold transition-all",
+                    active
+                      ? "bg-amber-50 text-[#141210] border border-amber-200/80 shadow-2xs"
+                      : "text-stone-600 hover:bg-stone-100/80 hover:text-[#141210] border border-transparent"
+                  )}
+                >
+                  {active && (
+                    <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#B45309]" />
+                  )}
+                  <Icon
+                    className={cn(
+                      "w-4 h-4 shrink-0",
+                      active ? "text-[#B45309]" : "text-stone-400"
+                    )}
+                  />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom Owner Card + Back to App */}
+      <div className="p-3 border-t border-[#EFEAE0] space-y-2">
+        <div className="p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-full bg-[#141210] text-amber-400 font-black text-xs flex items-center justify-center shrink-0 overflow-hidden">
+            {user.profile_photo ? (
+              <img
+                src={user.profile_photo}
+                alt={user.name || "Admin"}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              (user.name || "A").charAt(0).toUpperCase()
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold text-[#141210] truncate">
+              {user.name || "Super Admin"}
+            </p>
+            <p className="text-[10.5px] text-stone-500 truncate">{user.email}</p>
+          </div>
+        </div>
+
+        <Link
+          href="/dashboard"
+          className="w-full flex items-center justify-center gap-1.5 h-9 rounded-xl border border-[#E7E5E0] bg-white hover:bg-stone-50 text-xs font-bold text-stone-700 transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to MyVello</span>
+        </Link>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-dvh bg-[#FAF8F4] text-[#141210]">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E7E5E0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href="/dashboard"
-              className="w-8 h-8 rounded-lg border border-[#E7E5E0] hover:bg-stone-50 flex items-center justify-center text-stone-600 shrink-0"
-              title="Back to MyVello"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-[#141210] text-amber-400 flex items-center justify-center shrink-0">
-                <Shield className="w-4 h-4" />
+    <div className="min-h-dvh bg-[#FAF8F4] text-[#141210] flex">
+      {/* Desktop Persistent Sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 bg-white border-r border-[#E7E5E0] sticky top-0 h-dvh">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Slide-Out Drawer */}
+      {mobileOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-xs flex"
+          onClick={() => setMobileOpen(false)}
+        >
+          <aside
+            className="w-72 max-w-[85vw] bg-white h-full shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Header */}
+        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E7E5E0]">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="lg:hidden w-9 h-9 rounded-xl border border-[#E7E5E0] bg-white flex items-center justify-center text-[#141210] shrink-0"
+                aria-label="Open admin menu"
+              >
+                <Menu className="w-4.5 h-4.5" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl font-black tracking-tight text-[#141210] leading-tight truncate">
+                  {title}
+                </h1>
+                {subtitle && (
+                  <p className="text-[11px] sm:text-xs text-stone-500 font-medium truncate">
+                    {subtitle}
+                  </p>
+                )}
               </div>
-              <span className="font-black text-sm tracking-tight truncate">MyVello Super Admin</span>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              {headerAction}
+              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live
+              </span>
             </div>
           </div>
+        </header>
 
-          <span className="hidden sm:inline-flex text-xs font-semibold text-stone-500 truncate">
-            {user.email}
-          </span>
-        </div>
-
-        {/* Navigation Tab Strip */}
-        <nav className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto border-t border-stone-100">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.href === "/admin"
-                ? pathname === "/admin"
-                : pathname.startsWith(item.href);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold whitespace-nowrap border-b-2 transition-colors",
-                  active
-                    ? "border-[#B45309] text-[#141210]"
-                    : "border-transparent text-stone-500 hover:text-[#141210]"
-                )}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-[#141210]">{title}</h1>
-          {subtitle && <p className="text-xs text-stone-500 font-medium mt-0.5">{subtitle}</p>}
-        </div>
-        {children}
-      </main>
+        {/* Page Content */}
+        <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
