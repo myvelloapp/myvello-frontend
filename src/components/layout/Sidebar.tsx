@@ -561,12 +561,9 @@ export function Sidebar() {
                 </div>
 
                 <div className="min-w-0">
-                  <span className="text-[10px] uppercase font-black tracking-wider text-slate-400 block leading-tight">
-                    Account
-                  </span>
                   <span
                     className={cn(
-                      "text-xs font-black transition-colors block truncate leading-tight mt-0.5",
+                      "text-xs font-black transition-colors block truncate leading-tight",
                       isDashboardTheme
                         ? "text-[#141210] group-hover:text-[#B45309]"
                         : isSubscriptionTheme
@@ -580,6 +577,31 @@ export function Sidebar() {
                   >
                     {displayName}
                   </span>
+                  {(() => {
+                    const planId = String(
+                      (authUser as { current_plan_id?: string } | null)?.current_plan_id || "free"
+                    ).toLowerCase();
+                    const planLabel =
+                      planId === "ultra"
+                        ? "Ultra Account"
+                        : planId === "pro"
+                        ? "Pro Account"
+                        : "Free Account";
+                    return (
+                      <span
+                        className={cn(
+                          "text-[10px] font-bold tracking-wide block leading-tight mt-0.5 truncate",
+                          planId === "ultra"
+                            ? "text-emerald-600"
+                            : planId === "pro"
+                            ? "text-[#B45309]"
+                            : "text-slate-400"
+                        )}
+                      >
+                        {planLabel}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
 
