@@ -5,14 +5,13 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { adminService, AdminHealthData } from "@/services/adminService";
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
   ExternalLink,
   HardDrive,
   RefreshCw,
-  Search,
   Server,
   Sparkles,
-  XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,17 +23,14 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-function StatusBadge({ ok, okLabel = "Connected", badLabel = "Not Set" }: { ok: boolean; okLabel?: string; badLabel?: string }) {
-  return ok ? (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10.5px] font-bold">
-      <CheckCircle2 className="w-3 h-3" />
-      {okLabel}
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-500 border border-stone-200 text-[10.5px] font-bold">
-      <XCircle className="w-3 h-3" />
-      {badLabel}
-    </span>
+function StatusDot({ ok }: { ok: boolean }) {
+  return (
+    <span
+      className={cn(
+        "w-2 h-2 rounded-full shrink-0",
+        ok ? "bg-emerald-500" : "bg-stone-300"
+      )}
+    />
   );
 }
 
@@ -63,13 +59,15 @@ export default function AdminHealthPage() {
     data?.integrations.google_cse_remaining_today ?? Math.max(0, cseLimit - cseUsed);
   const csePct = Math.min(100, Math.round((cseUsed / Math.max(1, cseLimit)) * 100));
 
-  const serperBalance = data?.integrations.serper_balance ?? null;
-  const serperDashboardUrl = data?.integrations.serper_dashboard_url || "https://serper.dev/dashboard";
+  const diskTotal = data?.storage.disk_total_bytes ?? null;
+  const diskUsed = data?.storage.disk_used_bytes ?? 0;
+  const diskFree = data?.storage.disk_free_bytes ?? (diskTotal ? Math.max(0, diskTotal - diskUsed) : null);
+  const diskPct = diskTotal && diskTotal > 0 ? Math.min(100, Math.round((diskUsed / diskTotal) * 100)) : 0;
 
   return (
     <AdminShell
       title="System Health"
-      subtitle="Live API quotas, external integrations, WhatsApp OTP telemetry & server runtime."
+      subtitle="At-a-glance status for AI spend, image quotas, server storage & critical services."
       headerAction={
         <button
           type="button"
@@ -90,351 +88,219 @@ export default function AdminHealthPage() {
       )}
 
       {loading && !data && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-36 rounded-2xl bg-white border border-[#E7E5E0] animate-pulse" />
+            <div key={i} className="h-24 rounded-2xl bg-white border border-[#E7E5E0] animate-pulse" />
           ))}
         </div>
       )}
 
       {data && (
-        <div className="space-y-5">
-          {/* Highlighted Gemini Vision API Usage & Billing Card */}
-          <div className="bg-white rounded-2xl border border-amber-200/90 p-5 shadow-sm space-y-4 ring-1 ring-amber-500/10">
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#141210] text-amber-400 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-black text-[#141210]">Gemini Vision API</h2>
-                    <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[#92400E] font-mono text-[10px] font-bold">
-                      {data.integrations.gemini_model || "gemini-3.5-flash-lite"}
-                    </span>
-                  </div>
-                  <p className="text-[11.5px] text-stone-500 font-medium">
-                    OCR / Smart Document, Receipt, EMI &amp; Vehicle parsing telemetry
-                  </p>
-                </div>
-              </div>
-              <StatusBadge ok={data.integrations.gemini_configured} okLabel="Connected" badLabel="Missing Key" />
+        <div className="space-y-4">
+          {/* 1. Executive Glance KPIs */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white rounded-2xl border border-amber-200/90 p-4 shadow-2xs">
+              <p className="text-[10.5px] font-bold text-[#92400E] uppercase tracking-wider">
+                Gemini Est. (Month)
+              </p>
+              <p className="text-2xl sm:text-3xl font-black text-[#141210] mt-1 tabular-nums">
+                ${(data.integrations.gemini_est_cost_usd ?? 0).toFixed(2)}
+              </p>
+              <p className="text-[11px] text-stone-500 font-medium mt-0.5 tabular-nums">
+                ≈ ₹{(data.integrations.gemini_est_cost_inr ?? 0).toFixed(2)} · {data.integrations.gemini_calls_today ?? 0} calls today
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
-                <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Calls Today</p>
-                <p className="text-xl font-black text-[#141210] mt-0.5 tabular-nums">
-                  {data.integrations.gemini_calls_today ?? 0}
-                </p>
-                <p className="text-[10px] text-stone-400">
-                  {data.integrations.gemini_calls_month ?? 0} this month
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
-                <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Tokens Today</p>
-                <p className="text-xl font-black text-[#B45309] mt-0.5 tabular-nums">
-                  {(data.integrations.gemini_tokens_today ?? 0).toLocaleString("en-IN")}
-                </p>
-                <p className="text-[10px] text-stone-400">Input + output</p>
-              </div>
-              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
-                <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Month Tokens</p>
-                <p className="text-xl font-black text-stone-800 mt-0.5 tabular-nums">
-                  {(data.integrations.gemini_tokens_month ?? 0).toLocaleString("en-IN")}
-                </p>
-                <p className="text-[10px] text-stone-400">
-                  In {(data.integrations.gemini_input_tokens_month ?? 0).toLocaleString("en-IN")} / Out {(data.integrations.gemini_output_tokens_month ?? 0).toLocaleString("en-IN")}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
-                <p className="text-[10.5px] font-bold text-[#92400E] uppercase tracking-wider">Est. Cost (Month)</p>
-                <p className="text-xl font-black text-[#141210] mt-0.5 tabular-nums">
-                  ${(data.integrations.gemini_est_cost_usd ?? 0).toFixed(4)}
-                </p>
-                <p className="text-[10px] text-[#92400E] font-semibold">
-                  ≈ ₹{(data.integrations.gemini_est_cost_inr ?? 0).toFixed(2)} (est.)
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
-                <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Errors Today</p>
-                <p className={cn("text-xl font-black mt-0.5 tabular-nums", (data.integrations.gemini_errors_today ?? 0) > 0 ? "text-rose-600" : "text-emerald-700")}>
-                  {data.integrations.gemini_errors_today ?? 0}
-                </p>
-                <p className="text-[10px] text-stone-400">429 / API errors</p>
-              </div>
+            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
+              <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+                Google CSE Left
+              </p>
+              <p className="text-2xl sm:text-3xl font-black text-[#4285F4] mt-1 tabular-nums">
+                {cseRemaining}
+                <span className="text-xs font-bold text-stone-400"> / {cseLimit}</span>
+              </p>
+              <p className="text-[11px] text-stone-500 font-medium mt-0.5">
+                {data.integrations.google_cse_configured ? "Primary · resets daily" : "Not configured"}
+              </p>
             </div>
 
-            {data.integrations.gemini_last_error && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-700 font-mono break-all">
-                Last error: {data.integrations.gemini_last_error}
-              </div>
-            )}
+            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
+              <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+                Serper.dev Credits
+              </p>
+              <p className="text-2xl sm:text-3xl font-black text-[#141210] mt-1 tabular-nums">
+                {data.integrations.serper_balance !== null && data.integrations.serper_balance !== undefined
+                  ? data.integrations.serper_balance.toLocaleString("en-IN")
+                  : "—"}
+              </p>
+              <p className="text-[11px] text-stone-500 font-medium mt-0.5 tabular-nums">
+                Fallback · {data.integrations.serper_used_today ?? 0} calls today
+              </p>
+            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-stone-100">
-              <span className="text-stone-500 font-medium">
-                Last call:{" "}
-                <span className="font-bold text-[#141210]">
-                  {data.integrations.gemini_last_call_at
-                    ? new Date(data.integrations.gemini_last_call_at).toLocaleString("en-IN")
-                    : "No tracked calls yet"}
-                </span>
-                {" "}· Exact free-tier / billing balance is on Google AI Studio
-              </span>
-              <div className="flex items-center gap-3">
-                <a
-                  href={data.integrations.gemini_usage_url || "https://aistudio.google.com/app/usage"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-extrabold text-[#B45309] hover:text-[#92400E]"
-                >
-                  <span>AI Studio Usage</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href={data.integrations.gemini_billing_url || "https://console.cloud.google.com/billing"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-extrabold text-[#4285F4] hover:underline"
-                >
-                  <span>Cloud Billing</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
+            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
+              <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+                Server Disk Free
+              </p>
+              <p className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1 tabular-nums">
+                {diskFree !== null ? formatBytes(diskFree) : formatBytes(data.storage.app_total_bytes ?? 0)}
+              </p>
+              <p className="text-[11px] text-stone-500 font-medium mt-0.5 tabular-nums">
+                {diskTotal ? `${diskPct}% used of ${formatBytes(diskTotal)}` : "App files total"}
+              </p>
             </div>
           </div>
 
-          {/* Primary Live Quota Cards: Serper.dev & Google CSE */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Serper.dev Card */}
-            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-[#B45309] flex items-center justify-center shrink-0">
-                    <Search className="w-4.5 h-4.5" />
+          {/* 2. Primary Focus Row: AI & Image Pipeline + Storage Breakdown */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            {/* Left (3 cols): Gemini Vision + Image Search Fallback */}
+            <div className="lg:col-span-3 bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs flex flex-col justify-between gap-5">
+              {/* Gemini Section */}
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-[#141210] text-amber-400 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-black text-[#141210]">Gemini Vision API</h2>
+                      <p className="text-[11px] text-stone-500 font-mono">
+                        {data.integrations.gemini_model || "gemini-3.5-flash-lite"}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-black text-[#141210] truncate">Serper.dev (Google Images)</h2>
-                    <p className="text-[11px] text-stone-500 font-medium">Fallback after Google CSE 95/day free limit</p>
-                  </div>
-                </div>
-                <StatusBadge ok={Boolean(data.integrations.serper_configured)} okLabel="Active" badLabel="Missing Key" />
-              </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
-                  <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Remaining</p>
-                  <p className="text-xl font-black text-[#141210] mt-0.5 tabular-nums">
-                    {serperBalance !== null ? serperBalance.toLocaleString("en-IN") : "—"}
-                  </p>
-                  <p className="text-[10px] text-stone-400">Live credits</p>
-                </div>
-                <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
-                  <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Today</p>
-                  <p className="text-xl font-black text-[#B45309] mt-0.5 tabular-nums">
-                    {data.integrations.serper_used_today ?? 0}
-                  </p>
-                  <p className="text-[10px] text-stone-400">Tracked calls</p>
-                </div>
-                <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
-                  <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Total</p>
-                  <p className="text-xl font-black text-stone-700 mt-0.5 tabular-nums">
-                    {data.integrations.serper_used_total ?? 0}
-                  </p>
-                  <p className="text-[10px] text-stone-400">Since tracking</p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100">
-                <span className="text-stone-500 font-medium">
-                  {data.integrations.serper_rate_limit
-                    ? `Rate limit: ${data.integrations.serper_rate_limit} req/sec`
-                    : "Cached for 5 min to save calls"}
-                </span>
-                <a
-                  href={serperDashboardUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-extrabold text-[#B45309] hover:text-[#92400E]"
-                >
-                  <span>Open Dashboard</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
-
-            {/* Google CSE Card */}
-            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200/80 text-[#4285F4] flex items-center justify-center shrink-0">
-                    <Sparkles className="w-4.5 h-4.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-black text-[#141210] truncate">Google Custom Search (CSE)</h2>
-                    <p className="text-[11px] text-stone-500 font-medium">Primary image search (95/day free reset)</p>
+                  <div className="flex items-center gap-3 text-[11px]">
+                    <a
+                      href={data.integrations.gemini_usage_url || "https://aistudio.google.com/app/usage"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-[#B45309] hover:text-[#92400E]"
+                    >
+                      AI Studio <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href={data.integrations.gemini_billing_url || "https://console.cloud.google.com/billing"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-[#4285F4] hover:underline"
+                    >
+                      Billing <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
                 </div>
-                <StatusBadge ok={Boolean(data.integrations.google_cse_configured)} okLabel="Active" badLabel="Optional / Off" />
-              </div>
 
-              <div className="space-y-2">
-                <div className="flex items-end justify-between">
-                  <div>
-                    <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Remaining Today</p>
-                    <p className="text-2xl font-black text-[#141210] tabular-nums leading-tight">
-                      {cseRemaining} <span className="text-xs font-bold text-stone-400">of {cseLimit} left</span>
+                <div className="grid grid-cols-3 gap-2.5 text-xs">
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                    <p className="text-[10px] font-bold text-stone-500 uppercase">Calls (Mo)</p>
+                    <p className="text-lg font-black text-[#141210] tabular-nums mt-0.5">
+                      {data.integrations.gemini_calls_month ?? 0}
                     </p>
                   </div>
-                  <span className="text-xs font-extrabold text-[#4285F4] tabular-nums">{cseUsed} used ({csePct}%)</span>
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                    <p className="text-[10px] font-bold text-stone-500 uppercase">Tokens (Mo)</p>
+                    <p className="text-lg font-black text-[#B45309] tabular-nums mt-0.5">
+                      {(data.integrations.gemini_tokens_month ?? 0).toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                    <p className="text-[10px] font-bold text-stone-500 uppercase">Errors Today</p>
+                    <p className={cn("text-lg font-black tabular-nums mt-0.5", (data.integrations.gemini_errors_today ?? 0) > 0 ? "text-rose-600" : "text-emerald-700")}>
+                      {data.integrations.gemini_errors_today ?? 0}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="h-2.5 rounded-full bg-stone-100 overflow-hidden">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all",
-                      csePct >= 85 ? "bg-rose-500" : csePct >= 60 ? "bg-amber-500" : "bg-[#4285F4]"
-                    )}
-                    style={{ width: `${csePct}%` }}
-                  />
+                {data.integrations.gemini_last_error && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-700 font-mono break-all">
+                    {data.integrations.gemini_last_error}
+                  </div>
+                )}
+              </div>
+
+              {/* Image Search Fallback Pipeline */}
+              <div className="pt-4 border-t border-stone-100 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-black text-[#141210]">Vehicle Image Search Pipeline</h3>
+                  <a
+                    href={data.integrations.serper_dashboard_url || "https://serper.dev/dashboard"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#B45309] hover:text-[#92400E]"
+                  >
+                    Serper Dashboard <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
-              </div>
 
-              <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100">
-                <span className="text-stone-500 font-medium">Resets daily at midnight (safe buffer under 100/day)</span>
-                <a
-                  href="https://console.cloud.google.com/apis/dashboard"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-extrabold text-[#4285F4] hover:underline"
-                >
-                  <span>GCP Console</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* WhatsApp Reverse-OTP Telemetry */}
-          <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div>
-                <h2 className="text-sm font-black text-[#141210]">WhatsApp Reverse-OTP Telemetry (Today)</h2>
-                <p className="text-[11px] text-stone-500 font-medium">
-                  Last verified:{" "}
-                  <span className="font-bold text-[#141210]">
-                    {data.whatsapp.last_verified_at
-                      ? new Date(data.whatsapp.last_verified_at).toLocaleString("en-IN")
-                      : "No verifications yet"}
-                  </span>
-                </p>
-              </div>
-              <StatusBadge ok={data.whatsapp.configured} okLabel="Configured" badLabel="Missing" />
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-              {[
-                { label: "Verified", value: data.whatsapp.today_verified + data.whatsapp.today_consumed, tone: "text-emerald-700" },
-                { label: "Pending", value: data.whatsapp.today_pending, tone: "text-amber-700" },
-                { label: "Mismatch", value: data.whatsapp.today_mismatch, tone: "text-rose-600" },
-                { label: "Expired", value: data.whatsapp.today_expired, tone: "text-stone-600" },
-                { label: "Consumed", value: data.whatsapp.today_consumed, tone: "text-[#141210]" },
-              ].map((s) => (
-                <div key={s.label} className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
-                  <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">{s.label}</p>
-                  <p className={cn("text-2xl font-black mt-0.5 tabular-nums", s.tone)}>{s.value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Complete External API Inventory + Storage/Runtime */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* All Connected External APIs */}
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E7E5E0] overflow-hidden shadow-2xs">
-              <div className="px-5 py-4 border-b border-stone-100">
-                <h2 className="text-sm font-black text-[#141210]">All Backend External APIs</h2>
-                <p className="text-[11px] text-stone-500 font-medium">Complete audit of every third-party service called by MyVello</p>
-              </div>
-              <div className="divide-y divide-stone-100 text-xs">
-                {[
-                  { name: "Google OAuth 2.0", detail: "Social sign-in & account verification", ok: data.integrations.google_oauth_configured, link: "https://console.cloud.google.com/apis/credentials" },
-                  { name: "Gemini Vision API", detail: `OCR / Document parser (${data.integrations.gemini_model || "gemini"})`, ok: data.integrations.gemini_configured, link: "https://aistudio.google.com/app/apikey" },
-                  { name: "Meta WhatsApp Cloud API", detail: "Inbound Reverse-OTP webhook (free tier)", ok: data.whatsapp.configured, link: "https://developers.facebook.com/apps" },
-                  { name: "Mail Transport (SMTP)", detail: `Active driver: ${data.integrations.mail_driver || "smtp"}`, ok: data.integrations.mail_configured, link: null },
-                  { name: "Currency Exchange API", detail: data.integrations.fx_api_provider || "open.er-api.com (Free)", ok: true, link: null },
-                  { name: "Web Push Relay", detail: "Lock-screen browser & mobile notifications", ok: Boolean(data.integrations.push_relay_configured), link: null },
-                  { name: "Vehicle RC Lookup API", detail: `Provider: ${data.integrations.vehicle_lookup_provider || "none"}`, ok: Boolean(data.integrations.vehicle_lookup_configured), link: null },
-                ].map((api) => (
-                  <div key={api.name} className="px-5 py-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-extrabold text-[#141210] truncate">{api.name}</p>
-                      <p className="text-[11px] text-stone-500 truncate">{api.detail}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-bold">
+                      <span className="text-[#141210] inline-flex items-center gap-1.5">
+                        <StatusDot ok={Boolean(data.integrations.google_cse_configured)} />
+                        1. Google CSE
+                      </span>
+                      <span className="text-[#4285F4] tabular-nums">{cseUsed}/{cseLimit}</span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <StatusBadge ok={api.ok} />
-                      {api.link && (
-                        <a
-                          href={api.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-7 h-7 rounded-lg bg-[#FAF8F4] hover:bg-stone-100 border border-[#E7E5E0] flex items-center justify-center text-stone-500"
-                          title={`Open ${api.name} console`}
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      )}
+                    <div className="h-1.5 rounded-full bg-stone-200 overflow-hidden">
+                      <div
+                        className={cn("h-full rounded-full", csePct >= 85 ? "bg-rose-500" : "bg-[#4285F4]")}
+                        style={{ width: `${csePct}%` }}
+                      />
                     </div>
                   </div>
-                ))}
+
+                  <ArrowRight className="w-4 h-4 text-stone-300 hidden sm:block mx-auto" />
+
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-bold">
+                      <span className="text-[#141210] inline-flex items-center gap-1.5">
+                        <StatusDot ok={Boolean(data.integrations.serper_configured)} />
+                        2. Serper.dev
+                      </span>
+                      <span className="text-[#B45309] tabular-nums">
+                        {data.integrations.serper_balance !== null && data.integrations.serper_balance !== undefined
+                          ? `${data.integrations.serper_balance.toLocaleString("en-IN")} left`
+                          : "—"}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-stone-500 font-medium">
+                      Auto-fallback · {data.integrations.serper_used_total ?? 0} total tracked
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Detailed Storage Graph & File Breakdown */}
-            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between gap-2">
+            {/* Right (2 cols): Server Storage Graph */}
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <HardDrive className="w-4 h-4 text-[#B45309]" />
                   <h2 className="text-sm font-black text-[#141210]">Server Storage</h2>
                 </div>
                 <span className="text-[11px] font-bold text-stone-500 tabular-nums">
-                  App: {formatBytes(data.storage.app_total_bytes ?? data.storage.avatar_bytes)}
+                  App: {formatBytes(data.storage.app_total_bytes ?? 0)}
                 </span>
               </div>
 
-              {/* Server Disk Capacity Graph (Used vs Free) */}
-              {data.storage.disk_total_bytes && data.storage.disk_total_bytes > 0 ? (() => {
-                const total = data.storage.disk_total_bytes;
-                const used = data.storage.disk_used_bytes ?? 0;
-                const free = data.storage.disk_free_bytes ?? Math.max(0, total - used);
-                const pct = Math.min(100, Math.round((used / total) * 100));
-                return (
-                  <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] space-y-2">
-                    <div className="flex items-end justify-between gap-2">
-                      <div>
-                        <p className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Disk Free</p>
-                        <p className="text-lg font-black text-[#141210] leading-tight tabular-nums">
-                          {formatBytes(free)}
-                        </p>
-                      </div>
-                      <span className="text-[11px] font-bold text-stone-600 tabular-nums">
-                        {formatBytes(used)} / {formatBytes(total)} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="h-2.5 rounded-full bg-stone-200/80 overflow-hidden">
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-all",
-                          pct >= 85 ? "bg-rose-500" : pct >= 65 ? "bg-amber-500" : "bg-emerald-500"
-                        )}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
+              {diskTotal && diskTotal > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-stone-600">{formatBytes(diskUsed)} used</span>
+                    <span className="text-stone-400 tabular-nums">{formatBytes(diskTotal)} total</span>
                   </div>
-                );
-              })() : null}
+                  <div className="h-3 rounded-full bg-stone-100 overflow-hidden">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all",
+                        diskPct >= 85 ? "bg-rose-500" : diskPct >= 65 ? "bg-amber-500" : "bg-emerald-500"
+                      )}
+                      style={{ width: `${diskPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
 
-              {/* Stacked MyVello Category Share Bar */}
               {(() => {
                 const categories = [
                   { label: "Profile Avatars", files: data.storage.avatar_files, bytes: data.storage.avatar_bytes, color: "#B45309" },
@@ -446,29 +312,29 @@ export default function AdminHealthPage() {
                 const appTotal = Math.max(1, categories.reduce((sum, c) => sum + c.bytes, 0));
 
                 return (
-                  <div className="space-y-3">
-                    <div className="h-2.5 rounded-full bg-stone-100 overflow-hidden flex">
+                  <div className="space-y-3 pt-1">
+                    <div className="h-2 rounded-full bg-stone-100 overflow-hidden flex">
                       {categories.map((cat) => {
                         const share = (cat.bytes / appTotal) * 100;
                         if (share <= 0) return null;
                         return (
                           <div
                             key={cat.label}
-                            title={`${cat.label}: ${formatBytes(cat.bytes)} (${share.toFixed(1)}%)`}
+                            title={`${cat.label}: ${formatBytes(cat.bytes)}`}
                             style={{ width: `${Math.max(2, share)}%`, backgroundColor: cat.color }}
                           />
                         );
                       })}
                     </div>
 
-                    <div className="space-y-1.5 text-xs">
+                    <div className="divide-y divide-stone-100 text-xs">
                       {categories.map((cat) => (
-                        <div key={cat.label} className="flex items-center justify-between gap-2 py-1 border-b border-stone-100 last:border-0">
-                          <span className="inline-flex items-center gap-2 font-semibold text-stone-700 min-w-0">
-                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                            <span className="truncate">{cat.label}</span>
+                        <div key={cat.label} className="flex items-center justify-between py-1.5">
+                          <span className="inline-flex items-center gap-2 font-semibold text-stone-700">
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                            {cat.label}
                           </span>
-                          <span className="font-bold text-[#141210] tabular-nums shrink-0 text-[11px]">
+                          <span className="text-[11px] font-bold text-[#141210] tabular-nums">
                             {cat.files} <span className="text-stone-400 font-medium">({formatBytes(cat.bytes)})</span>
                           </span>
                         </div>
@@ -477,23 +343,75 @@ export default function AdminHealthPage() {
                   </div>
                 );
               })()}
+            </div>
+          </div>
 
-              {/* Runtime Footer */}
-              <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px]">
-                <span className={cn("font-bold tabular-nums", data.queue.failed_jobs_count > 0 ? "text-rose-600" : "text-emerald-700")}>
-                  Failed jobs: {data.queue.failed_jobs_count}
+          {/* 3. Secondary Row: WhatsApp Today + Service Status Pills */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-black text-[#141210]">WhatsApp OTP (Today)</h2>
+                <span className="text-[11px] text-stone-400 font-medium">
+                  {data.whatsapp.last_verified_at
+                    ? `Last: ${new Date(data.whatsapp.last_verified_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`
+                    : "No activity yet"}
                 </span>
-                <span className="font-mono font-bold text-stone-500 flex items-center gap-1">
+              </div>
+
+              <div className="grid grid-cols-4 gap-2 text-center">
+                {[
+                  { label: "Verified", value: data.whatsapp.today_verified + data.whatsapp.today_consumed, tone: "text-emerald-700" },
+                  { label: "Pending", value: data.whatsapp.today_pending, tone: "text-amber-700" },
+                  { label: "Mismatch", value: data.whatsapp.today_mismatch, tone: "text-rose-600" },
+                  { label: "Expired", value: data.whatsapp.today_expired, tone: "text-stone-500" },
+                ].map((s) => (
+                  <div key={s.label} className="p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                    <p className={cn("text-xl font-black tabular-nums", s.tone)}>{s.value}</p>
+                    <p className="text-[10px] font-bold text-stone-500 uppercase mt-0.5">{s.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-black text-[#141210]">Critical Services</h2>
+                <span className="text-[10.5px] font-mono font-bold text-stone-400 inline-flex items-center gap-1">
                   <Server className="w-3 h-3" /> PHP {data.php_version} · L{data.laravel_version}
                 </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                {[
+                  { name: "Google OAuth", ok: data.integrations.google_oauth_configured },
+                  { name: "WhatsApp Cloud", ok: data.whatsapp.configured },
+                  { name: "Mail SMTP", ok: data.integrations.mail_configured },
+                  { name: "Currency FX", ok: true },
+                  { name: "Push Relay", ok: Boolean(data.integrations.push_relay_configured) },
+                  { name: "RC Lookup", ok: Boolean(data.integrations.vehicle_lookup_configured) },
+                ].map((svc) => (
+                  <div
+                    key={svc.name}
+                    className="px-2.5 py-2 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] flex items-center justify-between gap-1.5"
+                  >
+                    <span className="font-bold text-[#141210] truncate text-[11px]">{svc.name}</span>
+                    {svc.ok ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <StatusDot ok={false} />
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Recent Failed Jobs */}
+          {/* 4. Conditional Alerts (Only visible when there's a real issue) */}
           {data.queue.recent_failed.length > 0 && (
             <div className="bg-white rounded-2xl border border-rose-200 p-5 space-y-2.5">
-              <h2 className="text-sm font-black text-rose-700">Recent Failed Jobs</h2>
+              <h2 className="text-sm font-black text-rose-700">
+                Failed Queue Jobs ({data.queue.failed_jobs_count})
+              </h2>
               <div className="space-y-2">
                 {data.queue.recent_failed.map((j) => (
                   <div key={j.id} className="p-3 rounded-xl bg-rose-50/70 border border-rose-100 text-xs">
