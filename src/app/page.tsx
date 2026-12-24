@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: page?.og_title || meta.og_title,
       description: page?.og_description || meta.og_description,
       url: canonical,
-      siteName: meta.organization_name || "myvello.app",
+      siteName: meta.organization_name || "MyVello app",
       images: [{ url: ogImage, width: 1200, height: 630, alt: meta.site_tagline }],
       locale: "en_IN",
       type: "website",
@@ -38,7 +38,7 @@ export default async function HomePage() {
   const orgSchema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: meta.organization_name || "myvello.app",
+    name: meta.organization_name || "MyVello app",
     url: baseUrl,
     logo: `${baseUrl.replace(/\/$/, "")}/images/logo.png`,
     email: meta.contact_email || "myvelloapp@gmail.com",
@@ -53,13 +53,13 @@ export default async function HomePage() {
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: meta.organization_name || "myvello.app",
+      name: meta.organization_name || "MyVello app",
       url: baseUrl,
     },
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      name: meta.organization_name || "myvello.app",
+      name: meta.organization_name || "MyVello app",
       operatingSystem: "Web, Android, iOS",
       applicationCategory: "FinanceApplication",
       url: baseUrl,

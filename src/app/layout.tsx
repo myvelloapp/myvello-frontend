@@ -29,8 +29,8 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_APP_URL || "https://myvello.app"
   ),
   title: {
-    default: "myvello.app — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
-    template: "%s | myvello.app",
+    default: "MyVello app — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
+    template: "%s | MyVello app",
   },
   description:
     "Private personal and family platform to track loan EMIs, vehicle RC & insurance expiries, recurring subscriptions, and important documents with timely reminders.",
@@ -41,10 +41,9 @@ export const metadata: Metadata = {
     "PUC expiry tracker",
     "family document vault",
     "subscription tracker India",
-    "myvello.app",
     "MyVello app",
   ],
-  applicationName: "myvello.app",
+  applicationName: "MyVello app",
   manifest: "/manifest.json",
   alternates: {
     canonical: "https://myvello.app",
@@ -79,17 +78,17 @@ export const metadata: Metadata = {
     shortcut: "/images/favicon.svg",
   },
   openGraph: {
-    title: "myvello.app — Track EMIs, Vehicles, Subscriptions & Documents",
+    title: "MyVello app — Track EMIs, Vehicles, Subscriptions & Documents",
     description:
       "Private personal and family platform for EMIs, loan schedules, vehicle renewals, subscriptions, and important document expiries.",
     url: "https://myvello.app",
-    siteName: "myvello.app",
+    siteName: "MyVello app",
     images: [
       {
         url: "/images/og.png",
         width: 1200,
         height: 630,
-        alt: "myvello.app — Your Life. Your Records. One Place.",
+        alt: "MyVello app — Your Life. Your Records. One Place.",
       },
     ],
     locale: "en_IN",
@@ -97,7 +96,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "myvello.app — Track EMIs, Vehicles, Subscriptions & Documents",
+    title: "MyVello app — Track EMIs, Vehicles, Subscriptions & Documents",
     description:
       "Private personal and family platform for EMIs, loan schedules, vehicle renewals, subscriptions, and important document expiries.",
     images: ["/images/og.png"],

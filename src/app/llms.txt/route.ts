@@ -4,8 +4,8 @@ export const dynamic = "force-static";
 export const revalidate = 86400; // Cache 24 hours
 
 export async function GET() {
-  const content = `# myvello.app
-> myvello.app (https://myvello.app) is a private, India-first personal and family record management platform for tracking EMIs, loans, vehicle records, subscriptions, and important document expiries in one place.
+  const content = `# MyVello app
+> MyVello app (https://myvello.app) is a private, India-first personal and family record management platform for tracking EMIs, loans, vehicle records, subscriptions, and important document expiries in one place.
 
 ## Core Modules
 - **EMI & Loan Tracker**: Track bank and NBFC loan EMIs (SBI, HDFC, ICICI, Axis, Kotak, Bajaj Finserv, etc.), repayment schedules, and due-date reminders.
@@ -15,10 +15,10 @@ export async function GET() {
 - **Family Groups**: Share selected EMI schedules and records with family members while keeping private records encrypted and separate.
 
 ## Key Public Pages
-- [Home](https://myvello.app): Overview of myvello.app features, supported banks, and security promise.
+- [Home](https://myvello.app): Overview of MyVello app features, supported banks, and security promise.
 - [Pricing & Plans](https://myvello.app/pricing): Subscription plans and free tier details.
-- [Install App](https://myvello.app/install): Install myvello.app as a Progressive Web App on Android and iOS.
-- [Privacy Policy](https://myvello.app/privacy): How myvello.app protects user data.
+- [Install App](https://myvello.app/install): Install MyVello app as a Progressive Web App on Android and iOS.
+- [Privacy Policy](https://myvello.app/privacy): How MyVello app protects user data.
 - [Terms & Conditions](https://myvello.app/terms): Terms of service.
 
 ## Contact

@@ -71,17 +71,17 @@ export interface SiteConfigData {
 }
 
 export const DEFAULT_GLOBAL_META: GlobalMetaConfig = {
-  site_title: "myvello.app — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
+  site_title: "MyVello app — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
   site_tagline: "Your Life. Your Records. One Place.",
-  meta_title: "myvello.app — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
+  meta_title: "MyVello app — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
   meta_description:
     "Private personal and family platform to track loan EMIs, vehicle RC & insurance expiries, recurring subscriptions, and important documents with timely reminders.",
   canonical_url: "https://myvello.app",
-  og_title: "myvello.app — Your Life. Your Records. One Place.",
+  og_title: "MyVello app — Your Life. Your Records. One Place.",
   og_description:
     "Track loan EMIs, vehicle RC & insurance renewals, recurring subscriptions, and important family documents with timely reminders.",
   og_image_url: "https://myvello.app/images/og.png",
-  organization_name: "myvello.app",
+  organization_name: "MyVello app",
   business_type: "Personal Finance & Record Management SaaS",
   contact_email: "myvelloapp@gmail.com",
   contact_phone: "",
@@ -91,10 +91,10 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
   home: {
     label: "Home Page",
     path: "/",
-    meta_title: "myvello.app — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
+    meta_title: "MyVello app — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
     meta_description:
-      "Never miss a loan EMI, car insurance, PUC renewal, subscription bill, or document expiry. myvello.app keeps your personal and family records organized in one secure place.",
-    og_title: "myvello.app — Your Life. Your Records. One Place.",
+      "Never miss a loan EMI, car insurance, PUC renewal, subscription bill, or document expiry. MyVello app keeps your personal and family records organized in one secure place.",
+    og_title: "MyVello app — Your Life. Your Records. One Place.",
     og_description:
       "Track loan EMIs, vehicle RC & insurance renewals, recurring subscriptions, and important family documents with timely reminders.",
     og_image_url: "https://myvello.app/images/og.png",
@@ -102,10 +102,10 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
   pricing: {
     label: "Pricing & Plans",
     path: "/pricing",
-    meta_title: "Pricing & Plans | myvello.app",
+    meta_title: "Pricing & Plans | MyVello app",
     meta_description:
-      "Explore myvello.app plans for personal and family EMI, vehicle, subscription, and document tracking. Start free with no credit card required.",
-    og_title: "myvello.app Pricing & Plans",
+      "Explore MyVello app plans for personal and family EMI, vehicle, subscription, and document tracking. Start free with no credit card required.",
+    og_title: "MyVello app Pricing & Plans",
     og_description:
       "Simple, transparent plans to track EMIs, vehicle renewals, recurring subscriptions, and family document expiries.",
     og_image_url: "https://myvello.app/images/og.png",
@@ -113,10 +113,10 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
   install: {
     label: "Install App",
     path: "/install",
-    meta_title: "Install myvello.app | Android & iOS",
+    meta_title: "Install MyVello app | Android & iOS",
     meta_description:
-      "Install myvello.app as a fast, lightweight Progressive Web App on your Android or iPhone home screen.",
-    og_title: "Install myvello.app",
+      "Install MyVello app as a fast, lightweight Progressive Web App on your Android or iPhone home screen.",
+    og_title: "Install MyVello app",
     og_description:
       "Quick one-tap access to your EMIs, vehicle documents, subscriptions, and reminders from your phone home screen.",
     og_image_url: "https://myvello.app/images/og.png",
@@ -124,20 +124,20 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
   privacy: {
     label: "Privacy Policy",
     path: "/privacy",
-    meta_title: "Privacy Policy | myvello.app",
+    meta_title: "Privacy Policy | MyVello app",
     meta_description:
-      "Learn how myvello.app protects your personal records, uploaded documents, and account privacy.",
-    og_title: "Privacy Policy — myvello.app",
+      "Learn how MyVello app protects your personal records, uploaded documents, and account privacy.",
+    og_title: "Privacy Policy — MyVello app",
     og_description: "Your records stay private to your account. Read our privacy commitments.",
     og_image_url: "https://myvello.app/images/og.png",
   },
   terms: {
     label: "Terms & Conditions",
     path: "/terms",
-    meta_title: "Terms & Conditions | myvello.app",
-    meta_description: "Read the terms and conditions for using myvello.app.",
-    og_title: "Terms & Conditions — myvello.app",
-    og_description: "Terms of service governing use of the myvello.app platform.",
+    meta_title: "Terms & Conditions | MyVello app",
+    meta_description: "Read the terms and conditions for using MyVello app.",
+    og_title: "Terms & Conditions — MyVello app",
+    og_description: "Terms of service governing use of the MyVello app platform.",
     og_image_url: "https://myvello.app/images/og.png",
   },
 };
