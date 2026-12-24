@@ -233,13 +233,11 @@ export function AdminShell({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
-              {headerAction}
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live
-              </span>
-            </div>
+            {headerAction && (
+              <div className="flex items-center gap-2.5 shrink-0">
+                {headerAction}
+              </div>
+            )}
           </div>
         </header>
 
