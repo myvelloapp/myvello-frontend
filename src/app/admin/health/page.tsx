@@ -213,7 +213,7 @@ export default function AdminHealthPage() {
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-sm font-black text-[#141210] truncate">Serper.dev (Google Images)</h2>
-                    <p className="text-[11px] text-stone-500 font-medium">Primary vehicle catalog image search</p>
+                    <p className="text-[11px] text-stone-500 font-medium">Fallback after Google CSE 95/day free limit</p>
                   </div>
                 </div>
                 <StatusBadge ok={Boolean(data.integrations.serper_configured)} okLabel="Active" badLabel="Missing Key" />
@@ -270,7 +270,7 @@ export default function AdminHealthPage() {
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-sm font-black text-[#141210] truncate">Google Custom Search (CSE)</h2>
-                    <p className="text-[11px] text-stone-500 font-medium">Secondary fallback image search</p>
+                    <p className="text-[11px] text-stone-500 font-medium">Primary image search (95/day free reset)</p>
                   </div>
                 </div>
                 <StatusBadge ok={Boolean(data.integrations.google_cse_configured)} okLabel="Active" badLabel="Optional / Off" />
