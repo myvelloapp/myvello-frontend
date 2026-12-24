@@ -27,10 +27,22 @@ const AUTH_PILLS = [
   { key: "linked", label: "Both Linked" },
 ];
 
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 function relativeJoined(iso?: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  const diffDays = Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
+  const diffMins = Math.floor((Date.now() - d.getTime()) / (1000 * 60));
+  if (diffMins < 1) return "Just now";
+  if (diffMins < 60) return `${diffMins}m ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
   if (diffDays <= 0) return "Today";
   if (diffDays === 1) return "Yesterday";
   if (diffDays < 30) return `${diffDays}d ago`;
@@ -62,6 +74,7 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [authFilter, setAuthFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [lastPage, setLastPage] = useState(1);
@@ -78,6 +91,7 @@ export default function AdminUsersPage() {
         search: search.trim() || undefined,
         auth: authFilter,
         status: statusFilter,
+        sort: sortBy,
         page,
       });
       setItems(res.items);
@@ -89,7 +103,7 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, authFilter, statusFilter, page]);
+  }, [search, authFilter, statusFilter, sortBy, page]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 220);
@@ -229,6 +243,19 @@ export default function AdminUsersPage() {
             <option value="pending">Pending</option>
           </select>
 
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setPage(1);
+              setSortBy(e.target.value);
+            }}
+            className="h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210] focus:outline-none focus:border-[#B45309]"
+          >
+            <option value="newest">Sort: Newest</option>
+            <option value="last_active">Sort: Last Active</option>
+            <option value="most_records">Sort: Most Records</option>
+          </select>
+
           <button
             type="button"
             onClick={() => void load()}
@@ -282,6 +309,7 @@ export default function AdminUsersPage() {
                 <th className="px-5 py-3.5">User</th>
                 <th className="px-4 py-3.5">Auth Methods</th>
                 <th className="px-4 py-3.5">Module Records</th>
+                <th className="px-4 py-3.5">Last Active</th>
                 <th className="px-4 py-3.5">Joined</th>
                 <th className="px-4 py-3.5">Status</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
@@ -290,14 +318,14 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-stone-100">
               {loading && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-stone-400 font-semibold">
+                  <td colSpan={7} className="px-5 py-10 text-center text-stone-400 font-semibold">
                     Loading users…
                   </td>
                 </tr>
               )}
               {!loading && items.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-stone-400 font-semibold">
+                  <td colSpan={7} className="px-5 py-10 text-center text-stone-400 font-semibold">
                     No accounts match your search or filter.
                   </td>
                 </tr>
@@ -305,7 +333,11 @@ export default function AdminUsersPage() {
               {!loading &&
                 items.map((u) => {
                   const totalRecs =
-                    u.counts.emis + u.counts.subscriptions + u.counts.documents + u.counts.vehicles;
+                    u.counts.emis +
+                    u.counts.subscriptions +
+                    u.counts.documents +
+                    u.counts.vehicles +
+                    (u.counts.families ?? 0);
                   return (
                     <tr
                       key={u.id}
@@ -384,9 +416,21 @@ export default function AdminUsersPage() {
                           <span title="Vehicles" className="px-1.5 py-0.5 rounded bg-stone-100 text-stone-700">
                             V {u.counts.vehicles}
                           </span>
+                          <span title="Family Groups" className="px-1.5 py-0.5 rounded bg-stone-100 text-stone-700">
+                            F {u.counts.families ?? 0}
+                          </span>
                           {totalRecs > 0 && (
                             <span className="text-stone-400 font-medium pl-0.5">({totalRecs})</span>
                           )}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <div className="font-bold text-[#141210]">
+                          {relativeJoined(u.last_active_at)}
+                        </div>
+                        <div className="text-[10.5px] text-stone-400 tabular-nums">
+                          {formatBytes(u.storage_bytes)}
                         </div>
                       </td>
 
@@ -569,6 +613,33 @@ export default function AdminUsersPage() {
                   </span>
                 </div>
                 <div className="p-3.5 flex items-center justify-between gap-2">
+                  <span className="text-stone-500 font-semibold">Last Active</span>
+                  <span className="font-bold text-[#141210]">
+                    {selectedUser.last_active_at
+                      ? relativeJoined(selectedUser.last_active_at)
+                      : "No active session"}
+                  </span>
+                </div>
+                <div className="p-3.5 flex items-center justify-between gap-2">
+                  <span className="text-stone-500 font-semibold">Storage Used</span>
+                  <span className="font-bold text-[#141210] tabular-nums">
+                    {formatBytes(selectedUser.storage_bytes)}
+                  </span>
+                </div>
+                <div className="p-3.5 flex items-center justify-between gap-2">
+                  <span className="text-stone-500 font-semibold">Onboarding</span>
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-[10px] font-extrabold border",
+                      selectedUser.has_completed_onboarding
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border-amber-200"
+                    )}
+                  >
+                    {selectedUser.has_completed_onboarding ? "Completed" : "Pending"}
+                  </span>
+                </div>
+                <div className="p-3.5 flex items-center justify-between gap-2">
                   <span className="text-stone-500 font-semibold">Joined</span>
                   <span className="font-bold text-[#141210]">
                     {selectedUser.created_at
@@ -589,6 +660,7 @@ export default function AdminUsersPage() {
                     { label: "Subscriptions", value: selectedUser.counts.subscriptions, icon: Repeat },
                     { label: "Documents", value: selectedUser.counts.documents, icon: FileText },
                     { label: "Vehicles", value: selectedUser.counts.vehicles, icon: Car },
+                    { label: "Families", value: selectedUser.counts.families ?? 0, icon: ShieldCheck },
                   ].map((m) => {
                     const Icon = m.icon;
                     return (

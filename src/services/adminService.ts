@@ -35,8 +35,11 @@ export interface AdminUserItem {
   is_super_admin: boolean;
   is_google_linked: boolean;
   has_password: boolean;
+  has_completed_onboarding?: boolean;
   email_verified_at?: string | null;
   phone_verified_at?: string | null;
+  last_active_at?: string | null;
+  storage_bytes?: number;
   preferred_currency: string;
   timezone: string;
   created_at: string;
@@ -45,6 +48,7 @@ export interface AdminUserItem {
     subscriptions: number;
     documents: number;
     vehicles: number;
+    families?: number;
   };
 }
 
@@ -145,6 +149,7 @@ export const adminService = {
     search?: string;
     auth?: string;
     status?: string;
+    sort?: string;
     page?: number;
   }): Promise<{
     items: AdminUserItem[];
