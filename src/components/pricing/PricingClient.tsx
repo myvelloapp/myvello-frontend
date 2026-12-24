@@ -11,6 +11,7 @@ import {
   PricingConfig,
   siteConfigService,
 } from "@/services/siteConfigService";
+import { useAuth } from "@/modules/authentication/AuthContext";
 import { Check, Minus, Sparkles, ArrowRight, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ function formatQuota(val: number, unit?: string): string {
 }
 
 export function PricingClient() {
+  const { isAuthenticated } = useAuth();
   const [pricing, setPricing] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
   const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
 
@@ -159,7 +161,17 @@ export function PricingClient() {
                   </div>
 
                   <Link
-                    href={plan.cta_href || "/register"}
+                    href={
+                      isFree
+                        ? isAuthenticated
+                          ? "/dashboard"
+                          : "/register"
+                        : isAuthenticated
+                        ? `/account/billing?plan=${encodeURIComponent(plan.id)}&billing=${billing}`
+                        : `/login?redirect=${encodeURIComponent(
+                            `/account/billing?plan=${plan.id}&billing=${billing}`
+                          )}`
+                    }
                     className={cn(
                       "w-full h-11 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-2 transition-all",
                       plan.highlighted

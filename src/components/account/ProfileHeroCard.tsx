@@ -3,8 +3,9 @@
 import React, { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Calendar, Camera, Mail, ShieldCheck, Trash2, X } from "lucide-react";
+import { Calendar, Camera, Crown, Mail, ShieldCheck, Trash2, X } from "lucide-react";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -274,6 +275,27 @@ export function ProfileHeroCard() {
                 <ShieldCheck className="w-3 h-3" />
                 <span>Verified Account</span>
               </span>
+              {(() => {
+                const planId = String(
+                  (user as { current_plan_id?: string } | null)?.current_plan_id || "free"
+                ).toLowerCase();
+                return (
+                  <Link
+                    href="/account/billing"
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider border transition-opacity hover:opacity-85",
+                      planId === "ultra"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : planId === "pro"
+                        ? "bg-amber-50 text-[#92400E] border-amber-300"
+                        : "bg-stone-100 text-stone-600 border-stone-200"
+                    )}
+                  >
+                    <Crown className="w-3 h-3" />
+                    <span>{planId}</span>
+                  </Link>
+                );
+              })()}
             </div>
 
             <div className="space-y-0.5">

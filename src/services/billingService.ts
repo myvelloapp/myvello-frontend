@@ -1,0 +1,82 @@
+import apiClient from "@/lib/api";
+import { ApiResponse } from "@/types";
+import { PlanEntitlements, PlanLimits, PricingPlanItem } from "@/services/siteConfigService";
+
+export interface BillingTransaction {
+  id: number;
+  plan_id: string;
+  billing_cycle: "monthly" | "yearly";
+  amount: number;
+  currency: string;
+  status: string;
+  gateway_payment_id: string | null;
+  created_at: string | null;
+}
+
+export interface BillingStatusData {
+  current_plan: {
+    id: string;
+    name: string;
+    expires_at: string | null;
+    limits: Partial<PlanLimits>;
+    entitlements: Partial<PlanEntitlements>;
+  };
+  usage: {
+    emis: number;
+    vehicles: number;
+    subscriptions: number;
+    documents: number;
+    family_members: number;
+    storage_mb: number;
+  };
+  currency: "INR" | "USD";
+  plans: PricingPlanItem[];
+  razorpay: {
+    configured: boolean;
+    key_id: string;
+    test_mode: boolean;
+  };
+  transactions: BillingTransaction[];
+}
+
+export interface CreateOrderResponse {
+  order_id: string;
+  amount: number;
+  currency: string;
+  key_id: string;
+  plan_name: string;
+  prefill: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+}
+
+export const billingService = {
+  async getStatus(): Promise<BillingStatusData> {
+    const res = await apiClient.get<ApiResponse<BillingStatusData>>("/billing/status");
+    return res.data.data;
+  },
+
+  async createOrder(
+    plan_id: string,
+    billing_cycle: "monthly" | "yearly"
+  ): Promise<CreateOrderResponse> {
+    const res = await apiClient.post<ApiResponse<CreateOrderResponse>>("/billing/create-order", {
+      plan_id,
+      billing_cycle,
+    });
+    return res.data.data;
+  },
+
+  async verifyPayment(payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }): Promise<{ current_plan_id: string; plan_expires_at: string }> {
+    const res = await apiClient.post<
+      ApiResponse<{ current_plan_id: string; plan_expires_at: string }>
+    >("/billing/verify", payload);
+    return res.data.data;
+  },
+};
