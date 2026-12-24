@@ -6,6 +6,7 @@ import { X, Check, AlertCircle, Loader2, Mail, Users, Clock } from "lucide-react
 import { profileService, NotificationPreferences } from "@/services/profileService";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { PushNotificationCard } from "@/components/notifications/PushNotificationCard";
 import { ReminderTimePickerPanel } from "@/components/common/ReminderTimePickerPanel";
 import {
@@ -41,6 +42,7 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
   onSaved,
 }) => {
   const { user, refreshUser } = useAuth();
+  const flags = useFeatureFlags();
   const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
   const [preferences, setPreferences] = useState<NotificationPreferences>(DEFAULT_PREFERENCES);
   const [email, setEmail] = useState<string>(user?.email || "");
@@ -291,7 +293,8 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                         isDashboardTheme ? "border-[#E7E5E0] shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)]" : isVehicleTheme ? "border-[#F7E5E9] shadow-[0_4px_20px_-6px_rgba(74,13,29,0.06)]" : isDocumentTheme ? "border-amber-100/80 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)]" : isSubscriptionTheme ? "border-violet-100/80 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)]" : "border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]"
                       )}
                     >
-                      {/* Master Email Toggle */}
+                      {/* Master Email Toggle (gated by Admin Feature Flag: email_reminders_enabled) */}
+                      {flags.email_reminders_enabled && (
                       <label
                         className={cn(
                           "p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-colors touch-manipulation",
@@ -339,6 +342,7 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                           )}
                         />
                       </label>
+                      )}
 
                       {/* Email Payment Receipts temporarily hidden to save email quota */}
 
