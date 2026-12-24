@@ -43,6 +43,55 @@ export interface StaticPageSeo {
 
 export type StaticPagesSeoMap = Record<string, StaticPageSeo>;
 
+export interface PlanLimits {
+  emis: number;
+  vehicles: number;
+  subscriptions: number;
+  documents: number;
+  family_members: number;
+  ai_scans_per_month: number;
+  storage_mb: number;
+}
+
+export interface PlanEntitlements {
+  ai_ocr_scan: boolean;
+  email_push_reminders: boolean;
+  social_auth: boolean;
+  family_sharing: boolean;
+  shared_calendar: boolean;
+  family_outflow: boolean;
+  priority_support: boolean;
+}
+
+export const LIMIT_CATALOG: Array<{
+  key: keyof PlanLimits;
+  label: string;
+  unit?: string;
+  unlimitedAllowed?: boolean;
+}> = [
+  { key: "emis", label: "EMI & Loan Records", unlimitedAllowed: true },
+  { key: "vehicles", label: "Vehicles (Garage)", unlimitedAllowed: true },
+  { key: "subscriptions", label: "Subscriptions", unlimitedAllowed: true },
+  { key: "documents", label: "Document Vault Items", unlimitedAllowed: true },
+  { key: "family_members", label: "Family Members", unlimitedAllowed: true },
+  { key: "ai_scans_per_month", label: "AI Smart Scans / mo", unlimitedAllowed: true },
+  { key: "storage_mb", label: "Cloud Vault Storage", unit: "MB", unlimitedAllowed: false },
+];
+
+export const ENTITLEMENT_CATALOG: Array<{
+  key: keyof PlanEntitlements;
+  label: string;
+  desc: string;
+}> = [
+  { key: "ai_ocr_scan", label: "AI OCR Auto-Fill", desc: "Auto-read RC, Insurance & documents" },
+  { key: "email_push_reminders", label: "Email & Push Alerts", desc: "Scheduled due-date reminders" },
+  { key: "social_auth", label: "Google & WhatsApp Login", desc: "One-tap passwordless sign-in" },
+  { key: "family_sharing", label: "Family Group Sharing", desc: "Share selected EMIs & records" },
+  { key: "shared_calendar", label: "Shared Due Calendar", desc: "Unified household payment dates" },
+  { key: "family_outflow", label: "Family Outflow View", desc: "Consolidated household monthly total" },
+  { key: "priority_support", label: "Priority Support", desc: "Faster email & issue resolution" },
+];
+
 export interface PricingPlanItem {
   id: string;
   name: string;
@@ -54,6 +103,8 @@ export interface PricingPlanItem {
   cta_label: string;
   cta_href: string;
   status: "active" | "coming_soon" | "hidden";
+  limits?: PlanLimits;
+  entitlements?: PlanEntitlements;
   features: string[];
 }
 
@@ -143,7 +194,7 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
 };
 
 export const DEFAULT_PRICING_CONFIG: PricingConfig = {
-  billing_notice: "MyVello is currently free while we roll out Pro plans for larger families.",
+  billing_notice: "MyVello app is currently free while we roll out Pro plans for larger families.",
   currency: "INR",
   plans: [
     {
@@ -157,6 +208,24 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
       cta_label: "Get Started Free",
       cta_href: "/register",
       status: "active",
+      limits: {
+        emis: 5,
+        vehicles: 5,
+        subscriptions: 5,
+        documents: 5,
+        family_members: 1,
+        ai_scans_per_month: 3,
+        storage_mb: 25,
+      },
+      entitlements: {
+        ai_ocr_scan: false,
+        email_push_reminders: true,
+        social_auth: true,
+        family_sharing: false,
+        shared_calendar: false,
+        family_outflow: false,
+        priority_support: false,
+      },
       features: [
         "Up to 5 EMI & loan records",
         "Up to 5 vehicles with RC/Insurance/PUC reminders",
@@ -177,6 +246,24 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
       cta_label: "Join Free for Now",
       cta_href: "/register",
       status: "coming_soon",
+      limits: {
+        emis: -1,
+        vehicles: -1,
+        subscriptions: -1,
+        documents: -1,
+        family_members: 3,
+        ai_scans_per_month: -1,
+        storage_mb: 500,
+      },
+      entitlements: {
+        ai_ocr_scan: true,
+        email_push_reminders: true,
+        social_auth: true,
+        family_sharing: true,
+        shared_calendar: true,
+        family_outflow: false,
+        priority_support: true,
+      },
       features: [
         "Unlimited EMIs, vehicles, subscriptions & documents",
         "AI OCR smart scan auto-fill for documents & RC",
@@ -197,6 +284,24 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
       cta_label: "Get Early Access",
       cta_href: "/register",
       status: "coming_soon",
+      limits: {
+        emis: -1,
+        vehicles: -1,
+        subscriptions: -1,
+        documents: -1,
+        family_members: 6,
+        ai_scans_per_month: -1,
+        storage_mb: 2048,
+      },
+      entitlements: {
+        ai_ocr_scan: true,
+        email_push_reminders: true,
+        social_auth: true,
+        family_sharing: true,
+        shared_calendar: true,
+        family_outflow: true,
+        priority_support: true,
+      },
       features: [
         "Everything in MyVello Pro",
         "Up to 6 family member accounts included",

@@ -6,11 +6,19 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import {
   DEFAULT_PRICING_CONFIG,
+  ENTITLEMENT_CATALOG,
+  LIMIT_CATALOG,
   PricingConfig,
   siteConfigService,
 } from "@/services/siteConfigService";
-import { Check, Sparkles, ArrowRight, ShieldCheck } from "lucide-react";
+import { Check, Minus, Sparkles, ArrowRight, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+function formatQuota(val: number, unit?: string): string {
+  if (val < 0) return "Unlimited";
+  if (unit === "MB" && val >= 1024) return `${(val / 1024).toFixed(val % 1024 === 0 ? 0 : 1)} GB`;
+  return unit ? `${val} ${unit}` : String(val);
+}
 
 export function PricingClient() {
   const [pricing, setPricing] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
@@ -182,6 +190,78 @@ export function PricingClient() {
               );
             })}
           </div>
+
+          {/* Feature Comparison Matrix */}
+          {visiblePlans.length > 1 && (
+            <div className="mt-16">
+              <div className="text-center mb-6">
+                <h2 className="text-2xl font-black tracking-tight text-[#141210]">
+                  Compare Plans
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-500 mt-1">
+                  Exact limits and included features across every plan.
+                </p>
+              </div>
+              <div className="bg-white rounded-3xl border border-[#E7E5E0] overflow-hidden shadow-2xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-stone-100 bg-[#FAF8F4]/70 text-xs font-black text-[#141210]">
+                        <th className="py-4 px-5">Feature / Limit</th>
+                        {visiblePlans.map((p) => (
+                          <th key={p.id} className="py-4 px-4 text-center whitespace-nowrap">
+                            <span className={p.highlighted ? "text-[#B45309]" : ""}>{p.name}</span>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 text-xs">
+                      {LIMIT_CATALOG.map((lim) => (
+                        <tr key={lim.key}>
+                          <td className="py-3 px-5 font-semibold text-stone-700">{lim.label}</td>
+                          {visiblePlans.map((p) => {
+                            const val = p.limits?.[lim.key];
+                            return (
+                              <td key={p.id} className="py-3 px-4 text-center font-bold tabular-nums">
+                                {typeof val === "number" ? (
+                                  <span className={val < 0 ? "text-emerald-700" : "text-[#141210]"}>
+                                    {formatQuota(val, lim.unit)}
+                                  </span>
+                                ) : (
+                                  "—"
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                      {ENTITLEMENT_CATALOG.map((ent) => (
+                        <tr key={ent.key}>
+                          <td className="py-3 px-5 font-semibold text-stone-700">{ent.label}</td>
+                          {visiblePlans.map((p) => {
+                            const on = Boolean(p.entitlements?.[ent.key]);
+                            return (
+                              <td key={p.id} className="py-3 px-4 text-center">
+                                {on ? (
+                                  <span className="inline-flex w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200 items-center justify-center text-emerald-700">
+                                    <Check className="w-3 h-3 stroke-[3]" />
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex w-5 h-5 rounded-full bg-stone-100 items-center justify-center text-stone-400">
+                                    <Minus className="w-3 h-3" />
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Privacy Assurance Strip */}
           <div className="mt-12 rounded-2xl bg-white border border-[#E7E5E0] p-5 flex flex-wrap items-center justify-between gap-4">
