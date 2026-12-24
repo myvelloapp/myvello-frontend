@@ -273,7 +273,11 @@ export default function AdminFlagsPage() {
       )}
 
       {loading && (
-        <div className="h-48 rounded-2xl bg-white border border-[#E7E5E0] animate-pulse" />
+        <div className="space-y-2.5">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-16 rounded-2xl bg-[#F3EFE8] border border-[#E7E5E0]" />
+          ))}
+        </div>
       )}
 
       {!loading && (
@@ -323,7 +327,7 @@ export default function AdminFlagsPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#141210] text-white border border-stone-800 shadow-[0_12px_32px_-8px_rgba(20,18,16,0.35)] text-xs font-semibold animate-in fade-in slide-in-from-bottom-2 duration-200"
+          className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#141210] text-white border border-stone-800 shadow-[0_12px_32px_-8px_rgba(20,18,16,0.35)] text-xs font-semibold"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toast}</span>

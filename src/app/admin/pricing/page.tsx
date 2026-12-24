@@ -311,7 +311,11 @@ export default function AdminPricingPage() {
       )}
 
       {loading ? (
-        <div className="h-72 rounded-2xl bg-white border border-[#E7E5E0] animate-pulse" />
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-72 rounded-2xl bg-[#F3EFE8] border border-[#E7E5E0]" />
+          ))}
+        </div>
       ) : (
         <>
           {/* Plan Cards Builder */}

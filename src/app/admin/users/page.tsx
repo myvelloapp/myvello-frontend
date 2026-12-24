@@ -523,11 +523,15 @@ export default function AdminUsersPage() {
             </thead>
             <tbody className="divide-y divide-stone-100">
               {loading && (
-                <tr>
-                  <td colSpan={8} className="px-5 py-10 text-center text-stone-400 font-semibold">
-                    Loading users…
-                  </td>
-                </tr>
+                <>
+                  {[1, 2, 3, 4].map((i) => (
+                    <tr key={i}>
+                      <td colSpan={8} className="px-5 py-3">
+                        <div className="h-10 rounded-xl bg-[#F3EFE8]" />
+                      </td>
+                    </tr>
+                  ))}
+                </>
               )}
               {!loading && items.length === 0 && (
                 <tr>

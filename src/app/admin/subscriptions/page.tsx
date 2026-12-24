@@ -169,8 +169,10 @@ export default function AdminSubscriptionsPage() {
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-xs font-semibold text-stone-400">
-            Loading transactions...
+          <div className="p-5 space-y-2.5">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-11 rounded-xl bg-[#F3EFE8]" />
+            ))}
           </div>
         ) : transactions.length === 0 ? (
           <div className="p-10 text-center space-y-1">

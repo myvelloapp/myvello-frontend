@@ -101,10 +101,10 @@ export default function AdminOverviewPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-28 rounded-2xl bg-white border border-[#E7E5E0] animate-pulse" />
+              <div key={i} className="h-28 rounded-2xl bg-[#F3EFE8] border border-[#E7E5E0]" />
             ))}
           </div>
-          <div className="h-52 rounded-2xl bg-white border border-[#E7E5E0] animate-pulse" />
+          <div className="h-52 rounded-2xl bg-[#F3EFE8] border border-[#E7E5E0]" />
         </div>
       )}
 
@@ -238,7 +238,7 @@ export default function AdminOverviewPage() {
                       <div className="w-full h-[116px] flex items-end justify-center">
                         <div
                           className={cn(
-                            "w-full max-w-[28px] rounded-t-lg transition-all duration-300",
+                            "w-full max-w-[28px] rounded-t-lg",
                             isPeak
                               ? "bg-gradient-to-t from-[#92400E] to-[#F59E0B] shadow-sm"
                               : d.count > 0

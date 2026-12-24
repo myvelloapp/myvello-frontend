@@ -206,7 +206,11 @@ export default function AdminSeoPage() {
       )}
 
       {loading ? (
-        <div className="h-64 rounded-2xl bg-white border border-[#E7E5E0] animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-32 rounded-2xl bg-[#F3EFE8] border border-[#E7E5E0]" />
+          ))}
+        </div>
       ) : (
         <>
           {/* TAB 1: GLOBAL SEO & ORGANIZATION */}
