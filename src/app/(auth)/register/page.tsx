@@ -19,6 +19,7 @@ import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { BackButton } from "@/components/common/BackButton";
 import { WhatsAppInlineButton } from "@/components/auth/WhatsAppInlineButton";
+import { MaintenanceScreen } from "@/components/common/MaintenanceScreen";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { cn } from "@/lib/utils";
 
@@ -282,6 +283,15 @@ export default function RegisterPage() {
       );
     }
   };
+
+  if (flags.maintenance_mode) {
+    return (
+      <MaintenanceScreen
+        adminBypassHref="/login"
+        subtitle="New sign-ups are temporarily paused while we perform scheduled maintenance on MyVello. We'll be back shortly."
+      />
+    );
+  }
 
   return (
     <div className="theme-auth min-h-dvh lg:h-dvh lg:overflow-hidden w-full flex flex-col lg:flex-row bg-white relative overflow-x-hidden select-none">

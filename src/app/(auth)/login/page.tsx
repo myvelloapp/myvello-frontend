@@ -19,6 +19,7 @@ import { BrandLogo } from "@/components/common/BrandLogo";
 import { BackButton } from "@/components/common/BackButton";
 import { WhatsAppInlineButton } from "@/components/auth/WhatsAppInlineButton";
 import { EmailSuccessOverlay } from "@/components/auth/EmailSuccessOverlay";
+import { MaintenanceScreen } from "@/components/common/MaintenanceScreen";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { cn } from "@/lib/utils";
 
@@ -87,6 +88,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: isAuthLoading, refreshUser } = useAuth();
   const flags = useFeatureFlags();
+  const [adminBypass, setAdminBypass] = useState(false);
   const showSocialAuth = flags.whatsapp_auth_enabled || flags.google_auth_enabled;
   const [showEmailSuccess, setShowEmailSuccess] = useState(false);
   const [successEmail, setSuccessEmail] = useState<string>("");
@@ -242,6 +244,14 @@ export default function LoginPage() {
           await refreshUser();
           router.replace(successRedirect);
         }}
+      />
+    );
+  }
+
+  if (flags.maintenance_mode && !adminBypass) {
+    return (
+      <MaintenanceScreen
+        onAdminBypass={() => setAdminBypass(true)}
       />
     );
   }
