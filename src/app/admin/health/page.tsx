@@ -97,6 +97,111 @@ export default function AdminHealthPage() {
 
       {data && (
         <div className="space-y-5">
+          {/* Highlighted Gemini Vision API Usage & Billing Card */}
+          <div className="bg-white rounded-2xl border border-amber-200/90 p-5 shadow-sm space-y-4 ring-1 ring-amber-500/10">
+            <div className="flex items-start justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#141210] text-amber-400 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base font-black text-[#141210]">Gemini Vision API</h2>
+                    <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[#92400E] font-mono text-[10px] font-bold">
+                      {data.integrations.gemini_model || "gemini-3.5-flash-lite"}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-stone-500 font-medium">
+                    OCR / Smart Document, Receipt, EMI &amp; Vehicle parsing telemetry
+                  </p>
+                </div>
+              </div>
+              <StatusBadge ok={data.integrations.gemini_configured} okLabel="Connected" badLabel="Missing Key" />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Calls Today</p>
+                <p className="text-xl font-black text-[#141210] mt-0.5 tabular-nums">
+                  {data.integrations.gemini_calls_today ?? 0}
+                </p>
+                <p className="text-[10px] text-stone-400">
+                  {data.integrations.gemini_calls_month ?? 0} this month
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Tokens Today</p>
+                <p className="text-xl font-black text-[#B45309] mt-0.5 tabular-nums">
+                  {(data.integrations.gemini_tokens_today ?? 0).toLocaleString("en-IN")}
+                </p>
+                <p className="text-[10px] text-stone-400">Input + output</p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Month Tokens</p>
+                <p className="text-xl font-black text-stone-800 mt-0.5 tabular-nums">
+                  {(data.integrations.gemini_tokens_month ?? 0).toLocaleString("en-IN")}
+                </p>
+                <p className="text-[10px] text-stone-400">
+                  In {(data.integrations.gemini_input_tokens_month ?? 0).toLocaleString("en-IN")} / Out {(data.integrations.gemini_output_tokens_month ?? 0).toLocaleString("en-IN")}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                <p className="text-[10.5px] font-bold text-[#92400E] uppercase tracking-wider">Est. Cost (Month)</p>
+                <p className="text-xl font-black text-[#141210] mt-0.5 tabular-nums">
+                  ${(data.integrations.gemini_est_cost_usd ?? 0).toFixed(4)}
+                </p>
+                <p className="text-[10px] text-[#92400E] font-semibold">
+                  ≈ ₹{(data.integrations.gemini_est_cost_inr ?? 0).toFixed(2)} (est.)
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Errors Today</p>
+                <p className={cn("text-xl font-black mt-0.5 tabular-nums", (data.integrations.gemini_errors_today ?? 0) > 0 ? "text-rose-600" : "text-emerald-700")}>
+                  {data.integrations.gemini_errors_today ?? 0}
+                </p>
+                <p className="text-[10px] text-stone-400">429 / API errors</p>
+              </div>
+            </div>
+
+            {data.integrations.gemini_last_error && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-700 font-mono break-all">
+                Last error: {data.integrations.gemini_last_error}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-stone-100">
+              <span className="text-stone-500 font-medium">
+                Last call:{" "}
+                <span className="font-bold text-[#141210]">
+                  {data.integrations.gemini_last_call_at
+                    ? new Date(data.integrations.gemini_last_call_at).toLocaleString("en-IN")
+                    : "No tracked calls yet"}
+                </span>
+                {" "}· Exact free-tier / billing balance is on Google AI Studio
+              </span>
+              <div className="flex items-center gap-3">
+                <a
+                  href={data.integrations.gemini_usage_url || "https://aistudio.google.com/app/usage"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-extrabold text-[#B45309] hover:text-[#92400E]"
+                >
+                  <span>AI Studio Usage</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                <a
+                  href={data.integrations.gemini_billing_url || "https://console.cloud.google.com/billing"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-extrabold text-[#4285F4] hover:underline"
+                >
+                  <span>Cloud Billing</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          </div>
+
           {/* Primary Live Quota Cards: Serper.dev & Google CSE */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Serper.dev Card */}
