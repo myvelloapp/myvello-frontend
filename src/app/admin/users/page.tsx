@@ -12,6 +12,7 @@ import {
   Car,
   CheckCircle2,
   CreditCard,
+  Crown,
   Download,
   FileText,
   Mail,
@@ -36,6 +37,25 @@ const STATUS_OPTIONS: FancySelectOption[] = [
   { value: "active", label: "Active", dotColor: "bg-emerald-500" },
   { value: "suspended", label: "Suspended", dotColor: "bg-rose-500" },
   { value: "pending", label: "Pending", dotColor: "bg-amber-500" },
+];
+
+const PLAN_FILTER_OPTIONS: FancySelectOption[] = [
+  { value: "all", label: "All Plans", dotColor: "bg-stone-300" },
+  { value: "free", label: "Free", dotColor: "bg-stone-400" },
+  { value: "pro", label: "Pro", dotColor: "bg-amber-500" },
+  { value: "ultra", label: "Ultra", dotColor: "bg-emerald-500" },
+];
+
+const PLAN_ASSIGN_OPTIONS: FancySelectOption[] = [
+  { value: "free", label: "Free", dotColor: "bg-stone-400" },
+  { value: "pro", label: "Pro", dotColor: "bg-amber-500" },
+  { value: "ultra", label: "Ultra", dotColor: "bg-emerald-500" },
+];
+
+const PLAN_DURATION_OPTIONS: FancySelectOption[] = [
+  { value: "1m", label: "1 Month" },
+  { value: "1y", label: "1 Year" },
+  { value: "lifetime", label: "Lifetime" },
 ];
 
 const SORT_OPTIONS: FancySelectOption[] = [
@@ -145,6 +165,7 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [authFilter, setAuthFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [planFilter, setPlanFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [datePreset, setDatePreset] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
@@ -156,6 +177,16 @@ export default function AdminUsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
+  const [assignPlan, setAssignPlan] = useState<string>("free");
+  const [assignDuration, setAssignDuration] = useState<"1m" | "1y" | "lifetime">("1m");
+  const [savingPlan, setSavingPlan] = useState(false);
+
+  useEffect(() => {
+    if (selectedUser) {
+      setAssignPlan((selectedUser.current_plan_id || "free").toLowerCase());
+      setAssignDuration("1m");
+    }
+  }, [selectedUser]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -166,6 +197,7 @@ export default function AdminUsersPage() {
         search: search.trim() || undefined,
         auth: authFilter,
         status: statusFilter,
+        plan: planFilter,
         sort: sortBy,
         date_from: range.from,
         date_to: range.to,
@@ -180,7 +212,7 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, authFilter, statusFilter, sortBy, datePreset, dateFrom, dateTo, page]);
+  }, [search, authFilter, statusFilter, planFilter, sortBy, datePreset, dateFrom, dateTo, page]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 220);
@@ -193,6 +225,39 @@ export default function AdminUsersPage() {
     const google = items.filter((u) => u.is_google_linked).length;
     return { active, whatsapp, google };
   }, [items]);
+
+  const handleChangePlan = async (u: AdminUserItem) => {
+    setSavingPlan(true);
+    setError(null);
+    try {
+      const updated = await adminService.updateUserPlan(u.id, assignPlan, assignDuration);
+      setItems((prev) =>
+        prev.map((row) =>
+          row.id === u.id
+            ? {
+                ...row,
+                current_plan_id: updated.current_plan_id,
+                plan_expires_at: updated.plan_expires_at,
+              }
+            : row
+        )
+      );
+      setSelectedUser((prev) =>
+        prev && prev.id === u.id
+          ? {
+              ...prev,
+              current_plan_id: updated.current_plan_id,
+              plan_expires_at: updated.plan_expires_at,
+            }
+          : prev
+      );
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e?.response?.data?.message || "Failed to update user plan.");
+    } finally {
+      setSavingPlan(false);
+    }
+  };
 
   const toggleStatus = async (u: AdminUserItem) => {
     const next = u.status === "suspended" ? "active" : "suspended";
@@ -321,6 +386,16 @@ export default function AdminUsersPage() {
           />
 
           <FancySelect
+            value={planFilter}
+            onChange={(val) => {
+              setPage(1);
+              setPlanFilter(val);
+            }}
+            options={PLAN_FILTER_OPTIONS}
+            icon={<Crown className="w-3.5 h-3.5" />}
+          />
+
+          <FancySelect
             value={statusFilter}
             onChange={(val) => {
               setPage(1);
@@ -437,6 +512,7 @@ export default function AdminUsersPage() {
             <thead className="bg-[#FAF8F4] border-b border-[#E7E5E0] text-[10.5px] uppercase tracking-wider text-stone-500 font-extrabold">
               <tr>
                 <th className="px-5 py-3.5">User</th>
+                <th className="px-4 py-3.5">Plan</th>
                 <th className="px-4 py-3.5">Auth Methods</th>
                 <th className="px-4 py-3.5">Module Records</th>
                 <th className="px-4 py-3.5">Last Active</th>
@@ -448,14 +524,14 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-stone-100">
               {loading && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-stone-400 font-semibold">
+                  <td colSpan={8} className="px-5 py-10 text-center text-stone-400 font-semibold">
                     Loading users…
                   </td>
                 </tr>
               )}
               {!loading && items.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-10 text-center text-stone-400 font-semibold">
+                  <td colSpan={8} className="px-5 py-10 text-center text-stone-400 font-semibold">
                     No accounts match your search or filter.
                   </td>
                 </tr>
@@ -507,6 +583,34 @@ export default function AdminUsersPage() {
                             )}
                           </div>
                         </div>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        {(() => {
+                          const planId = (u.current_plan_id || "free").toLowerCase();
+                          return (
+                            <div>
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border",
+                                  planId === "ultra"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : planId === "pro"
+                                    ? "bg-amber-50 text-[#92400E] border-amber-300"
+                                    : "bg-stone-100 text-stone-600 border-stone-200"
+                                )}
+                              >
+                                <Crown className="w-2.5 h-2.5" />
+                                {planId}
+                              </span>
+                              {planId !== "free" && u.plan_expires_at && (
+                                <p className="text-[10px] text-stone-400 mt-0.5">
+                                  Exp {new Date(u.plan_expires_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       <td className="px-4 py-3.5 whitespace-nowrap">
@@ -777,6 +881,57 @@ export default function AdminUsersPage() {
                       : "—"}
                   </span>
                 </div>
+              </div>
+
+              {/* Subscription Plan Manual Override */}
+              <div className="rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
+                    <Crown className="w-3.5 h-3.5 text-[#B45309]" />
+                    Subscription Plan
+                  </span>
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border",
+                      (selectedUser.current_plan_id || "free").toLowerCase() === "ultra"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : (selectedUser.current_plan_id || "free").toLowerCase() === "pro"
+                        ? "bg-amber-50 text-[#92400E] border-amber-300"
+                        : "bg-stone-100 text-stone-600 border-stone-200"
+                    )}
+                  >
+                    {(selectedUser.current_plan_id || "free").toUpperCase()}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <FancySelect
+                    value={assignPlan}
+                    onChange={setAssignPlan}
+                    options={PLAN_ASSIGN_OPTIONS}
+                    menuAlign="left"
+                  />
+                  {assignPlan !== "free" && (
+                    <FancySelect
+                      value={assignDuration}
+                      onChange={(v) => setAssignDuration(v as "1m" | "1y" | "lifetime")}
+                      options={PLAN_DURATION_OPTIONS}
+                      menuAlign="left"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    disabled={savingPlan}
+                    onClick={() => void handleChangePlan(selectedUser)}
+                    className="h-10 px-4 rounded-xl bg-[#141210] hover:bg-stone-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {savingPlan ? "Saving..." : "Update Plan"}
+                  </button>
+                </div>
+                {selectedUser.plan_expires_at && (selectedUser.current_plan_id || "free") !== "free" && (
+                  <p className="text-[11px] text-stone-500">
+                    Expires: {new Date(selectedUser.plan_expires_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                  </p>
+                )}
               </div>
 
               {/* Module Record Counts */}

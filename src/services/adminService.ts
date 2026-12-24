@@ -32,6 +32,8 @@ export interface AdminUserItem {
   phone: string | null;
   profile_photo?: string | null;
   status: string;
+  current_plan_id?: string;
+  plan_expires_at?: string | null;
   is_super_admin: boolean;
   is_google_linked: boolean;
   has_password: boolean;
@@ -162,6 +164,8 @@ export interface AdminTeamMember {
   phone: string | null;
   profile_photo?: string | null;
   status: string;
+  current_plan_id?: string;
+  plan_expires_at?: string | null;
   is_super_admin: boolean;
   permissions: string[];
   created_at: string;
@@ -177,6 +181,7 @@ export const adminService = {
     search?: string;
     auth?: string;
     status?: string;
+    plan?: string;
     sort?: string;
     date_from?: string;
     date_to?: string;
@@ -209,6 +214,46 @@ export const adminService = {
       `/admin/users/${id}/status`,
       { status }
     );
+    return res.data.data;
+  },
+
+  async updateUserPlan(
+    id: number,
+    plan_id: string,
+    duration: "1m" | "1y" | "lifetime" = "1m"
+  ): Promise<{ id: number; current_plan_id: string; plan_expires_at: string | null }> {
+    const res = await apiClient.patch<
+      ApiResponse<{ id: number; current_plan_id: string; plan_expires_at: string | null }>
+    >(`/admin/users/${id}/plan`, { plan_id, duration });
+    return res.data.data;
+  },
+
+  async getSubscriptions(status?: string): Promise<{
+    kpis: {
+      mrr: number;
+      total_revenue: number;
+      paid_users: number;
+      free_users: number;
+      pro_users: number;
+      ultra_users: number;
+    };
+    transactions: Array<{
+      id: number;
+      user: { id: number; name: string; email: string | null; phone: string | null } | null;
+      plan_id: string;
+      billing_cycle: string;
+      amount: number;
+      currency: string;
+      status: string;
+      gateway: string;
+      gateway_payment_id: string | null;
+      gateway_order_id: string | null;
+      created_at: string | null;
+    }>;
+  }> {
+    const res = await apiClient.get("/admin/subscriptions", {
+      params: status && status !== "all" ? { status } : undefined,
+    });
     return res.data.data;
   },
 
