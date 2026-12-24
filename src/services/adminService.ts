@@ -139,6 +139,24 @@ export interface FeatureFlagItem {
   updated_at: string;
 }
 
+export interface AdminPermissionDef {
+  key: string;
+  label: string;
+  description: string;
+}
+
+export interface AdminTeamMember {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  profile_photo?: string | null;
+  status: string;
+  is_super_admin: boolean;
+  permissions: string[];
+  created_at: string;
+}
+
 export const adminService = {
   async getOverview(): Promise<AdminOverviewData> {
     const res = await apiClient.get<ApiResponse<AdminOverviewData>>("/admin/overview");
@@ -198,5 +216,30 @@ export const adminService = {
       { enabled }
     );
     return res.data.data.flag;
+  },
+
+  async getTeam(): Promise<{
+    available_permissions: AdminPermissionDef[];
+    members: AdminTeamMember[];
+  }> {
+    const res = await apiClient.get<
+      ApiResponse<{
+        available_permissions: AdminPermissionDef[];
+        members: AdminTeamMember[];
+      }>
+    >("/admin/team");
+    return res.data.data;
+  },
+
+  async grantTeamMember(payload: { email: string; permissions: string[] }): Promise<void> {
+    await apiClient.post("/admin/team", payload);
+  },
+
+  async updateTeamMember(id: number, permissions: string[]): Promise<void> {
+    await apiClient.patch(`/admin/team/${id}`, { permissions });
+  },
+
+  async revokeTeamMember(id: number): Promise<void> {
+    await apiClient.delete(`/admin/team/${id}`);
   },
 };

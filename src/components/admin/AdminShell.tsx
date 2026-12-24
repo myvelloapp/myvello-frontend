@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Menu,
   Shield,
+  ShieldPlus,
   ToggleLeft,
   Users,
   X,
@@ -21,15 +22,16 @@ const NAV_GROUPS = [
   {
     title: "Platform",
     items: [
-      { href: "/admin", label: "Overview", icon: LayoutDashboard },
-      { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin", label: "Overview", icon: LayoutDashboard, permission: "overview" },
+      { href: "/admin/users", label: "Users", icon: Users, permission: "users" },
     ],
   },
   {
     title: "Operations",
     items: [
-      { href: "/admin/health", label: "System Health", icon: Activity },
-      { href: "/admin/flags", label: "Feature Flags", icon: ToggleLeft },
+      { href: "/admin/health", label: "System Health", icon: Activity, permission: "health" },
+      { href: "/admin/flags", label: "Feature Flags", icon: ToggleLeft, permission: "flags" },
+      { href: "/admin/team", label: "Team & Access", icon: ShieldPlus, permission: "owner" },
     ],
   },
 ];
@@ -50,15 +52,25 @@ export function AdminShell({
   const { user, isLoading } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isSuperAdmin = Boolean(
-    (user as { is_super_admin?: boolean } | null)?.is_super_admin
-  );
+  const userMeta = user as {
+    is_super_admin?: boolean;
+    is_any_admin?: boolean;
+    admin_permissions?: string[];
+  } | null;
+
+  const isSuperAdmin = Boolean(userMeta?.is_super_admin);
+  const adminPermissions = Array.isArray(userMeta?.admin_permissions)
+    ? userMeta.admin_permissions
+    : [];
+  const isAnyAdmin = isSuperAdmin || Boolean(userMeta?.is_any_admin) || adminPermissions.length > 0;
+
+  const canSee = (perm: string) => isSuperAdmin || (perm !== "owner" && adminPermissions.includes(perm));
 
   useEffect(() => {
-    if (!isLoading && (!user || !isSuperAdmin)) {
+    if (!isLoading && (!user || !isAnyAdmin)) {
       router.replace("/dashboard");
     }
-  }, [isLoading, user, isSuperAdmin, router]);
+  }, [isLoading, user, isAnyAdmin, router]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -72,7 +84,7 @@ export function AdminShell({
     );
   }
 
-  if (!user || !isSuperAdmin) {
+  if (!user || !isAnyAdmin) {
     return null;
   }
 
@@ -93,47 +105,51 @@ export function AdminShell({
         </div>
         <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141210] text-amber-400 text-[10px] font-black uppercase tracking-[0.14em]">
           <Shield className="w-3 h-3" />
-          <span>Super Admin</span>
+          <span>{isSuperAdmin ? "Super Admin" : "Team Admin"}</span>
         </div>
       </div>
 
       {/* Navigation Groups */}
       <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-        {NAV_GROUPS.map((group) => (
-          <div key={group.title} className="space-y-1">
-            <p className="px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-stone-400 mb-1.5">
-              {group.title}
-            </p>
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              const active =
-                item.href === "/admin"
-                  ? pathname === "/admin"
-                  : pathname.startsWith(item.href);
+        {NAV_GROUPS.map((group) => {
+          const visibleItems = group.items.filter((item) => canSee(item.permission));
+          if (visibleItems.length === 0) return null;
+          return (
+            <div key={group.title} className="space-y-1">
+              <p className="px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-stone-400 mb-1.5">
+                {group.title}
+              </p>
+              {visibleItems.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  item.href === "/admin"
+                    ? pathname === "/admin"
+                    : pathname.startsWith(item.href);
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-bold transition-all",
-                    active
-                      ? "bg-amber-50 text-[#141210] border border-amber-200/80 shadow-2xs"
-                      : "text-stone-600 hover:bg-stone-100/80 hover:text-[#141210] border border-transparent"
-                  )}
-                >
-                  <Icon
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
                     className={cn(
-                      "w-4 h-4 shrink-0",
-                      active ? "text-[#B45309]" : "text-stone-400"
+                      "relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-bold transition-all",
+                      active
+                        ? "bg-amber-50 text-[#141210] border border-amber-200/80 shadow-2xs"
+                        : "text-stone-600 hover:bg-stone-100/80 hover:text-[#141210] border border-transparent"
                     )}
-                  />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+                  >
+                    <Icon
+                      className={cn(
+                        "w-4 h-4 shrink-0",
+                        active ? "text-[#B45309]" : "text-stone-400"
+                      )}
+                    />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
       </nav>
 
       {/* Bottom Owner Card + Back to App */}
