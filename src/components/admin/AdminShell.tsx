@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
+  Globe,
   LayoutDashboard,
   Menu,
   Shield,
@@ -31,6 +32,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/health", label: "System Health", icon: Activity, permission: "health" },
       { href: "/admin/flags", label: "Feature Flags", icon: ToggleLeft, permission: "flags" },
+      { href: "/admin/seo", label: "SEO, Scripts & Plans", icon: Globe, permission: "owner" },
       { href: "/admin/team", label: "Team & Access", icon: ShieldPlus, permission: "owner" },
     ],
   },

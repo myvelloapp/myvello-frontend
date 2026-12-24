@@ -16,8 +16,8 @@ export function Navbar() {
   const navLinks = [
     { label: "Features", href: "/#features" },
     { label: "Auto-Debit", href: "/#auto-debit" },
+    { label: "Pricing", href: "/pricing" },
     { label: "Security & Free", href: "/#security" },
-    { label: "App Demo", href: "/#mobile-demo" },
     { label: "FAQ", href: "/#faq" },
   ];
 

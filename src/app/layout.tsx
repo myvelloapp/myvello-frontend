@@ -8,6 +8,7 @@ import { ToastProvider } from "@/context/ToastContext";
 import { NavigationProvider } from "@/context/NavigationContext";
 import { AppTitleManager } from "@/components/common/AppTitleManager";
 import { CapacitorBridge } from "@/components/common/CapacitorBridge";
+import { SiteScripts } from "@/components/seo/SiteScripts";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -27,14 +28,41 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL || "https://myvello.app"
   ),
-  title: "Myvello",
+  title: {
+    default: "MyVello — Track EMIs, Vehicles, Subscriptions & Documents in One Place",
+    template: "%s | MyVello",
+  },
   description:
-    "Personal and family-oriented digital management platform for EMIs, loans, schedules, and important documents.",
+    "Private personal and family platform to track loan EMIs, vehicle RC & insurance expiries, recurring subscriptions, and important documents with timely reminders.",
+  keywords: [
+    "EMI tracker app India",
+    "loan EMI reminder",
+    "vehicle insurance expiry reminder",
+    "PUC expiry tracker",
+    "family document vault",
+    "subscription tracker India",
+    "MyVello",
+  ],
+  applicationName: "MyVello",
   manifest: "/manifest.json",
+  alternates: {
+    canonical: "https://myvello.app",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Myvello",
+    title: "MyVello",
   },
   icons: {
     icon: [
@@ -50,27 +78,27 @@ export const metadata: Metadata = {
     shortcut: "/images/favicon.svg",
   },
   openGraph: {
-    title: "Myvello",
+    title: "MyVello — Track EMIs, Vehicles, Subscriptions & Documents",
     description:
-      "Personal and family-oriented digital management platform for EMIs, loans, schedules, and important documents.",
+      "Private personal and family platform for EMIs, loan schedules, vehicle renewals, subscriptions, and important document expiries.",
     url: "https://myvello.app",
-    siteName: "Myvello",
+    siteName: "MyVello",
     images: [
       {
         url: "/images/og.png",
         width: 1200,
         height: 630,
-        alt: "Myvello - Your Life. Your Records. One Place.",
+        alt: "MyVello — Your Life. Your Records. One Place.",
       },
     ],
-    locale: "en_US",
+    locale: "en_IN",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Myvello",
+    title: "MyVello — Track EMIs, Vehicles, Subscriptions & Documents",
     description:
-      "Personal and family-oriented digital management platform for EMIs, loans, schedules, and important documents.",
+      "Private personal and family platform for EMIs, loan schedules, vehicle renewals, subscriptions, and important document expiries.",
     images: ["/images/og.png"],
   },
 };
@@ -174,6 +202,7 @@ export default async function RootLayout({
                 <NotificationProvider>
                   <AppTitleManager />
                   <CapacitorBridge />
+                  <SiteScripts />
                   {children}
                 </NotificationProvider>
               </NavigationProvider>
