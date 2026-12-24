@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   Car,
   CheckCircle2,
+  Crown,
   Mail,
   RefreshCw,
   Shield,
@@ -58,6 +59,12 @@ const FLAG_META: Record<string, { group: "auth" | "modules" | "system"; impact: 
     group: "modules",
     impact: "Controls scheduled reminder email delivery",
     icon: <Mail className="w-4 h-4 text-[#B45309]" />,
+    iconBg: "bg-amber-50 border-amber-200/80",
+  },
+  enforce_plan_limits: {
+    group: "modules",
+    impact: "Enforces Free / Pro / Ultra quotas & triggers the Upgrade modal when reached",
+    icon: <Crown className="w-4 h-4 text-[#B45309]" />,
     iconBg: "bg-amber-50 border-amber-200/80",
   },
   maintenance_mode: {
