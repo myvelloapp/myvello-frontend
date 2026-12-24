@@ -95,7 +95,22 @@ export interface AdminHealthData {
   storage: {
     avatar_files: number;
     avatar_bytes: number;
+    vault_docs_files?: number;
+    vault_docs_bytes?: number;
+    vehicle_docs_files?: number;
+    vehicle_docs_bytes?: number;
+    vehicle_photos_files?: number;
+    vehicle_photos_bytes?: number;
+    logs_files?: number;
+    logs_bytes?: number;
     documents_count: number;
+    vehicle_docs_count?: number;
+    vehicle_catalog_count?: number;
+    app_total_files?: number;
+    app_total_bytes?: number;
+    disk_total_bytes?: number | null;
+    disk_used_bytes?: number | null;
+    disk_free_bytes?: number | null;
   };
   queue: {
     failed_jobs_count: number;

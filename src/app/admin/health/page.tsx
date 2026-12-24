@@ -17,9 +17,11 @@ import {
 import { cn } from "@/lib/utils";
 
 function formatBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return "0 B";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 function StatusBadge({ ok, okLabel = "Connected", badLabel = "Not Set" }: { ok: boolean; okLabel?: string; badLabel?: string }) {
@@ -388,38 +390,102 @@ export default function AdminHealthPage() {
               </div>
             </div>
 
-            {/* Storage & Runtime */}
+            {/* Detailed Storage Graph & File Breakdown */}
             <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-4">
-              <div className="flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-[#B45309]" />
-                <h2 className="text-sm font-black text-[#141210]">Storage &amp; Runtime</h2>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <HardDrive className="w-4 h-4 text-[#B45309]" />
+                  <h2 className="text-sm font-black text-[#141210]">Server Storage</h2>
+                </div>
+                <span className="text-[11px] font-bold text-stone-500 tabular-nums">
+                  App: {formatBytes(data.storage.app_total_bytes ?? data.storage.avatar_bytes)}
+                </span>
               </div>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] flex items-center justify-between">
-                  <span className="font-semibold text-stone-600">Avatar Files</span>
-                  <span className="font-black text-[#141210] tabular-nums">
-                    {data.storage.avatar_files} ({formatBytes(data.storage.avatar_bytes)})
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] flex items-center justify-between">
-                  <span className="font-semibold text-stone-600">Vault Documents</span>
-                  <span className="font-black text-[#141210] tabular-nums">{data.storage.documents_count}</span>
-                </div>
-                <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] flex items-center justify-between">
-                  <span className="font-semibold text-stone-600">Failed Queue Jobs</span>
-                  <span className={cn("font-black tabular-nums", data.queue.failed_jobs_count > 0 ? "text-rose-600" : "text-emerald-700")}>
-                    {data.queue.failed_jobs_count}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] flex items-center justify-between">
-                  <span className="font-semibold text-stone-600 flex items-center gap-1">
-                    <Server className="w-3.5 h-3.5" /> Stack
-                  </span>
-                  <span className="font-mono font-bold text-[#141210]">
-                    PHP {data.php_version} · L{data.laravel_version}
-                  </span>
-                </div>
+              {/* Server Disk Capacity Graph (Used vs Free) */}
+              {data.storage.disk_total_bytes && data.storage.disk_total_bytes > 0 ? (() => {
+                const total = data.storage.disk_total_bytes;
+                const used = data.storage.disk_used_bytes ?? 0;
+                const free = data.storage.disk_free_bytes ?? Math.max(0, total - used);
+                const pct = Math.min(100, Math.round((used / total) * 100));
+                return (
+                  <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] space-y-2">
+                    <div className="flex items-end justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Disk Free</p>
+                        <p className="text-lg font-black text-[#141210] leading-tight tabular-nums">
+                          {formatBytes(free)}
+                        </p>
+                      </div>
+                      <span className="text-[11px] font-bold text-stone-600 tabular-nums">
+                        {formatBytes(used)} / {formatBytes(total)} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2.5 rounded-full bg-stone-200/80 overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all",
+                          pct >= 85 ? "bg-rose-500" : pct >= 65 ? "bg-amber-500" : "bg-emerald-500"
+                        )}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })() : null}
+
+              {/* Stacked MyVello Category Share Bar */}
+              {(() => {
+                const categories = [
+                  { label: "Profile Avatars", files: data.storage.avatar_files, bytes: data.storage.avatar_bytes, color: "#B45309" },
+                  { label: "Vault Documents", files: data.storage.vault_docs_files ?? 0, bytes: data.storage.vault_docs_bytes ?? 0, color: "#2563EB" },
+                  { label: "Vehicle Documents", files: data.storage.vehicle_docs_files ?? 0, bytes: data.storage.vehicle_docs_bytes ?? 0, color: "#881337" },
+                  { label: "Vehicle Photos", files: data.storage.vehicle_photos_files ?? 0, bytes: data.storage.vehicle_photos_bytes ?? 0, color: "#16A34A" },
+                  { label: "Server Logs", files: data.storage.logs_files ?? 0, bytes: data.storage.logs_bytes ?? 0, color: "#78716C" },
+                ];
+                const appTotal = Math.max(1, categories.reduce((sum, c) => sum + c.bytes, 0));
+
+                return (
+                  <div className="space-y-3">
+                    <div className="h-2.5 rounded-full bg-stone-100 overflow-hidden flex">
+                      {categories.map((cat) => {
+                        const share = (cat.bytes / appTotal) * 100;
+                        if (share <= 0) return null;
+                        return (
+                          <div
+                            key={cat.label}
+                            title={`${cat.label}: ${formatBytes(cat.bytes)} (${share.toFixed(1)}%)`}
+                            style={{ width: `${Math.max(2, share)}%`, backgroundColor: cat.color }}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <div className="space-y-1.5 text-xs">
+                      {categories.map((cat) => (
+                        <div key={cat.label} className="flex items-center justify-between gap-2 py-1 border-b border-stone-100 last:border-0">
+                          <span className="inline-flex items-center gap-2 font-semibold text-stone-700 min-w-0">
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                            <span className="truncate">{cat.label}</span>
+                          </span>
+                          <span className="font-bold text-[#141210] tabular-nums shrink-0 text-[11px]">
+                            {cat.files} <span className="text-stone-400 font-medium">({formatBytes(cat.bytes)})</span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Runtime Footer */}
+              <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px]">
+                <span className={cn("font-bold tabular-nums", data.queue.failed_jobs_count > 0 ? "text-rose-600" : "text-emerald-700")}>
+                  Failed jobs: {data.queue.failed_jobs_count}
+                </span>
+                <span className="font-mono font-bold text-stone-500 flex items-center gap-1">
+                  <Server className="w-3 h-3" /> PHP {data.php_version} · L{data.laravel_version}
+                </span>
               </div>
             </div>
           </div>
