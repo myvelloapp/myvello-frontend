@@ -279,6 +279,16 @@ export default function LoginPage() {
               your account
             </h1>
 
+            {/* Maintenance Mode Notice (admins can still sign in with email) */}
+            {flags.maintenance_mode && (
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 flex items-start gap-2.5 text-rose-800">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                <p className="text-xs font-semibold leading-relaxed">
+                  MyVello is under scheduled maintenance. Regular user access is temporarily paused.
+                </p>
+              </div>
+            )}
+
             {/* WhatsApp Passwordless Sign-in Option (gated by Feature Flag) */}
             {flags.whatsapp_auth_enabled && <WhatsAppInlineButton mode="login" />}
 

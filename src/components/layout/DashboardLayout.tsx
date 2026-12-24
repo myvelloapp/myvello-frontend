@@ -13,7 +13,8 @@ import { BrandLogo, resolveBrandLogoTheme } from "@/components/common/BrandLogo"
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
-import { Wrench } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CurrencyOnboardingModal = dynamic(
@@ -212,6 +213,17 @@ export function DashboardLayout({
           !isPopupMode && "lg:pl-64"
         )}
       >
+        {/* Admin notice when Maintenance Mode is active */}
+        {flags.maintenance_mode && isAdminUser && (
+          <div className="relative z-30 flex items-center justify-center gap-2 bg-rose-600 px-4 py-1.5 text-center text-[11px] font-bold text-white">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>Maintenance Mode is ON — regular users are paused.</span>
+            <Link href="/admin/flags" className="underline underline-offset-2 hover:text-rose-100 ml-1">
+              Manage
+            </Link>
+          </div>
+        )}
+
         {/* Top Header */}
         {!hideHeader && (
           <Header

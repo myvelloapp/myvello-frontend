@@ -316,6 +316,16 @@ export default function RegisterPage() {
               account
             </h1>
 
+            {/* Maintenance Mode Notice */}
+            {flags.maintenance_mode && (
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 flex items-start gap-2.5 text-rose-800">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                <p className="text-xs font-semibold leading-relaxed">
+                  MyVello is under scheduled maintenance. New sign-ups are temporarily paused.
+                </p>
+              </div>
+            )}
+
             {/* WhatsApp Passwordless Sign-up Option (gated by Feature Flag) */}
             {flags.whatsapp_auth_enabled && <WhatsAppInlineButton mode="register" />}
 

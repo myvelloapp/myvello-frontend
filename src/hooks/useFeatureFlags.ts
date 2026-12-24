@@ -33,29 +33,38 @@ export function useFeatureFlags(): PublicFeatureFlags {
 
   useEffect(() => {
     let cancelled = false;
-    const now = Date.now();
-    if (cachedFlags && now - cachedAt < 30_000) {
-      return;
-    }
 
-    apiClient
-      .get<ApiResponse<Partial<PublicFeatureFlags>>>("/auth/flags")
-      .then((res) => {
-        if (cancelled) return;
-        const merged: PublicFeatureFlags = {
-          ...DEFAULT_FEATURE_FLAGS,
-          ...(res.data?.data || {}),
-        };
-        cachedFlags = merged;
-        cachedAt = Date.now();
-        setFlags(merged);
-      })
-      .catch(() => {
-        // Keep safe defaults if network fails
-      });
+    const loadFlags = (force = false) => {
+      const now = Date.now();
+      if (!force && cachedFlags && now - cachedAt < 10_000) {
+        return;
+      }
+
+      apiClient
+        .get<ApiResponse<Partial<PublicFeatureFlags>>>("/auth/flags")
+        .then((res) => {
+          if (cancelled) return;
+          const merged: PublicFeatureFlags = {
+            ...DEFAULT_FEATURE_FLAGS,
+            ...(res.data?.data || {}),
+          };
+          cachedFlags = merged;
+          cachedAt = Date.now();
+          setFlags(merged);
+        })
+        .catch(() => {
+          // Keep safe defaults if network fails
+        });
+    };
+
+    loadFlags(false);
+
+    const handleFocus = () => loadFlags(true);
+    window.addEventListener("focus", handleFocus);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", handleFocus);
     };
   }, []);
 
