@@ -590,7 +590,7 @@ export function Sidebar() {
                     return (
                       <span
                         className={cn(
-                          "text-[10px] font-bold tracking-wide block leading-tight mt-0.5 truncate",
+                          "text-[10px] font-bold tracking-wide inline-flex items-center gap-1 leading-tight mt-0.5 truncate",
                           planId === "ultra"
                             ? "text-emerald-600"
                             : planId === "pro"
@@ -598,7 +598,8 @@ export function Sidebar() {
                             : "text-slate-400"
                         )}
                       >
-                        {planLabel}
+                        <Crown className="w-3 h-3 shrink-0" />
+                        <span>{planLabel}</span>
                       </span>
                     );
                   })()}
