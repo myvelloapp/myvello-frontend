@@ -113,59 +113,7 @@ export default function AdminHealthPage() {
 
       {data && (
         <div className="space-y-4">
-          {/* 1. Executive Glance KPIs */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white rounded-2xl border border-amber-200/90 p-4 shadow-2xs">
-              <p className="text-[10.5px] font-bold text-[#92400E] uppercase tracking-wider">
-                Gemini Est. (Month)
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-[#141210] mt-1 tabular-nums">
-                ${(data.integrations.gemini_est_cost_usd ?? 0).toFixed(4)}
-              </p>
-              <p className="text-[11px] text-stone-500 font-medium mt-0.5 tabular-nums">
-                ≈ ₹{(data.integrations.gemini_est_cost_inr ?? 0).toFixed(2)} · {data.integrations.gemini_calls_today ?? 0} today
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
-              <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-                1. Google CSE Left
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-[#4285F4] mt-1 tabular-nums">
-                {cseRemaining}
-                <span className="text-xs font-bold text-stone-400"> / {cseLimit}</span>
-              </p>
-              <p className="text-[11px] text-stone-500 font-medium mt-0.5">
-                {data.integrations.google_cse_configured ? "Primary · resets daily" : "Not configured"}
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
-              <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-                2. Serper.dev Left
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-[#141210] mt-1 tabular-nums">
-                {serperBalance !== null ? serperBalance.toLocaleString("en-IN") : "—"}
-              </p>
-              <p className="text-[11px] text-stone-500 font-medium mt-0.5 tabular-nums">
-                Fallback · {data.integrations.serper_used_today ?? 0} today
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
-              <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-                Server Disk Free
-              </p>
-              <p className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1 tabular-nums">
-                {diskFree !== null ? formatBytes(diskFree) : formatBytes(data.storage.app_total_bytes ?? 0)}
-              </p>
-              <p className="text-[11px] text-stone-500 font-medium mt-0.5 tabular-nums">
-                {diskTotal ? `${diskPct}% used of ${formatBytes(diskTotal)}` : "MyVello app total"}
-              </p>
-            </div>
-          </div>
-
-          {/* 2. Highlighted Gemini Vision API Detailed Telemetry & Billing */}
+          {/* Highlighted Gemini Vision API Detailed Telemetry & Billing */}
           <div className="bg-white rounded-2xl border border-amber-200/90 p-5 shadow-2xs ring-1 ring-amber-500/10 space-y-4">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3 min-w-0">
