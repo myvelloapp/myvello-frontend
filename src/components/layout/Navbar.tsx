@@ -5,18 +5,20 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight, Menu, X, ShieldCheck, Download, Sparkles } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { cn } from "@/lib/utils";
 
 const SHOW_AUTH_BUTTONS = false;
 
 export function Navbar() {
   const { isAuthenticated, user } = useAuth();
+  const flags = useFeatureFlags();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
     { label: "Features", href: "/#features" },
     { label: "Auto-Debit", href: "/#auto-debit" },
-    { label: "Pricing", href: "/pricing" },
+    ...(flags.enforce_plan_limits ? [{ label: "Pricing", href: "/pricing" }] : []),
     { label: "Security & Free", href: "/#security" },
     { label: "FAQ", href: "/#faq" },
   ];

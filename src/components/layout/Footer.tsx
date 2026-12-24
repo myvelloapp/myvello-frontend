@@ -4,8 +4,10 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShieldCheck, Lock, CheckCircle2, Heart, Download } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 
 export function Footer() {
+  const flags = useFeatureFlags();
   const [year, setYear] = useState(2026);
 
   useEffect(() => {
@@ -75,11 +77,13 @@ export function Footer() {
                   Visual Due Calendar
                 </a>
               </li>
+              {flags.enforce_plan_limits && (
               <li>
                 <Link href="/pricing" className="hover:text-indigo-600 transition-colors">
                   Pricing &amp; Plans
                 </Link>
               </li>
+              )}
               <li>
                 <Link href="/install" className="hover:text-indigo-600 transition-colors font-bold text-indigo-600 flex items-center gap-1">
                   <Download className="w-3 h-3" />

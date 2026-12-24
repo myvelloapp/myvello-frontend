@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { BrandLogo, resolveBrandLogoTheme } from "@/components/common/BrandLogo";
 import { useNotifications } from "@/context/NotificationContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { WorkspaceSwitcherMenu } from "@/components/layout/WorkspaceSwitcherMenu";
@@ -47,6 +48,7 @@ let hasPlayedSidebarIntro = false;
 export function Sidebar() {
   const pathname = usePathname();
   const { user: authUser } = useAuth();
+  const flags = useFeatureFlags();
   const { unreadCount } = useNotifications();
   const {
     activeFeature,
@@ -577,7 +579,7 @@ export function Sidebar() {
                   >
                     {displayName}
                   </span>
-                  {(() => {
+                  {flags.enforce_plan_limits ? (() => {
                     const planId = String(
                       (authUser as { current_plan_id?: string } | null)?.current_plan_id || "free"
                     ).toLowerCase();
@@ -602,7 +604,11 @@ export function Sidebar() {
                         <span>{planLabel}</span>
                       </span>
                     );
-                  })()}
+                  })() : (
+                    <span className="text-[10px] font-bold tracking-wide block leading-tight mt-0.5 text-slate-400">
+                      Account
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -685,7 +691,7 @@ export function Sidebar() {
                 })}
 
                 {/* Plan & Billing Link */}
-                {(() => {
+                {flags.enforce_plan_limits && (() => {
                   const planId = String(
                     (authUser as { current_plan_id?: string } | null)?.current_plan_id || "free"
                   ).toLowerCase();

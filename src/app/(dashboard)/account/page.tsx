@@ -9,6 +9,7 @@ import { BackButton } from "@/components/common/BackButton";
 import { ProfileHeroCard } from "@/components/account/ProfileHeroCard";
 import { AccountSkeleton } from "@/components/account/AccountSkeleton";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { cn } from "@/lib/utils";
 import SettingsPage from "@/app/(dashboard)/settings/page";
 import PaymentHistoryPage from "@/app/(dashboard)/payment-history/page";
@@ -19,6 +20,7 @@ function AccountContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
+  const flags = useFeatureFlags();
   const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T, obs?: T): T =>
     isDashboardTheme && obs !== undefined
       ? obs
@@ -186,6 +188,7 @@ function AccountContent() {
                 Payment History
               </button>
 
+              {flags.enforce_plan_limits && (
               <Link
                 href="/account/billing"
                 className={cn(
@@ -196,6 +199,7 @@ function AccountContent() {
                 <Crown className="w-3.5 h-3.5 text-[#B45309]" />
                 <span>Plan &amp; Billing</span>
               </Link>
+              )}
             </div>
           </div>
 

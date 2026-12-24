@@ -9,6 +9,7 @@ import { Calendar, Camera, Crown, Mail, ShieldCheck, Trash2, X } from "lucide-re
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { profileService } from "@/services/profileService";
 import { cn } from "@/lib/utils";
 
@@ -137,6 +138,7 @@ function RemovePhotoConfirmModal({
  */
 export function ProfileHeroCard() {
   const { user, refreshUser } = useAuth();
+  const flags = useFeatureFlags();
   const { showToast } = useToast();
   const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
   const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T, obs?: T): T =>
@@ -275,7 +277,7 @@ export function ProfileHeroCard() {
                 <ShieldCheck className="w-3 h-3" />
                 <span>Verified Account</span>
               </span>
-              {(() => {
+              {flags.enforce_plan_limits && (() => {
                 const planId = String(
                   (user as { current_plan_id?: string } | null)?.current_plan_id || "free"
                 ).toLowerCase();

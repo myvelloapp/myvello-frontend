@@ -9,6 +9,7 @@ export interface PublicFeatureFlags {
   google_auth_enabled: boolean;
   vehicle_lookup_enabled: boolean;
   email_reminders_enabled: boolean;
+  enforce_plan_limits: boolean;
   maintenance_mode: boolean;
 }
 
@@ -17,6 +18,7 @@ export const DEFAULT_FEATURE_FLAGS: PublicFeatureFlags = {
   google_auth_enabled: true,
   vehicle_lookup_enabled: true,
   email_reminders_enabled: true,
+  enforce_plan_limits: true,
   maintenance_mode: false,
 };
 
