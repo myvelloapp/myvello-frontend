@@ -145,6 +145,16 @@ export interface AdminPermissionDef {
   description: string;
 }
 
+export interface AdminTeamCandidate {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  profile_photo?: string | null;
+  is_google_linked: boolean;
+  already_admin: boolean;
+}
+
 export interface AdminTeamMember {
   id: number;
   name: string;
@@ -231,7 +241,15 @@ export const adminService = {
     return res.data.data;
   },
 
-  async grantTeamMember(payload: { email: string; permissions: string[] }): Promise<void> {
+  async searchTeamCandidates(q: string): Promise<AdminTeamCandidate[]> {
+    const res = await apiClient.get<ApiResponse<{ items: AdminTeamCandidate[] }>>(
+      "/admin/team/search",
+      { params: { q } }
+    );
+    return res.data.data.items;
+  },
+
+  async grantTeamMember(payload: { user_id?: number; email?: string; permissions: string[] }): Promise<void> {
     await apiClient.post("/admin/team", payload);
   },
 
