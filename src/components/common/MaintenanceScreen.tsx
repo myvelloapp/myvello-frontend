@@ -11,6 +11,7 @@ interface MaintenanceScreenProps {
   /** Show a subtle "Team Admin? Sign in" action (used on /login and /register) */
   onAdminBypass?: () => void;
   adminBypassHref?: string;
+  adminBypassLabel?: string;
   /** Optional subtitle override */
   subtitle?: string;
 }
@@ -18,6 +19,7 @@ interface MaintenanceScreenProps {
 export function MaintenanceScreen({
   onAdminBypass,
   adminBypassHref,
+  adminBypassLabel = "Team Admin? Sign in",
   subtitle = "We're performing scheduled maintenance to make MyVello faster and more reliable. Your data is completely safe — we'll be back shortly.",
 }: MaintenanceScreenProps) {
   const [checking, setChecking] = useState(false);
@@ -113,7 +115,7 @@ export function MaintenanceScreen({
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#78716C] hover:text-[#1C1917] transition-colors cursor-pointer"
                 >
                   <Lock className="w-3 h-3" />
-                  Team Admin? Sign in
+                  {adminBypassLabel}
                 </button>
               ) : (
                 <Link
@@ -121,7 +123,7 @@ export function MaintenanceScreen({
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#78716C] hover:text-[#1C1917] transition-colors"
                 >
                   <Lock className="w-3 h-3" />
-                  Team Admin? Sign in
+                  {adminBypassLabel}
                 </Link>
               )}
             </div>

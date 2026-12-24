@@ -14,8 +14,6 @@ import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { MaintenanceScreen } from "@/components/common/MaintenanceScreen";
-import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CurrencyOnboardingModal = dynamic(
@@ -149,9 +147,15 @@ export function DashboardLayout({
     );
   }
 
-  // Maintenance mode blocks regular users while keeping Super Admin & Team Admins unblocked
-  if (flags.maintenance_mode && !isAdminUser) {
-    return <MaintenanceScreen />;
+  // Show the same full-screen MaintenanceScreen on dashboard routes for everyone;
+  // admins get a direct link to open /admin/flags and manage the switch.
+  if (flags.maintenance_mode) {
+    return (
+      <MaintenanceScreen
+        adminBypassHref={isAdminUser ? "/admin/flags" : undefined}
+        adminBypassLabel={isAdminUser ? "Open Admin Panel" : undefined}
+      />
+    );
   }
 
   return (
@@ -189,17 +193,6 @@ export function DashboardLayout({
           !isPopupMode && "lg:pl-64"
         )}
       >
-        {/* Admin notice when Maintenance Mode is active */}
-        {flags.maintenance_mode && isAdminUser && (
-          <div className="relative z-30 flex items-center justify-center gap-2 bg-rose-600 px-4 py-1.5 text-center text-[11px] font-bold text-white">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>Maintenance Mode is ON — regular users are paused.</span>
-            <Link href="/admin/flags" className="underline underline-offset-2 hover:text-rose-100 ml-1">
-              Manage
-            </Link>
-          </div>
-        )}
-
         {/* Top Header */}
         {!hideHeader && (
           <Header
