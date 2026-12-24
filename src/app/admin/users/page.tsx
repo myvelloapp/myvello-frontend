@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { FancySelect, FancySelectOption } from "@/components/admin/FancySelect";
+import { DatePicker } from "@/components/admin/DatePicker";
 import { adminService, AdminUserItem } from "@/services/adminService";
 import {
   AlertCircle,
@@ -357,33 +358,27 @@ export default function AdminUsersPage() {
               <CalendarDays className="w-3.5 h-3.5 text-[#B45309]" />
               Joined Date
             </span>
-            <div className="flex items-center gap-2 flex-wrap">
-              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
-                <span>From</span>
-                <input
-                  type="date"
-                  value={dateFrom}
-                  max={dateTo || undefined}
-                  onChange={(e) => {
-                    setPage(1);
-                    setDateFrom(e.target.value);
-                  }}
-                  className="h-9 px-2.5 rounded-lg bg-white border border-[#E7E5E0] text-xs font-bold text-[#141210] focus:outline-none focus:border-[#B45309]"
-                />
-              </label>
-              <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">
-                <span>To</span>
-                <input
-                  type="date"
-                  value={dateTo}
-                  min={dateFrom || undefined}
-                  onChange={(e) => {
-                    setPage(1);
-                    setDateTo(e.target.value);
-                  }}
-                  className="h-9 px-2.5 rounded-lg bg-white border border-[#E7E5E0] text-xs font-bold text-[#141210] focus:outline-none focus:border-[#B45309]"
-                />
-              </label>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <DatePicker
+                label="From"
+                value={dateFrom}
+                max={dateTo || undefined}
+                placeholder="Start date"
+                onChange={(val) => {
+                  setPage(1);
+                  setDateFrom(val);
+                }}
+              />
+              <DatePicker
+                label="To"
+                value={dateTo}
+                min={dateFrom || undefined}
+                placeholder="End date"
+                onChange={(val) => {
+                  setPage(1);
+                  setDateTo(val);
+                }}
+              />
               {(dateFrom || dateTo) && (
                 <button
                   type="button"
