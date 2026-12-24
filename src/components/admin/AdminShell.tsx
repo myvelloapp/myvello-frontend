@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { AdminNotificationsBell } from "@/components/admin/AdminNotificationsBell";
 import { cn } from "@/lib/utils";
 
 const NAV_GROUPS = [
@@ -239,11 +240,10 @@ export function AdminShell({
               </div>
             </div>
 
-            {headerAction && (
-              <div className="flex items-center gap-2.5 shrink-0">
-                {headerAction}
-              </div>
-            )}
+            <div className="flex items-center gap-2.5 shrink-0">
+              {headerAction}
+              <AdminNotificationsBell />
+            </div>
           </div>
         </header>
 
