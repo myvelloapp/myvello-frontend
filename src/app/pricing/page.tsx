@@ -10,21 +10,21 @@ export async function generateMetadata(): Promise<Metadata> {
   const ogImage = page?.og_image_url || meta.og_image_url || "/images/og.png";
 
   return {
-    title: page?.meta_title || "Pricing & Plans | MyVello",
+    title: page?.meta_title || "Pricing & Plans | myvello.app",
     description: page?.meta_description || meta.meta_description,
     alternates: { canonical: `${baseUrl}/pricing` },
     openGraph: {
-      title: page?.og_title || "MyVello Pricing & Plans",
+      title: page?.og_title || "myvello.app Pricing & Plans",
       description: page?.og_description || meta.og_description,
       url: `${baseUrl}/pricing`,
-      siteName: meta.organization_name || "MyVello",
-      images: [{ url: ogImage, width: 1200, height: 630, alt: "MyVello Pricing" }],
+      siteName: meta.organization_name || "myvello.app",
+      images: [{ url: ogImage, width: 1200, height: 630, alt: "myvello.app Pricing" }],
       locale: "en_IN",
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: page?.og_title || "MyVello Pricing & Plans",
+      title: page?.og_title || "myvello.app Pricing & Plans",
       description: page?.og_description || meta.og_description,
       images: [ogImage],
     },
