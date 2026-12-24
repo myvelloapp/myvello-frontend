@@ -2,7 +2,8 @@
 
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LogOut, Menu } from "lucide-react";
+import Link from "next/link";
+import { Crown, LogOut, Menu } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BackButton } from "@/components/common/BackButton";
 import { ProfileHeroCard } from "@/components/account/ProfileHeroCard";
@@ -184,6 +185,17 @@ function AccountContent() {
               >
                 Payment History
               </button>
+
+              <Link
+                href="/account/billing"
+                className={cn(
+                  "px-4 py-1.5 rounded-full text-[12.5px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 border touch-manipulation active:scale-[0.98] bg-transparent border-transparent text-slate-600 hover:bg-slate-50 font-semibold",
+                  pickTheme("hover:text-[#02361B]", "hover:text-[#1E1042]", "hover:text-[#451A03]", "hover:text-[#4A0D1D]", "hover:text-[#141210]")
+                )}
+              >
+                <Crown className="w-3.5 h-3.5 text-[#B45309]" />
+                <span>Plan &amp; Billing</span>
+              </Link>
             </div>
           </div>
 

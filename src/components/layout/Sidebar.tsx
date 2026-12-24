@@ -19,6 +19,7 @@ import {
   ChevronDown,
   LogOut,
   Shield,
+  Crown,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -659,6 +660,36 @@ export function Sidebar() {
                     </Link>
                   );
                 })}
+
+                {/* Plan & Billing Link */}
+                {(() => {
+                  const planId = String(
+                    (authUser as { current_plan_id?: string } | null)?.current_plan_id || "free"
+                  ).toLowerCase();
+                  return (
+                    <Link
+                      href="/account/billing"
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all group"
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Crown className="w-4 h-4 text-[#B45309] shrink-0" />
+                        <span className="truncate">Plan &amp; Billing</span>
+                      </span>
+                      <span
+                        className={cn(
+                          "px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider border shrink-0",
+                          planId === "ultra"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : planId === "pro"
+                            ? "bg-amber-50 text-[#92400E] border-amber-200"
+                            : "bg-stone-100 text-stone-500 border-stone-200"
+                        )}
+                      >
+                        {planId}
+                      </span>
+                    </Link>
+                  );
+                })()}
 
                 {/* Owner / Team Admin Panel Link */}
                 {(() => {
