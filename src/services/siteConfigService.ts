@@ -274,10 +274,10 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
       ],
     },
     {
-      id: "family",
-      name: "Family Plus",
+      id: "ultra",
+      name: "Ultra",
       badge: "Planned",
-      tagline: "Designed for households managing multiple vehicles, loans & members.",
+      tagline: "Maximum limits, AI document scans & full household control.",
       price_monthly: 199,
       price_yearly: 1799,
       highlighted: false,
