@@ -9,6 +9,14 @@ export interface AdminOverviewData {
     last_30_days: number;
     suspended: number;
   };
+  revenue?: {
+    mrr: number;
+    total_revenue: number;
+    paid_users: number;
+    free_users: number;
+    pro_users: number;
+    ultra_users: number;
+  };
   auth_breakdown: {
     whatsapp_only: number;
     google_linked: number;
@@ -23,6 +31,26 @@ export interface AdminOverviewData {
     families: number;
   };
   signup_trend: Array<{ date: string; count: number }>;
+  recent_users?: Array<{
+    id: number;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    profile_photo?: string | null;
+    current_plan_id?: string;
+    is_google_linked?: boolean;
+    created_at: string | null;
+  }>;
+  system_snapshot?: {
+    maintenance_mode: boolean;
+    flags_enabled: number;
+    flags_total: number;
+    failed_jobs: number;
+    ga4_enabled: boolean;
+    gsc_connected: boolean;
+    admin_team_count: number;
+    plans_count: number;
+  };
 }
 
 export interface AdminUserItem {
