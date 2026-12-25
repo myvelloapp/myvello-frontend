@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { NewSubscriptionSkeleton } from "@/components/subscriptions/NewSubscriptionSkeleton";
 import { SubscriptionFormWizard } from "@/components/subscriptions/SubscriptionFormWizard";
+import { PlanLimitGuard } from "@/components/common/PlanLimitGuard";
 
 function AddNewSubscriptionContent() {
   const searchParams = useSearchParams();
@@ -15,7 +16,12 @@ function AddNewSubscriptionContent() {
       ? parsedEditId
       : undefined;
 
-  return <SubscriptionFormWizard editSubscriptionId={editSubscriptionId} />;
+  return (
+    <>
+      <PlanLimitGuard module="subscriptions" fallbackHref="/subscriptions" />
+      <SubscriptionFormWizard editSubscriptionId={editSubscriptionId} />
+    </>
+  );
 }
 
 export default function AddNewSubscriptionPage() {

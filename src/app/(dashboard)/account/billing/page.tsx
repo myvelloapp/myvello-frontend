@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Script from "next/script";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
@@ -42,8 +42,12 @@ function formatLimit(limit?: number, unit?: string): string {
 }
 
 function BillingContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { refreshUser } = useAuth();
+  const rawReturnTo = searchParams.get("returnTo") || "";
+  const safeReturnTo =
+    rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") ? rawReturnTo : "";
   const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
   const pickTheme = <T,>(emi: T, sub: T, doc: T, veh: T, obs: T): T =>
     isDashboardTheme
@@ -193,9 +197,16 @@ function BillingContent() {
         }) => {
           try {
             await billingService.verifyPayment(response);
-            setToast(`Successfully upgraded to ${order.plan_name}!`);
             await refreshUser().catch(() => {});
             await load();
+            if (safeReturnTo) {
+              setToast(`Upgraded to ${order.plan_name}! Taking you back...`);
+              window.setTimeout(() => {
+                router.push(safeReturnTo);
+              }, 1100);
+            } else {
+              setToast(`Successfully upgraded to ${order.plan_name}!`);
+            }
           } catch (verifyErr: unknown) {
             const ve = verifyErr as { response?: { data?: { message?: string } } };
             setError(ve?.response?.data?.message || "Payment verification failed.");

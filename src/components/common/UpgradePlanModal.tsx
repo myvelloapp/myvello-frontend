@@ -12,6 +12,7 @@ interface PlanLimitDetail {
   used?: number;
   limit?: number;
   plan_id?: string;
+  returnTo?: string;
 }
 
 const MODULE_LABELS: Record<string, { title: string; noun: string }> = {
@@ -237,7 +238,11 @@ export function UpgradePlanModal() {
 
           <div className="mt-6 flex flex-col gap-2">
             <Link
-              href="/account/billing"
+              href={
+                detail.returnTo && detail.returnTo.startsWith("/") && !detail.returnTo.startsWith("//")
+                  ? `/account/billing?returnTo=${encodeURIComponent(detail.returnTo)}`
+                  : "/account/billing"
+              }
               onClick={() => setDetail(null)}
               className={cn(
                 "w-full h-11 rounded-xl text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95",

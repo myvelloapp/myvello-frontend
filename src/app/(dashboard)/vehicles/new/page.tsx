@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { VehicleFormWizard } from "@/components/vehicles/VehicleFormWizard";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { PlanLimitGuard } from "@/components/common/PlanLimitGuard";
 
 export default function NewVehiclePage() {
   return (
@@ -18,6 +19,7 @@ export default function NewVehiclePage() {
         </DashboardLayout>
       }
     >
+      <PlanLimitGuard module="vehicles" fallbackHref="/vehicles" />
       <VehicleFormWizard />
     </Suspense>
   );
