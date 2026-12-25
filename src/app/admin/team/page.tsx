@@ -45,7 +45,7 @@ export default function AdminTeamPage() {
   const [availablePerms, setAvailablePerms] = useState<AdminPermissionDef[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   // Live auto-search state (supports Name, Email, OR WhatsApp phone!)
   const [query, setQuery] = useState("");
@@ -77,6 +77,12 @@ export default function AdminTeamPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   // Close autocomplete on outside click
   useEffect(() => {
@@ -124,7 +130,7 @@ export default function AdminTeamPage() {
   const handleGrant = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSuccess(null);
+    setToast(null);
 
     if (!selectedUser && !query.trim()) {
       setError("Search and select a user (by name, email, or WhatsApp number).");
@@ -147,7 +153,7 @@ export default function AdminTeamPage() {
       setCandidates([]);
       setIsDropdownOpen(false);
       setSelectedPerms(["overview", "users"]);
-      setSuccess("Admin access granted successfully.");
+      setToast("Admin access granted successfully.");
       await load();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
@@ -171,13 +177,13 @@ export default function AdminTeamPage() {
 
     setSavingId(member.id);
     setError(null);
-    setSuccess(null);
+    setToast(null);
     try {
       await adminService.updateTeamMember(member.id, next);
       setMembers((prev) =>
         prev.map((m) => (m.id === member.id ? { ...m, permissions: next } : m))
       );
-      setSuccess(`Updated permissions for ${member.name}.`);
+      setToast(`Updated permissions for ${member.name}.`);
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
       setError(e?.response?.data?.message || "Failed to update permissions.");
@@ -190,11 +196,11 @@ export default function AdminTeamPage() {
     if (member.is_super_admin) return;
     setSavingId(member.id);
     setError(null);
-    setSuccess(null);
+    setToast(null);
     try {
       await adminService.revokeTeamMember(member.id);
       setMembers((prev) => prev.filter((m) => m.id !== member.id));
-      setSuccess(`Admin access revoked from ${member.name}.`);
+      setToast(`Admin access revoked from ${member.name}.`);
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
       setError(e?.response?.data?.message || "Failed to revoke access.");
@@ -212,12 +218,6 @@ export default function AdminTeamPage() {
         <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
-        </div>
-      )}
-      {success && (
-        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{success}</span>
         </div>
       )}
 
@@ -484,6 +484,18 @@ export default function AdminTeamPage() {
             ))}
         </div>
       </div>
+
+      {/* Floating Toast Notification (bottom-right on desktop, bottom-center on mobile) */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#141210] text-white border border-stone-800 shadow-[0_12px_32px_-8px_rgba(20,18,16,0.35)] text-xs font-semibold"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
     </AdminShell>
   );
 }
