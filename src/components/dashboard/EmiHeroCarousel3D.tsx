@@ -222,8 +222,8 @@ export function EmiHeroCarousel3D({
                 <Calendar className="w-6 h-6" />
               </div>
               <p className="text-sm font-black text-white">No Upcoming EMIs Due</p>
-              <p className="text-[11px] text-emerald-100/75 mt-1 max-w-[230px]">
-                You are all caught up for this month. Add a loan to track schedules automatically.
+              <p className="text-[11px] text-emerald-100/75 mt-1 max-w-[260px] leading-snug">
+                All caught up! Add a loan to track monthly schedules automatically.
               </p>
               <Link
                 href="/emis/new"

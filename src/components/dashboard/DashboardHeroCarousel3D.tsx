@@ -371,8 +371,8 @@ export function DashboardHeroCarousel3D({
             <p className="text-sm font-black text-white tracking-tight">
               All Clear for the Next 30 Days
             </p>
-            <p className="text-[11px] text-amber-100/75 mt-1 max-w-[240px] leading-relaxed">
-              No overdue or upcoming items in this 30-day window. New dues will appear here automatically.
+            <p className="text-[11px] text-amber-100/75 mt-1 max-w-[260px] leading-snug">
+              No dues in the next 30 days. New upcoming items will appear here automatically.
             </p>
           </div>
         ) : (
