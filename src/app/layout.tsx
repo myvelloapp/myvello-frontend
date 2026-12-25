@@ -9,6 +9,7 @@ import { NavigationProvider } from "@/context/NavigationContext";
 import { AppTitleManager } from "@/components/common/AppTitleManager";
 import { CapacitorBridge } from "@/components/common/CapacitorBridge";
 import { SiteScripts } from "@/components/seo/SiteScripts";
+import { UpgradePlanModal } from "@/components/common/UpgradePlanModal";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -203,6 +204,7 @@ export default async function RootLayout({
                   <AppTitleManager />
                   <CapacitorBridge />
                   <SiteScripts />
+                  <UpgradePlanModal />
                   {children}
                 </NotificationProvider>
               </NavigationProvider>

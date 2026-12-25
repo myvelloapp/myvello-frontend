@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { billingService } from "@/services/billingService";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
-import { queuePlanLimitModal } from "@/components/common/UpgradePlanModal";
+import { openPlanLimitModal } from "@/components/common/UpgradePlanModal";
 
 export type GuardedModule = "vehicles" | "emis" | "subscriptions" | "documents";
 
@@ -52,8 +52,8 @@ export function PlanLimitGuard({
               ? `${window.location.pathname}${window.location.search}`
               : undefined;
 
-          // Persist across DashboardLayout remount so the modal never flashes and vanishes
-          queuePlanLimitModal({
+          // UpgradePlanModal lives in RootLayout so it survives router.replace & loading.tsx cleanly
+          openPlanLimitModal({
             module,
             used,
             limit,

@@ -15,31 +15,13 @@ export interface PlanLimitDetail {
   returnTo?: string;
 }
 
-const PENDING_LIMIT_KEY = "myvello_pending_plan_limit";
-
 /**
- * Queue a Plan Limit popup across route transitions (e.g. redirecting from /vehicles/new
- * back to /vehicles where DashboardLayout remounts UpgradePlanModal).
+ * Trigger the persistent global UpgradePlanModal (mounted in RootLayout so it
+ * survives route transitions, redirects, and loading.tsx skeletons seamlessly).
  */
-export function queuePlanLimitModal(detail: PlanLimitDetail) {
+export function openPlanLimitModal(detail: PlanLimitDetail) {
   if (typeof window === "undefined") return;
-  try {
-    sessionStorage.setItem(PENDING_LIMIT_KEY, JSON.stringify(detail));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-function consumePendingPlanLimit(): PlanLimitDetail | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem(PENDING_LIMIT_KEY);
-    if (!raw) return null;
-    sessionStorage.removeItem(PENDING_LIMIT_KEY);
-    return JSON.parse(raw) as PlanLimitDetail;
-  } catch {
-    return null;
-  }
+  window.dispatchEvent(new CustomEvent("myvello:plan_limit_reached", { detail }));
 }
 
 const MODULE_LABELS: Record<string, { title: string; noun: string }> = {
@@ -158,15 +140,8 @@ export function UpgradePlanModal() {
   const { isVehicleTheme, isSubscriptionTheme, isDocumentTheme, isDashboardTheme } = useWorkspace();
 
   useEffect(() => {
-    const pending = consumePendingPlanLimit();
-    if (pending) {
-      setDetail(pending);
-    }
-
     const handleLimit = (e: Event) => {
       const custom = e as CustomEvent<PlanLimitDetail>;
-      // Clear any queued copy so it doesn't re-open on the next route change
-      consumePendingPlanLimit();
       setDetail(custom.detail || { message: "You've reached your current plan limit." });
     };
     window.addEventListener("myvello:plan_limit_reached", handleLimit);
