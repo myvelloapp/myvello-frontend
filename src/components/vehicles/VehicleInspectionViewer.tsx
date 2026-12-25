@@ -154,11 +154,80 @@ export function VehicleInspectionViewer({
   const [docStates, setDocStates] = useState<Record<number, DocLoadState>>({});
   const [activeDocIndex, setActiveDocIndex] = useState(0);
   const [activePageIndex, setActivePageIndex] = useState(0);
-  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
 
+  const isZoomed = zoom > 1.01;
   const objectUrlsRef = useRef<string[]>([]);
+  const stageRef = useRef<HTMLDivElement>(null);
   const touchStartXRef = useRef<number | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  }>({ active: false, startX: 0, startY: 0, originX: 0, originY: 0, moved: false });
+  const pinchStateRef = useRef<{
+    active: boolean;
+    startDist: number;
+    startZoom: number;
+    startPanX: number;
+    startPanY: number;
+    midX: number;
+    midY: number;
+  }>({ active: false, startDist: 0, startZoom: 1, startPanX: 0, startPanY: 0, midX: 0, midY: 0 });
+  const lastTapRef = useRef<number>(0);
   const mountedRef = useRef(true);
+
+  const resetZoom = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setIsDragging(false);
+  }, []);
+
+  const clampPan = useCallback((x: number, y: number, scale: number) => {
+    const el = stageRef.current;
+    if (!el || scale <= 1.01) return { x: 0, y: 0 };
+    const maxX = el.clientWidth * (scale - 1) * 0.65;
+    const maxY = el.clientHeight * (scale - 1) * 0.65;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y)),
+    };
+  }, []);
+
+  const zoomAtPoint = useCallback(
+    (nextScaleRaw: number, clientX?: number, clientY?: number) => {
+      const nextScale = Math.max(1, Math.min(4, Number(nextScaleRaw.toFixed(2))));
+      if (nextScale <= 1.01) {
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+        return;
+      }
+
+      const el = stageRef.current;
+      if (el && typeof clientX === "number" && typeof clientY === "number") {
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        setPan((prev) => {
+          const ratio = nextScale / Math.max(zoom, 1);
+          const nx = dx - (dx - prev.x) * ratio;
+          const ny = dy - (dy - prev.y) * ratio;
+          return clampPan(nx, ny, nextScale);
+        });
+      } else {
+        setPan((prev) => clampPan(prev.x, prev.y, nextScale));
+      }
+      setZoom(nextScale);
+    },
+    [zoom, clampPan]
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -260,7 +329,7 @@ export function VehicleInspectionViewer({
   const activeSlide = activeSlides[activePageIndex] ?? activeSlides[0] ?? null;
 
   const goPrev = useCallback(() => {
-    setIsZoomed(false);
+    resetZoom();
     if (activePageIndex > 0) {
       setActivePageIndex((p) => p - 1);
       return;
@@ -272,10 +341,10 @@ export function VehicleInspectionViewer({
       setActiveDocIndex(prevIdx);
       setActivePageIndex(Math.max(0, prevCount - 1));
     }
-  }, [activeDocIndex, activePageIndex, orderedDocs, docStates]);
+  }, [activeDocIndex, activePageIndex, orderedDocs, docStates, resetZoom]);
 
   const goNext = useCallback(() => {
-    setIsZoomed(false);
+    resetZoom();
     if (activePageIndex + 1 < activeSlides.length) {
       setActivePageIndex((p) => p + 1);
       return;
@@ -284,7 +353,7 @@ export function VehicleInspectionViewer({
       setActiveDocIndex((i) => i + 1);
       setActivePageIndex(0);
     }
-  }, [activeDocIndex, activePageIndex, activeSlides.length, orderedDocs.length]);
+  }, [activeDocIndex, activePageIndex, activeSlides.length, orderedDocs.length, resetZoom]);
 
   const canGoPrev = activeDocIndex > 0 || activePageIndex > 0;
   const canGoNext =
@@ -357,15 +426,36 @@ export function VehicleInspectionViewer({
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {activeSlide && (
-            <button
-              type="button"
-              onClick={() => setIsZoomed((z) => !z)}
-              aria-label={isZoomed ? "Zoom out" : "Zoom in"}
-              title={isZoomed ? "Zoom out" : "Zoom in"}
-              className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
-            >
-              {isZoomed ? <ZoomOut className="w-4 h-4" /> : <ZoomIn className="w-4 h-4" />}
-            </button>
+            <div className="inline-flex items-center rounded-xl bg-white/10 border border-white/10 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => zoomAtPoint(zoom - 0.5)}
+                disabled={zoom <= 1.01}
+                aria-label="Zoom out"
+                title="Zoom out"
+                className="w-8 h-9 hover:bg-white/15 disabled:opacity-35 text-white flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={resetZoom}
+                title="Reset zoom"
+                className="px-2 h-9 text-[11px] font-black tabular-nums text-rose-100 hover:bg-white/15 cursor-pointer min-w-[44px] text-center"
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => zoomAtPoint(zoom + 0.6)}
+                disabled={zoom >= 4}
+                aria-label="Zoom in"
+                title="Zoom in"
+                className="w-8 h-9 hover:bg-white/15 disabled:opacity-35 text-white flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+            </div>
           )}
           {activeDoc && (
             <button
@@ -413,7 +503,7 @@ export function VehicleInspectionViewer({
               key={doc.id}
               type="button"
               onClick={() => {
-                setIsZoomed(false);
+                resetZoom();
                 setActiveDocIndex(idx);
                 setActivePageIndex(0);
               }}
@@ -441,20 +531,134 @@ export function VehicleInspectionViewer({
         })}
       </nav>
 
-      {/* Center One-by-One Slide Area */}
+      {/* Center One-by-One Slide Area (Supports Click-to-Zoom at Spot, Drag-to-Pan, Wheel Zoom & Pinch-to-Zoom) */}
       <main
-        className="flex-1 relative min-h-0 flex items-center justify-center overflow-hidden p-3 sm:p-6"
+        ref={stageRef}
+        className={cn(
+          "flex-1 relative min-h-0 flex items-center justify-center overflow-hidden p-3 sm:p-6",
+          isZoomed ? "touch-none" : "touch-pan-y"
+        )}
+        onWheel={(e) => {
+          if (!activeSlide) return;
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.35 : -0.35;
+          zoomAtPoint(zoom + delta, e.clientX, e.clientY);
+        }}
         onTouchStart={(e) => {
-          if (isZoomed) return;
-          touchStartXRef.current = e.touches[0]?.clientX ?? null;
+          if (!activeSlide) return;
+          if (e.touches.length === 2) {
+            const [t1, t2] = [e.touches[0], e.touches[1]];
+            const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+            pinchStateRef.current = {
+              active: true,
+              startDist: Math.max(dist, 1),
+              startZoom: zoom,
+              startPanX: pan.x,
+              startPanY: pan.y,
+              midX: (t1.clientX + t2.clientX) / 2,
+              midY: (t1.clientY + t2.clientY) / 2,
+            };
+            touchStartXRef.current = null;
+            return;
+          }
+
+          if (e.touches.length === 1) {
+            const t = e.touches[0];
+            if (isZoomed) {
+              dragStateRef.current = {
+                active: true,
+                startX: t.clientX,
+                startY: t.clientY,
+                originX: pan.x,
+                originY: pan.y,
+                moved: false,
+              };
+              setIsDragging(true);
+            } else {
+              touchStartXRef.current = t.clientX;
+            }
+          }
+        }}
+        onTouchMove={(e) => {
+          if (!activeSlide) return;
+          if (e.touches.length === 2 && pinchStateRef.current.active) {
+            e.preventDefault();
+            const [t1, t2] = [e.touches[0], e.touches[1]];
+            const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+            const ps = pinchStateRef.current;
+            const nextScale = Math.max(1, Math.min(4, ps.startZoom * (dist / ps.startDist)));
+            const el = stageRef.current;
+            if (el && nextScale > 1.01) {
+              const rect = el.getBoundingClientRect();
+              const cx = rect.left + rect.width / 2;
+              const cy = rect.top + rect.height / 2;
+              const midX = (t1.clientX + t2.clientX) / 2;
+              const midY = (t1.clientY + t2.clientY) / 2;
+              const dx = ps.midX - cx;
+              const dy = ps.midY - cy;
+              const ratio = nextScale / Math.max(ps.startZoom, 1);
+              const nx = dx - (dx - ps.startPanX) * ratio + (midX - ps.midX);
+              const ny = dy - (dy - ps.startPanY) * ratio + (midY - ps.midY);
+              setPan(clampPan(nx, ny, nextScale));
+            } else {
+              setPan({ x: 0, y: 0 });
+            }
+            setZoom(nextScale);
+            return;
+          }
+
+          if (e.touches.length === 1 && dragStateRef.current.active && isZoomed) {
+            e.preventDefault();
+            const t = e.touches[0];
+            const ds = dragStateRef.current;
+            const dx = t.clientX - ds.startX;
+            const dy = t.clientY - ds.startY;
+            if (Math.hypot(dx, dy) > 4) ds.moved = true;
+            setPan(clampPan(ds.originX + dx, ds.originY + dy, zoom));
+          }
         }}
         onTouchEnd={(e) => {
-          if (isZoomed || touchStartXRef.current === null) return;
-          const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
-          const delta = endX - touchStartXRef.current;
-          touchStartXRef.current = null;
-          if (delta > 50 && canGoPrev) goPrev();
-          else if (delta < -50 && canGoNext) goNext();
+          if (pinchStateRef.current.active) {
+            if (e.touches.length < 2) {
+              pinchStateRef.current.active = false;
+              if (zoom <= 1.05) resetZoom();
+            }
+            return;
+          }
+
+          if (dragStateRef.current.active) {
+            const wasMoved = dragStateRef.current.moved;
+            dragStateRef.current.active = false;
+            setIsDragging(false);
+            if (!wasMoved) {
+              const now = Date.now();
+              if (now - lastTapRef.current < 280) {
+                resetZoom();
+                lastTapRef.current = 0;
+              } else {
+                lastTapRef.current = now;
+              }
+            }
+            return;
+          }
+
+          if (!isZoomed && touchStartXRef.current !== null) {
+            const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+            const delta = endX - touchStartXRef.current;
+            touchStartXRef.current = null;
+            if (delta > 50 && canGoPrev) goPrev();
+            else if (delta < -50 && canGoNext) goNext();
+            else if (Math.abs(delta) < 10) {
+              const now = Date.now();
+              const touch = e.changedTouches[0];
+              if (now - lastTapRef.current < 280 && touch) {
+                zoomAtPoint(2.2, touch.clientX, touch.clientY);
+                lastTapRef.current = 0;
+              } else {
+                lastTapRef.current = now;
+              }
+            }
+          }
         }}
       >
         {/* Prev Arrow */}
@@ -513,23 +717,68 @@ export function VehicleInspectionViewer({
           activeSlide && (
             <div
               className={cn(
-                "w-full h-full",
+                "w-full h-full flex items-center justify-center overflow-hidden",
                 isZoomed
-                  ? "block overflow-auto cursor-zoom-out text-center"
-                  : "flex items-center justify-center overflow-hidden cursor-zoom-in"
+                  ? isDragging
+                    ? "cursor-grabbing"
+                    : "cursor-grab"
+                  : "cursor-zoom-in"
               )}
-              onClick={() => setIsZoomed((z) => !z)}
+              onMouseDown={(e) => {
+                if (!isZoomed || e.button !== 0) return;
+                e.preventDefault();
+                dragStateRef.current = {
+                  active: true,
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  originX: pan.x,
+                  originY: pan.y,
+                  moved: false,
+                };
+                setIsDragging(true);
+              }}
+              onMouseMove={(e) => {
+                if (!dragStateRef.current.active || !isZoomed) return;
+                const ds = dragStateRef.current;
+                const dx = e.clientX - ds.startX;
+                const dy = e.clientY - ds.startY;
+                if (Math.hypot(dx, dy) > 4) ds.moved = true;
+                setPan(clampPan(ds.originX + dx, ds.originY + dy, zoom));
+              }}
+              onMouseUp={(e) => {
+                if (dragStateRef.current.active) {
+                  const wasMoved = dragStateRef.current.moved;
+                  dragStateRef.current.active = false;
+                  setIsDragging(false);
+                  // Clean click (without dragging) resets zoom back to 100%
+                  if (!wasMoved) {
+                    resetZoom();
+                  }
+                  return;
+                }
+                // At 100%, click zooms smoothly right into the clicked spot!
+                if (!isZoomed && e.button === 0) {
+                  zoomAtPoint(2.2, e.clientX, e.clientY);
+                }
+              }}
+              onMouseLeave={() => {
+                if (dragStateRef.current.active) {
+                  dragStateRef.current.active = false;
+                  setIsDragging(false);
+                }
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={activeSlide.imageUrl}
                 alt={`${activeMeta?.label || activeDoc.title} — Page ${activeSlide.pageNumber}`}
                 className={cn(
-                  "rounded-xl shadow-2xl bg-white select-none",
-                  isZoomed
-                    ? "inline-block max-w-none w-[160%] sm:w-[140%] h-auto my-2"
-                    : "max-w-full max-h-full object-contain"
+                  "rounded-xl shadow-2xl bg-white select-none max-w-full max-h-full object-contain origin-center",
+                  !isDragging && "transition-transform duration-150 ease-out"
                 )}
+                style={{
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                }}
                 draggable={false}
               />
             </div>

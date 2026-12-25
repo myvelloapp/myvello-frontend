@@ -524,6 +524,24 @@ function BillingContent() {
                             </div>
                           );
                         })}
+
+                        {/* 6th Balanced Trust Tile — fills grid evenly on both desktop (3x2) & mobile (2x3) */}
+                        <div className={cn("rounded-xl bg-white border p-3 flex flex-col justify-between gap-2", theme.softBorder)}>
+                          <div className="space-y-0.5">
+                            <p className="text-[11px] font-bold text-stone-500 truncate">
+                              Vault Security
+                            </p>
+                            <p className={cn("text-[13px] font-black", theme.heading)}>
+                              <span className="inline-flex items-center gap-1 text-emerald-700 text-xs font-extrabold">
+                                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                                AES-256 Encrypted
+                              </span>
+                            </p>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-emerald-100 overflow-hidden">
+                            <div className="h-full w-full bg-emerald-500/60 rounded-full" />
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
