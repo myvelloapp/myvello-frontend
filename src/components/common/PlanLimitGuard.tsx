@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { billingService } from "@/services/billingService";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
+import { queuePlanLimitModal } from "@/components/common/UpgradePlanModal";
 
 export type GuardedModule = "vehicles" | "emis" | "subscriptions" | "documents";
 
@@ -51,22 +52,16 @@ export function PlanLimitGuard({
               ? `${window.location.pathname}${window.location.search}`
               : undefined;
 
-          router.replace(fallbackHref);
+          // Persist across DashboardLayout remount so the modal never flashes and vanishes
+          queuePlanLimitModal({
+            module,
+            used,
+            limit,
+            plan_id: status.current_plan?.id,
+            returnTo,
+          });
 
-          // Delay slightly so the destination page settles while the modal opens cleanly on top
-          window.setTimeout(() => {
-            window.dispatchEvent(
-              new CustomEvent("myvello:plan_limit_reached", {
-                detail: {
-                  module,
-                  used,
-                  limit,
-                  plan_id: status.current_plan?.id,
-                  returnTo,
-                },
-              })
-            );
-          }, 80);
+          router.replace(fallbackHref);
         }
       })
       .catch(() => {
