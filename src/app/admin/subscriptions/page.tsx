@@ -39,17 +39,20 @@ function getPlanBadgeStyle(planId: string) {
   const id = (planId || "").toLowerCase();
   if (id === "ultra" || id === "family") {
     return {
+      label: "ULTRA",
       pill: "bg-[#141210] text-amber-300 border-[#292524]",
       dot: "bg-amber-400",
     };
   }
   if (id === "pro") {
     return {
+      label: "PRO",
       pill: "bg-amber-50 text-[#92400E] border-amber-200/90",
       dot: "bg-[#B45309]",
     };
   }
   return {
+    label: (planId || "FREE").toUpperCase(),
     pill: "bg-[#F3EFE8] text-stone-600 border-[#E7E5E0]",
     dot: "bg-stone-400",
   };
@@ -274,7 +277,7 @@ export default function AdminSubscriptionsPage() {
                             )}
                           >
                             <span className={cn("w-1.5 h-1.5 rounded-full", style.dot)} />
-                            {tx.plan_id}
+                            {style.label}
                           </span>
                         );
                       })()}
