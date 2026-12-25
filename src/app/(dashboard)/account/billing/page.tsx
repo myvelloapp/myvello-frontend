@@ -12,11 +12,11 @@ import { PlanBadge, normalizePlanId } from "@/components/admin/PlanBadge";
 import { billingService, BillingStatusData } from "@/services/billingService";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useToast } from "@/context/ToastContext";
 import {
   AlertCircle,
   ArrowRight,
   Check,
-  CheckCircle2,
   CreditCard,
   Crown,
   Infinity as InfinityIcon,
@@ -45,6 +45,7 @@ function BillingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { refreshUser } = useAuth();
+  const { showToast } = useToast();
   const rawReturnTo = searchParams.get("returnTo") || "";
   const safeReturnTo =
     rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") ? rawReturnTo : "";
@@ -142,7 +143,6 @@ function BillingContent() {
   const [loading, setLoading] = useState(true);
   const [payingPlanId, setPayingPlanId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [rzpReady, setRzpReady] = useState(false);
 
   const load = useCallback(async () => {
@@ -163,16 +163,9 @@ function BillingContent() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 3500);
-    return () => window.clearTimeout(t);
-  }, [toast]);
-
   const handleCheckout = async (planId: string) => {
     setPayingPlanId(planId);
     setError(null);
-    setToast(null);
 
     try {
       const order = await billingService.createOrder(planId, billing);
@@ -200,12 +193,12 @@ function BillingContent() {
             await refreshUser().catch(() => {});
             await load();
             if (safeReturnTo) {
-              setToast(`Upgraded to ${order.plan_name}! Taking you back...`);
+              showToast(`Upgraded to ${order.plan_name}! Taking you back...`, "success");
               window.setTimeout(() => {
                 router.push(safeReturnTo);
-              }, 1100);
+              }, 900);
             } else {
-              setToast(`Successfully upgraded to ${order.plan_name}!`);
+              showToast(`Successfully upgraded to ${order.plan_name}!`, "success");
             }
           } catch (verifyErr: unknown) {
             const ve = verifyErr as { response?: { data?: { message?: string } } };
@@ -910,18 +903,6 @@ function BillingContent() {
           </div>
         </div>
       </div>
-
-      {/* Floating Toast Notification */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#141210] text-white border border-stone-800 shadow-[0_12px_32px_-8px_rgba(20,18,16,0.35)] text-xs font-semibold"
-        >
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
 
       {rzpReady ? null : null}
     </DashboardLayout>
