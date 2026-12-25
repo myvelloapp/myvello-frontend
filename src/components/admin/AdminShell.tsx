@@ -35,9 +35,9 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/health", label: "System Health", icon: Activity, permission: "health" },
       { href: "/admin/flags", label: "Feature Flags", icon: ToggleLeft, permission: "flags" },
-      { href: "/admin/seo", label: "SEO & Scripts", icon: Globe, permission: "owner" },
-      { href: "/admin/pricing", label: "Pricing & Plans", icon: CreditCard, permission: "owner" },
-      { href: "/admin/subscriptions", label: "Subscriptions", icon: Receipt, permission: "owner" },
+      { href: "/admin/seo", label: "SEO & Scripts", icon: Globe, permission: "seo" },
+      { href: "/admin/pricing", label: "Pricing & Plans", icon: CreditCard, permission: "pricing" },
+      { href: "/admin/subscriptions", label: "Subscriptions", icon: Receipt, permission: "subscriptions" },
       { href: "/admin/team", label: "Team & Access", icon: ShieldPlus, permission: "owner" },
     ],
   },
