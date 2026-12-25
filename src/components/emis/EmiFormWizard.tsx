@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -1784,7 +1785,9 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
             </div>
 
             {/* Auto-Fill Scan Status / Banner / Error */}
-            {(scanStatus || scanBanner || scanError) && (
+            {scanStatus && !scanError ? (
+              <AiScanProgressBar theme="emerald" label={scanStatus} />
+            ) : (scanBanner || scanError) ? (
               <div
                 className={cn(
                   "rounded-2xl border px-3.5 py-2.5 flex items-start justify-between gap-2.5 text-xs",
@@ -1800,30 +1803,28 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                     <Sparkles className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                   )}
                   <span className="font-semibold leading-snug flex items-center gap-1.5 flex-wrap">
-                    <span>{scanError || scanStatus || scanBanner}</span>
-                    {!scanError && !scanStatus && scanEngine === "gemini_vision" && (
+                    <span>{scanError || scanBanner}</span>
+                    {!scanError && scanEngine === "gemini_vision" && (
                       <span className="text-[9.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-700 text-white">
                         AI Vision
                       </span>
                     )}
                   </span>
                 </div>
-                {!scanStatus && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setScanBanner(null);
-                      setScanEngine(null);
-                      setScanError(null);
-                    }}
-                    className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
-                    aria-label="Dismiss scan message"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScanBanner(null);
+                    setScanEngine(null);
+                    setScanError(null);
+                  }}
+                  className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                  aria-label="Dismiss scan message"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-            )}
+            ) : null}
 
             {/* Mixed-Document Conflict Guard Card */}
             {mixedConflictReason && (

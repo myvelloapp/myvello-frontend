@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1031,7 +1032,9 @@ export function SubscriptionFormWizard({
             </div>
 
             {/* Scan Status / Error Banner */}
-            {(scanStatus || scanBanner || scanError) && (
+            {scanStatus && !scanError ? (
+              <AiScanProgressBar theme="violet" label={scanStatus} />
+            ) : (scanBanner || scanError) ? (
               <div
                 className={cn(
                   "px-3.5 py-2.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2",
@@ -1041,28 +1044,26 @@ export function SubscriptionFormWizard({
                 )}
               >
                 <span className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                  <span className="truncate">{scanError || scanStatus || scanBanner}</span>
-                  {!scanError && !scanStatus && scanEngine === "gemini_vision" && (
+                  <span className="truncate">{scanError || scanBanner}</span>
+                  {!scanError && scanEngine === "gemini_vision" && (
                     <span className="text-[9.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-violet-700 text-white shrink-0">
                       AI Vision
                     </span>
                   )}
                 </span>
-                {!scanStatus && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setScanBanner(null);
-                      setScanEngine(null);
-                      setScanError(null);
-                    }}
-                    className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScanBanner(null);
+                    setScanEngine(null);
+                    setScanError(null);
+                  }}
+                  className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-            )}
+            ) : null}
 
             {/* Mixed-Document Conflict Guard Card */}
             {mixedConflictReason && (

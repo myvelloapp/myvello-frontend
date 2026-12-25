@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1401,34 +1402,26 @@ export function DocumentFormWizard() {
             </div>
 
             {/* Scanning / Detection Status Banners */}
-            {(isScanning || scanStatus || scanError) && (
-              <div
-                className={cn(
-                  "rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs",
-                  scanError
-                    ? "bg-rose-50 border-rose-200 text-rose-700 font-semibold"
-                    : "bg-[#FFF6E2] border-[#F6D794] text-[#78350F] font-bold"
-                )}
-              >
+            {(isScanning || scanStatus) && !scanError && (
+              <AiScanProgressBar
+                theme="orange"
+                label={scanStatus || "Analyzing document with AI Vision..."}
+              />
+            )}
+
+            {scanError && (
+              <div className="rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs bg-rose-50 border-rose-200 text-rose-700 font-semibold">
                 <div className="flex items-center gap-2 min-w-0">
-                  {scanError ? (
-                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  ) : (
-                    <Loader2 className="w-4 h-4 text-[#EA580C] animate-spin shrink-0" />
-                  )}
-                  <span className="truncate">
-                    {scanError || scanStatus || "Scanning document locally..."}
-                  </span>
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span className="truncate">{scanError}</span>
                 </div>
-                {scanError && (
-                  <button
-                    type="button"
-                    onClick={() => setScanError(null)}
-                    className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setScanError(null)}
+                  className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
 

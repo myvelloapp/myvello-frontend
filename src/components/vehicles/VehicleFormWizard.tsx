@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1219,7 +1220,12 @@ export function VehicleFormWizard() {
             </div>
 
             {/* Status / Detection Banners */}
-            {(isScanning || isFetchingLink || isAutoFetchingPhoto || isUploadingCustomPhoto || detectionStatus || scanError) && (() => {
+            {!scanError && isScanning && !(isAutoFetchingPhoto || isUploadingCustomPhoto) ? (
+              <AiScanProgressBar
+                theme="maroon"
+                label={detectionStatus || "Analyzing vehicle documents with AI Vision..."}
+              />
+            ) : (isFetchingLink || isAutoFetchingPhoto || isUploadingCustomPhoto || detectionStatus || scanError) ? (() => {
               const showPhotoProgress =
                 !scanError &&
                 (isAutoFetchingPhoto || isUploadingCustomPhoto) &&
@@ -1241,7 +1247,7 @@ export function VehicleFormWizard() {
                     <div className="flex items-center gap-2 min-w-0">
                       {scanError ? (
                         <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                      ) : isScanning || isFetchingLink || isAutoFetchingPhoto || isUploadingCustomPhoto ? (
+                      ) : isFetchingLink || isAutoFetchingPhoto || isUploadingCustomPhoto ? (
                         <Loader2 className="w-4 h-4 text-[#881337] animate-spin shrink-0" />
                       ) : (
                         <Sparkles className="w-4 h-4 text-[#881337] shrink-0" />
@@ -1266,16 +1272,11 @@ export function VehicleFormWizard() {
                     )}
                   </div>
                   {showPhotoProgress && (
-                    <div className="h-1.5 w-full rounded-full bg-[#881337]/15 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#881337] transition-[width] duration-200"
-                        style={{ width: `${Math.max(clampedPct, 4)}%` }}
-                      />
-                    </div>
+                    <AiScanProgressBar inline theme="maroon" label="" percent={clampedPct} />
                   )}
                 </div>
               );
-            })()}
+            })() : null}
 
             {/* Duplicate Vehicle Guard Banner (Exact EMI / Documents Standard) */}
             {duplicateVehicleMatch && (
