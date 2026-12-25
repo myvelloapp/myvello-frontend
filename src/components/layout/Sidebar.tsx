@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandLogo, resolveBrandLogoTheme } from "@/components/common/BrandLogo";
+import {
+  GarageShieldFilledIcon,
+  GarageShieldOutlineIcon,
+} from "@/components/icons/GarageShieldIcon";
 import { useNotifications } from "@/context/NotificationContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
@@ -185,7 +189,7 @@ export function Sidebar() {
     {
       label: "Garage Management",
       href: "/vehicles",
-      icon: Car,
+      icon: pathname.startsWith("/vehicles") ? GarageShieldFilledIcon : GarageShieldOutlineIcon,
       active: pathname.startsWith("/vehicles"),
     },
     {

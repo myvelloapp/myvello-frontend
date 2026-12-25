@@ -29,6 +29,10 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { BrandLogo, resolveBrandLogoTheme } from "@/components/common/BrandLogo";
+import {
+  GarageShieldFilledIcon,
+  GarageShieldOutlineIcon,
+} from "@/components/icons/GarageShieldIcon";
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -137,7 +141,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
     {
       label: "Garage Management",
       href: "/vehicles",
-      icon: Car,
+      icon: pathname.startsWith("/vehicles") ? GarageShieldFilledIcon : GarageShieldOutlineIcon,
       active: pathname.startsWith("/vehicles"),
     },
     {
@@ -232,7 +236,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
       label: "Garage Management",
       href: "/vehicles",
       active: pathname.startsWith("/vehicles"),
-      icon: Car,
+      icon: pathname.startsWith("/vehicles") ? GarageShieldFilledIcon : GarageShieldOutlineIcon,
     },
     {
       label: "EMI Management",
