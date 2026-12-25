@@ -15,6 +15,11 @@ import {
   Lock,
 } from "lucide-react";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import {
+  capturePostAuthRedirectFromUrl,
+  resolvePostAuthDestination,
+  getPostAuthRedirect,
+} from "@/lib/postAuthRedirect";
 import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { BackButton } from "@/components/common/BackButton";
@@ -113,9 +118,12 @@ export default function RegisterPage() {
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
+  const [authRedirectParam, setAuthRedirectParam] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      const saved = capturePostAuthRedirectFromUrl();
+      if (saved) setAuthRedirectParam(saved);
       const standalone =
         window.matchMedia("(display-mode: standalone)").matches ||
         (window.navigator as any).standalone === true;
@@ -126,7 +134,7 @@ export default function RegisterPage() {
   // Smooth redirection if already logged in (zero flashing)
   useEffect(() => {
     if (!isAuthLoading && isAuthenticated && user) {
-      router.replace("/dashboard");
+      router.replace(resolvePostAuthDestination("/dashboard"));
     }
   }, [isAuthLoading, isAuthenticated, user, router]);
 
@@ -663,7 +671,11 @@ export default function RegisterPage() {
             <p className="text-center text-xs text-slate-600 pt-4">
               Already have an account?{" "}
               <Link
-                href="/login"
+                href={
+                  (authRedirectParam || getPostAuthRedirect())
+                    ? `/login?redirect=${encodeURIComponent(authRedirectParam || getPostAuthRedirect() || "")}`
+                    : "/login"
+                }
                 className="font-bold text-amber-700 hover:text-amber-900 active:opacity-75 transition-colors py-2 inline-block touch-manipulation"
               >
                 Sign In

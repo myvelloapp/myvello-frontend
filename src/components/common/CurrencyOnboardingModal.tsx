@@ -28,6 +28,7 @@ import {
   DetectedGeoInfo,
 } from "@/lib/currencyTimezoneData";
 import { cn } from "@/lib/utils";
+import { consumePostAuthRedirect } from "@/lib/postAuthRedirect";
 
 const emptySubscribe = () => () => {};
 
@@ -269,7 +270,14 @@ export function CurrencyOnboardingModal() {
         timezone: selectedTimezone,
       });
       await refreshUser();
-      router.push("/dashboard");
+      const pendingDest = consumePostAuthRedirect("");
+      if (pendingDest) {
+        router.push(pendingDest);
+      } else if (typeof window !== "undefined" && window.location.pathname.startsWith("/account/billing")) {
+        // Stay right on the selected Plan & Billing checkout page
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { message?: string } } };
       setErrorMessage(

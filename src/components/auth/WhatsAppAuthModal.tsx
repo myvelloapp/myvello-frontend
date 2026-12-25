@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { authService } from "@/services/authService";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { resolvePostAuthDestination } from "@/lib/postAuthRedirect";
 import { WhatsAppSuccessOverlay } from "@/components/auth/WhatsAppSuccessOverlay";
 
 interface WhatsAppAuthModalProps {
@@ -145,7 +146,7 @@ export function WhatsAppAuthModal({
   const handleSuccessComplete = async () => {
     await refreshUser();
     onClose();
-    router.replace("/dashboard");
+    router.replace(resolvePostAuthDestination("/dashboard"));
   };
 
   if (!isOpen || typeof document === "undefined") {

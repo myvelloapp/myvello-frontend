@@ -18,6 +18,7 @@ import {
   fetchGeoIpPreferences,
 } from "@/lib/currencyTimezoneData";
 import { cn } from "@/lib/utils";
+import { resolvePostAuthDestination } from "@/lib/postAuthRedirect";
 
 interface CountryDialOption {
   iso: string;
@@ -297,7 +298,7 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
 
   const handleSuccessComplete = async () => {
     await refreshUser();
-    router.replace("/dashboard");
+    router.replace(resolvePostAuthDestination("/dashboard"));
   };
 
   useEffect(() => () => clearPolling(), []);

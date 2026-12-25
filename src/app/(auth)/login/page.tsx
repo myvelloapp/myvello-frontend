@@ -14,6 +14,11 @@ import {
   Building2,
 } from "lucide-react";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import {
+  capturePostAuthRedirectFromUrl,
+  resolvePostAuthDestination,
+  getPostAuthRedirect,
+} from "@/lib/postAuthRedirect";
 import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { BackButton } from "@/components/common/BackButton";
@@ -93,6 +98,7 @@ export default function LoginPage() {
   const [showEmailSuccess, setShowEmailSuccess] = useState(false);
   const [successEmail, setSuccessEmail] = useState<string>("");
   const [successRedirect, setSuccessRedirect] = useState<string>("/dashboard");
+  const [authRedirectParam, setAuthRedirectParam] = useState<string | null>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -120,6 +126,8 @@ export default function LoginPage() {
   // Check URL parameters for verification status or errors
   useEffect(() => {
     if (typeof window !== "undefined") {
+      const saved = capturePostAuthRedirectFromUrl();
+      if (saved) setAuthRedirectParam(saved);
       const params = new URLSearchParams(window.location.search);
       if (params.get("verified") === "1") {
         setSuccessMessage("Your email has been verified successfully! You can now sign in.");
@@ -132,20 +140,7 @@ export default function LoginPage() {
   // Smooth redirection if already logged in (zero flashing)
   useEffect(() => {
     if (!isAuthLoading && isAuthenticated && user) {
-      if (typeof window !== "undefined") {
-        const params = new URLSearchParams(window.location.search);
-        const redirectParam = params.get("redirect");
-        if (
-          redirectParam &&
-          redirectParam.startsWith("/") &&
-          !redirectParam.startsWith("//") &&
-          !redirectParam.includes("\\")
-        ) {
-          router.replace(redirectParam);
-          return;
-        }
-      }
-      router.replace("/dashboard");
+      router.replace(resolvePostAuthDestination("/dashboard"));
     }
   }, [isAuthLoading, isAuthenticated, user, router]);
 
@@ -199,14 +194,7 @@ export default function LoginPage() {
         return;
       }
 
-      let target = "/dashboard";
-      if (typeof window !== "undefined") {
-        const params = new URLSearchParams(window.location.search);
-        const redirectParam = params.get("redirect");
-        if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
-          target = redirectParam;
-        }
-      }
+      const target = resolvePostAuthDestination("/dashboard");
       setSuccessEmail(normalizedEmail);
       setSuccessRedirect(target);
       setShowEmailSuccess(true);
@@ -513,7 +501,11 @@ export default function LoginPage() {
             <p className="text-center text-xs text-slate-600 pt-4">
               Don&apos;t have an account?{" "}
               <Link
-                href="/register"
+                href={
+                  (authRedirectParam || getPostAuthRedirect())
+                    ? `/register?redirect=${encodeURIComponent(authRedirectParam || getPostAuthRedirect() || "")}`
+                    : "/register"
+                }
                 className="font-bold text-amber-700 hover:text-amber-900 active:opacity-75 transition-colors py-2 inline-block touch-manipulation"
               >
                 Sign Up

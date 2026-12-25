@@ -13,6 +13,7 @@ import { billingService, BillingStatusData } from "@/services/billingService";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/context/ToastContext";
+import { clearPostAuthRedirect } from "@/lib/postAuthRedirect";
 import {
   AlertCircle,
   ArrowRight,
@@ -44,11 +45,18 @@ function formatLimit(limit?: number, unit?: string): string {
 function BillingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { showToast } = useToast();
   const rawReturnTo = searchParams.get("returnTo") || "";
   const safeReturnTo =
     rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") ? rawReturnTo : "";
+
+  useEffect(() => {
+    // Once an onboarded user reaches Plan & Billing, clear any stale post-auth redirect
+    if (user?.has_completed_onboarding) {
+      clearPostAuthRedirect();
+    }
+  }, [user?.has_completed_onboarding]);
   const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
   const pickTheme = <T,>(emi: T, sub: T, doc: T, veh: T, obs: T): T =>
     isDashboardTheme

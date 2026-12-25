@@ -9,6 +9,7 @@ import { AlertCircle } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
 import { GoogleSuccessOverlay } from "@/components/auth/GoogleSuccessOverlay";
+import { resolvePostAuthDestination } from "@/lib/postAuthRedirect";
 
 function CallbackHandler() {
   const router = useRouter();
@@ -49,7 +50,7 @@ function CallbackHandler() {
       <GoogleSuccessOverlay
         email={user?.email}
         onComplete={() => {
-          router.replace("/dashboard");
+          router.replace(resolvePostAuthDestination("/dashboard"));
         }}
       />
     );

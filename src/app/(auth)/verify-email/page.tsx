@@ -15,6 +15,7 @@ import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
 import { EmailSuccessOverlay } from "@/components/auth/EmailSuccessOverlay";
+import { resolvePostAuthDestination } from "@/lib/postAuthRedirect";
 import { cn } from "@/lib/utils";
 
 export default function VerifyEmailPage() {
@@ -244,7 +245,7 @@ export default function VerifyEmailPage() {
                 isNewUser={true}
                 onComplete={async () => {
                   await refreshUser();
-                  router.replace("/dashboard");
+                  router.replace(resolvePostAuthDestination("/dashboard"));
                 }}
               />
             </>
