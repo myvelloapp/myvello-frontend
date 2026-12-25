@@ -179,7 +179,8 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const searchParams = useSearchParams();
   const activeTabParam = searchParams?.get("tab");
 
-  const isAccountRoot = pathname.startsWith("/account");
+  const isBillingActive = pathname.startsWith("/account/billing");
+  const isAccountRoot = pathname === "/account";
   const isSettingsTabActive =
     pathname === "/settings" ||
     (isAccountRoot && (!activeTabParam || activeTabParam !== "history"));
@@ -581,14 +582,27 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
 
                     {/* Plan & Billing Link */}
                     {flags.enforce_plan_limits && (() => {
-                      const planId = String(
+                      const rawPlanId = String(
                         (user as { current_plan_id?: string } | null)?.current_plan_id || "free"
                       ).toLowerCase();
+                      const planId = rawPlanId === "family" ? "ultra" : rawPlanId;
+                      const planLabel = planId === "ultra" ? "Ultra" : planId === "pro" ? "Pro" : "Free";
                       return (
                         <Link
                           href="/account/billing"
                           onClick={onClose}
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all active:scale-[0.98] touch-manipulation"
+                          className={cn(
+                            "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] text-xs transition-all active:scale-[0.98] touch-manipulation",
+                            isBillingActive
+                              ? isSubscriptionTheme
+                                ? "bg-violet-50/90 text-[#1E1042] font-bold border border-violet-200/75"
+                                : isDocumentTheme
+                                ? "bg-amber-50/95 text-[#451A03] font-bold border border-amber-200/85"
+                                : isVehicleTheme
+                                ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F5D5DC]"
+                                : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60"
+                              : "font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                          )}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
                             <Crown className="w-4 h-4 text-[#B45309] shrink-0" />
@@ -596,15 +610,25 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                           </span>
                           <span
                             className={cn(
-                              "px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider border shrink-0",
+                              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
                               planId === "ultra"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                ? "bg-[#141210] text-amber-300 border-[#292524]"
                                 : planId === "pro"
-                                ? "bg-amber-50 text-[#92400E] border-amber-200"
-                                : "bg-stone-100 text-stone-500 border-stone-200"
+                                ? "bg-amber-50 text-[#92400E] border-amber-200/90"
+                                : "bg-[#F3EFE8] text-stone-600 border-[#E7E5E0]"
                             )}
                           >
-                            {planId}
+                            <span
+                              className={cn(
+                                "w-1.5 h-1.5 rounded-full shrink-0",
+                                planId === "ultra"
+                                  ? "bg-amber-400"
+                                  : planId === "pro"
+                                  ? "bg-[#B45309]"
+                                  : "bg-stone-400"
+                              )}
+                            />
+                            {planLabel}
                           </span>
                         </Link>
                       );
