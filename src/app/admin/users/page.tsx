@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { PlanBadge } from "@/components/admin/PlanBadge";
 import { FancySelect, FancySelectOption } from "@/components/admin/FancySelect";
 import { DatePicker } from "@/components/admin/DatePicker";
 import { adminService, AdminUserItem } from "@/services/adminService";
@@ -43,13 +44,13 @@ const PLAN_FILTER_OPTIONS: FancySelectOption[] = [
   { value: "all", label: "All Plans", dotColor: "bg-stone-300" },
   { value: "free", label: "Free", dotColor: "bg-stone-400" },
   { value: "pro", label: "Pro", dotColor: "bg-amber-500" },
-  { value: "ultra", label: "Ultra", dotColor: "bg-emerald-500" },
+  { value: "ultra", label: "Ultra", dotColor: "bg-[#141210]" },
 ];
 
 const PLAN_ASSIGN_OPTIONS: FancySelectOption[] = [
   { value: "free", label: "Free", dotColor: "bg-stone-400" },
   { value: "pro", label: "Pro", dotColor: "bg-amber-500" },
-  { value: "ultra", label: "Ultra", dotColor: "bg-emerald-500" },
+  { value: "ultra", label: "Ultra", dotColor: "bg-[#141210]" },
 ];
 
 const PLAN_DURATION_OPTIONS: FancySelectOption[] = [
@@ -594,19 +595,7 @@ export default function AdminUsersPage() {
                           const planId = (u.current_plan_id || "free").toLowerCase();
                           return (
                             <div>
-                              <span
-                                className={cn(
-                                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border",
-                                  planId === "ultra"
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                    : planId === "pro"
-                                    ? "bg-amber-50 text-[#92400E] border-amber-300"
-                                    : "bg-stone-100 text-stone-600 border-stone-200"
-                                )}
-                              >
-                                <Crown className="w-2.5 h-2.5" />
-                                {planId}
-                              </span>
+                              <PlanBadge planId={planId} />
                               {planId !== "free" && u.plan_expires_at && (
                                 <p className="text-[10px] text-stone-400 mt-0.5">
                                   Exp {new Date(u.plan_expires_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
@@ -894,18 +883,7 @@ export default function AdminUsersPage() {
                     <Crown className="w-3.5 h-3.5 text-[#B45309]" />
                     Subscription Plan
                   </span>
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border",
-                      (selectedUser.current_plan_id || "free").toLowerCase() === "ultra"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : (selectedUser.current_plan_id || "free").toLowerCase() === "pro"
-                        ? "bg-amber-50 text-[#92400E] border-amber-300"
-                        : "bg-stone-100 text-stone-600 border-stone-200"
-                    )}
-                  >
-                    {(selectedUser.current_plan_id || "free").toUpperCase()}
-                  </span>
+                  <PlanBadge planId={selectedUser.current_plan_id} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <FancySelect

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { PlanBadge } from "@/components/admin/PlanBadge";
 import { adminService } from "@/services/adminService";
 import {
   AlertCircle,
@@ -34,29 +35,6 @@ const STATUS_PILLS = [
   { key: "pending", label: "Pending" },
   { key: "failed", label: "Failed" },
 ];
-
-function getPlanBadgeStyle(planId: string) {
-  const id = (planId || "").toLowerCase();
-  if (id === "ultra" || id === "family") {
-    return {
-      label: "ULTRA",
-      pill: "bg-[#141210] text-amber-300 border-[#292524]",
-      dot: "bg-amber-400",
-    };
-  }
-  if (id === "pro") {
-    return {
-      label: "PRO",
-      pill: "bg-amber-50 text-[#92400E] border-amber-200/90",
-      dot: "bg-[#B45309]",
-    };
-  }
-  return {
-    label: (planId || "FREE").toUpperCase(),
-    pill: "bg-[#F3EFE8] text-stone-600 border-[#E7E5E0]",
-    dot: "bg-stone-400",
-  };
-}
 
 export default function AdminSubscriptionsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
@@ -267,20 +245,7 @@ export default function AdminSubscriptionsPage() {
                       )}
                     </td>
                     <td className="py-3 px-4">
-                      {(() => {
-                        const style = getPlanBadgeStyle(tx.plan_id);
-                        return (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide border",
-                              style.pill
-                            )}
-                          >
-                            <span className={cn("w-1.5 h-1.5 rounded-full", style.dot)} />
-                            {style.label}
-                          </span>
-                        );
-                      })()}
+                      <PlanBadge planId={tx.plan_id} />
                       <span className="ml-1.5 text-[11px] text-stone-500 capitalize">
                         {tx.billing_cycle}
                       </span>

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { PlanBadge } from "@/components/admin/PlanBadge";
 import { adminService, AdminOverviewData } from "@/services/adminService";
 import {
   Activity,
@@ -270,8 +271,8 @@ export default function AdminOverviewPage() {
                 <div className="space-y-3 text-xs pt-1">
                   {[
                     { label: "Free Starter", value: rev.free_users, color: "#78716C" },
-                    { label: "MyVello Pro", value: rev.pro_users, color: "#D97706" },
-                    { label: "Ultra", value: rev.ultra_users, color: "#059669" },
+                    { label: "MyVello Pro", value: rev.pro_users, color: "#B45309" },
+                    { label: "Ultra", value: rev.ultra_users, color: "#141210" },
                   ].map((tier) => {
                     const pct = data.users.total > 0 ? Math.round((tier.value / data.users.total) * 100) : 0;
                     return (
@@ -400,18 +401,7 @@ export default function AdminOverviewPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span
-                            className={cn(
-                              "px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase border",
-                              planId === "ultra"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : planId === "pro"
-                                ? "bg-amber-50 text-[#92400E] border-amber-300"
-                                : "bg-stone-100 text-stone-500 border-stone-200"
-                            )}
-                          >
-                            {planId}
-                          </span>
+                          <PlanBadge planId={planId} />
                           <span className="text-[10.5px] text-stone-400 font-medium whitespace-nowrap">
                             {formatRelative(u.created_at)}
                           </span>
