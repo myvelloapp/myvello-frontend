@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Check, ChevronDown, X, Search, Grid2X2, Sparkles } from "lucide-react";
+import { Check, ChevronDown, X, Search, Grid2X2, Sparkles } from "@/components/icons/SolarIcons";
 import {
   SUBSCRIPTION_CATALOG,
   SUBSCRIPTION_CATALOG_GROUPS,

@@ -18,7 +18,7 @@ import {
   BellOff,
   Download,
   Share2,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import {
   DOCUMENT_CATEGORY_LABELS,
   formatDocumentDate,

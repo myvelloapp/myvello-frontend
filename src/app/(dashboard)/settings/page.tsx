@@ -22,7 +22,7 @@ import {
   ChevronRight,
   AlertTriangle,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { InlineSelectorDrawer } from "@/components/common/InlineSelectorDrawer";
 import { SettingsSkeleton } from "@/components/account/AccountSkeleton";
 import { AddEmailModal } from "@/components/account/AddEmailModal";

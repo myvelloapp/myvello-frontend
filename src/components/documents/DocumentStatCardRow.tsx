@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import { FileText, Clock, ShieldCheck } from "lucide-react";
+import {
+  DocumentTextIcon,
+  ClockCircleIcon,
+  ShieldCheckIcon,
+} from "@solar-icons/react/linear";
 import type { DocumentVaultStats } from "@/types/document";
 import { cn } from "@/lib/utils";
 
@@ -145,19 +149,19 @@ export function DocumentStatCardRow({
     {
       label: "Stored Docs",
       value: totalCount,
-      icon: FileText,
+      icon: DocumentTextIcon,
       iconBg: "bg-orange-50 text-[#EA580C] border border-orange-200/80",
     },
     {
       label: "Expiring / Due",
       value: attentionCount,
-      icon: Clock,
+      icon: ClockCircleIcon,
       iconBg: "bg-rose-50 text-rose-500 border border-rose-100",
     },
     {
       label: "Lifetime Safe",
       value: lifetimeCount,
-      icon: ShieldCheck,
+      icon: ShieldCheckIcon,
       iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-200/80",
     },
   ];
@@ -191,7 +195,7 @@ export function DocumentStatCardRow({
                   c.iconBg
                 )}
               >
-                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" strokeWidth={1.75} />
               </div>
 
               <div className="min-w-0 flex-1">

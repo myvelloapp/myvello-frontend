@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Wallet, Clock, AlertCircle, Layers, CheckCircle2 } from "lucide-react";
+import {
+  WalletMoneyIcon,
+  ClockCircleIcon,
+  DangerCircleIcon,
+  LayersIcon,
+  CheckCircleIcon,
+} from "@solar-icons/react/linear";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
@@ -133,7 +139,7 @@ export function DashboardStatRow({
       key: "outflow",
       textPrefix: formatCurrency(animatedOutflow, currency),
       textSuffix: "Monthly Outflow",
-      icon: Wallet,
+      icon: WalletMoneyIcon,
       gradientClass: "bg-gradient-to-r from-[#F3EBD8] via-[#FFFFFF] to-[#FFFFFF]",
       borderClass: "border-[#E6DFCE]",
       iconColorClass: "text-[#B45309]",
@@ -145,7 +151,7 @@ export function DashboardStatRow({
       key: "due30",
       textPrefix: String(animatedDue30),
       textSuffix: "Due in 30d",
-      icon: Clock,
+      icon: ClockCircleIcon,
       gradientClass: "bg-gradient-to-r from-[#FCDDE3] via-[#FFFFFF] to-[#FFFFFF]",
       borderClass: "border-[#F4CCD4]",
       iconColorClass: "text-[#E11D48]",
@@ -161,7 +167,7 @@ export function DashboardStatRow({
           ? "Overdue Item"
           : "Overdue Items"
         : "• Zero Overdue",
-      icon: hasOverdue ? AlertCircle : CheckCircle2,
+      icon: hasOverdue ? DangerCircleIcon : CheckCircleIcon,
       gradientClass: hasOverdue
         ? "bg-gradient-to-r from-[#FEF0CF] via-[#FFFFFF] to-[#FFFFFF]"
         : "bg-gradient-to-r from-[#DCF7EA] via-[#FFFFFF] to-[#FFFFFF]",
@@ -175,7 +181,7 @@ export function DashboardStatRow({
       key: "total",
       textPrefix: String(animatedTotal),
       textSuffix: "Active Records",
-      icon: Layers,
+      icon: LayersIcon,
       gradientClass: "bg-gradient-to-r from-[#EAE7FA] via-[#FFFFFF] to-[#FFFFFF]",
       borderClass: "border-[#DFDAF6]",
       iconColorClass: "text-[#6D28D9]",
@@ -219,7 +225,7 @@ export function DashboardStatRow({
                 pill.iconBgClass
               )}
             >
-              <Icon className="w-[15px] h-[15px] lg:w-[20px] lg:h-[20px] stroke-[2.2]" />
+              <Icon className="w-[15px] h-[15px] lg:w-[20px] lg:h-[20px]" strokeWidth={1.75} />
             </div>
 
             <div className="flex items-center lg:flex-col lg:items-start lg:gap-0.5 min-w-0">

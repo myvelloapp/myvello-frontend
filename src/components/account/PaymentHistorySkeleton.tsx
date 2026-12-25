@@ -17,7 +17,7 @@ const SKEL_TILE_BGS = [
  * Pure presentational component with zero heavy imports for instant loading transitions.
  */
 export function PaymentHistoryTableSkeleton() {
-  const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
+  const { isDashboardTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
 
   return (
     <div className="animate-pulse select-none">
@@ -27,13 +27,13 @@ export function PaymentHistoryTableSkeleton() {
           <div
             className={cn(
               "h-4.5 w-26 rounded",
-              isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
+              isDashboardTheme ? "bg-[#141210]/12" : isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
             )}
           />
           <div
             className={cn(
               "h-3 w-32 rounded",
-              isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
+              isDashboardTheme ? "bg-[#141210]/8" : isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
             )}
           />
         </div>
@@ -41,19 +41,19 @@ export function PaymentHistoryTableSkeleton() {
           <div
             className={cn(
               "w-9.5 h-9.5 rounded-full border border-slate-200/80",
-              isVehicleTheme ? "bg-[#FDF6F7]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
+              isDashboardTheme ? "bg-[#FAF8F4]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
             )}
           />
           <div
             className={cn(
               "w-9.5 h-9.5 rounded-full border border-slate-200/80",
-              isVehicleTheme ? "bg-[#FDF6F7]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
+              isDashboardTheme ? "bg-[#FAF8F4]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#F8FCFA]"
             )}
           />
           <div
             className={cn(
               "w-9.5 h-9.5 rounded-full border",
-              isVehicleTheme ? "bg-[#FCEEF1] border-[#F7E5E9]" : isVehicleTheme ? "bg-[#FCEEF1] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF3EB] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] border-[#DDD6FE]" : "bg-[#E9F9EF] border-[#CBEFE0]"
+              isDashboardTheme ? "bg-[#F4F1EB] border-[#DFD8C8]" : isVehicleTheme ? "bg-[#FCEEF1] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF3EB] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] border-[#DDD6FE]" : "bg-[#E9F9EF] border-[#CBEFE0]"
             )}
           />
         </div>
@@ -64,13 +64,13 @@ export function PaymentHistoryTableSkeleton() {
         <div
           className={cn(
             "h-4.5 w-26 rounded",
-            isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
+            isDashboardTheme ? "bg-[#141210]/12" : isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
           )}
         />
         <div
           className={cn(
             "h-3.5 w-28 rounded",
-            isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
+            isDashboardTheme ? "bg-[#141210]/8" : isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
           )}
         />
       </div>
@@ -80,7 +80,7 @@ export function PaymentHistoryTableSkeleton() {
         <div
           className={cn(
             "h-3 w-10 rounded",
-            isVehicleTheme ? "bg-[#4A0D1D]/10" : isDocumentTheme ? "bg-amber-950/10" : isSubscriptionTheme ? "bg-violet-950/10" : "bg-emerald-950/10"
+            isDashboardTheme ? "bg-[#141210]/10" : isVehicleTheme ? "bg-[#4A0D1D]/10" : isDocumentTheme ? "bg-amber-950/10" : isSubscriptionTheme ? "bg-violet-950/10" : "bg-emerald-950/10"
           )}
         />
         <div className="h-px flex-1 bg-slate-100" />
@@ -97,20 +97,20 @@ export function PaymentHistoryTableSkeleton() {
                   <div
                     className={cn(
                       "h-4 w-3/5 rounded",
-                      isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
+                      isDashboardTheme ? "bg-[#141210]/12" : isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
                     )}
                   />
                   <div
                     className={cn(
                       "h-4 w-14 rounded shrink-0",
-                      isVehicleTheme ? "bg-[#4A0D1D]/14" : isDocumentTheme ? "bg-amber-950/14" : isSubscriptionTheme ? "bg-violet-950/14" : "bg-emerald-950/14"
+                      isDashboardTheme ? "bg-[#141210]/14" : isVehicleTheme ? "bg-[#4A0D1D]/14" : isDocumentTheme ? "bg-amber-950/14" : isSubscriptionTheme ? "bg-violet-950/14" : "bg-emerald-950/14"
                     )}
                   />
                 </div>
                 <div
                   className={cn(
                     "h-3 w-36 rounded",
-                    isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
+                    isDashboardTheme ? "bg-[#141210]/8" : isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
                   )}
                 />
               </div>
@@ -118,7 +118,7 @@ export function PaymentHistoryTableSkeleton() {
             <div
               className={cn(
                 "h-3 w-5/6 rounded",
-                isVehicleTheme ? "bg-[#4A0D1D]/[0.06]" : isDocumentTheme ? "bg-amber-950/[0.06]" : isSubscriptionTheme ? "bg-violet-950/[0.06]" : "bg-emerald-950/[0.06]"
+                isDashboardTheme ? "bg-[#141210]/[0.06]" : isVehicleTheme ? "bg-[#4A0D1D]/[0.06]" : isDocumentTheme ? "bg-amber-950/[0.06]" : isSubscriptionTheme ? "bg-violet-950/[0.06]" : "bg-emerald-950/[0.06]"
               )}
             />
             <div className="flex items-center justify-between gap-2">
@@ -126,7 +126,7 @@ export function PaymentHistoryTableSkeleton() {
               <div
                 className={cn(
                   "h-3 w-12 rounded",
-                  isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
+                  isDashboardTheme ? "bg-[#F4F1EB]" : isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
                 )}
               />
             </div>
@@ -141,7 +141,7 @@ export function PaymentHistoryTableSkeleton() {
             <tr
               className={cn(
                 "border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider",
-                isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#FAFCFB]"
+                isDashboardTheme ? "bg-[#FAF8F4]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#FAFCFB]"
               )}
             >
               <th className="py-3.5 px-5">Loan &amp; Creditor</th>
@@ -169,13 +169,13 @@ export function PaymentHistoryTableSkeleton() {
                       <div
                         className={cn(
                           "h-4 w-36 rounded",
-                          isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
+                          isDashboardTheme ? "bg-[#141210]/12" : isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
                         )}
                       />
                       <div
                         className={cn(
                           "h-3 w-28 rounded",
-                          isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
+                          isDashboardTheme ? "bg-[#141210]/8" : isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
                         )}
                       />
                     </div>
@@ -185,7 +185,7 @@ export function PaymentHistoryTableSkeleton() {
                   <div
                     className={cn(
                       "h-5 w-10 rounded-full",
-                      isVehicleTheme ? "bg-[#4A0D1D]/[0.06]" : isDocumentTheme ? "bg-amber-950/[0.06]" : isSubscriptionTheme ? "bg-violet-950/[0.06]" : "bg-emerald-950/[0.06]"
+                      isDashboardTheme ? "bg-[#141210]/[0.06]" : isVehicleTheme ? "bg-[#4A0D1D]/[0.06]" : isDocumentTheme ? "bg-amber-950/[0.06]" : isSubscriptionTheme ? "bg-violet-950/[0.06]" : "bg-emerald-950/[0.06]"
                     )}
                   />
                 </td>
@@ -193,7 +193,7 @@ export function PaymentHistoryTableSkeleton() {
                   <div
                     className={cn(
                       "h-4 w-24 rounded",
-                      isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
+                      isDashboardTheme ? "bg-[#141210]/8" : isVehicleTheme ? "bg-[#4A0D1D]/8" : isDocumentTheme ? "bg-amber-950/8" : isSubscriptionTheme ? "bg-violet-950/8" : "bg-emerald-950/8"
                     )}
                   />
                 </td>
@@ -201,7 +201,7 @@ export function PaymentHistoryTableSkeleton() {
                   <div
                     className={cn(
                       "h-4 w-20 rounded",
-                      isVehicleTheme ? "bg-[#4A0D1D]/14" : isDocumentTheme ? "bg-amber-950/14" : isSubscriptionTheme ? "bg-violet-950/14" : "bg-emerald-950/14"
+                      isDashboardTheme ? "bg-[#141210]/14" : isVehicleTheme ? "bg-[#4A0D1D]/14" : isDocumentTheme ? "bg-amber-950/14" : isSubscriptionTheme ? "bg-violet-950/14" : "bg-emerald-950/14"
                     )}
                   />
                 </td>
@@ -209,7 +209,7 @@ export function PaymentHistoryTableSkeleton() {
                   <div
                     className={cn(
                       "h-5 w-22 rounded-full",
-                      isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
+                      isDashboardTheme ? "bg-[#F4F1EB]" : isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
                     )}
                   />
                 </td>
@@ -217,7 +217,7 @@ export function PaymentHistoryTableSkeleton() {
                   <div
                     className={cn(
                       "h-6 w-26 rounded-full",
-                      isVehicleTheme ? "bg-[#4A0D1D]/[0.05]" : isDocumentTheme ? "bg-amber-950/[0.05]" : isSubscriptionTheme ? "bg-violet-950/[0.05]" : "bg-emerald-950/[0.05]"
+                      isDashboardTheme ? "bg-[#141210]/[0.05]" : isVehicleTheme ? "bg-[#4A0D1D]/[0.05]" : isDocumentTheme ? "bg-amber-950/[0.05]" : isSubscriptionTheme ? "bg-violet-950/[0.05]" : "bg-emerald-950/[0.05]"
                     )}
                   />
                 </td>
@@ -225,7 +225,7 @@ export function PaymentHistoryTableSkeleton() {
                   <div
                     className={cn(
                       "h-5 w-16 rounded-full mx-auto",
-                      isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
+                      isDashboardTheme ? "bg-[#F4F1EB]" : isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
                     )}
                   />
                 </td>
@@ -233,7 +233,7 @@ export function PaymentHistoryTableSkeleton() {
                   <div
                     className={cn(
                       "h-7.5 w-20 rounded-full ml-auto",
-                      isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
+                      isDashboardTheme ? "bg-[#F4F1EB]" : isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
                     )}
                   />
                 </td>
@@ -250,7 +250,7 @@ export function PaymentHistoryTableSkeleton() {
  * Full-page Payment History shimmer skeleton matching standalone mobile & desktop headers (CLS = 0).
  */
 export function PaymentHistorySkeleton() {
-  const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
+  const { isDashboardTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
 
   return (
     <div className="relative w-full max-w-full min-w-0 pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-5 lg:pt-2 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip select-none min-h-dvh">
@@ -261,13 +261,13 @@ export function PaymentHistorySkeleton() {
             <div
               className={cn(
                 "w-10 h-10 rounded-[14px] bg-white/95 border shadow-2xs",
-                isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
+                isDashboardTheme ? "border-[#E7E5E0]" : isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
               )}
             />
             <div
               className={cn(
                 "h-5 w-32 rounded-lg",
-                isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
+                isDashboardTheme ? "bg-[#141210]/12" : isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
               )}
             />
           </div>
@@ -275,13 +275,13 @@ export function PaymentHistorySkeleton() {
             <div
               className={cn(
                 "hidden sm:block w-10 h-10 rounded-[14px]",
-                isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
+                isDashboardTheme ? "bg-[#F4F1EB]" : isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
               )}
             />
             <div
               className={cn(
                 "w-10 h-10 rounded-[14px] bg-white/95 border shadow-2xs",
-                isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
+                isDashboardTheme ? "border-[#E7E5E0]" : isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
               )}
             />
           </div>
@@ -292,20 +292,20 @@ export function PaymentHistorySkeleton() {
           <div
             className={cn(
               "h-8 w-48 rounded-xl",
-              isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
+              isDashboardTheme ? "bg-[#141210]/12" : isVehicleTheme ? "bg-[#4A0D1D]/12" : isDocumentTheme ? "bg-amber-950/12" : isSubscriptionTheme ? "bg-violet-950/12" : "bg-emerald-950/12"
             )}
           />
           <div className="flex items-center gap-2.5">
             <div
               className={cn(
                 "h-10 w-28 bg-white/95 border rounded-full",
-                isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
+                isDashboardTheme ? "border-[#E7E5E0]" : isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
               )}
             />
             <div
               className={cn(
                 "h-10 w-32 rounded-full",
-                isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
+                isDashboardTheme ? "bg-[#F4F1EB]" : isVehicleTheme ? "bg-[#FCEEF1]" : isDocumentTheme ? "bg-[#FFF3EB]" : isSubscriptionTheme ? "bg-[#EFE7FE]" : "bg-[#E7F8EE]"
               )}
             />
           </div>
@@ -315,7 +315,7 @@ export function PaymentHistorySkeleton() {
         <div
           className={cn(
             "w-full max-w-full min-w-0 bg-white rounded-[22px] border border-slate-200/75 overflow-hidden",
-            isVehicleTheme ? "shadow-[0_6px_24px_-6px_rgba(74,13,29,0.08)]" : isDocumentTheme ? "shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)]" : isSubscriptionTheme ? "shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)]" : "shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)]"
+            isDashboardTheme ? "shadow-[0_6px_24px_-6px_rgba(20,18,16,0.08)]" : isVehicleTheme ? "shadow-[0_6px_24px_-6px_rgba(74,13,29,0.08)]" : isDocumentTheme ? "shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)]" : isSubscriptionTheme ? "shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)]" : "shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)]"
           )}
         >
           {/* Desktop Unified Toolbar Skeleton (Mobile uses unified Transactions header inside table skeleton) */}
@@ -323,20 +323,20 @@ export function PaymentHistorySkeleton() {
             <div
               className={cn(
                 "h-9.5 flex-1 max-w-md border rounded-full",
-                isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFFBF5] border-amber-100/70" : isSubscriptionTheme ? "bg-[#FAF8FE] border-violet-100/70" : "bg-[#F8FCFA] border-emerald-100/70"
+                isDashboardTheme ? "bg-[#FAF8F4] border-[#E7E5E0]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFFBF5] border-amber-100/70" : isSubscriptionTheme ? "bg-[#FAF8FE] border-violet-100/70" : "bg-[#F8FCFA] border-emerald-100/70"
               )}
             />
             <div className="flex items-center gap-2 shrink-0">
               <div
                 className={cn(
                   "h-9.5 w-28 border rounded-full",
-                  isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFFBF5] border-amber-100/70" : isSubscriptionTheme ? "bg-[#FAF8FE] border-violet-100/70" : "bg-[#F8FCFA] border-emerald-100/70"
+                  isDashboardTheme ? "bg-[#FAF8F4] border-[#E7E5E0]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFFBF5] border-amber-100/70" : isSubscriptionTheme ? "bg-[#FAF8FE] border-violet-100/70" : "bg-[#F8FCFA] border-emerald-100/70"
                 )}
               />
               <div
                 className={cn(
                   "h-9.5 w-28 border rounded-full",
-                  isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFFBF5] border-amber-100/70" : isSubscriptionTheme ? "bg-[#FAF8FE] border-violet-100/70" : "bg-[#F8FCFA] border-emerald-100/70"
+                  isDashboardTheme ? "bg-[#FAF8F4] border-[#E7E5E0]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFFBF5] border-amber-100/70" : isSubscriptionTheme ? "bg-[#FAF8FE] border-violet-100/70" : "bg-[#F8FCFA] border-emerald-100/70"
                 )}
               />
             </div>

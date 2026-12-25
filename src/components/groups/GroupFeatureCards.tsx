@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/icons/SolarIcons";
 import {
   GROUP_FEATURE_CONFIG,
   GROUP_FEATURE_ORDER,

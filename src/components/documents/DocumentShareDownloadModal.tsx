@@ -10,7 +10,7 @@ import {
   FileText,
   ShieldCheck,
   AlertCircle,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { documentService } from "@/services/documentService";
 import {
   buildCombinedVehiclePapersPdf,

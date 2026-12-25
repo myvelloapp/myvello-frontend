@@ -27,7 +27,7 @@ import {
   Check,
   Loader2,
   User,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { DocumentDaysRing } from "@/components/documents/DocumentDaysRing";
 import {

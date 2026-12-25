@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CheckCheck,
-  Settings,
   Trash2,
-  Sparkles,
   ArrowRight,
   Menu,
   X,
   MoreHorizontal,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
+import { NavSettingsIcon } from "@/components/icons/NavIcons";
+import { BellOffIcon as BellOffLinear } from "@solar-icons/react/linear";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BackButton } from "@/components/common/BackButton";
 import { NotificationsSkeleton } from "@/components/notifications/NotificationsSkeleton";
@@ -433,7 +433,7 @@ function NotificationsPageContent() {
                   )
                 )}
               >
-                <Settings className="w-4.5 h-4.5 stroke-[2]" />
+                <NavSettingsIcon.Outline className="w-4.5 h-4.5" />
               </button>
 
               <div className="relative" ref={headerMenuRef}>
@@ -595,7 +595,7 @@ function NotificationsPageContent() {
                   pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
                 )}
               >
-                <Settings className="w-3.5 h-3.5 text-slate-500" />
+                <NavSettingsIcon.Outline className="w-3.5 h-3.5 text-slate-500" />
                 <span>Preferences</span>
               </button>
             </div>
@@ -726,7 +726,7 @@ function NotificationsPageContent() {
                     )
                   )}
                 >
-                  <Sparkles className="w-6 h-6" />
+                  <BellOffLinear className="w-6 h-6" strokeWidth={1.65} />
                 </div>
                 <div className="space-y-1 max-w-xs mx-auto">
                   <h2

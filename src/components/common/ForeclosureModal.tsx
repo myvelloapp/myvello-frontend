@@ -12,7 +12,7 @@ import {
   Check,
   ShieldCheck,
   Landmark,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { formatCurrency, getCurrencySymbol } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { emiService } from "@/services/emiService";

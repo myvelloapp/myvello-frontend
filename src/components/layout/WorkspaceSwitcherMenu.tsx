@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus } from "@/components/icons/SolarIcons";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { GROUP_FEATURE_CONFIG, GroupFeatureType } from "@/lib/groupFeatures";
 import type { WorkspaceId, WorkspaceItem } from "@/context/WorkspaceContext";

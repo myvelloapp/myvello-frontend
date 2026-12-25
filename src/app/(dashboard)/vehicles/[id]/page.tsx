@@ -33,7 +33,7 @@ import {
   Camera,
   Calendar,
   AlertCircle,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";

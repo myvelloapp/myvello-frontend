@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut } from "@/components/icons/SolarIcons";
 import { useAuth } from "@/modules/authentication/AuthContext";
 
 interface LogoutConfirmationModalProps {
@@ -116,7 +116,7 @@ export function LogoutConfirmationModal({
               id="logout-modal-title"
               className="text-[17px] font-black text-rose-950 tracking-tight"
             >
-              Sign Out of Myvello?
+              Sign Out of MyVello app?
             </h3>
             <p className="text-xs text-rose-900/65 leading-relaxed max-w-[280px] mx-auto font-medium">
               Your active session on this device will be closed safely.

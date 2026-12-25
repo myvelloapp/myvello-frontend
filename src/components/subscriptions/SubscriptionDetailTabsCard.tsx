@@ -10,7 +10,7 @@ import {
   TrendingUp,
   ExternalLink,
   AlertCircle,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import type {
   Subscription,
   SubscriptionPayment,

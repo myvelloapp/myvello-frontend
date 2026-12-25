@@ -18,7 +18,8 @@ import {
   Loader2,
   Layers,
   RotateCcw,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
+import { NavGarageIcon } from "@/components/icons/NavIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
 import { VehicleStatCardRow } from "@/components/vehicles/VehicleStatCardRow";
@@ -641,7 +642,7 @@ export default function VehiclesPage() {
                   ) : filteredVehicles.length === 0 ? (
                     <div className="bg-white rounded-[24px] border border-[#F7E5E9] shadow-[0_4px_24px_-6px_rgba(74,13,29,0.08)] p-8 sm:p-12 text-center space-y-4 animate-emi-loan-in">
                       <div className="w-16 h-16 rounded-2xl bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center mx-auto">
-                        <Car className="w-8 h-8" />
+                        <NavGarageIcon.Outline className="w-8 h-8" />
                       </div>
                       <div className="space-y-1 max-w-md mx-auto">
                         <h3 className="text-lg font-black text-[#4A0D1D]">

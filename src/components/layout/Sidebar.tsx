@@ -5,15 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  CreditCard,
-  Clock,
-  Repeat,
-  FileText,
-  Car,
-  LayoutGrid,
-  Users,
-  Bell,
-  Settings,
   Smartphone,
   Download,
   ChevronDown,
@@ -21,13 +12,20 @@ import {
   Shield,
   Crown,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { BrandLogo, resolveBrandLogoTheme } from "@/components/common/BrandLogo";
 import {
-  GarageShieldFilledIcon,
-  GarageShieldOutlineIcon,
-} from "@/components/icons/GarageShieldIcon";
+  NavDashboardIcon,
+  NavGarageIcon,
+  NavEmiIcon,
+  NavSubscriptionsIcon,
+  NavDocumentsIcon,
+  NavGroupsIcon,
+  NavRemindersIcon,
+  NavSettingsIcon,
+  NavHistoryIcon,
+} from "@/components/icons/NavIcons";
 import { useNotifications } from "@/context/NotificationContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
@@ -183,31 +181,33 @@ export function Sidebar() {
     {
       label: "Dashboard",
       href: "/dashboard",
-      icon: LayoutGrid,
+      icon: pathname === "/dashboard" ? NavDashboardIcon.Active : NavDashboardIcon.Outline,
       active: pathname === "/dashboard",
     },
     {
       label: "Garage Management",
       href: "/vehicles",
-      icon: pathname.startsWith("/vehicles") ? GarageShieldFilledIcon : GarageShieldOutlineIcon,
+      icon: pathname.startsWith("/vehicles") ? NavGarageIcon.Active : NavGarageIcon.Outline,
       active: pathname.startsWith("/vehicles"),
     },
     {
       label: "EMI Management",
       href: "/emis",
-      icon: CreditCard,
+      icon: pathname.startsWith("/emis") ? NavEmiIcon.Active : NavEmiIcon.Outline,
       active: pathname.startsWith("/emis"),
     },
     {
       label: "Subscriptions",
       href: "/subscriptions",
-      icon: Repeat,
+      icon: pathname.startsWith("/subscriptions")
+        ? NavSubscriptionsIcon.Active
+        : NavSubscriptionsIcon.Outline,
       active: pathname.startsWith("/subscriptions"),
     },
     {
       label: "Document Vault",
       href: "/documents",
-      icon: FileText,
+      icon: pathname.startsWith("/documents") ? NavDocumentsIcon.Active : NavDocumentsIcon.Outline,
       active: pathname.startsWith("/documents"),
     },
   ];
@@ -218,13 +218,13 @@ export function Sidebar() {
     {
       label: "My Groups",
       href: "/family",
-      icon: Users,
+      icon: pathname.startsWith("/family") ? NavGroupsIcon.Active : NavGroupsIcon.Outline,
       active: pathname.startsWith("/family"),
     },
     {
       label: "Reminders",
       href: "/notifications",
-      icon: Bell,
+      icon: isRemindersActive ? NavRemindersIcon.Active : NavRemindersIcon.Outline,
       active: isRemindersActive,
       badgeCount: unreadCount > 0 ? unreadCount : undefined,
     },
@@ -247,13 +247,13 @@ export function Sidebar() {
     {
       label: "Settings",
       href: "/account?tab=settings",
-      icon: Settings,
+      icon: isSettingsActive ? NavSettingsIcon.Active : NavSettingsIcon.Outline,
       active: isSettingsActive,
     },
     {
       label: "Payment History",
       href: "/account?tab=history",
-      icon: Clock,
+      icon: isHistoryActive ? NavHistoryIcon.Active : NavHistoryIcon.Outline,
       active: isHistoryActive,
     },
   ];
@@ -409,7 +409,7 @@ export function Sidebar() {
                     <div className="flex items-center gap-3">
                       <Icon
                         className={cn(
-                          "w-4 h-4 transition-colors",
+                          "w-[18px] h-[18px] shrink-0 transition-colors",
                           item.active
                             ? isDashboardTheme
                               ? "text-[#B45309]"
@@ -471,7 +471,7 @@ export function Sidebar() {
                     <div className="flex items-center gap-3">
                       <Icon
                         className={cn(
-                          "w-4 h-4 transition-colors",
+                          "w-[18px] h-[18px] shrink-0 transition-colors",
                           item.active
                             ? isDashboardTheme
                               ? "text-[#B45309]"
@@ -661,7 +661,7 @@ export function Sidebar() {
                       <div className="flex items-center gap-2.5">
                         <Icon
                           className={cn(
-                            "w-4 h-4 transition-colors",
+                            "w-[17px] h-[17px] shrink-0 transition-colors",
                             item.active
                               ? isDashboardTheme
                                 ? "text-[#B45309]"

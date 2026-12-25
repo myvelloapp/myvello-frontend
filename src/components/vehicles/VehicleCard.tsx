@@ -21,7 +21,7 @@ import {
   Check,
   Loader2,
   Plus,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
 import { VehicleDaysRing } from "@/components/vehicles/VehicleDaysRing";
 import {

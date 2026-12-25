@@ -22,7 +22,7 @@ import {
   Users,
   Clock,
   BellOff,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { Emi, EmiSchedule } from "@/types";
 import { BankLogo } from "@/components/ui/BankLogo";
 import { getCategoryVisualTheme } from "@/lib/categoryConfig";

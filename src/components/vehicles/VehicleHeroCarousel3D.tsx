@@ -12,7 +12,8 @@ import {
   Car,
   Bike,
   Truck,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
+import { NavGarageIcon } from "@/components/icons/NavIcons";
 import { cn } from "@/lib/utils";
 import { HeroAmbientCometOverlay } from "@/components/dashboard/HeroAmbientCometOverlay";
 import type { Vehicle } from "@/types/vehicle";
@@ -226,7 +227,7 @@ export function VehicleHeroCarousel3D({
         ) : total === 0 ? (
           <div className="w-full flex flex-col items-center justify-center text-center px-4 h-[205px]">
             <div className="w-12 h-12 rounded-2xl bg-white/10 border border-rose-300/35 flex items-center justify-center text-rose-200 mb-2.5">
-              <Calendar className="w-6 h-6" />
+              <NavGarageIcon.Outline className="w-6 h-6" />
             </div>
             <p className="text-sm font-black text-white">No Vehicle Reminders Yet</p>
             <p className="text-[11px] text-rose-100/80 mt-1 max-w-[260px] leading-snug">

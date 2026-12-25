@@ -32,7 +32,7 @@ import {
   UserPlus,
   Users,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { GroupDetailSkeleton } from "@/components/groups/GroupDetailSkeleton";
 import { FeatureScopeSelector } from "@/components/groups/GroupFormFields";
@@ -1057,7 +1057,7 @@ function GroupDetailContent() {
                         <div
                           className={cn(
                             "w-9 h-9 rounded-full overflow-hidden text-white text-xs font-black flex items-center justify-center shrink-0",
-                            isAmberTheme ? "bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95]" : isVioletTheme ? "bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95]" : "bg-gradient-to-tr from-[#1C9E30] to-[#005E35]"
+                            isAmberTheme ? "bg-gradient-to-tr from-[#FB923C] to-[#C2410C]" : isVioletTheme ? "bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95]" : isMaroonTheme ? "bg-gradient-to-tr from-[#9F1239] to-[#4A0D1D]" : "bg-gradient-to-tr from-[#1C9E30] to-[#005E35]"
                           )}
                         >
                           {member.profile_photo ? (

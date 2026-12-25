@@ -11,7 +11,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { profileService } from "@/services/profileService";
 import { InlineSelectorDrawer } from "@/components/common/InlineSelectorDrawer";

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown, Check, Search, X } from "lucide-react";
+import { ChevronDown, Check, Search, X } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/context/WorkspaceContext";
 
@@ -26,7 +26,7 @@ export interface CustomDropdownProps {
   align?: "left" | "right";
   searchable?: boolean;
   searchPlaceholder?: string;
-  theme?: "emerald" | "violet" | "amber" | "maroon";
+  theme?: "emerald" | "violet" | "amber" | "maroon" | "obsidian";
 }
 
 export function CustomDropdown({
@@ -45,16 +45,19 @@ export function CustomDropdown({
   searchPlaceholder = "Search...",
   theme,
 }: CustomDropdownProps) {
-  const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
+  const { isDashboardTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
   const resolvedTheme =
     theme ??
-    (isSubscriptionTheme
+    (isDashboardTheme
+      ? "obsidian"
+      : isSubscriptionTheme
       ? "violet"
       : isDocumentTheme
       ? "amber"
       : isVehicleTheme
       ? "maroon"
       : "emerald");
+  const isObsidian = resolvedTheme === "obsidian";
   const isViolet = resolvedTheme === "violet";
   const isAmber = resolvedTheme === "amber";
   const isMaroon = resolvedTheme === "maroon";
@@ -175,7 +178,9 @@ export function CustomDropdown({
           "w-full flex items-center justify-between gap-2 rounded-[8px] border transition-all cursor-pointer select-none touch-manipulation active:scale-[0.98]",
           isSmall ? "h-9 sm:h-8 min-h-[36px] sm:min-h-[32px] text-xs px-2.5 font-semibold" : "h-11 sm:h-10 min-h-[44px] sm:min-h-[40px] text-xs px-3 font-semibold",
           isOpen
-            ? isViolet
+            ? isObsidian
+              ? "bg-white border-[#B45309] ring-2 ring-amber-500/20 shadow-xs text-[#141210]"
+              : isViolet
               ? "bg-white border-[#7C3AED] ring-2 ring-violet-500/20 shadow-xs text-[#1E1042]"
               : isAmber
               ? "bg-white border-orange-500 ring-2 ring-amber-500/20 shadow-xs text-[#451A03]"
@@ -201,7 +206,9 @@ export function CustomDropdown({
           className={cn(
             "w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ml-1",
             isOpen &&
-              (isViolet
+              (isObsidian
+                ? "rotate-180 text-[#B45309]"
+                : isViolet
                 ? "rotate-180 text-[#5B21B6]"
                 : isAmber
                 ? "rotate-180 text-[#C2410C]"
@@ -242,7 +249,9 @@ export function CustomDropdown({
                   placeholder={searchPlaceholder}
                   className={cn(
                     "w-full h-11 sm:h-8 pl-9 pr-8 text-[16px] sm:text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white border border-slate-200/80 rounded-xl sm:rounded-[8px] focus:outline-none focus:ring-2 transition-all placeholder:text-slate-400 touch-manipulation",
-                    isViolet
+                    isObsidian
+                      ? "focus:border-[#B45309] focus:ring-amber-500/20"
+                      : isViolet
                       ? "focus:border-[#7C3AED] focus:ring-violet-500/20"
                       : isAmber
                       ? "focus:border-orange-500 focus:ring-amber-500/20"
@@ -286,7 +295,9 @@ export function CustomDropdown({
                     className={cn(
                       "w-full px-3 sm:px-2.5 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-[32px] rounded-xl sm:rounded-[8px] text-xs font-semibold flex items-center justify-between text-left transition-colors cursor-pointer group touch-manipulation active:scale-[0.99]",
                       isSelected
-                        ? isViolet
+                        ? isObsidian
+                          ? "bg-[#F4F1EB] text-[#141210] font-bold"
+                          : isViolet
                           ? "bg-violet-50 text-[#5B21B6] font-bold"
                           : isAmber
                           ? "bg-amber-50 text-[#9A3412] font-bold"
@@ -310,7 +321,9 @@ export function CustomDropdown({
                         <span className={cn(
                           "text-[9px] font-bold px-1.5 py-0.2 rounded-md",
                           option.badge === "Suggested"
-                            ? isViolet
+                            ? isObsidian
+                              ? "bg-[#F4F1EB] text-[#92400E] border border-[#DFD8C8]"
+                              : isViolet
                               ? "bg-violet-50 text-[#5B21B6] border border-violet-200/70"
                               : isAmber
                               ? "bg-amber-50 text-[#9A3412] border border-amber-200/70"
@@ -326,7 +339,9 @@ export function CustomDropdown({
                         <Check
                           className={cn(
                             "w-3.5 h-3.5 shrink-0",
-                            isViolet
+                            isObsidian
+                              ? "text-[#B45309]"
+                              : isViolet
                               ? "text-[#5B21B6]"
                               : isAmber
                               ? "text-[#C2410C]"

@@ -25,7 +25,7 @@ import {
   Menu,
   Receipt,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
 declare global {

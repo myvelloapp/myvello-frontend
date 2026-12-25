@@ -19,10 +19,10 @@ import {
   FileText,
   RotateCcw,
   Trash2,
-  ShieldCheck,
   Sparkles,
   Layers,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
+import { NavDocumentsIcon } from "@/components/icons/NavIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
@@ -38,6 +38,7 @@ import { DocumentQuickViewer } from "@/components/documents/DocumentQuickViewer"
 import { DocumentListSkeleton } from "@/components/documents/DocumentListSkeleton";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { useDocumentPrivacyBlur } from "@/hooks/useDocumentPrivacyBlur";
 import { useToast } from "@/context/ToastContext";
 import { documentService } from "@/services/documentService";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
@@ -70,34 +71,7 @@ export default function DocumentsPage() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [urgencyFilter, setUrgencyFilter] = useState<string>("all");
-  const [isPrivacyBlurred, setIsPrivacyBlurred] = useState(false);
-  const privacyStorageKey = `myvello_doc_privacy_blur:${user?.id ?? "default"}`;
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem(privacyStorageKey);
-      if (saved !== null) {
-        setIsPrivacyBlurred(saved === "1");
-      }
-    } catch {
-      // Ignore storage access errors
-    }
-  }, [privacyStorageKey]);
-
-  const togglePrivacyBlur = useCallback(() => {
-    setIsPrivacyBlurred((prev) => {
-      const next = !prev;
-      if (typeof window !== "undefined") {
-        try {
-          localStorage.setItem(privacyStorageKey, next ? "1" : "0");
-        } catch {
-          // Ignore storage access errors
-        }
-      }
-      return next;
-    });
-  }, [privacyStorageKey]);
+  const { isBlurred: isPrivacyBlurred, toggle: togglePrivacyBlur } = useDocumentPrivacyBlur();
 
   const [isDesktopFilterOpen, setIsDesktopFilterOpen] = useState(false);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -883,19 +857,19 @@ export default function DocumentsPage() {
                   {isInitialLoading ? (
                     <DocumentListSkeleton viewMode={viewMode} />
                   ) : filteredDocuments.length === 0 ? (
-                    <div className="bg-white rounded-[22px] p-7 border border-[#FCE8B8] shadow-[0_4px_20px_-4px_rgba(120,53,15,0.08)] text-center space-y-3.5">
-                      <div className="w-14 h-14 rounded-2xl bg-[#FFF4DB] border border-[#F8DFAC] text-[#EA580C] flex items-center justify-center mx-auto">
-                        <ShieldCheck className="w-7 h-7" />
+                    <div className="bg-white rounded-[24px] border border-[#FCE8B8] shadow-[0_4px_24px_-6px_rgba(120,53,15,0.08)] p-8 sm:p-12 text-center space-y-4 animate-emi-loan-in">
+                      <div className="w-16 h-16 rounded-2xl bg-[#FFF4DB] border border-[#F8DFAC] text-[#EA580C] flex items-center justify-center mx-auto">
+                        <NavDocumentsIcon.Outline className="w-8 h-8" />
                       </div>
-                      <div className="space-y-1 max-w-sm mx-auto">
-                        <h3 className="text-base font-black text-[#451A03]">
+                      <div className="space-y-1 max-w-md mx-auto">
+                        <h3 className="text-lg font-black text-[#451A03]">
                           {activeFiltersCount > 0 || searchQuery
                             ? "No matching documents found"
                             : activeTab === "archived"
                             ? "No archived documents"
                             : "Bring Your Personal Documents Together"}
                         </h3>
-                        <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                        <p className="text-xs sm:text-sm font-medium text-[#9A6340]">
                           {activeFiltersCount > 0 || searchQuery
                             ? "Try adjusting your search or category filter."
                             : "Upload Aadhaar, Driving Licence, Passport, Marriage Certificate, or any PDF/image up to 10 MB — encrypted with AES-256-GCM."}
@@ -905,16 +879,16 @@ export default function DocumentsPage() {
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="h-9 px-4 rounded-full bg-amber-50 border border-amber-200 text-[#9A3412] text-xs font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-[#9A3412] text-xs font-extrabold cursor-pointer hover:bg-amber-100/70 transition-colors"
                         >
                           Reset Filters
                         </button>
                       ) : (
                         <Link
                           href="/documents/new"
-                          className="inline-flex h-10 px-5 rounded-full btn-gradient-amber text-white text-xs font-black items-center gap-1.5 shadow-md"
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-gradient-amber text-white text-sm font-extrabold shadow-[0_8px_22px_-4px_rgba(234,88,12,0.45)] hover:opacity-95 active:scale-95 transition-all"
                         >
-                          <Sparkles className="w-3.5 h-3.5" />
+                          <Sparkles className="w-4 h-4" />
                           <span>Scan or Upload Document</span>
                         </Link>
                       )}

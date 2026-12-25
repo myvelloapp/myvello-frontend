@@ -2,10 +2,11 @@
 
 import React, { useState, useMemo, useId } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, ArrowRight, Car, CreditCard, Repeat, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, ArrowRight, Car, CreditCard, Repeat, FileText } from "@/components/icons/SolarIcons";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { cn } from "@/lib/utils";
+import { useDocumentPrivacyBlur } from "@/hooks/useDocumentPrivacyBlur";
 import {
   DASHBOARD_MODULE_META,
   formatShortDueDate,
@@ -66,6 +67,7 @@ export function UnifiedDashboardCalendar({
 
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState<number | null>(() => new Date().getDate());
+  const { isBlurred: isDocPrivacyBlurred } = useDocumentPrivacyBlur();
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1;
@@ -302,7 +304,7 @@ export function UnifiedDashboardCalendar({
                             file={ev.docMeta.file}
                             presetType={ev.docMeta.presetType}
                             title={ev.docMeta.title}
-                            isBlurred={false}
+                            isBlurred={isDocPrivacyBlurred}
                             className="w-full h-full"
                             iconClassName="w-4 h-4"
                           />

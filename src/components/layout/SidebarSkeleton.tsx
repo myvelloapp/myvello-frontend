@@ -11,9 +11,11 @@ import { cn } from "@/lib/utils";
  * for zero layout shift (CLS = 0).
  */
 export function SidebarSkeleton() {
-  const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
-  const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T): T =>
-    isVehicleTheme && veh !== undefined
+  const { isDashboardTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
+  const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T, dash?: T): T =>
+    isDashboardTheme && dash !== undefined
+      ? dash
+      : isVehicleTheme && veh !== undefined
       ? veh
       : isDocumentTheme
       ? doc
@@ -32,13 +34,13 @@ export function SidebarSkeleton() {
           <div
             className={cn(
               "w-7 h-7 rounded-lg",
-              pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15")
+              pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
             )}
           />
           <div
             className={cn(
               "h-5 w-24 rounded-md",
-              pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15")
+              pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
             )}
           />
         </div>
@@ -51,14 +53,14 @@ export function SidebarSkeleton() {
             <div
               className={cn(
                 "w-9 h-9 rounded-full shrink-0",
-                pickTheme("bg-emerald-950/12", "bg-violet-950/12", "bg-amber-950/12", "bg-[#4A0D1D]/12")
+                pickTheme("bg-emerald-950/12", "bg-violet-950/12", "bg-amber-950/12", "bg-[#4A0D1D]/12", "bg-[#141210]/12")
               )}
             />
             <div className="space-y-1.5 min-w-0">
               <div
                 className={cn(
                   "h-3 w-24 rounded",
-                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15")
+                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
                 )}
               />
               <div className="h-2.5 w-28 rounded bg-slate-200/80" />
@@ -80,20 +82,21 @@ export function SidebarSkeleton() {
                   "bg-emerald-50/80 border-emerald-200/50",
                   "bg-violet-50/80 border-violet-200/50",
                   "bg-amber-50/80 border-amber-200/50",
-                  "bg-[#FCEEF1] border-[#F7E5E9]"
+                  "bg-[#FCEEF1] border-[#F7E5E9]",
+                  "bg-[#F4F1EB] border-[#DFD8C8]"
                 )
               )}
             >
               <div
                 className={cn(
                   "w-4 h-4 rounded shrink-0",
-                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15")
+                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
                 )}
               />
               <div
                 className={cn(
                   "h-3 w-28 rounded",
-                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15")
+                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
                 )}
               />
             </div>
@@ -129,7 +132,7 @@ export function SidebarSkeleton() {
               <div
                 className={cn(
                   "w-8.5 h-8.5 rounded-full shrink-0",
-                  pickTheme("bg-emerald-950/12", "bg-violet-950/12", "bg-amber-950/12", "bg-[#4A0D1D]/12")
+                  pickTheme("bg-emerald-950/12", "bg-violet-950/12", "bg-amber-950/12", "bg-[#4A0D1D]/12", "bg-[#141210]/12")
                 )}
               />
               <div className="space-y-1 min-w-0">
@@ -137,7 +140,7 @@ export function SidebarSkeleton() {
                 <div
                   className={cn(
                     "h-3 w-20 rounded",
-                    pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15")
+                    pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
                   )}
                 />
               </div>
@@ -155,7 +158,9 @@ export function SidebarSkeleton() {
             pickTheme(
               "bg-emerald-950/10 border-emerald-950/10",
               "bg-violet-950/10 border-violet-950/10",
-              "bg-amber-950/10 border-amber-950/10"
+              "bg-amber-950/10 border-amber-950/10",
+              "bg-[#4A0D1D]/10 border-[#4A0D1D]/10",
+              "bg-[#141210]/10 border-[#141210]/10"
             )
           )}
         >
@@ -163,26 +168,26 @@ export function SidebarSkeleton() {
             <div
               className={cn(
                 "w-8 h-8 rounded-[10px] shrink-0",
-                pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15")
+                pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
               )}
             />
             <div className="flex-1 space-y-1.5">
               <div
                 className={cn(
                   "h-3 w-28 rounded",
-                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15")
+                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
                 )}
               />
               <div
                 className={cn(
                   "h-2.5 w-full rounded",
-                  pickTheme("bg-emerald-950/10", "bg-violet-950/10", "bg-amber-950/10")
+                  pickTheme("bg-emerald-950/10", "bg-violet-950/10", "bg-amber-950/10", "bg-[#4A0D1D]/10", "bg-[#141210]/10")
                 )}
               />
               <div
                 className={cn(
                   "h-2.5 w-3/4 rounded",
-                  pickTheme("bg-emerald-950/10", "bg-violet-950/10", "bg-amber-950/10")
+                  pickTheme("bg-emerald-950/10", "bg-violet-950/10", "bg-amber-950/10", "bg-[#4A0D1D]/10", "bg-[#141210]/10")
                 )}
               />
             </div>

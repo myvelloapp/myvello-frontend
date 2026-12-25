@@ -6,7 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
 interface CustomDatePickerProps {

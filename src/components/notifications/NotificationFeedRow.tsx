@@ -14,7 +14,7 @@ import {
   Sparkles,
   Users,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { NotificationItem, type NotificationFilter } from "@/services/notificationService";
 import { getCategoryVisualTheme } from "@/lib/categoryConfig";
 import { getSubscriptionVisualTheme } from "@/lib/subscriptionBrands";

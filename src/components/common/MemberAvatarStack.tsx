@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { FamilyMemberPreview } from "@/services/familyService";
-import { Wallet, Home } from "lucide-react";
+import { WalletMoneyIcon, Home2Icon } from "@solar-icons/react/linear";
 
 interface MemberAvatarStackProps {
   members?: FamilyMemberPreview[];
@@ -167,9 +167,9 @@ export function MemberAvatarStack({
         title={type === "personal" ? "Personal Vault" : "Family Workspace"}
       >
         {type === "personal" ? (
-          <Wallet className={config.iconSize} strokeWidth={2.4} />
+          <WalletMoneyIcon className={config.iconSize} strokeWidth={1.85} />
         ) : (
-          <Home className={config.iconSize} strokeWidth={2.4} />
+          <Home2Icon className={config.iconSize} strokeWidth={1.85} />
         )}
       </div>
     );

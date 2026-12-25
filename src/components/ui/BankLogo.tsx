@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Landmark } from "lucide-react";
+import { Landmark } from "@/components/icons/SolarIcons";
 import { findBank, BankInfo } from "@/lib/banks";
 import { cn } from "@/lib/utils";
 

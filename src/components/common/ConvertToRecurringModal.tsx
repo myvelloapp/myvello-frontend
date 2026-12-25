@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Repeat, CheckCircle2 } from "lucide-react";
+import { X, Repeat, CheckCircle2 } from "@/components/icons/SolarIcons";
 import { detectedEventService } from "@/services/detectedEventService";
 
 interface ConvertToRecurringModalProps {

@@ -13,7 +13,8 @@ import {
   Plus,
   Users,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
+import { NavGroupsIcon } from "@/components/icons/NavIcons";
 import {
   GROUP_FEATURE_ORDER,
   GROUP_NAME_SUGGESTIONS,
@@ -524,7 +525,7 @@ function JoinGroupSheetBody({
               </label>
 
               <div className="px-4 py-3 flex items-center gap-2.5 text-[11px] font-medium text-slate-500 rounded-b-[20px]">
-                <Users
+                <NavGroupsIcon.Outline
                   className={cn(
                     "w-3.5 h-3.5 shrink-0",
                     isDashboardTheme ? "text-[#92400E]" : isVehicleTheme ? "text-[#881337]" : isDocumentTheme ? "text-orange-600" : isSubscriptionTheme ? "text-violet-600" : "text-emerald-600"

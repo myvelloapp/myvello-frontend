@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, ChevronDown, ExternalLink, RefreshCw, X } from "lucide-react";
+import { AlertCircle, ChevronDown, ExternalLink, RefreshCw, X } from "@/components/icons/SolarIcons";
 import { authService } from "@/services/authService";
 import { WhatsAppSuccessOverlay } from "@/components/auth/WhatsAppSuccessOverlay";
 import { detectGeoPreferences, fetchGeoIpPreferences } from "@/lib/currencyTimezoneData";

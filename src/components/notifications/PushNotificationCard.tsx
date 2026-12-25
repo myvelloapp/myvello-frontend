@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Smartphone, Loader2 } from "@/components/icons/SolarIcons";
 import {
-  Bell,
-  Globe,
-  Smartphone,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
+  BellIcon as Bell,
+  GlobalIcon as Globe,
+  CheckCircleIcon as CheckCircle2,
+  DangerCircleIcon as AlertCircle,
+} from "@solar-icons/react/linear";
 import {
   isPushSupported,
   getExistingSubscription,

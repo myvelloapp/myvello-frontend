@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ChevronDown, Check, Plus } from "lucide-react";
+import { ChevronDown, Check, Plus } from "@/components/icons/SolarIcons";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { DASHBOARD_MODULE_META } from "@/components/dashboard/dashboardTypes";
 import { normalizeGroupFeatures } from "@/lib/groupFeatures";

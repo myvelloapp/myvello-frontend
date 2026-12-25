@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "@/components/icons/SolarIcons";
+import { NavDocumentsIcon } from "@/components/icons/NavIcons";
 import type { VaultDocument } from "@/types/document";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { DocumentStatusBadge } from "@/components/documents/DocumentStatusBadge";
@@ -170,7 +171,7 @@ export function DocumentHeroCarousel3D({
         ) : total === 0 ? (
           <div className="w-full flex flex-col items-center justify-center text-center px-4 h-[205px]">
             <div className="w-12 h-12 rounded-2xl bg-white/10 border border-orange-400/30 flex items-center justify-center text-orange-200 mb-2.5">
-              <ShieldCheck className="w-6 h-6" />
+              <NavDocumentsIcon.Outline className="w-6 h-6" />
             </div>
             <p className="text-sm font-black text-white">No Documents Added Yet</p>
             <p className="text-[11px] text-amber-100/80 mt-1 max-w-[230px]">

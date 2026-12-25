@@ -12,7 +12,7 @@ import {
   Settings,
   PlusCircle,
   ChevronRight,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { mockEmis } from "@/lib/mockData";
 import { formatCurrency, getCurrencySymbol } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";

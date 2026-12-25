@@ -13,7 +13,7 @@ import {
   RotateCcw,
   Trash2,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { SubscriptionDetailSkeleton } from "@/components/subscriptions/SubscriptionDetailSkeleton";
 import {

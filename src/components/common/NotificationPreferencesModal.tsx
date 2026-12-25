@@ -2,7 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, Check, AlertCircle, Loader2, Mail, Users, Clock } from "lucide-react";
+import { X, Check, Loader2, Users } from "@/components/icons/SolarIcons";
+import {
+  DangerCircleIcon as AlertCircle,
+  LetterIcon as Mail,
+  ClockCircleIcon as Clock,
+} from "@solar-icons/react/linear";
 import { profileService, NotificationPreferences } from "@/services/profileService";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";

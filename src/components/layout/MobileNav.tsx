@@ -5,24 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  CreditCard,
-  Clock,
-  Repeat,
-  Users,
-  Bell,
-  Settings,
   X,
   LogOut,
   Smartphone,
   User,
   ChevronDown,
-  FileText,
-  Car,
-  LayoutGrid,
   Download,
   Crown,
   Shield,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/context/NotificationContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -30,9 +21,16 @@ import { useAuth } from "@/modules/authentication/AuthContext";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { BrandLogo, resolveBrandLogoTheme } from "@/components/common/BrandLogo";
 import {
-  GarageShieldFilledIcon,
-  GarageShieldOutlineIcon,
-} from "@/components/icons/GarageShieldIcon";
+  NavDashboardIcon,
+  NavGarageIcon,
+  NavEmiIcon,
+  NavSubscriptionsIcon,
+  NavDocumentsIcon,
+  NavGroupsIcon,
+  NavRemindersIcon,
+  NavSettingsIcon,
+  NavHistoryIcon,
+} from "@/components/icons/NavIcons";
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -135,31 +133,33 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
     {
       label: "Dashboard",
       href: "/dashboard",
-      icon: LayoutGrid,
+      icon: pathname === "/dashboard" ? NavDashboardIcon.Active : NavDashboardIcon.Outline,
       active: pathname === "/dashboard",
     },
     {
       label: "Garage Management",
       href: "/vehicles",
-      icon: pathname.startsWith("/vehicles") ? GarageShieldFilledIcon : GarageShieldOutlineIcon,
+      icon: pathname.startsWith("/vehicles") ? NavGarageIcon.Active : NavGarageIcon.Outline,
       active: pathname.startsWith("/vehicles"),
     },
     {
       label: "EMI Management",
       href: "/emis",
-      icon: CreditCard,
+      icon: pathname.startsWith("/emis") ? NavEmiIcon.Active : NavEmiIcon.Outline,
       active: pathname.startsWith("/emis"),
     },
     {
       label: "Subscriptions",
       href: "/subscriptions",
-      icon: Repeat,
+      icon: pathname.startsWith("/subscriptions")
+        ? NavSubscriptionsIcon.Active
+        : NavSubscriptionsIcon.Outline,
       active: pathname.startsWith("/subscriptions"),
     },
     {
       label: "Document Vault",
       href: "/documents",
-      icon: FileText,
+      icon: pathname.startsWith("/documents") ? NavDocumentsIcon.Active : NavDocumentsIcon.Outline,
       active: pathname.startsWith("/documents"),
     },
   ];
@@ -168,13 +168,13 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
     {
       label: "My Groups",
       href: "/family",
-      icon: Users,
+      icon: pathname.startsWith("/family") ? NavGroupsIcon.Active : NavGroupsIcon.Outline,
       active: pathname.startsWith("/family"),
     },
     {
       label: "Reminders",
       href: "/notifications",
-      icon: Bell,
+      icon: pathname === "/notifications" ? NavRemindersIcon.Active : NavRemindersIcon.Outline,
       active: pathname === "/notifications",
       badgeCount: unreadCount > 0 ? unreadCount : undefined,
     },
@@ -197,13 +197,13 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
     {
       label: "Settings",
       href: "/account?tab=settings",
-      icon: Settings,
+      icon: isSettingsTabActive ? NavSettingsIcon.Active : NavSettingsIcon.Outline,
       active: isSettingsTabActive,
     },
     {
       label: "Payment History",
       href: "/account?tab=history",
-      icon: Clock,
+      icon: isHistoryTabActive ? NavHistoryIcon.Active : NavHistoryIcon.Outline,
       active: isHistoryTabActive,
     },
   ];
@@ -236,38 +236,38 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
       label: "Garage Management",
       href: "/vehicles",
       active: pathname.startsWith("/vehicles"),
-      icon: pathname.startsWith("/vehicles") ? GarageShieldFilledIcon : GarageShieldOutlineIcon,
+      icon: pathname.startsWith("/vehicles") ? NavGarageIcon.Active : NavGarageIcon.Outline,
     },
     {
       label: "EMI Management",
       href: "/emis",
       active: isEmiActive,
-      icon: CreditCard,
+      icon: isEmiActive ? NavEmiIcon.Active : NavEmiIcon.Outline,
     },
     {
       label: "Subscriptions",
       href: "/subscriptions",
       active: isSubscriptionsActive,
-      icon: Repeat,
+      icon: isSubscriptionsActive ? NavSubscriptionsIcon.Active : NavSubscriptionsIcon.Outline,
     },
     {
       label: "Document Vault",
       href: "/documents",
       active: isDocumentsActive,
-      icon: FileText,
+      icon: isDocumentsActive ? NavDocumentsIcon.Active : NavDocumentsIcon.Outline,
     },
     {
       label: "Notifications",
       href: "/notifications",
       active: isNotificationActive,
-      icon: Bell,
+      icon: isNotificationActive ? NavRemindersIcon.Active : NavRemindersIcon.Outline,
       showBadgeDot: unreadCount > 0,
     },
     {
       label: "Groups",
       href: "/family",
       active: isFamilyActive,
-      icon: Users,
+      icon: isFamilyActive ? NavGroupsIcon.Active : NavGroupsIcon.Outline,
     },
   ];
 
@@ -337,7 +337,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                         <div className="flex items-center gap-3">
                           <Icon
                             className={cn(
-                              "w-4 h-4 transition-colors",
+                              "w-[18px] h-[18px] shrink-0 transition-colors",
                               item.active
                                 ? isDashboardTheme
                                   ? "text-[#B45309]"
@@ -392,7 +392,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                         <div className="flex items-center gap-3">
                           <Icon
                             className={cn(
-                              "w-4 h-4 transition-colors",
+                              "w-[18px] h-[18px] shrink-0 transition-colors",
                               item.active
                                 ? isDashboardTheme
                                   ? "text-[#B45309]"
@@ -431,7 +431,9 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                   className={cn(
                     "w-full flex items-center justify-between p-2 rounded-[14px] bg-white hover:bg-slate-50 border border-slate-200/90 shadow-2xs transition-all cursor-pointer text-left active:scale-[0.98] touch-manipulation",
                     isAccountOpen &&
-                      (isSubscriptionTheme
+                      (isDashboardTheme
+                        ? "border-[#DFD8C8] ring-2 ring-amber-500/15 bg-[#FAF8F4]"
+                        : isSubscriptionTheme
                         ? "border-violet-300 ring-2 ring-violet-500/15 bg-slate-50/70"
                         : isDocumentTheme
                         ? "border-amber-300 ring-2 ring-amber-500/15 bg-slate-50/70"
@@ -445,7 +447,9 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                     <div
                       className={cn(
                         "relative w-8.5 h-8.5 rounded-full overflow-hidden shrink-0 ring-2 border border-white shadow-2xs flex items-center justify-center",
-                        isSubscriptionTheme
+                        isDashboardTheme
+                          ? "ring-amber-500/25 bg-gradient-to-tr from-[#44403C] to-[#141210]"
+                          : isSubscriptionTheme
                           ? "ring-violet-500/20 bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95]"
                           : isDocumentTheme
                           ? "ring-amber-500/25 bg-gradient-to-tr from-[#FB923C] to-[#C2410C]"
@@ -547,7 +551,9 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                           className={cn(
                             "flex items-center justify-between px-3 py-2 rounded-[12px] text-xs transition-all active:scale-[0.98] touch-manipulation",
                             item.active
-                              ? isSubscriptionTheme
+                              ? isDashboardTheme
+                                ? "bg-[#F4F1EB] text-[#141210] font-bold border border-[#DFD8C8]"
+                                : isSubscriptionTheme
                                 ? "bg-violet-50/90 text-[#1E1042] font-bold border border-violet-200/75"
                                 : isDocumentTheme
                                 ? "bg-amber-50/95 text-[#451A03] font-bold border border-amber-200/85"
@@ -560,9 +566,11 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                           <div className="flex items-center gap-2.5">
                             <Icon
                               className={cn(
-                                "w-4 h-4 transition-colors",
+                                "w-[17px] h-[17px] shrink-0 transition-colors",
                                 item.active
-                                  ? isSubscriptionTheme
+                                  ? isDashboardTheme
+                                    ? "text-[#B45309]"
+                                    : isSubscriptionTheme
                                     ? "text-[#5B21B6]"
                                     : isDocumentTheme
                                     ? "text-[#C2410C]"
@@ -604,7 +612,9 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                           className={cn(
                             "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[12px] text-xs transition-all active:scale-[0.98] touch-manipulation",
                             isBillingActive
-                              ? isSubscriptionTheme
+                              ? isDashboardTheme
+                                ? "bg-[#F4F1EB] text-[#141210] font-bold border border-[#DFD8C8]"
+                                : isSubscriptionTheme
                                 ? "bg-violet-50/90 text-[#1E1042] font-bold border border-violet-200/75"
                                 : isDocumentTheme
                                 ? "bg-amber-50/95 text-[#451A03] font-bold border border-amber-200/85"

@@ -3,7 +3,7 @@
 import React, { useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Cropper, { type Point, type Area } from "react-easy-crop";
-import { X, Check, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { X, Check, RotateCw, ZoomIn, ZoomOut } from "@/components/icons/SolarIcons";
 
 interface DocumentCropModalProps {
   imageSrc: string;

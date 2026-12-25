@@ -22,7 +22,7 @@ import {
   Users,
   Clock,
   BellOff,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import type { Subscription } from "@/types/subscription";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { formatCurrency } from "@/lib/formatters";

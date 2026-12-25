@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AlertCircle, CheckCircle2, Clock, RefreshCw, ShieldCheck, Archive } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, RefreshCw, ShieldCheck, Archive } from "@/components/icons/SolarIcons";
 import type { DocumentLifecycleState } from "@/types/document";
 import { cn } from "@/lib/utils";
 

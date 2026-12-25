@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { Check, Clock, Plus, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, Clock, Plus, Calendar, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
+import { NavSubscriptionsIcon } from "@/components/icons/NavIcons";
 import type { Subscription } from "@/types/subscription";
 import { formatCurrency } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";
@@ -224,7 +225,7 @@ export function SubscriptionHeroCarousel3D({
         ) : total === 0 ? (
           <div className="w-full flex flex-col items-center justify-center text-center px-4 h-[205px]">
             <div className="w-12 h-12 rounded-2xl bg-white/12 border border-violet-300/35 flex items-center justify-center text-violet-200 mb-2.5">
-              <Calendar className="w-6 h-6" />
+              <NavSubscriptionsIcon.Outline className="w-6 h-6" />
             </div>
             <p className="text-sm font-black text-white">No Upcoming Renewals</p>
             <p className="text-[11px] text-violet-100/80 mt-1 max-w-[235px]">

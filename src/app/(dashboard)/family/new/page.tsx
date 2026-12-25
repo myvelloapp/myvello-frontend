@@ -10,7 +10,7 @@ import {
   Plus,
   Users,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { NewGroupSkeleton } from "@/components/groups/NewGroupSkeleton";
 import {

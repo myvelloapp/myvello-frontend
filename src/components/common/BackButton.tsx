@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "@/components/icons/SolarIcons";
 import {
   useAppNavigation,
   type GoBackOptions,
@@ -45,17 +45,25 @@ export function BackButton({
   className,
 }: BackButtonProps) {
   const { goBack } = useAppNavigation();
-  const { isSubscriptionTheme, isDocumentTheme } = useWorkspace();
+  const { isDashboardTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
 
   const themeClasses =
     variant === "topbar"
-      ? isDocumentTheme
+      ? isDashboardTheme
+        ? "text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)]"
+        : isVehicleTheme
+        ? "text-[#4A0D1D] shadow-[0_4px_14px_-4px_rgba(74,13,29,0.14)]"
+        : isDocumentTheme
         ? "text-[#451A03] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)]"
         : isSubscriptionTheme
         ? "text-[#1E1042] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.12)]"
         : "text-[#02361B] shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)]"
       : variant === "header"
-      ? isDocumentTheme
+      ? isDashboardTheme
+        ? "text-[#141210]"
+        : isVehicleTheme
+        ? "text-[#4A0D1D]"
+        : isDocumentTheme
         ? "text-[#451A03]"
         : isSubscriptionTheme
         ? "text-[#1E1042]"

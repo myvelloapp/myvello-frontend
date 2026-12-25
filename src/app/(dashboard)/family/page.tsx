@@ -12,7 +12,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Check,
-  KeyRound,
   Link as LinkIcon,
   Menu,
   Plus,
@@ -20,7 +19,7 @@ import {
   Sparkles,
   Users,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import {
   familyService,
@@ -32,6 +31,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/context/ToastContext";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { BackButton } from "@/components/common/BackButton";
+import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import {
   GroupFeatureCards,
   GroupFilterTab,
@@ -502,7 +502,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                 )
               )}
             >
-              <KeyRound className="w-3.5 h-3.5 text-white" />
+              <LinkIcon className="w-3.5 h-3.5 text-white stroke-[2.1]" />
               <span>Join with Code</span>
             </button>
           </div>
@@ -721,26 +721,19 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     )}
                   </div>
 
-                  <select
+                  <CustomDropdown
                     value={sortMode}
-                    onChange={(e) => setSortMode(e.target.value as GroupSortMode)}
-                    aria-label="Sort groups"
-                    className={cn(
-                      "h-9 px-3 rounded-xl border border-slate-200/90 bg-white text-xs font-bold focus:outline-none focus:ring-2 cursor-pointer",
-                      pickTheme(
-                        "text-[#02361B] focus:ring-emerald-500/20",
-                        "text-[#1E1042] focus:ring-violet-500/20",
-                        "text-[#451A03] focus:ring-orange-500/20",
-                        "text-[#4A0D1D] focus:ring-[#881337]/20",
-                        "text-[#141210] focus:ring-amber-500/20"
-                      )
-                    )}
-                  >
-                    <option value="updated">Last Updated</option>
-                    <option value="name">Name (A–Z)</option>
-                    <option value="members">Most Members</option>
-                    <option value="amount">Highest Total</option>
-                  </select>
+                    onChange={(val) => setSortMode(val as GroupSortMode)}
+                    align="right"
+                    options={[
+                      { value: "updated", label: "Last Updated" },
+                      { value: "name", label: "Name (A–Z)" },
+                      { value: "members", label: "Most Members" },
+                      { value: "amount", label: "Highest Total" },
+                    ]}
+                    triggerClassName="h-9 rounded-xl min-w-[138px]"
+                    menuClassName="min-w-[165px]"
+                  />
                 </div>
               </div>
 

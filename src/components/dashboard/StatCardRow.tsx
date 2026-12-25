@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Calendar, Wallet, CheckCircle2 } from "lucide-react";
+import { Calendar } from "@/components/icons/SolarIcons";
+import { WalletMoneyIcon, CheckCircleIcon } from "@solar-icons/react/linear";
 import { formatCurrency } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { cn } from "@/lib/utils";
@@ -172,13 +173,13 @@ export function StatCardRow({
     {
       label: "Outstanding",
       value: formatCurrency(animatedOutstanding, currency),
-      icon: Wallet,
+      icon: WalletMoneyIcon,
       iconBg: "bg-rose-50 text-rose-500 border border-rose-100",
     },
     {
       label: "Paid EMIs",
       value: animatedPaid,
-      icon: CheckCircle2,
+      icon: CheckCircleIcon,
       iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-200/80",
     },
   ];
@@ -209,7 +210,7 @@ export function StatCardRow({
               <div
                 className={`w-7 h-7 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ${c.iconBg}`}
               >
-                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" strokeWidth={1.75} />
               </div>
 
               <div className="min-w-0 flex-1">

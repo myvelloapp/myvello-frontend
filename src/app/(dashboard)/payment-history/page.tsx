@@ -32,7 +32,7 @@ import {
   Menu,
   ChevronRight,
   ArrowUpRight,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BackButton } from "@/components/common/BackButton";
 import { formatCurrency, formatDate } from "@/lib/formatters";
@@ -680,7 +680,7 @@ export default function PaymentHistoryPage({
                   onClick={handleExportCSV}
                   className={cn(
                     "h-10 px-4 rounded-full border border-slate-200/90 bg-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95",
-                    isVehicleTheme ? "hover:border-[#ECCBD4] hover:bg-[#FDF6F7] text-[#4A0D1D]" : isDocumentTheme ? "hover:border-orange-300 hover:bg-[#FFFBF5] text-[#451A03]" : isSubscriptionTheme ? "hover:border-violet-300 hover:bg-[#FAF8FE] text-[#1E1042]" : "hover:border-emerald-300 hover:bg-[#F8FCFA] text-[#02361B]"
+                    isDashboardTheme ? "hover:border-[#DFD8C8] hover:bg-[#FAF8F4] text-[#141210]" : isVehicleTheme ? "hover:border-[#ECCBD4] hover:bg-[#FDF6F7] text-[#4A0D1D]" : isDocumentTheme ? "hover:border-orange-300 hover:bg-[#FFFBF5] text-[#451A03]" : isSubscriptionTheme ? "hover:border-violet-300 hover:bg-[#FAF8FE] text-[#1E1042]" : "hover:border-emerald-300 hover:bg-[#F8FCFA] text-[#02361B]"
                   )}
                 >
                   <Download
@@ -701,7 +701,7 @@ export default function PaymentHistoryPage({
                     )}
                   >
                     <span>
-                      {isVehicleTheme ? "Manage Garage" : isDocumentTheme ? "Manage Documents" : isSubscriptionTheme ? "Manage Subscriptions" : "Manage EMIs"}
+                      {isDashboardTheme ? "Go to Dashboard" : isVehicleTheme ? "Manage Garage" : isDocumentTheme ? "Manage Documents" : isSubscriptionTheme ? "Manage Subscriptions" : "Manage EMIs"}
                     </span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
@@ -933,7 +933,7 @@ export default function PaymentHistoryPage({
                       ? isDashboardTheme ? "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4] font-bold shadow-2xs" : isVehicleTheme ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-bold shadow-2xs" : isDocumentTheme ? "bg-[#FFF3EB] text-[#451A03] border-[#FDBA74] font-bold shadow-2xs" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#1E1042] border-[#C4B5FD] font-bold shadow-2xs" : "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8] font-bold shadow-2xs"
                       : cn(
                           "bg-transparent border-transparent text-slate-600 hover:bg-slate-50 font-semibold",
-                          isVehicleTheme ? "hover:text-[#4A0D1D]" : isDocumentTheme ? "hover:text-[#451A03]" : isSubscriptionTheme ? "hover:text-[#1E1042]" : "hover:text-[#02361B]"
+                          isDashboardTheme ? "hover:text-[#141210]" : isVehicleTheme ? "hover:text-[#4A0D1D]" : isDocumentTheme ? "hover:text-[#451A03]" : isSubscriptionTheme ? "hover:text-[#1E1042]" : "hover:text-[#02361B]"
                         )
                   )}
                 >
@@ -1221,7 +1221,7 @@ export default function PaymentHistoryPage({
                                     <span
                                       className={cn(
                                         "relative w-3.5 h-3.5 rounded-full font-black text-[8px] flex items-center justify-center shrink-0 overflow-hidden",
-                                        isVehicleTheme ? "bg-[#FCEEF1] text-[#881337]" : isDocumentTheme ? "bg-amber-200 text-orange-800" : isSubscriptionTheme ? "bg-violet-200 text-violet-800" : "bg-emerald-200 text-emerald-800"
+                                        isDashboardTheme ? "bg-[#F4F1EB] text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337]" : isDocumentTheme ? "bg-amber-200 text-orange-800" : isSubscriptionTheme ? "bg-violet-200 text-violet-800" : "bg-emerald-200 text-emerald-800"
                                       )}
                                     >
                                       {item.user.profile_photo ? (
@@ -1275,7 +1275,7 @@ export default function PaymentHistoryPage({
                     <tr
                       className={cn(
                         "border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider",
-                        isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#FAFCFB]"
+                        isDashboardTheme ? "bg-[#FAF8F4]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#FAFCFB]"
                       )}
                     >
                       <th className="py-3.5 px-5">Payment &amp; Provider</th>
@@ -1505,7 +1505,7 @@ export default function PaymentHistoryPage({
                 <div
                   className={cn(
                     "px-4 sm:px-6 py-3.5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0 text-xs text-slate-500 font-medium",
-                    isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#FAFCFB]"
+                    isDashboardTheme ? "bg-[#FAF8F4]" : isVehicleTheme ? "bg-[#FDF6F7]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : "bg-[#FAFCFB]"
                   )}
                 >
                   <div>
@@ -1851,7 +1851,7 @@ export default function PaymentHistoryPage({
                             ? "bg-rose-50 text-rose-700 border-rose-200"
                             : receiptPayment.payment_status === "refunded"
                             ? "bg-amber-50 text-amber-800 border-amber-200"
-                            : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] border-[#ECCBD4]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DBC9FA]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#9ADBB8]"
+                            : isDashboardTheme ? "bg-[#F4F1EB] text-[#92400E] border-[#DFD8C8]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] border-[#ECCBD4]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DBC9FA]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#9ADBB8]"
                         )}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />

@@ -4,15 +4,14 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import {
-  Bell,
   Menu,
   CheckCheck,
   ChevronRight,
   ChevronDown,
   X,
-  Settings,
-  Sparkles,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
+import { BellOffIcon as BellOffLinear } from "@solar-icons/react/linear";
+import { NavRemindersIcon, NavSettingsIcon } from "@/components/icons/NavIcons";
 import { useNotifications } from "@/context/NotificationContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAppNavigation } from "@/context/NavigationContext";
@@ -60,11 +59,14 @@ export function Header({
     workspaces,
     switchWorkspace,
     refreshWorkspaces,
+    isDashboardTheme,
     isSubscriptionTheme,
     isDocumentTheme,
     isVehicleTheme,
   } = useWorkspace();
-  const activeUiTheme = isSubscriptionTheme
+  const activeUiTheme = isDashboardTheme
+    ? "obsidian"
+    : isSubscriptionTheme
     ? "violet"
     : isDocumentTheme
     ? "amber"
@@ -101,6 +103,8 @@ export function Header({
     setTimeout(() => {
       const returnPath = pathname.startsWith("/family")
         ? "/family"
+        : isDashboardTheme
+        ? "/dashboard"
         : isSubscriptionTheme || pathname.startsWith("/subscriptions")
         ? "/subscriptions"
         : isDocumentTheme || pathname.startsWith("/documents")
@@ -110,7 +114,7 @@ export function Header({
         : "/emis";
       goBack({ fallback: returnPath });
     }, 220);
-  }, [isPopupExiting, goBack, pathname, isSubscriptionTheme, isDocumentTheme, isVehicleTheme]);
+  }, [isPopupExiting, goBack, pathname, isDashboardTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme]);
 
   const isHeroRootPage =
     pathname === "/emis" ||
@@ -306,7 +310,9 @@ export function Header({
                 onClick={onOpenMobileMenu}
                 className={cn(
                   "w-11 h-11 rounded-[15px] bg-white/95 hover:bg-white text-slate-800 border border-white/80 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                  isSubscriptionTheme
+                  isDashboardTheme
+                    ? "shadow-[0_4px_18px_-4px_rgba(20,18,16,0.22)]"
+                    : isSubscriptionTheme
                     ? "shadow-[0_4px_18px_-4px_rgba(46,16,101,0.28)]"
                     : isDocumentTheme
                     ? "shadow-[0_4px_18px_-4px_rgba(120,53,15,0.26)]"
@@ -338,7 +344,9 @@ export function Header({
             className={cn(
               "h-11 px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px] backdrop-blur-md transition-all cursor-pointer flex items-center gap-2 select-none touch-manipulation active:scale-[0.98]",
               isWorkspaceOpen
-                ? isSubscriptionTheme
+                ? isDashboardTheme
+                  ? "bg-white border-[#B45309]/50 ring-2 ring-amber-500/15 shadow-sm text-[#141210] border"
+                  : isSubscriptionTheme
                   ? "bg-white border-violet-400 ring-2 ring-violet-500/15 shadow-sm text-slate-900 border"
                   : isDocumentTheme
                   ? "bg-white border-amber-400 ring-2 ring-amber-500/15 shadow-sm text-slate-900 border"
@@ -366,7 +374,9 @@ export function Header({
               className={cn(
                 "w-4 h-4 text-slate-400 transition-transform shrink-0",
                 isWorkspaceOpen &&
-                  (isSubscriptionTheme
+                  (isDashboardTheme
+                    ? "rotate-180 text-[#B45309]"
+                    : isSubscriptionTheme
                     ? "rotate-180 text-violet-700"
                     : isDocumentTheme
                     ? "rotate-180 text-orange-700"
@@ -404,7 +414,9 @@ export function Header({
             className={cn(
               "relative w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] sm:rounded-[16px] backdrop-blur-md transition-all cursor-pointer flex items-center justify-center active:scale-[0.98] touch-manipulation",
               isNotificationsOpen
-                ? isSubscriptionTheme
+                ? isDashboardTheme
+                  ? "bg-[#141210] text-amber-300 shadow-[0_4px_16px_-4px_rgba(20,18,16,0.45)] border border-[#292524]"
+                  : isSubscriptionTheme
                   ? "bg-[#7C3AED] text-white shadow-[0_4px_16px_-4px_rgba(124,58,237,0.45)] border border-[#6D28D9]"
                   : isDocumentTheme
                   ? "bg-[#EA580C] text-white shadow-[0_4px_16px_-4px_rgba(234,88,12,0.45)] border border-[#C2410C]"
@@ -415,9 +427,26 @@ export function Header({
             )}
             aria-label="View notifications"
           >
-            <Bell className={cn("w-5 h-5 transition-transform duration-200", isNotificationsOpen && "scale-105")} />
+            {isNotificationsOpen ? (
+              <NavRemindersIcon.Active className="w-5 h-5 scale-105 transition-transform duration-200" />
+            ) : (
+              <NavRemindersIcon.Outline className="w-5 h-5 transition-transform duration-200" />
+            )}
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white shadow-xs">
+              <span
+                className={cn(
+                  "absolute top-0.5 right-0.5 sm:top-1 sm:right-1 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9px] font-black leading-none flex items-center justify-center ring-2 ring-white shadow-xs",
+                  isDashboardTheme
+                    ? "bg-[#B45309]"
+                    : isSubscriptionTheme
+                    ? "bg-[#7C3AED]"
+                    : isDocumentTheme
+                    ? "bg-[#EA580C]"
+                    : isVehicleTheme
+                    ? "bg-[#881337]"
+                    : "bg-[#009345]"
+                )}
+              >
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}
@@ -428,7 +457,7 @@ export function Header({
             <div
               className={cn(
                 "absolute right-0 top-13 sm:top-14 w-[400px] sm:w-[440px] max-w-[calc(100vw-24px)] bg-white rounded-[22px] border border-slate-200/85 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200",
-                isDocumentTheme ? "shadow-[0_20px_50px_-12px_rgba(120,53,15,0.22)]" : isSubscriptionTheme ? "shadow-[0_20px_50px_-12px_rgba(46,16,101,0.22)]" : isVehicleTheme ? "shadow-[0_20px_50px_-12px_rgba(74,13,29,0.24)]" : "shadow-[0_20px_50px_-12px_rgba(2,54,27,0.22)]"
+                isDashboardTheme ? "shadow-[0_20px_50px_-12px_rgba(20,18,16,0.22)]" : isDocumentTheme ? "shadow-[0_20px_50px_-12px_rgba(120,53,15,0.22)]" : isSubscriptionTheme ? "shadow-[0_20px_50px_-12px_rgba(46,16,101,0.22)]" : isVehicleTheme ? "shadow-[0_20px_50px_-12px_rgba(74,13,29,0.24)]" : "shadow-[0_20px_50px_-12px_rgba(2,54,27,0.22)]"
               )}
             >
               {/* Header */}
@@ -437,7 +466,7 @@ export function Header({
                   <h3
                     className={cn(
                       "text-[15px] font-black tracking-tight truncate",
-                      isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : isVehicleTheme ? "text-[#4A0D1D]" : "text-[#02361B]"
+                      isDashboardTheme ? "text-[#141210]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : isVehicleTheme ? "text-[#4A0D1D]" : "text-[#02361B]"
                     )}
                   >
                     Reminders
@@ -450,7 +479,7 @@ export function Header({
                     <span
                       className={cn(
                         "px-2 py-0.5 rounded-full border text-[10.5px] font-bold shrink-0",
-                        isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DBC9FA]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] border-[#F5D5DC]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
+                        isDashboardTheme ? "bg-[#F4F1EB] text-[#92400E] border-[#DFD8C8]" : isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DBC9FA]" : isVehicleTheme ? "bg-[#FCEEF1] text-[#881337] border-[#F5D5DC]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
                       )}
                     >
                       All read
@@ -469,7 +498,7 @@ export function Header({
                       }}
                       className={cn(
                         "h-8 px-3 rounded-full border inline-flex items-center gap-1 text-[11px] font-bold transition-colors cursor-pointer active:scale-95",
-                        isDocumentTheme ? "bg-[#FFF3EB] hover:bg-[#FFE5D4] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] hover:bg-[#E4D5FD] text-[#5B21B6] border-[#DBC9FA]" : isVehicleTheme ? "bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#881337] border-[#E9B8C3]" : "bg-[#E9F9EF] hover:bg-[#DCF4E5] text-[#0E6A39] border-[#9ADBB8]"
+                        isDashboardTheme ? "bg-[#F4F1EB] hover:bg-[#EBE5DA] text-[#92400E] border-[#DFD8C8]" : isDocumentTheme ? "bg-[#FFF3EB] hover:bg-[#FFE5D4] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] hover:bg-[#E4D5FD] text-[#5B21B6] border-[#DBC9FA]" : isVehicleTheme ? "bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#881337] border-[#E9B8C3]" : "bg-[#E9F9EF] hover:bg-[#DCF4E5] text-[#0E6A39] border-[#9ADBB8]"
                       )}
                       title="Mark all as read"
                     >
@@ -482,7 +511,7 @@ export function Header({
                     onClick={() => setIsNotificationsOpen(false)}
                     className={cn(
                       "w-8 h-8 rounded-[11px] bg-slate-50 hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors cursor-pointer active:scale-95",
-                      isDocumentTheme ? "hover:text-[#451A03]" : isSubscriptionTheme ? "hover:text-[#1E1042]" : "hover:text-[#02361B]"
+                      isDashboardTheme ? "hover:text-[#141210]" : isDocumentTheme ? "hover:text-[#451A03]" : isSubscriptionTheme ? "hover:text-[#1E1042]" : isVehicleTheme ? "hover:text-[#4A0D1D]" : "hover:text-[#02361B]"
                     )}
                     aria-label="Close"
                   >
@@ -496,6 +525,12 @@ export function Header({
                 <div role="tablist" aria-label="Filter reminders" className="flex items-center gap-1.5">
                   {popoverTabs.map((tab) => {
                     const isActive = notifTab === tab.key;
+                    const useObsidianTab =
+                      tab.key !== "emi_dues" &&
+                      tab.key !== "sub_dues" &&
+                      tab.key !== "doc_dues" &&
+                      tab.key !== "garage_dues" &&
+                      isDashboardTheme;
                     const useMaroonTab =
                       tab.key === "garage_dues" ||
                       (tab.key !== "emi_dues" &&
@@ -525,7 +560,9 @@ export function Header({
                         className={cn(
                           "px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                           isActive
-                            ? useMaroonTab
+                            ? useObsidianTab
+                              ? "bg-[#F4F1EB] text-[#141210] border-[#DFD8C8] font-bold shadow-2xs"
+                              : useMaroonTab
                               ? "bg-[#FCEEF1] text-[#881337] border-[#ECCBD4] font-bold shadow-2xs"
                               : useVioletTab
                               ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DBC9FA] font-bold shadow-2xs"
@@ -534,10 +571,14 @@ export function Header({
                               : "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8] font-bold shadow-2xs"
                             : cn(
                                 "bg-transparent border-transparent text-slate-600 hover:bg-slate-50 font-semibold",
-                                isSubscriptionTheme
+                                isDashboardTheme
+                                  ? "hover:text-[#141210]"
+                                  : isSubscriptionTheme
                                   ? "hover:text-[#1E1042]"
                                   : isDocumentTheme
                                   ? "hover:text-[#451A03]"
+                                  : isVehicleTheme
+                                  ? "hover:text-[#4A0D1D]"
                                   : "hover:text-[#02361B]"
                               )
                         )}
@@ -598,15 +639,15 @@ export function Header({
                     <div
                       className={cn(
                         "w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto mb-2.5",
-                        isVehicleTheme ? "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] border-[#DBC9FA] text-[#5B21B6]" : "bg-[#E9F9EF] border-[#CBEFE0] text-[#0E6A39]"
+                        isDashboardTheme ? "bg-[#F4F1EB] border-[#E7E5E0] text-[#B45309]" : isVehicleTheme ? "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]" : isDocumentTheme ? "bg-[#FFF3EB] border-[#FED7AA] text-[#9A3412]" : isSubscriptionTheme ? "bg-[#EFE7FE] border-[#DBC9FA] text-[#5B21B6]" : "bg-[#E9F9EF] border-[#CBEFE0] text-[#0E6A39]"
                       )}
                     >
-                      <Sparkles className="w-5 h-5" />
+                      <BellOffLinear className="w-5 h-5" strokeWidth={1.65} />
                     </div>
                     <p
                       className={cn(
                         "text-xs font-black",
-                        isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : isVehicleTheme ? "text-[#4A0D1D]" : "text-[#02361B]"
+                        isDashboardTheme ? "text-[#141210]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : isVehicleTheme ? "text-[#4A0D1D]" : "text-[#02361B]"
                       )}
                     >
                       All caught up!
@@ -622,7 +663,7 @@ export function Header({
               <div
                 className={cn(
                   "px-4 py-2.5 border-t border-slate-100 flex items-center justify-between text-xs",
-                  isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : isVehicleTheme ? "bg-[#FDF6F7]" : "bg-[#FAFCFB]"
+                  isDashboardTheme ? "bg-[#FAF8F4]" : isDocumentTheme ? "bg-[#FFFBF5]" : isSubscriptionTheme ? "bg-[#FAF8FE]" : isVehicleTheme ? "bg-[#FDF6F7]" : "bg-[#FAFCFB]"
                 )}
               >
                 <Link
@@ -630,7 +671,7 @@ export function Header({
                   onClick={() => setIsNotificationsOpen(false)}
                   className={cn(
                     "font-bold inline-flex items-center gap-1 text-[11.5px] transition-all hover:gap-1.5",
-                    isDocumentTheme ? "text-[#9A3412] hover:text-[#451A03]" : isSubscriptionTheme ? "text-[#5B21B6] hover:text-[#1E1042]" : isVehicleTheme ? "text-[#881337] hover:text-[#4A0D1D]" : "text-[#0E6A39] hover:text-[#02361B]"
+                    isDashboardTheme ? "text-[#92400E] hover:text-[#141210]" : isDocumentTheme ? "text-[#9A3412] hover:text-[#451A03]" : isSubscriptionTheme ? "text-[#5B21B6] hover:text-[#1E1042]" : isVehicleTheme ? "text-[#881337] hover:text-[#4A0D1D]" : "text-[#0E6A39] hover:text-[#02361B]"
                   )}
                 >
                   <span>Open Reminders</span>
@@ -647,7 +688,7 @@ export function Header({
                   title="Reminder Preferences"
                   aria-label="Reminder Preferences"
                 >
-                  <Settings className="w-4 h-4" />
+                  <NavSettingsIcon.Outline className="w-4 h-4" />
                 </Link>
               </div>
             </div>

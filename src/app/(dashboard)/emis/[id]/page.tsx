@@ -11,7 +11,7 @@ import {
   Trash2,
   RotateCcw,
   X,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import dynamic from "next/dynamic";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { cn } from "@/lib/utils";

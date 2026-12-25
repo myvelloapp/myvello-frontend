@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Plus, FileText, BarChart3, Bell, Zap } from "lucide-react";
+import { Plus, FileText, BarChart3, Bell, Zap } from "@/components/icons/SolarIcons";
 
 export function QuickActionsGrid() {
   const actions = [

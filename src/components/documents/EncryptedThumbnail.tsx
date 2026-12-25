@@ -2,19 +2,19 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  FileText,
-  CreditCard,
-  Shield,
-  Award,
-  HeartPulse,
-  Home,
-  GraduationCap,
-  HeartHandshake,
-  Baby,
-  BookOpen,
-  Lock,
-  ReceiptText,
-} from "lucide-react";
+  DocumentTextIcon as FileText,
+  CardIcon as CreditCard,
+  ShieldIcon as Shield,
+  MedalRibbonStarIcon as Award,
+  HeartPulseIcon as HeartPulse,
+  Home2Icon as Home,
+  SquareAcademicCapIcon as GraduationCap,
+  HandHeartIcon as HeartHandshake,
+  SmileCircleIcon as Baby,
+  Book2Icon as BookOpen,
+  LockKeyholeIcon as Lock,
+  BillListIcon as ReceiptText,
+} from "@solar-icons/react/linear";
 import { documentService } from "@/services/documentService";
 import { getPresetMeta } from "@/lib/documents/presets";
 import type { DocumentFileMeta } from "@/types/document";
@@ -33,27 +33,27 @@ export function PresetGlyph({
     case "aadhaar":
     case "pan":
     case "voter_id":
-      return <CreditCard className={className} />;
+      return <CreditCard className={className} strokeWidth={1.65} />;
     case "driving_licence":
-      return <Shield className={className} />;
+      return <Shield className={className} strokeWidth={1.65} />;
     case "passport":
-      return <BookOpen className={className} />;
+      return <BookOpen className={className} strokeWidth={1.65} />;
     case "marriage_certificate":
-      return <HeartHandshake className={className} />;
+      return <HeartHandshake className={className} strokeWidth={1.65} />;
     case "birth_certificate":
-      return <Baby className={className} />;
+      return <Baby className={className} strokeWidth={1.65} />;
     case "education_certificate":
-      return <GraduationCap className={className} />;
+      return <GraduationCap className={className} strokeWidth={1.65} />;
     case "insurance_policy":
-      return <HeartPulse className={className} />;
+      return <HeartPulse className={className} strokeWidth={1.65} />;
     case "property_legal":
-      return <Home className={className} />;
+      return <Home className={className} strokeWidth={1.65} />;
     case "ration_card":
-      return <Award className={className} />;
+      return <Award className={className} strokeWidth={1.65} />;
     case "gst_certificate":
-      return <ReceiptText className={className} />;
+      return <ReceiptText className={className} strokeWidth={1.65} />;
     default:
-      return <FileText className={className} />;
+      return <FileText className={className} strokeWidth={1.65} />;
   }
 }
 

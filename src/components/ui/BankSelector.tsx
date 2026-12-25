@@ -9,7 +9,7 @@ import {
   Building2,
   Search,
   Grid2X2,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import {
   INDIAN_BANKS,
   BANK_CATEGORIES,

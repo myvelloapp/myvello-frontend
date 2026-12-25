@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { Check, Clock, Plus, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, Clock, Plus, Calendar, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
+import { NavEmiIcon } from "@/components/icons/NavIcons";
 import { NextEmiHeroData } from "@/services/emiService";
 import { formatCurrency } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";
@@ -219,7 +220,7 @@ export function EmiHeroCarousel3D({
           ) : total === 0 ? (
             <div className="w-full flex flex-col items-center justify-center text-center px-4 h-[205px]">
               <div className="w-12 h-12 rounded-2xl bg-white/10 border border-emerald-400/30 flex items-center justify-center text-emerald-300 mb-2.5">
-                <Calendar className="w-6 h-6" />
+                <NavEmiIcon.Outline className="w-6 h-6" />
               </div>
               <p className="text-sm font-black text-white">No Upcoming EMIs Due</p>
               <p className="text-[11px] text-emerald-100/75 mt-1 max-w-[260px] leading-snug">

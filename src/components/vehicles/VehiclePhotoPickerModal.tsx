@@ -11,7 +11,7 @@ import {
   Search,
   Wand2,
   AlertCircle,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { extractPastelTintHexFromBlob } from "@/lib/vehicles/tintGradient";
 import { vehicleService } from "@/services/vehicleService";
 import { removeVehicleBackground } from "@/lib/vehicles/backgroundRemoval";

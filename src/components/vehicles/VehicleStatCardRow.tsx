@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Car, Clock, Truck } from "lucide-react";
+import {
+  CarIcon,
+  ClockCircleIcon,
+  DeliveryIcon,
+} from "@solar-icons/react/linear";
 import type { VehicleStats } from "@/types/vehicle";
 import { cn } from "@/lib/utils";
 
@@ -150,21 +154,21 @@ export function VehicleStatCardRow({
       label: "Total Vehicles",
       mobileLabel: "Vehicles",
       value: String(totalCount),
-      icon: Car,
+      icon: CarIcon,
       iconBg: "bg-[#FCEEF1] text-[#881337] border border-[#F7E5E9]",
     },
     {
       label: "Expiring / Due",
       mobileLabel: "Expiring",
       value: String(attentionCount),
-      icon: Clock,
+      icon: ClockCircleIcon,
       iconBg: "bg-amber-50 text-amber-600 border border-amber-200/80",
     },
     {
       label: "Commercial / Taxi",
       mobileLabel: "Commercial",
       value: String(commercialCount),
-      icon: Truck,
+      icon: DeliveryIcon,
       iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-200/80",
     },
   ];
@@ -198,7 +202,7 @@ export function VehicleStatCardRow({
                   c.iconBg
                 )}
               >
-                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" strokeWidth={1.75} />
               </div>
 
               <div className="min-w-0 flex-1">

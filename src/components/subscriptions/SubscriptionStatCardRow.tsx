@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Calendar, Wallet, Layers } from "lucide-react";
+import { Calendar } from "@/components/icons/SolarIcons";
+import { WalletMoneyIcon, LayersIcon } from "@solar-icons/react/linear";
 import { formatCurrency } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { cn } from "@/lib/utils";
@@ -170,13 +171,13 @@ export function SubscriptionStatCardRow({
     {
       label: showFxTag ? `Annual Projected (≈ ${currency})` : "Annual Projected",
       value: formatCurrency(animatedAnnual, currency),
-      icon: Wallet,
+      icon: WalletMoneyIcon,
       iconBg: "bg-rose-50 text-rose-500 border border-rose-100",
     },
     {
       label: "Active",
       value: animatedActive,
-      icon: Layers,
+      icon: LayersIcon,
       iconBg: "bg-indigo-50 text-indigo-600 border border-indigo-200/80",
     },
   ];
@@ -210,7 +211,7 @@ export function SubscriptionStatCardRow({
                   c.iconBg
                 )}
               >
-                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" strokeWidth={1.75} />
               </div>
 
               <div className="min-w-0 flex-1">

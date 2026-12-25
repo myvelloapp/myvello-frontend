@@ -17,7 +17,7 @@ import {
   Check,
   ChevronDown,
   AlertCircle,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { MockEmi } from "@/lib/mockData";
 import { formatCurrency, formatDate, getCurrencySymbol } from "@/lib/formatters";
 import { getCategoryVisualTheme, PAYMENT_METHOD_OPTIONS } from "@/lib/categoryConfig";

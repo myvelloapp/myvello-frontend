@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Clock, ChevronDown } from "lucide-react";
+import { Clock, ChevronDown } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
 interface TenureInputProps {

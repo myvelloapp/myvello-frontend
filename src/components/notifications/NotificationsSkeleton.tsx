@@ -66,9 +66,11 @@ const SKELETON_ROWS: SkeletonRowSpec[] = [
  * Shimmer skeleton matching the redesigned /notifications mobile & desktop geometry (CLS = 0).
  */
 export function NotificationsSkeleton() {
-  const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
-  const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T): T =>
-    isVehicleTheme && veh !== undefined
+  const { isDashboardTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
+  const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T, dash?: T): T =>
+    isDashboardTheme && dash !== undefined
+      ? dash
+      : isVehicleTheme && veh !== undefined
       ? veh
       : isDocumentTheme
       ? doc
@@ -85,13 +87,13 @@ export function NotificationsSkeleton() {
             <div
               className={cn(
                 "w-10 h-10 rounded-[14px] bg-white/95 border shadow-2xs shrink-0",
-                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]")
+                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]", "border-[#E7E5E0]")
               )}
             />
             <div
               className={cn(
                 "h-5 w-24 rounded-lg shrink-0",
-                pickTheme("bg-emerald-950/12", "bg-violet-950/12", "bg-amber-950/12", "bg-[#4A0D1D]/12")
+                pickTheme("bg-emerald-950/12", "bg-violet-950/12", "bg-amber-950/12", "bg-[#4A0D1D]/12", "bg-[#141210]/12")
               )}
             />
             <div className="h-5 w-8 rounded-full bg-rose-100/80 shrink-0" />
@@ -100,19 +102,19 @@ export function NotificationsSkeleton() {
             <div
               className={cn(
                 "w-10 h-10 rounded-[14px] bg-white/95 border shadow-2xs",
-                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]")
+                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]", "border-[#E7E5E0]")
               )}
             />
             <div
               className={cn(
                 "w-10 h-10 rounded-[14px] bg-white/95 border shadow-2xs",
-                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]")
+                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]", "border-[#E7E5E0]")
               )}
             />
             <div
               className={cn(
                 "w-10 h-10 rounded-[14px] bg-white/95 border shadow-2xs",
-                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]")
+                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]", "border-[#E7E5E0]")
               )}
             />
           </div>
@@ -124,7 +126,7 @@ export function NotificationsSkeleton() {
             <div
               className={cn(
                 "h-8 w-36 rounded-xl",
-                pickTheme("bg-emerald-950/12", "bg-violet-950/12", "bg-amber-950/12", "bg-[#4A0D1D]/12")
+                pickTheme("bg-emerald-950/12", "bg-violet-950/12", "bg-amber-950/12", "bg-[#4A0D1D]/12", "bg-[#141210]/12")
               )}
             />
             <div className="h-6 w-20 rounded-full bg-rose-100/80" />
@@ -137,20 +139,21 @@ export function NotificationsSkeleton() {
                   "bg-[#E7F8EE] border-emerald-200/70",
                   "bg-[#EFE7FE] border-violet-200/70",
                   "bg-[#FFF3EB] border-orange-200/70",
-                  "bg-[#FCEEF1] border-[#F7E5E9]"
+                  "bg-[#FCEEF1] border-[#F7E5E9]",
+                  "bg-[#F4F1EB] border-[#DFD8C8]"
                 )
               )}
             />
             <div
               className={cn(
                 "h-10 w-28 rounded-full bg-white/95 border",
-                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]")
+                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]", "border-[#E7E5E0]")
               )}
             />
             <div
               className={cn(
                 "w-10 h-10 rounded-full bg-white/95 border",
-                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]")
+                pickTheme("border-emerald-100/80", "border-violet-100/80", "border-amber-100/80", "border-[#F7E5E9]", "border-[#E7E5E0]")
               )}
             />
           </div>
@@ -164,7 +167,8 @@ export function NotificationsSkeleton() {
               "border-emerald-100/80 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)]",
               "border-violet-100/85 shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)]",
               "border-amber-100/90 shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)]",
-              "border-[#F7E5E9] shadow-[0_6px_24px_-6px_rgba(74,13,29,0.08)]"
+              "border-[#F7E5E9] shadow-[0_6px_24px_-6px_rgba(74,13,29,0.08)]",
+              "border-[#E7E5E0] shadow-[0_6px_24px_-6px_rgba(20,18,16,0.08)]"
             )
           )}
         >
@@ -177,7 +181,8 @@ export function NotificationsSkeleton() {
                   "bg-[#E7F8EE] border-emerald-200/70",
                   "bg-[#EFE7FE] border-violet-200/70",
                   "bg-[#FFF3EB] border-orange-200/70",
-                  "bg-[#FCEEF1] border-[#F7E5E9]"
+                  "bg-[#FCEEF1] border-[#F7E5E9]",
+                  "bg-[#F4F1EB] border-[#DFD8C8]"
                 )
               )}
             />
@@ -229,7 +234,7 @@ export function NotificationsSkeleton() {
 
                   {row.hasAction && (
                     <div className="pt-0.5 flex items-center gap-3.5">
-                      <div className={cn("h-8 w-32 sm:w-36 rounded-full border", pickTheme("bg-[#E7F8EE] border-emerald-200/70", "bg-[#EFE7FE] border-violet-200/70", "bg-[#FFF3EB] border-orange-200/70", "bg-[#FCEEF1] border-[#F7E5E9]"))} />
+                      <div className={cn("h-8 w-32 sm:w-36 rounded-full border", pickTheme("bg-[#E7F8EE] border-emerald-200/70", "bg-[#EFE7FE] border-violet-200/70", "bg-[#FFF3EB] border-orange-200/70", "bg-[#FCEEF1] border-[#F7E5E9]", "bg-[#F4F1EB] border-[#DFD8C8]"))} />
                       <div className="h-3.5 w-14 rounded-md bg-slate-200/70" />
                     </div>
                   )}

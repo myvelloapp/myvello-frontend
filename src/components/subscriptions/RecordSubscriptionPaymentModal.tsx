@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { X, CheckCircle2, Hash, Check, AlertCircle, ChevronDown } from "lucide-react";
+import { X, CheckCircle2, Hash, Check, AlertCircle, ChevronDown } from "@/components/icons/SolarIcons";
 import { subscriptionService } from "@/services/subscriptionService";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";

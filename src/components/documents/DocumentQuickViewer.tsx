@@ -13,7 +13,7 @@ import {
   ZoomOut,
   Eye,
   FileText,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { documentService } from "@/services/documentService";
 import { formatDocumentDate, getPresetMeta } from "@/lib/documents/presets";
 import type { DocumentFileMeta, VaultDocument } from "@/types/document";

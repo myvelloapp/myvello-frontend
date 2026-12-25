@@ -13,7 +13,7 @@ import {
   Globe,
   Layers,
   Bike,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { DropdownOption } from "@/components/ui/CustomDropdown";
 

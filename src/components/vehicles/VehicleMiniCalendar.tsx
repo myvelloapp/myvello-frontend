@@ -10,7 +10,7 @@ import {
   Car,
   Bike,
   Truck,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import type { Vehicle } from "@/types/vehicle";
 import { getVehicleDisplayTitle } from "@/lib/vehicles/presets";
 import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";

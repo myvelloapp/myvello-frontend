@@ -18,7 +18,6 @@ import {
   MoreHorizontal,
   Eye,
   Check,
-  CreditCard,
   Search,
   X,
   Calendar,
@@ -34,8 +33,9 @@ import {
   CheckCircle2,
   Sparkles,
   ChevronDown,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { NavEmiIcon } from "@/components/icons/NavIcons";
 import { StatCardRow } from "@/components/dashboard/StatCardRow";
 import { EmiHeroCarousel3D } from "@/components/dashboard/EmiHeroCarousel3D";
 import { EmiLoansSkeleton } from "@/components/dashboard/EmiLoansSkeleton";
@@ -79,43 +79,43 @@ function EmptyEmiState({
   onResetFilters?: () => void;
 }) {
   return (
-    <div className="py-12 sm:py-16 px-6 text-center max-w-md mx-auto select-none">
-      <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-emerald-700 mx-auto mb-4 shadow-2xs">
+    <div className="bg-white rounded-[24px] border border-emerald-100/90 shadow-[0_4px_24px_-6px_rgba(2,54,27,0.08)] p-8 sm:p-12 text-center space-y-4 animate-emi-loan-in select-none">
+      <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center mx-auto">
         {isFiltered ? (
-          <Search className="w-6 h-6 text-emerald-600" />
+          <Search className="w-8 h-8 text-emerald-600" />
         ) : (
-          <CreditCard className="w-6 h-6 text-emerald-700" />
+          <NavEmiIcon.Outline className="w-8 h-8 text-emerald-700" />
         )}
       </div>
 
-      <h3 className="text-base sm:text-lg font-black text-[#02361B]">
-        {isFiltered ? "No Matching EMI Records" : "No EMI Records Found"}
-      </h3>
+      <div className="space-y-1 max-w-md mx-auto">
+        <h3 className="text-lg font-black text-[#02361B]">
+          {isFiltered ? "No Matching EMI Records" : "No EMI Records Found"}
+        </h3>
 
-      <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1.5 mb-6 leading-relaxed font-normal">
-        {isFiltered
-          ? "No loan commitments match your search criteria or selected filters. Try searching with a different keyword or resetting your filters."
-          : "You haven't added any loan or EMI commitments yet. Add your first EMI to automatically generate your amortization schedule and payment reminders."}
-      </p>
+        <p className="text-xs sm:text-sm font-medium text-emerald-900/60">
+          {isFiltered
+            ? "No loan commitments match your search criteria or selected filters. Try searching with a different keyword or resetting your filters."
+            : "You haven't added any loan or EMI commitments yet. Add your first EMI to automatically generate your amortization schedule and payment reminders."}
+        </p>
+      </div>
 
       {isFiltered ? (
         <button
           type="button"
           onClick={onResetFilters}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-extrabold cursor-pointer hover:bg-emerald-100/70 transition-colors"
         >
-          <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+          <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset All Filters</span>
         </button>
       ) : (
-        <Link href="/emis/new" className="inline-block">
-          <button
-            type="button"
-            className="h-9 px-4 rounded-[12px] btn-gradient-glow text-white text-xs font-bold shadow-md shadow-emerald-500/25 flex items-center gap-1.5 cursor-pointer active:scale-[0.99] transition-all"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Add Your First EMI</span>
-          </button>
+        <Link
+          href="/emis/new"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-gradient-glow text-white text-sm font-extrabold shadow-[0_8px_22px_-4px_rgba(16,185,129,0.45)] hover:opacity-95 active:scale-95 transition-all"
+        >
+          <Plus className="w-4 h-4 stroke-[2.6]" />
+          <span>Add Your First EMI</span>
         </Link>
       )}
     </div>
@@ -1441,12 +1441,10 @@ export default function EmiManagementPage() {
                 {isInitialLoading ? (
                   <EmiLoansSkeleton />
                 ) : filteredRealLoans.length === 0 ? (
-                  <div className="bg-white rounded-[18px] p-6 border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
-                    <EmptyEmiState
-                      isFiltered={hasActiveFilters}
-                      onResetFilters={resetAllFilters}
-                    />
-                  </div>
+                  <EmptyEmiState
+                    isFiltered={hasActiveFilters}
+                    onResetFilters={resetAllFilters}
+                  />
                 ) : (
                   <>
                     {/* Desktop-only Grid View when selected */}

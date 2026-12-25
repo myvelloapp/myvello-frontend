@@ -21,7 +21,7 @@ import {
   ShieldCheck,
   Loader2,
   Link2,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { DocumentDaysRing } from "@/components/documents/DocumentDaysRing";
 import { DocumentStatusBadge } from "@/components/documents/DocumentStatusBadge";

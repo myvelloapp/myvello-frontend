@@ -29,7 +29,7 @@ import {
   Image as ImageIcon,
   Eye,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { DocumentCropModal } from "@/components/documents/DocumentCropModal";
 import { EncryptedThumbnail, PresetGlyph } from "@/components/documents/EncryptedThumbnail";

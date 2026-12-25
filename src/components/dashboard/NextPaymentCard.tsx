@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { Calendar, Plus, CheckCircle2, Clock, ChevronRight } from "lucide-react";
+import { Calendar, Plus, CheckCircle2, Clock, ChevronRight } from "@/components/icons/SolarIcons";
 import { Button } from "@/components/ui/Button";
 import { MarkAsPaidModal } from "@/components/common/MarkAsPaidModal";
 import { NextEmiHeroData, emiService } from "@/services/emiService";

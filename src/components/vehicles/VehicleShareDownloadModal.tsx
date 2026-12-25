@@ -10,7 +10,7 @@ import {
   FileText,
   ShieldCheck,
   AlertCircle,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
 import { vehicleService } from "@/services/vehicleService";
 import {

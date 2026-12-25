@@ -21,7 +21,7 @@ import {
   AlertCircle,
   Camera,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import getCroppedImg from "@/lib/cropImage";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";

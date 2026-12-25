@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useId, useRef } from "react";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, ArrowRight } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";

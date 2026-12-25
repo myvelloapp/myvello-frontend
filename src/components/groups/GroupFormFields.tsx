@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons/SolarIcons";
 import {
   GROUP_FEATURE_CONFIG,
   GROUP_FEATURE_ORDER,

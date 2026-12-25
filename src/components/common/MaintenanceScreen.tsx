@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
 import { invalidateFeatureFlagsCache } from "@/hooks/useFeatureFlags";
-import { Clock, Lock, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
+import { Clock, Lock, RefreshCw, ShieldCheck, Wrench } from "@/components/icons/SolarIcons";
 
 interface MaintenanceScreenProps {
   /** Show a subtle "Team Admin? Sign in" action (used on /login and /register) */

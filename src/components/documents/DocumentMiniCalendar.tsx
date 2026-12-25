@@ -7,7 +7,7 @@ import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import type { VaultDocument } from "@/types/document";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { cn } from "@/lib/utils";

@@ -22,7 +22,7 @@ import {
   History,
   Minus,
   Plus,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { getCurrencySymbol } from "@/lib/currencyTimezoneData";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";

@@ -39,8 +39,9 @@ import {
   CreditCard,
   Eye,
   ArrowUpRight,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { NavSubscriptionsIcon } from "@/components/icons/NavIcons";
 import {
   TopRightFlowingWaves,
   BottomLeftFlowingWaves,
@@ -266,34 +267,36 @@ function EmptySubscriptionState({
   onAddNew?: () => void;
 }) {
   return (
-    <div className="py-12 sm:py-16 px-6 text-center max-w-md mx-auto select-none">
-      <div className="w-14 h-14 rounded-2xl bg-violet-50 border border-violet-200/80 flex items-center justify-center text-violet-700 mx-auto mb-4 shadow-2xs">
+    <div className="bg-white rounded-[24px] border border-violet-100/90 shadow-[0_4px_24px_-6px_rgba(46,16,101,0.08)] p-8 sm:p-12 text-center space-y-4 animate-emi-loan-in select-none">
+      <div className="w-16 h-16 rounded-2xl bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center mx-auto">
         {isFiltered ? (
-          <Search className="w-6 h-6 text-violet-600" />
+          <Search className="w-8 h-8 text-violet-600" />
         ) : (
-          <Repeat className="w-6 h-6 text-violet-700" />
+          <NavSubscriptionsIcon.Outline className="w-8 h-8 text-violet-700" />
         )}
       </div>
 
-      <h3 className="text-base sm:text-lg font-black text-[#1E1042]">
-        {isFiltered
-          ? "No Matching Subscriptions"
-          : `No ${activeTabLabel} Found`}
-      </h3>
+      <div className="space-y-1 max-w-md mx-auto">
+        <h3 className="text-lg font-black text-[#1E1042]">
+          {isFiltered
+            ? "No Matching Subscriptions"
+            : `No ${activeTabLabel} Found`}
+        </h3>
 
-      <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1.5 mb-6 leading-relaxed font-normal">
-        {isFiltered
-          ? "No subscriptions match your search query or selected filters. Try another keyword or reset your filters."
-          : "Track Netflix, Spotify, Google One, cloud storage, and recurring bills in one organized place."}
-      </p>
+        <p className="text-xs sm:text-sm font-medium text-violet-950/60">
+          {isFiltered
+            ? "No subscriptions match your search query or selected filters. Try another keyword or reset your filters."
+            : "Track Netflix, Spotify, Google One, cloud storage, and recurring bills in one organized place."}
+        </p>
+      </div>
 
       {isFiltered ? (
         <button
           type="button"
           onClick={onResetFilters}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-violet-50 text-violet-800 border border-violet-200/80 text-xs font-extrabold cursor-pointer hover:bg-violet-100/70 transition-colors"
         >
-          <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+          <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset All Filters</span>
         </button>
       ) : (
@@ -301,9 +304,9 @@ function EmptySubscriptionState({
           <button
             type="button"
             onClick={onAddNew}
-            className="h-9 px-4 rounded-[12px] btn-gradient-violet text-white text-xs font-bold shadow-md shadow-violet-500/25 inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.99] transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-gradient-violet text-white text-sm font-extrabold shadow-[0_8px_22px_-4px_rgba(124,58,237,0.45)] hover:opacity-95 active:scale-95 transition-all cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <Plus className="w-4 h-4 stroke-[2.6]" />
             <span>Add Subscription</span>
           </button>
         )
@@ -1533,14 +1536,12 @@ export default function SubscriptionsPage() {
                     {isInitialLoading ? (
                       <SubscriptionListSkeleton />
                     ) : filteredSubscriptions.length === 0 ? (
-                      <div className="bg-white rounded-[18px] p-6 border border-violet-100/90 shadow-[0_4px_20px_-4px_rgba(46,16,101,0.07)]">
-                        <EmptySubscriptionState
-                          isFiltered={hasActiveFilters}
-                          activeTabLabel={activeTabTitle}
-                          onResetFilters={resetAllFilters}
-                          onAddNew={openAddModal}
-                        />
-                      </div>
+                      <EmptySubscriptionState
+                        isFiltered={hasActiveFilters}
+                        activeTabLabel={activeTabTitle}
+                        onResetFilters={resetAllFilters}
+                        onAddNew={openAddModal}
+                      />
                     ) : (
                       <>
                         {activeTab === "active" &&

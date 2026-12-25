@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons/SolarIcons";
 import {
   DEFAULT_REMINDER_TIME,
   QUICK_REMINDER_TIMES,

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, CheckCircle2, Mail, ShieldCheck, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Mail, ShieldCheck, X } from "@/components/icons/SolarIcons";
 import { profileService } from "@/services/profileService";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
 export type AiProgressTheme = "maroon" | "orange" | "emerald" | "violet";

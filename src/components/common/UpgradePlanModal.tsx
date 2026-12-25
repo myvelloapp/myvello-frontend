@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Crown, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Crown, ShieldCheck, X } from "@/components/icons/SolarIcons";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 

@@ -11,8 +11,10 @@ import {
   Repeat,
   FileText,
   Sparkles,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
+import { CalendarCheckIcon as CalendarCheckLinear } from "@solar-icons/react/linear";
 import { cn } from "@/lib/utils";
+import { useDocumentPrivacyBlur } from "@/hooks/useDocumentPrivacyBlur";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import {
@@ -75,6 +77,7 @@ export function DashboardHeroCarousel3D({
   userName,
 }: DashboardHeroCarousel3DProps) {
   const router = useRouter();
+  const { isBlurred: isDocPrivacyBlurred } = useDocumentPrivacyBlur();
   const uid = useId().replace(/:/g, "");
   const idSpot = `heroLiveSpot-${uid}`;
   const idCometGrad = `heroCometGrad-${uid}`;
@@ -366,7 +369,7 @@ export function DashboardHeroCarousel3D({
         ) : total === 0 ? (
           <div className="w-full flex flex-col items-center justify-center text-center px-6 h-[228px]">
             <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-300/30 flex items-center justify-center text-amber-300 mb-3 shadow-[0_0_24px_rgba(245,158,11,0.2)]">
-              <Sparkles className="w-6 h-6" />
+              <CalendarCheckLinear className="w-6 h-6" strokeWidth={1.65} />
             </div>
             <p className="text-sm font-black text-white tracking-tight">
               All Clear for the Next 30 Days
@@ -570,7 +573,7 @@ export function DashboardHeroCarousel3D({
                             file={item.docMeta.file}
                             presetType={item.docMeta.presetType}
                             title={item.docMeta.title}
-                            isBlurred={false}
+                            isBlurred={isDocPrivacyBlurred}
                             className="w-full h-full"
                             iconClassName="w-5 h-5"
                           />

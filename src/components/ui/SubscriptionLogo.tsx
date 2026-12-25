@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import { Repeat } from "lucide-react";
+import { Repeat } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import {
   getSubscriptionVisualTheme,

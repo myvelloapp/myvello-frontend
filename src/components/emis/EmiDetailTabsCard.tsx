@@ -9,7 +9,7 @@ import {
   Receipt,
   Pencil,
   Clock,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { Emi, EmiPayment, EmiSchedule, User } from "@/types";
 import { BankLogo } from "@/components/ui/BankLogo";
 import { formatCurrency, formatDate } from "@/lib/formatters";

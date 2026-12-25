@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, Lock, CheckCircle2, Heart, Download } from "lucide-react";
+import { ShieldCheck, Lock, CheckCircle2, Heart, Download } from "@/components/icons/SolarIcons";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 

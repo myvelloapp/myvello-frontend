@@ -12,7 +12,13 @@ import {
   AlertCircle,
   Check,
   RotateCcw,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
+import {
+  NavGarageIcon,
+  NavEmiIcon,
+  NavSubscriptionsIcon,
+  NavDocumentsIcon,
+} from "@/components/icons/NavIcons";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
 import { DocumentCard } from "@/components/documents/DocumentCard";
 import { BankLogo } from "@/components/ui/BankLogo";
@@ -33,6 +39,7 @@ import type { EmiListItem } from "@/services/emiService";
 import type { Subscription } from "@/types/subscription";
 import type { VaultDocument } from "@/types/document";
 import { cn } from "@/lib/utils";
+import { useDocumentPrivacyBlur } from "@/hooks/useDocumentPrivacyBlur";
 
 interface SectionHeaderProps {
   module: GroupFeatureType;
@@ -99,37 +106,107 @@ interface EmptyMiniCardProps {
   onAdd: () => void;
 }
 
-function EmptyMiniCard({ module, message, onAdd }: EmptyMiniCardProps) {
-  const meta = DASHBOARD_MODULE_META[module];
-  return (
-    <div className="bg-white rounded-[20px] border border-[#E7E5E0] px-4 py-5 flex items-center justify-between gap-3 shadow-2xs">
-      <div className="flex items-center gap-3 min-w-0">
-        <img
-          src={meta.artwork}
-          alt={meta.title}
-          className="w-11 h-11 rounded-2xl object-contain shrink-0 bg-[#F6F6F4] p-1"
-        />
-        <div className="min-w-0">
-          <p className="text-xs font-extrabold text-[#141210] truncate">
-            {message}
-          </p>
-          <p className="text-[10.5px] font-medium text-slate-400 mt-0.5">
-            Tap + to add your first record
-          </p>
-        </div>
-      </div>
+const EMPTY_MODULE_STYLE: Record<
+  GroupFeatureType,
+  {
+    cardClass: string;
+    iconBoxClass: string;
+    titleClass: string;
+    subClass: string;
+    ctaClass: string;
+    title: string;
+    description: string;
+    ctaLabel: string;
+    Icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  vehicle: {
+    cardClass: "border-[#F7E5E9] shadow-[0_4px_18px_-6px_rgba(74,13,29,0.07)]",
+    iconBoxClass: "bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337]",
+    titleClass: "text-[#4A0D1D]",
+    subClass: "text-[#8F5A66]",
+    ctaClass: "btn-gradient-maroon shadow-[0_6px_16px_-4px_rgba(136,19,55,0.4)]",
+    title: "No vehicles yet",
+    description: "Track RC, insurance, PUC & renewal alerts.",
+    ctaLabel: "Add Vehicle",
+    Icon: NavGarageIcon.Outline,
+  },
+  emi: {
+    cardClass: "border-emerald-100/90 shadow-[0_4px_18px_-6px_rgba(2,54,27,0.07)]",
+    iconBoxClass: "bg-emerald-50 border border-emerald-200/80 text-emerald-700",
+    titleClass: "text-[#02361B]",
+    subClass: "text-emerald-900/60",
+    ctaClass: "btn-gradient-glow shadow-[0_6px_16px_-4px_rgba(16,185,129,0.4)]",
+    title: "No EMIs yet",
+    description: "Track loan schedules & monthly due reminders.",
+    ctaLabel: "Add EMI",
+    Icon: NavEmiIcon.Outline,
+  },
+  subscription: {
+    cardClass: "border-violet-100/90 shadow-[0_4px_18px_-6px_rgba(46,16,101,0.07)]",
+    iconBoxClass: "bg-violet-50 border border-violet-200/80 text-violet-700",
+    titleClass: "text-[#1E1042]",
+    subClass: "text-violet-950/60",
+    ctaClass: "btn-gradient-violet shadow-[0_6px_16px_-4px_rgba(124,58,237,0.4)]",
+    title: "No subscriptions yet",
+    description: "Track OTT, cloud & recurring bills in one place.",
+    ctaLabel: "Add Subscription",
+    Icon: NavSubscriptionsIcon.Outline,
+  },
+  document: {
+    cardClass: "border-[#FCE8B8] shadow-[0_4px_18px_-6px_rgba(120,53,15,0.07)]",
+    iconBoxClass: "bg-[#FFF4DB] border border-[#F8DFAC] text-[#EA580C]",
+    titleClass: "text-[#451A03]",
+    subClass: "text-[#9A6340]",
+    ctaClass: "btn-gradient-amber shadow-[0_6px_16px_-4px_rgba(234,88,12,0.4)]",
+    title: "No documents yet",
+    description: "Store IDs & certificates with AES-256 encryption.",
+    ctaLabel: "Add Document",
+    Icon: NavDocumentsIcon.Outline,
+  },
+};
 
-      <button
-        type="button"
-        onClick={onAdd}
+function EmptyMiniCard({ module, onAdd }: EmptyMiniCardProps) {
+  const style = EMPTY_MODULE_STYLE[module];
+  const Icon = style.Icon;
+  return (
+    <div
+      className={cn(
+        "bg-white rounded-[20px] border px-5 py-6 sm:py-7 text-center space-y-2.5 animate-emi-loan-in select-none",
+        style.cardClass
+      )}
+    >
+      <div
         className={cn(
-          "h-8 px-3 rounded-full text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-95",
-          meta.addBtnClass
+          "w-11 h-11 rounded-[14px] flex items-center justify-center mx-auto",
+          style.iconBoxClass
         )}
       >
-        <Plus className="w-3.5 h-3.5" />
-        <span>Add</span>
-      </button>
+        <Icon className="w-5.5 h-5.5" />
+      </div>
+
+      <div className="space-y-0.5 max-w-sm mx-auto">
+        <h3 className={cn("text-sm font-black", style.titleClass)}>
+          {style.title}
+        </h3>
+        <p className={cn("text-[11.5px] font-medium leading-snug", style.subClass)}>
+          {style.description}
+        </p>
+      </div>
+
+      <div className="pt-0.5">
+        <button
+          type="button"
+          onClick={onAdd}
+          className={cn(
+            "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-white text-xs font-extrabold hover:opacity-95 active:scale-95 transition-all cursor-pointer",
+            style.ctaClass
+          )}
+        >
+          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+          <span>{style.ctaLabel}</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -731,6 +808,7 @@ export function DocumentsSwipeSection({
 }: DocumentsSwipeSectionProps) {
   const router = useRouter();
   const activeDocs = documents.filter((d) => d.status !== "archived");
+  const { isBlurred: isDocPrivacyBlurred } = useDocumentPrivacyBlur();
 
   return (
     <section className="space-y-3">
@@ -779,7 +857,7 @@ export function DocumentsSwipeSection({
               <DocumentCard
                 doc={doc}
                 viewMode="grid"
-                isBlurred={false}
+                isBlurred={isDocPrivacyBlurred}
                 isMenuOpen={false}
                 copiedId={null}
                 downloadingId={null}

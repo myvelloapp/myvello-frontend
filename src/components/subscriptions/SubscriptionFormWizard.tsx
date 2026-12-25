@@ -18,7 +18,7 @@ import {
   ChevronDown,
   Plus,
   Clock,
-} from "lucide-react";
+} from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { SubscriptionServiceSelector } from "@/components/subscriptions/SubscriptionServiceSelector";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";

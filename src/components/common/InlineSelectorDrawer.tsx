@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check, Search, X } from "lucide-react";
+import { Check, Search, X } from "@/components/icons/SolarIcons";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 

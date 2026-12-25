@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Menu, X, ShieldCheck, Download, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronRight, Menu, X, ShieldCheck, Download, Sparkles } from "@/components/icons/SolarIcons";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
