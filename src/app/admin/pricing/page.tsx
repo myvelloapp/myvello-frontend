@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { PlanBadge, normalizePlanId } from "@/components/admin/PlanBadge";
 import { FancySelect } from "@/components/admin/FancySelect";
 import {
   siteConfigService,
@@ -330,6 +331,10 @@ export default function AdminPricingPage() {
                   ? Math.round(((monthlyTotalYear - plan.price_yearly) / monthlyTotalYear) * 100)
                   : 0;
 
+              const tier = normalizePlanId(plan.id);
+              const isUltra = tier === "ultra";
+              const isPro = tier === "pro";
+
               return (
                 <div
                   key={plan.id}
@@ -337,6 +342,8 @@ export default function AdminPricingPage() {
                     "bg-white rounded-2xl border shadow-2xs flex flex-col overflow-hidden",
                     plan.highlighted
                       ? "border-[#B45309] ring-1 ring-amber-500/20"
+                      : isUltra
+                      ? "border-[#141210]/25"
                       : "border-[#E7E5E0]"
                   )}
                 >
@@ -344,22 +351,44 @@ export default function AdminPricingPage() {
                   <div
                     className={cn(
                       "px-5 py-4 border-b flex items-center justify-between gap-2",
-                      plan.highlighted ? "bg-amber-50/60 border-amber-200/70" : "bg-[#FAF8F4]/70 border-stone-100"
+                      isUltra
+                        ? "bg-[#141210] border-[#292524]"
+                        : isPro || plan.highlighted
+                        ? "bg-amber-50/70 border-amber-200/70"
+                        : "bg-[#FAF8F4]/70 border-stone-100"
                     )}
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-black text-[#141210] truncate">{plan.name}</h3>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3
+                          className={cn(
+                            "text-sm font-black truncate",
+                            isUltra ? "text-white" : "text-[#141210]"
+                          )}
+                        >
+                          {plan.name}
+                        </h3>
+                        <PlanBadge
+                          planId={plan.id}
+                          className={isUltra ? "border-amber-400/35 bg-white/10 text-amber-300" : undefined}
+                        />
                         {plan.highlighted && (
                           <span className="px-2 py-0.5 rounded-full bg-[#B45309] text-white text-[9.5px] font-extrabold uppercase tracking-wider">
                             Popular
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] font-bold text-stone-500 mt-0.5 tabular-nums">
+                      <p
+                        className={cn(
+                          "text-[11px] font-bold mt-1 tabular-nums",
+                          isUltra ? "text-stone-300" : "text-stone-500"
+                        )}
+                      >
                         {plan.price_monthly <= 0 ? "Free" : `${symbol}${plan.price_monthly}/mo · ${symbol}${plan.price_yearly}/yr`}
                         {savePct > 0 && (
-                          <span className="ml-1.5 text-emerald-700">Save {savePct}%</span>
+                          <span className={cn("ml-1.5", isUltra ? "text-emerald-400" : "text-emerald-700")}>
+                            Save {savePct}%
+                          </span>
                         )}
                       </p>
                     </div>
@@ -370,7 +399,11 @@ export default function AdminPricingPage() {
                         className={cn(
                           "px-2 py-1 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors",
                           plan.highlighted
-                            ? "bg-[#141210] text-white border-[#141210]"
+                            ? isUltra
+                              ? "bg-amber-400 text-[#141210] border-amber-400"
+                              : "bg-[#141210] text-white border-[#141210]"
+                            : isUltra
+                            ? "bg-white/10 text-stone-300 border-white/15 hover:text-white"
                             : "bg-white text-stone-500 border-[#E7E5E0] hover:text-[#141210]"
                         )}
                         title="Highlight as Popular"
@@ -381,7 +414,10 @@ export default function AdminPricingPage() {
                         <button
                           type="button"
                           onClick={() => removePlan(idx)}
-                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                          className={cn(
+                            "p-1.5 rounded-lg cursor-pointer",
+                            isUltra ? "text-rose-400 hover:bg-white/10" : "text-rose-500 hover:bg-rose-50"
+                          )}
                           title="Delete plan"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

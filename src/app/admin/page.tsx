@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PlanBadge } from "@/components/admin/PlanBadge";
 import { adminService, AdminOverviewData } from "@/services/adminService";
+import { siteConfigService } from "@/services/siteConfigService";
 import {
   Activity,
   AlertCircle,
@@ -40,6 +41,11 @@ function formatRelative(iso?: string | null): string {
 
 export default function AdminOverviewPage() {
   const [data, setData] = useState<AdminOverviewData | null>(null);
+  const [planNames, setPlanNames] = useState<Record<"free" | "pro" | "ultra", string>>({
+    free: "Free Starter",
+    pro: "MyVello Pro",
+    ultra: "Ultra",
+  });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -53,6 +59,27 @@ export default function AdminOverviewPage() {
         setError(err?.response?.data?.message || "Could not load admin overview.");
       })
       .finally(() => setLoading(false));
+
+    siteConfigService
+      .getPublic()
+      .then((cfg) => {
+        const plans = cfg?.pricing?.plans || [];
+        const next: Record<"free" | "pro" | "ultra", string> = {
+          free: "Free Starter",
+          pro: "MyVello Pro",
+          ultra: "Ultra",
+        };
+        for (const p of plans) {
+          const id = (p.id || "").toLowerCase();
+          if (id === "free" && p.name) next.free = p.name;
+          else if (id === "pro" && p.name) next.pro = p.name;
+          else if ((id === "ultra" || id === "family") && p.name) next.ultra = p.name;
+        }
+        setPlanNames(next);
+      })
+      .catch(() => {
+        // Keep fallback labels if public site config fails
+      });
   }, []);
 
   useEffect(() => {
@@ -270,16 +297,19 @@ export default function AdminOverviewPage() {
 
                 <div className="space-y-3 text-xs pt-1">
                   {[
-                    { label: "Free Starter", value: rev.free_users, color: "#78716C" },
-                    { label: "MyVello Pro", value: rev.pro_users, color: "#B45309" },
-                    { label: "Ultra", value: rev.ultra_users, color: "#141210" },
+                    { id: "free" as const, label: planNames.free, value: rev.free_users, color: "#78716C" },
+                    { id: "pro" as const, label: planNames.pro, value: rev.pro_users, color: "#B45309" },
+                    { id: "ultra" as const, label: planNames.ultra, value: rev.ultra_users, color: "#141210" },
                   ].map((tier) => {
                     const pct = data.users.total > 0 ? Math.round((tier.value / data.users.total) * 100) : 0;
                     return (
-                      <div key={tier.label} className="space-y-1.5">
-                        <div className="flex items-center justify-between font-bold">
-                          <span className="text-stone-700">{tier.label}</span>
-                          <span className="tabular-nums text-[#141210]">
+                      <div key={tier.id} className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 font-bold">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <PlanBadge planId={tier.id} />
+                            <span className="text-stone-700 truncate">{tier.label}</span>
+                          </div>
+                          <span className="tabular-nums text-[#141210] shrink-0">
                             {tier.value}{" "}
                             <span className="text-stone-400 font-medium">({pct}%)</span>
                           </span>
