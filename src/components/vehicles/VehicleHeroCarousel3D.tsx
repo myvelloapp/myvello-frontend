@@ -229,8 +229,8 @@ export function VehicleHeroCarousel3D({
               <Calendar className="w-6 h-6" />
             </div>
             <p className="text-sm font-black text-white">No Vehicle Reminders Yet</p>
-            <p className="text-[11px] text-rose-100/80 mt-1 max-w-[230px]">
-              Add your car, bike, or commercial vehicle to track RC, Insurance, PUC &amp; FC renewals automatically.
+            <p className="text-[11px] text-rose-100/80 mt-1 max-w-[260px] leading-snug">
+              Add a vehicle to track RC, Insurance, PUC &amp; FC renewals automatically.
             </p>
             <Link
               href="/vehicles/new"
