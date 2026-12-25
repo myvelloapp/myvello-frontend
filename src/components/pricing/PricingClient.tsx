@@ -168,7 +168,7 @@ export function PricingClient() {
                           : "/register"
                         : isAuthenticated
                         ? `/account/billing?plan=${encodeURIComponent(plan.id)}&billing=${billing}`
-                        : `/login?redirect=${encodeURIComponent(
+                        : `/register?redirect=${encodeURIComponent(
                             `/account/billing?plan=${plan.id}&billing=${billing}`
                           )}`
                     }
