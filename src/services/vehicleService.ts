@@ -1,4 +1,5 @@
 import apiClient from "@/lib/api";
+import { compressDocumentFile } from "@/lib/compressDocumentFile";
 import type {
   Vehicle,
   VehicleChallanItem,
@@ -129,9 +130,10 @@ export const vehicleService = {
       notes?: string;
     }
   ): Promise<VehicleDocumentItem> {
+    const optimizedFile = await compressDocumentFile(payload.file);
     const form = new FormData();
     form.append("doc_type", payload.doc_type);
-    form.append("file", payload.file);
+    form.append("file", optimizedFile);
     if (payload.title) form.append("title", payload.title);
     if (payload.reference_number) form.append("reference_number", payload.reference_number);
     if (payload.issuer_name) form.append("issuer_name", payload.issuer_name);

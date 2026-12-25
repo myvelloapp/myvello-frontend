@@ -71,6 +71,7 @@ export async function autoFetchAndCutoutVehicleImage(params: {
   vehicleClass?: string;
   vehicleId?: number;
   onStatus?: (label: string) => void;
+  onProgress?: (percent: number | null) => void;
 }): Promise<{ imageUrl: string; slug: string | null; dominantTint?: string | null } | null> {
   const maker = params.maker.trim();
   const model = params.model.trim();
@@ -84,6 +85,7 @@ export async function autoFetchAndCutoutVehicleImage(params: {
 
   try {
     params.onStatus?.("Finding best car photo...");
+    params.onProgress?.(4);
     const resolved = await vehicleService.autoResolveImage({
       maker,
       model,
@@ -152,20 +154,24 @@ export async function autoFetchAndCutoutVehicleImage(params: {
     const alreadyClear = await blobAlreadyTransparent(rawBlob);
     if (alreadyClear) {
       params.onStatus?.("Optimizing transparent WebP...");
+      params.onProgress?.(85);
       finalFile = await optimizeCutoutBlobToCompactWebp(rawBlob, slugName);
     } else {
       try {
         finalFile = await removeVehicleBackground(rawBlob, slugName, (p) => {
-          params.onStatus?.(`${p.stage} (${p.percent}%)`);
+          params.onStatus?.(p.stage);
+          params.onProgress?.(p.percent);
         });
       } catch (bgErr) {
         console.warn("AI background removal failed, saving compact original WebP:", bgErr);
         params.onStatus?.("Optimizing compact car WebP...");
+        params.onProgress?.(85);
         finalFile = await optimizeCutoutBlobToCompactWebp(rawBlob, slugName);
       }
     }
 
     params.onStatus?.("Saving compact WebP...");
+    params.onProgress?.(95);
     const saved = await vehicleService.saveCatalogImage({
       maker,
       model,

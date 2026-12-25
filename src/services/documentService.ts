@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api";
+import { compressDocumentFile } from "@/lib/compressDocumentFile";
 import type {
   DocumentIndexResponse,
   DocumentMetadataField,
@@ -99,7 +100,8 @@ export const documentService = {
     if (payload.is_pinned != null) form.append("is_pinned", payload.is_pinned ? "1" : "0");
     if (payload.force_create) form.append("force_create", "1");
 
-    payload.files.forEach((file, idx) => {
+    const compressedFiles = await Promise.all(payload.files.map((f) => compressDocumentFile(f)));
+    compressedFiles.forEach((file, idx) => {
       form.append(`files[${idx}]`, file);
       const thumb = payload.thumbnails?.[idx];
       if (thumb) {
@@ -168,7 +170,8 @@ export const documentService = {
     if (options.expiry_date) form.append("expiry_date", options.expiry_date);
     if (options.next_renewal_date) form.append("next_renewal_date", options.next_renewal_date);
 
-    options.files.forEach((file, idx) => {
+    const compressedFiles = await Promise.all(options.files.map((f) => compressDocumentFile(f)));
+    compressedFiles.forEach((file, idx) => {
       form.append(`files[${idx}]`, file);
       const thumb = options.thumbnails?.[idx];
       if (thumb) form.append(`thumbnails[${idx}]`, thumb);

@@ -216,6 +216,7 @@ export function VehicleFormWizard() {
   const [catalogImageSlug, setCatalogImageSlug] = useState<string | null>(null);
   const [isAutoFetchingPhoto, setIsAutoFetchingPhoto] = useState(false);
   const [autoPhotoStatus, setAutoPhotoStatus] = useState<string | null>(null);
+  const [autoPhotoProgress, setAutoPhotoProgress] = useState<number | null>(null);
 
   // Private User-Uploaded Own Vehicle Photo (NEVER shared into global catalog!)
   const [customPhotoFile, setCustomPhotoFile] = useState<File | null>(null);
@@ -455,6 +456,7 @@ export function VehicleFormWizard() {
       attemptedImageKeysRef.current.add(normKey);
       setIsAutoFetchingPhoto(true);
       setAutoPhotoStatus("Checking garage image cache...");
+      setAutoPhotoProgress(2);
       const res = await autoFetchAndCutoutVehicleImage({
         maker: m,
         model: mod,
@@ -466,6 +468,9 @@ export function VehicleFormWizard() {
         onStatus: (label) => {
           if (!cancelled) setAutoPhotoStatus(label);
         },
+        onProgress: (percent) => {
+          if (!cancelled) setAutoPhotoProgress(percent);
+        },
       });
       if (!cancelled) {
         if (res?.imageUrl) {
@@ -475,6 +480,7 @@ export function VehicleFormWizard() {
         }
         setIsAutoFetchingPhoto(false);
         setAutoPhotoStatus(null);
+        setAutoPhotoProgress(null);
       }
     }, 450);
 
@@ -629,12 +635,14 @@ export function VehicleFormWizard() {
     const rawFile = files[0];
     setIsUploadingCustomPhoto(true);
     setAutoPhotoStatus("Processing your photo privately...");
+    setAutoPhotoProgress(5);
 
     try {
       let processed: File;
       try {
         processed = await removeVehicleBackground(rawFile, "my-vehicle", (p) => {
-          setAutoPhotoStatus(`${p.stage} (${p.percent}%)`);
+          setAutoPhotoStatus(p.stage);
+          setAutoPhotoProgress(p.percent);
         });
       } catch {
         processed = await optimizeCutoutBlobToCompactWebp(rawFile, "my-vehicle");
@@ -657,6 +665,7 @@ export function VehicleFormWizard() {
     } finally {
       setIsUploadingCustomPhoto(false);
       setAutoPhotoStatus(null);
+      setAutoPhotoProgress(null);
       if (customPhotoInputRef.current) customPhotoInputRef.current.value = "";
     }
   };
@@ -1206,38 +1215,63 @@ export function VehicleFormWizard() {
             </div>
 
             {/* Status / Detection Banners */}
-            {(isScanning || isFetchingLink || isAutoFetchingPhoto || isUploadingCustomPhoto || detectionStatus || scanError) && (
-              <div
-                className={cn(
-                  "rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs",
-                  scanError
-                    ? "bg-rose-50 border-rose-200 text-rose-700 font-semibold"
-                    : "bg-[#FCEEF1] border-[#F7E5E9] text-[#6B0F2B] font-bold"
-                )}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  {scanError ? (
-                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  ) : isScanning || isFetchingLink || isAutoFetchingPhoto || isUploadingCustomPhoto ? (
-                    <Loader2 className="w-4 h-4 text-[#881337] animate-spin shrink-0" />
-                  ) : (
-                    <Sparkles className="w-4 h-4 text-[#881337] shrink-0" />
+            {(isScanning || isFetchingLink || isAutoFetchingPhoto || isUploadingCustomPhoto || detectionStatus || scanError) && (() => {
+              const showPhotoProgress =
+                !scanError &&
+                (isAutoFetchingPhoto || isUploadingCustomPhoto) &&
+                typeof autoPhotoProgress === "number";
+              const clampedPct = showPhotoProgress
+                ? Math.max(0, Math.min(100, Math.round(autoPhotoProgress)))
+                : 0;
+
+              return (
+                <div
+                  className={cn(
+                    "rounded-2xl border px-3.5 py-2.5 text-xs space-y-2",
+                    scanError
+                      ? "bg-rose-50 border-rose-200 text-rose-700 font-semibold"
+                      : "bg-[#FCEEF1] border-[#F7E5E9] text-[#6B0F2B] font-bold"
                   )}
-                  <span className="truncate">
-                    {scanError || (isAutoFetchingPhoto || isUploadingCustomPhoto ? autoPhotoStatus : detectionStatus)}
-                  </span>
+                >
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {scanError ? (
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                      ) : isScanning || isFetchingLink || isAutoFetchingPhoto || isUploadingCustomPhoto ? (
+                        <Loader2 className="w-4 h-4 text-[#881337] animate-spin shrink-0" />
+                      ) : (
+                        <Sparkles className="w-4 h-4 text-[#881337] shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {scanError || (isAutoFetchingPhoto || isUploadingCustomPhoto ? autoPhotoStatus : detectionStatus)}
+                      </span>
+                    </div>
+                    {showPhotoProgress && (
+                      <span className="text-[11px] font-black tabular-nums text-[#881337] shrink-0">
+                        {clampedPct}%
+                      </span>
+                    )}
+                    {scanError && (
+                      <button
+                        type="button"
+                        onClick={() => setScanError(null)}
+                        className="p-0.5 text-rose-400 hover:text-rose-700 cursor-pointer shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {showPhotoProgress && (
+                    <div className="h-1.5 w-full rounded-full bg-[#881337]/15 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#881337] transition-[width] duration-200"
+                        style={{ width: `${Math.max(clampedPct, 4)}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
-                {scanError && (
-                  <button
-                    type="button"
-                    onClick={() => setScanError(null)}
-                    className="p-0.5 text-rose-400 hover:text-rose-700 cursor-pointer shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
+              );
+            })()}
 
             {/* Duplicate Vehicle Guard Banner (Exact EMI / Documents Standard) */}
             {duplicateVehicleMatch && (
@@ -2672,11 +2706,28 @@ export function VehicleFormWizard() {
                     className="max-h-28 w-auto object-contain drop-shadow-[0_10px_14px_rgba(74,13,29,0.25)]"
                   />
                 ) : isAutoFetchingPhoto || isUploadingCustomPhoto ? (
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 border border-[#F7E5E9] text-[11px] font-bold text-[#881337]">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                    <span className="truncate max-w-[200px]">
-                      {autoPhotoStatus || "Auto-fetching car photo..."}
-                    </span>
+                  <div className="w-full max-w-[230px] rounded-2xl bg-white/95 border border-[#F7E5E9] px-3 py-2.5 space-y-2 shadow-2xs">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#881337]">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        <span className="truncate">
+                          {autoPhotoStatus || "Auto-fetching car photo..."}
+                        </span>
+                      </div>
+                      {typeof autoPhotoProgress === "number" && (
+                        <span className="font-black tabular-nums shrink-0">
+                          {Math.max(0, Math.min(100, Math.round(autoPhotoProgress)))}%
+                        </span>
+                      )}
+                    </div>
+                    {typeof autoPhotoProgress === "number" && (
+                      <div className="h-1.5 w-full rounded-full bg-[#881337]/15 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#881337] transition-[width] duration-200"
+                          style={{ width: `${Math.max(4, Math.min(100, Math.round(autoPhotoProgress)))}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="w-12 h-12 rounded-2xl bg-[#FCEEF1]/80 border border-[#F7E5E9] flex items-center justify-center text-[#881337]/75">
