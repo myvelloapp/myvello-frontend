@@ -513,8 +513,10 @@ export function VehicleInspectionViewer({
           activeSlide && (
             <div
               className={cn(
-                "w-full h-full flex items-center justify-center",
-                isZoomed ? "overflow-auto cursor-zoom-out" : "overflow-hidden cursor-zoom-in"
+                "w-full h-full",
+                isZoomed
+                  ? "block overflow-auto cursor-zoom-out text-center"
+                  : "flex items-center justify-center overflow-hidden cursor-zoom-in"
               )}
               onClick={() => setIsZoomed((z) => !z)}
             >
@@ -523,9 +525,9 @@ export function VehicleInspectionViewer({
                 src={activeSlide.imageUrl}
                 alt={`${activeMeta?.label || activeDoc.title} — Page ${activeSlide.pageNumber}`}
                 className={cn(
-                  "rounded-xl shadow-2xl bg-white transition-transform duration-200 select-none",
+                  "rounded-xl shadow-2xl bg-white select-none",
                   isZoomed
-                    ? "max-w-none w-[160%] sm:w-[140%] h-auto"
+                    ? "inline-block max-w-none w-[160%] sm:w-[140%] h-auto my-2"
                     : "max-w-full max-h-full object-contain"
                 )}
                 draggable={false}
