@@ -581,9 +581,10 @@ export function Sidebar() {
                     {displayName}
                   </span>
                   {flags.enforce_plan_limits ? (() => {
-                    const planId = String(
+                    const rawPlanId = String(
                       (authUser as { current_plan_id?: string } | null)?.current_plan_id || "free"
                     ).toLowerCase();
+                    const planId = rawPlanId === "family" ? "ultra" : rawPlanId;
                     const planLabel =
                       planId === "ultra"
                         ? "Ultra Account"
@@ -595,13 +596,18 @@ export function Sidebar() {
                         className={cn(
                           "text-[10px] font-bold tracking-wide inline-flex items-center gap-1 leading-tight mt-0.5 truncate",
                           planId === "ultra"
-                            ? "text-emerald-600"
+                            ? "text-[#141210]"
                             : planId === "pro"
                             ? "text-[#B45309]"
                             : "text-slate-400"
                         )}
                       >
-                        <Crown className="w-3 h-3 shrink-0" />
+                        <Crown
+                          className={cn(
+                            "w-3 h-3 shrink-0",
+                            planId === "ultra" && "text-amber-500"
+                          )}
+                        />
                         <span>{planLabel}</span>
                       </span>
                     );

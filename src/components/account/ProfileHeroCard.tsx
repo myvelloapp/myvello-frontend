@@ -278,23 +278,34 @@ export function ProfileHeroCard() {
                 <span>Verified Account</span>
               </span>
               {flags.enforce_plan_limits && (() => {
-                const planId = String(
+                const rawPlanId = String(
                   (user as { current_plan_id?: string } | null)?.current_plan_id || "free"
                 ).toLowerCase();
+                const planId = rawPlanId === "family" ? "ultra" : rawPlanId;
+                const planLabel = planId === "ultra" ? "Ultra" : planId === "pro" ? "Pro" : "Free";
                 return (
                   <Link
                     href="/account/billing"
                     className={cn(
-                      "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider border transition-opacity hover:opacity-85",
+                      "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border transition-opacity hover:opacity-85",
                       planId === "ultra"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        ? "bg-[#141210] text-amber-300 border-[#292524]"
                         : planId === "pro"
-                        ? "bg-amber-50 text-[#92400E] border-amber-300"
-                        : "bg-stone-100 text-stone-600 border-stone-200"
+                        ? "bg-amber-50 text-[#92400E] border-amber-200/90"
+                        : "bg-[#F3EFE8] text-stone-600 border-[#E7E5E0]"
                     )}
                   >
-                    <Crown className="w-3 h-3" />
-                    <span>{planId}</span>
+                    <Crown
+                      className={cn(
+                        "w-3 h-3 shrink-0",
+                        planId === "ultra"
+                          ? "text-amber-400"
+                          : planId === "pro"
+                          ? "text-[#B45309]"
+                          : "text-stone-400"
+                      )}
+                    />
+                    <span>{planLabel}</span>
                   </Link>
                 );
               })()}
