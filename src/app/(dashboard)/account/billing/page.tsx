@@ -237,14 +237,13 @@ function BillingContent() {
     return maxSave;
   }, [data?.plans]);
 
-  const quotaRows = data
+  const quotaRows: Array<{ label: string; used: number; limit?: number; unit?: string }> = data
     ? [
         { label: "EMIs & Loans", used: data.usage.emis, limit: data.current_plan.limits.emis },
         { label: "Vehicles", used: data.usage.vehicles, limit: data.current_plan.limits.vehicles },
         { label: "Subscriptions", used: data.usage.subscriptions, limit: data.current_plan.limits.subscriptions },
         { label: "Documents", used: data.usage.documents, limit: data.current_plan.limits.documents },
         { label: "Family Members", used: data.usage.family_members, limit: data.current_plan.limits.family_members },
-        { label: "Cloud Storage", used: data.usage.storage_mb, limit: data.current_plan.limits.storage_mb, unit: "MB" },
       ]
     : [];
 

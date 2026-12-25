@@ -106,7 +106,7 @@ export function BillingBodySkeleton() {
             <div className={cn("h-3 w-16 rounded", t.blockSoft)} />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
+            {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="rounded-xl bg-white border border-slate-100 p-3 space-y-2">
                 <div className={cn("h-2.5 w-20 rounded", t.blockSoft)} />
                 <div className={cn("h-4 w-16 rounded", t.blockStrong)} />
