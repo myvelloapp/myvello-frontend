@@ -16,7 +16,7 @@ export function GarageShieldIcon({ className, filled = false }: GarageShieldIcon
   if (filled) {
     return (
       <svg
-        viewBox="0 0 24 24"
+        viewBox="1.4 1.3 21.2 21.2"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={className}
@@ -76,7 +76,7 @@ export function GarageShieldIcon({ className, filled = false }: GarageShieldIcon
 
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="1.4 1.3 21.2 21.2"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
