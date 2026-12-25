@@ -598,7 +598,7 @@ export default function AdminUsersPage() {
                               <PlanBadge planId={planId} />
                               {planId !== "free" && u.plan_expires_at && (
                                 <p className="text-[10px] text-stone-400 mt-0.5">
-                                  Exp {new Date(u.plan_expires_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                                  Exp {new Date(u.plan_expires_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                                 </p>
                               )}
                             </div>
