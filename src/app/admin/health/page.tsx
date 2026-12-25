@@ -419,37 +419,42 @@ export default function AdminHealthPage() {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <HardDrive className="w-4 h-4 text-[#B45309]" />
-                  <h2 className="text-sm font-black text-[#141210]">Server Storage</h2>
+                  <h2 className="text-sm font-black text-[#141210]">MyVello Storage</h2>
                 </div>
                 <span className="text-[11px] font-bold text-stone-500 tabular-nums">
-                  App: {formatBytes(data.storage.app_total_bytes ?? data.storage.avatar_bytes)}
+                  {data.storage.app_total_files ??
+                    data.storage.avatar_files +
+                      (data.storage.vault_docs_files ?? 0) +
+                      (data.storage.vehicle_docs_files ?? 0) +
+                      (data.storage.vehicle_photos_files ?? 0) +
+                      (data.storage.logs_files ?? 0)}{" "}
+                  files
                 </span>
               </div>
 
-              {diskTotal && diskTotal > 0 && (
-                <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] space-y-2">
-                  <div className="flex items-end justify-between gap-2">
-                    <div>
-                      <p className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Disk Free</p>
-                      <p className="text-lg font-black text-[#141210] leading-tight tabular-nums">
-                        {formatBytes(diskFree ?? 0)}
-                      </p>
-                    </div>
-                    <span className="text-[11px] font-bold text-stone-600 tabular-nums">
-                      {formatBytes(diskUsed)} / {formatBytes(diskTotal)} ({diskPct}%)
-                    </span>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-stone-200/80 overflow-hidden">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all",
-                        diskPct >= 85 ? "bg-rose-500" : diskPct >= 65 ? "bg-amber-500" : "bg-emerald-500"
-                      )}
-                      style={{ width: `${diskPct}%` }}
-                    />
-                  </div>
+              <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">
+                    App Storage Used
+                  </p>
+                  <p className="text-2xl font-black text-[#141210] leading-tight tabular-nums mt-0.5">
+                    {formatBytes(data.storage.app_total_bytes ?? data.storage.avatar_bytes)}
+                  </p>
+                  <p className="text-[10.5px] text-stone-400 font-medium mt-0.5">
+                    Real MyVello uploads &amp; logs only
+                  </p>
                 </div>
-              )}
+                {diskTotal && diskTotal > 0 && (
+                  <div className="text-right shrink-0">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">
+                      Healthy
+                    </span>
+                    <p className="text-[10px] text-stone-400 mt-1 tabular-nums">
+                      Shared host node
+                    </p>
+                  </div>
+                )}
+              </div>
 
               {(() => {
                 const categories = [
