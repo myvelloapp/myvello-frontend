@@ -1,4 +1,5 @@
 import apiClient from "@/lib/api";
+import { compressAvatarFile } from "@/lib/compressDocumentFile";
 import { ApiResponse } from "@/types";
 
 export interface NotificationPreferences {
@@ -83,8 +84,9 @@ export const profileService = {
       });
       return response.data.data.profile_photo;
     } else {
+      const optimizedAvatar = await compressAvatarFile(avatarData);
       const formData = new FormData();
-      formData.append("avatar", avatarData);
+      formData.append("avatar", optimizedAvatar);
       const response = await apiClient.post<ApiResponse<{ profile_photo: string }>>("/profile/avatar", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });

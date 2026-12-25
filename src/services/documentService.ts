@@ -1,5 +1,8 @@
 import { apiClient } from "@/lib/api";
-import { compressDocumentFile } from "@/lib/compressDocumentFile";
+import {
+  compressDocumentFiles,
+  compressFilesForAiScan,
+} from "@/lib/compressDocumentFile";
 import type {
   DocumentIndexResponse,
   DocumentMetadataField,
@@ -100,7 +103,7 @@ export const documentService = {
     if (payload.is_pinned != null) form.append("is_pinned", payload.is_pinned ? "1" : "0");
     if (payload.force_create) form.append("force_create", "1");
 
-    const compressedFiles = await Promise.all(payload.files.map((f) => compressDocumentFile(f)));
+    const compressedFiles = await compressDocumentFiles(payload.files);
     compressedFiles.forEach((file, idx) => {
       form.append(`files[${idx}]`, file);
       const thumb = payload.thumbnails?.[idx];
@@ -170,7 +173,7 @@ export const documentService = {
     if (options.expiry_date) form.append("expiry_date", options.expiry_date);
     if (options.next_renewal_date) form.append("next_renewal_date", options.next_renewal_date);
 
-    const compressedFiles = await Promise.all(options.files.map((f) => compressDocumentFile(f)));
+    const compressedFiles = await compressDocumentFiles(options.files);
     compressedFiles.forEach((file, idx) => {
       form.append(`files[${idx}]`, file);
       const thumb = options.thumbnails?.[idx];
@@ -237,7 +240,7 @@ export const documentService = {
     files: File[]
   ): Promise<{ available: boolean; fallback: boolean; data?: T; message?: string }> {
     const form = new FormData();
-    const batch = files.slice(0, 4);
+    const batch = await compressFilesForAiScan(files.slice(0, 4));
     batch.forEach((file, idx) => {
       form.append(`files[${idx}]`, file);
     });

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api";
+import { compressFilesForAiScan } from "@/lib/compressDocumentFile";
 import {
   omniParser,
   type CaptureSource,
@@ -203,7 +204,7 @@ export const detectedEventService = {
     message?: string;
   }> {
     const form = new FormData();
-    const batch = files.slice(0, 4);
+    const batch = await compressFilesForAiScan(files.slice(0, 4));
     batch.forEach((file, idx) => {
       form.append(`files[${idx}]`, file);
     });

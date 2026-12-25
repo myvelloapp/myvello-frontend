@@ -37,6 +37,7 @@ import { ReminderTimePickerPanel } from "@/components/common/ReminderTimePickerP
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { autoFetchAndCutoutVehicleImage } from "@/lib/vehicles/autoCarImage";
+import { compressDocumentFile } from "@/lib/compressDocumentFile";
 import {
   optimizeCutoutBlobToCompactWebp,
   removeVehicleBackground,
@@ -933,8 +934,11 @@ export function VehicleFormWizard() {
               form.append(k, typeof v === "boolean" ? (v ? "1" : "0") : String(v));
             }
           });
-          stagedDocs.forEach((doc) => {
-            form.append("initial_files[]", doc.file);
+          const compressedInitialFiles = await Promise.all(
+            stagedDocs.map((doc) => compressDocumentFile(doc.file))
+          );
+          stagedDocs.forEach((doc, idx) => {
+            form.append("initial_files[]", compressedInitialFiles[idx]);
             form.append("initial_doc_types[]", doc.docType);
           });
           if (customPhotoFile) {

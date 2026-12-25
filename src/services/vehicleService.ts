@@ -1,5 +1,8 @@
 import apiClient from "@/lib/api";
-import { compressDocumentFile } from "@/lib/compressDocumentFile";
+import {
+  compressDocumentFile,
+  compressFilesForAiScan,
+} from "@/lib/compressDocumentFile";
 import type {
   Vehicle,
   VehicleChallanItem,
@@ -72,7 +75,8 @@ export const vehicleService = {
     rto: VehicleLookupResponse["rto"] | null;
   }> {
     const form = new FormData();
-    files.forEach((f) => form.append("files[]", f));
+    const optimizedFiles = await compressFilesForAiScan(files);
+    optimizedFiles.forEach((f) => form.append("files[]", f));
     const response = await apiClient.post<
       ApiResponse<{ extracted: Record<string, string>; rto: VehicleLookupResponse["rto"] | null }>
     >("/vehicles/analyze", form, {
