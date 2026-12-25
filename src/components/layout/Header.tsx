@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Menu,
@@ -15,6 +16,7 @@ import { NavRemindersIcon, NavSettingsIcon } from "@/components/icons/NavIcons";
 import { useNotifications } from "@/context/NotificationContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAppNavigation } from "@/context/NavigationContext";
+import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { BackButton } from "@/components/common/BackButton";
 import {
@@ -45,6 +47,7 @@ export function Header({
   const router = useRouter();
   const pathname = usePathname();
   const { goBack } = useAppNavigation();
+  const { user } = useAuth();
   const {
     notifications,
     unreadCount,
@@ -309,21 +312,47 @@ export function Header({
                 type="button"
                 onClick={onOpenMobileMenu}
                 className={cn(
-                  "w-11 h-11 rounded-[15px] bg-white/95 hover:bg-white text-slate-800 border border-white/80 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                  "relative w-9.5 h-9.5 rounded-full border-2 overflow-hidden flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0",
                   isDashboardTheme
-                    ? "shadow-[0_4px_18px_-4px_rgba(20,18,16,0.22)]"
+                    ? "bg-[#141210] border-[#FCD34D] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.45)]"
                     : isSubscriptionTheme
-                    ? "shadow-[0_4px_18px_-4px_rgba(46,16,101,0.28)]"
+                    ? "bg-[#1E1042] border-[#C4B5FD] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.45)]"
                     : isDocumentTheme
-                    ? "shadow-[0_4px_18px_-4px_rgba(120,53,15,0.26)]"
+                    ? "bg-[#451A03] border-[#FDBA74] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.45)]"
                     : isVehicleTheme
-                    ? "shadow-[0_4px_18px_-4px_rgba(74,13,29,0.28)]"
-                    : "shadow-[0_4px_18px_-4px_rgba(2,54,27,0.22)]"
+                    ? "bg-[#4A0D1D] border-[#FDA4AF] shadow-[0_4px_14px_-4px_rgba(74,13,29,0.5)]"
+                    : "bg-[#02361B] border-[#6EE7B7] shadow-[0_4px_14px_-4px_rgba(2,54,27,0.45)]"
                 )}
-                aria-label="Open menu"
-                title="Menu"
+                aria-label="Open account menu"
+                title={user?.name || "Menu"}
               >
-                <Menu className="w-5 h-5" />
+                {user?.profile_photo ? (
+                  <Image
+                    src={user.profile_photo}
+                    alt={user?.name || "Account"}
+                    width={38}
+                    height={38}
+                    unoptimized
+                    className="w-full h-full rounded-full object-cover"
+                  />
+                ) : (
+                  <span
+                    className={cn(
+                      "w-full h-full rounded-full text-xs font-black flex items-center justify-center",
+                      isDashboardTheme
+                        ? "bg-gradient-to-tr from-[#44403C] to-[#141210] text-amber-300"
+                        : isSubscriptionTheme
+                        ? "bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95] text-white"
+                        : isDocumentTheme
+                        ? "bg-gradient-to-tr from-[#FB923C] to-[#C2410C] text-white"
+                        : isVehicleTheme
+                        ? "bg-gradient-to-tr from-[#9F1239] to-[#4A0D1D] text-white"
+                        : "bg-gradient-to-tr from-[#1C9E30] to-[#005E35] text-white"
+                    )}
+                  >
+                    {user?.name ? user.name.trim().charAt(0).toUpperCase() : "J"}
+                  </span>
+                )}
               </button>
             ) : null}
           </div>
@@ -367,7 +396,7 @@ export function Header({
               size="sm"
               theme={activeUiTheme}
             />
-            <span className="font-extrabold text-[13px] text-slate-800 truncate max-w-[130px] sm:max-w-[170px] text-left">
+            <span className="font-extrabold text-[13px] text-slate-800 truncate max-w-[140px] sm:max-w-[170px] text-left">
               {activeWorkspace.name}
             </span>
             <ChevronDown
@@ -403,7 +432,7 @@ export function Header({
         </div>
         )}
 
-        {/* Notification Bell (Desktop only; omitted when hideNotifications is true or in popup mode) */}
+        {/* Notification Bell (Desktop popover; omitted when hideNotifications is true or in popup mode) */}
         {!hideNotifications && (
           <div ref={containerRef} className="relative hidden lg:block">
           <button

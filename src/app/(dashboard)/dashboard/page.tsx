@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import Image from "next/image";
 import { Calendar, Menu, X } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
@@ -468,14 +470,28 @@ function DashboardContent() {
       <div className="relative flex flex-col">
         {/* Mobile Fixed Top Bar (Outside sticky z-10 hero so dropdown always floats above sheet & calendar orb) */}
         <div className="lg:hidden fixed top-0 left-0 right-0 z-40 min-h-18 sm:min-h-18 pt-[max(env(safe-area-inset-top,0px),0.625rem)] pb-1.5 sm:pt-0 sm:pb-0 px-3.5 sm:px-6 flex items-center justify-between select-none pointer-events-none">
+          {/* PhonePe-style ultra-clean mobile hero top bar: Avatar (opens drawer) + Workspace pill */}
           <button
             type="button"
             onClick={handleOpenMobileMenu}
-            aria-label="Open menu"
-            title="Menu"
-            className="pointer-events-auto w-11 h-11 rounded-[15px] bg-white/95 hover:bg-white text-slate-800 border border-white/80 backdrop-blur-md shadow-[0_4px_18px_-4px_rgba(10,9,8,0.32)] flex items-center justify-center cursor-pointer active:scale-95 transition-all touch-manipulation"
+            aria-label="Open account menu"
+            title={user?.name || "Menu"}
+            className="pointer-events-auto relative w-9.5 h-9.5 rounded-full bg-[#141210] border-2 border-[#FCD34D] shadow-[0_4px_14px_-4px_rgba(10,9,8,0.45)] overflow-hidden flex items-center justify-center active:scale-95 transition-all touch-manipulation shrink-0 cursor-pointer"
           >
-            <Menu className="w-5 h-5" />
+            {user?.profile_photo ? (
+              <Image
+                src={user.profile_photo}
+                alt={user?.name || "Account"}
+                width={38}
+                height={38}
+                unoptimized
+                className="w-full h-full rounded-full object-cover"
+              />
+            ) : (
+              <span className="w-full h-full rounded-full bg-gradient-to-tr from-[#44403C] to-[#141210] text-amber-300 text-xs font-black flex items-center justify-center">
+                {user?.name ? user.name.trim().charAt(0).toUpperCase() : "J"}
+              </span>
+            )}
           </button>
 
           <DashboardWorkspaceSwitcher

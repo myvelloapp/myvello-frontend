@@ -208,30 +208,32 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
     },
   ];
 
+  const isDashboardActive = pathname === "/dashboard";
   const isEmiActive = pathname.startsWith("/emis");
   const isSubscriptionsActive = pathname.startsWith("/subscriptions");
   const isDocumentsActive = pathname.startsWith("/documents");
   const isNotificationActive = pathname === "/notifications";
-  const isFamilyActive = pathname.startsWith("/family");
-  const isAccountActive =
-    pathname.startsWith("/account") ||
-    pathname === "/settings" ||
-    pathname === "/payment-history";
 
   const dockCircleSizeClass = isCompact
-    ? "w-8.5 h-8.5"
-    : "w-10.5 h-10.5 sm:w-11 sm:h-11";
+    ? "w-9 h-9"
+    : "w-11 h-11";
   const dockIconSizeClass = isCompact
-    ? "w-4.5 h-4.5"
-    : "w-5 h-5 sm:w-5.5 sm:h-5.5";
+    ? "w-[18px] h-[18px]"
+    : "w-[21px] h-[21px]";
 
   const dockItems: {
     label: string;
     href: string;
     active: boolean;
     icon: React.ComponentType<{ className?: string }>;
-    showBadgeDot?: boolean;
+    badgeCount?: number;
   }[] = [
+    {
+      label: "Dashboard",
+      href: "/dashboard",
+      active: isDashboardActive,
+      icon: isDashboardActive ? NavDashboardIcon.Active : NavDashboardIcon.Outline,
+    },
     {
       label: "Garage Management",
       href: "/vehicles",
@@ -257,17 +259,11 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
       icon: isDocumentsActive ? NavDocumentsIcon.Active : NavDocumentsIcon.Outline,
     },
     {
-      label: "Notifications",
+      label: "Reminders",
       href: "/notifications",
       active: isNotificationActive,
       icon: isNotificationActive ? NavRemindersIcon.Active : NavRemindersIcon.Outline,
-      showBadgeDot: unreadCount > 0,
-    },
-    {
-      label: "Groups",
-      href: "/family",
-      active: isFamilyActive,
-      icon: isFamilyActive ? NavGroupsIcon.Active : NavGroupsIcon.Outline,
+      badgeCount: unreadCount > 0 ? unreadCount : undefined,
     },
   ];
 
@@ -812,11 +808,11 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
         )}
         aria-label="Mobile Navigation"
       >
-        {dockItems.map(({ label, href, active, icon: Icon, showBadgeDot }) => (
+        {dockItems.map(({ label, href, active, icon: Icon, badgeCount }) => (
           <Link
             key={href}
             href={href}
-            className="relative flex items-center justify-center flex-1 min-w-0 min-h-[38px] sm:min-h-[44px] touch-manipulation active:scale-90 transition-transform"
+            className="relative flex items-center justify-center flex-1 min-w-0 min-h-[40px] sm:min-h-[44px] touch-manipulation active:scale-90 transition-transform"
             aria-label={label}
           >
             <div
@@ -824,14 +820,17 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                 "transition-all duration-300 flex items-center justify-center rounded-full aspect-square",
                 dockCircleSizeClass,
                 active
-                  ? href === "/subscriptions" ||
-                    (href !== "/emis" && href !== "/documents" && href !== "/vehicles" && isSubscriptionTheme)
+                  ? href === "/dashboard" ||
+                    (href === "/notifications" && isDashboardTheme)
+                    ? "bg-[#F4F1EB] text-[#B45309] shadow-2xs border border-[#DFD8C8] font-bold"
+                    : href === "/subscriptions" ||
+                      (href === "/notifications" && isSubscriptionTheme)
                     ? "bg-[#EFEAFE] text-[#5B21B6] shadow-2xs border border-violet-200/80 font-bold"
                     : href === "/documents" ||
-                      (href !== "/emis" && href !== "/subscriptions" && href !== "/vehicles" && isDocumentTheme)
+                      (href === "/notifications" && isDocumentTheme)
                     ? "bg-[#FFF4DB] text-[#9A3412] shadow-2xs border border-amber-200/85 font-bold"
                     : href === "/vehicles" ||
-                      (href !== "/emis" && href !== "/subscriptions" && href !== "/documents" && isVehicleTheme)
+                      (href === "/notifications" && isVehicleTheme)
                     ? "bg-[#FCEEF1] text-[#881337] shadow-2xs border border-[#F5D5DC] font-bold"
                     : "bg-emerald-50 text-emerald-800 shadow-2xs border border-emerald-200/60 font-bold"
                   : "text-slate-500 hover:text-slate-900"
@@ -840,98 +839,32 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
               <div className="relative flex items-center justify-center">
                 <Icon
                   className={cn(
-                    "stroke-[2.2] transition-all duration-300",
+                    "transition-all duration-300",
                     dockIconSizeClass
                   )}
                 />
-                {showBadgeDot && (
+                {badgeCount && badgeCount > 0 && (
                   <span
                     className={cn(
-                      "absolute -top-0.5 -right-0.5 rounded-full bg-rose-500 ring-2 ring-white shadow-2xs transition-all duration-300",
-                      isCompact ? "w-2 h-2" : "w-2.5 h-2.5"
+                      "absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9px] font-black leading-none flex items-center justify-center ring-2 ring-white shadow-xs",
+                      isDashboardTheme
+                        ? "bg-[#B45309]"
+                        : isSubscriptionTheme
+                        ? "bg-[#7C3AED]"
+                        : isDocumentTheme
+                        ? "bg-[#EA580C]"
+                        : isVehicleTheme
+                        ? "bg-[#881337]"
+                        : "bg-[#009345]"
                     )}
-                  />
+                  >
+                    {badgeCount > 9 ? "9+" : badgeCount}
+                  </span>
                 )}
               </div>
             </div>
           </Link>
         ))}
-
-        {/* 6th Icon: Account (Instagram-Style Avatar Circle) */}
-        <Link
-          href="/account"
-          className="flex items-center justify-center flex-1 min-w-0 min-h-[38px] sm:min-h-[44px] touch-manipulation active:scale-90 transition-transform"
-          aria-label="Account"
-        >
-          <div
-            className={cn(
-              "transition-all duration-300 flex items-center justify-center rounded-full aspect-square",
-              dockCircleSizeClass,
-              isAccountActive &&
-                (isDashboardTheme
-                  ? "bg-[#F4F1EB] shadow-2xs border border-[#DFD8C8]"
-                  : isSubscriptionTheme
-                  ? "bg-[#EFEAFE] shadow-2xs border border-violet-200/80"
-                  : isDocumentTheme
-                  ? "bg-[#FFF4DB] shadow-2xs border border-amber-200/85"
-                  : isVehicleTheme
-                  ? "bg-[#FCEEF1] shadow-2xs border border-[#F5D5DC]"
-                  : "bg-emerald-50 shadow-2xs border border-emerald-200/60")
-            )}
-          >
-            <div
-              className={cn(
-                "rounded-full aspect-square overflow-hidden flex items-center justify-center font-bold text-xs transition-all duration-300 shadow-2xs",
-                isCompact ? "w-6 h-6" : "w-7 h-7 sm:w-7.5 sm:h-7.5",
-                isAccountActive
-                  ? isDashboardTheme
-                    ? "ring-2 ring-[#B45309] ring-offset-2 ring-offset-white scale-105"
-                    : isSubscriptionTheme
-                    ? "ring-2 ring-[#6D28D9] ring-offset-2 ring-offset-white scale-105"
-                    : isDocumentTheme
-                    ? "ring-2 ring-[#EA580C] ring-offset-2 ring-offset-white scale-105"
-                    : isVehicleTheme
-                    ? "ring-2 ring-[#881337] ring-offset-2 ring-offset-white scale-105"
-                    : "ring-2 ring-emerald-600 ring-offset-2 ring-offset-white scale-105"
-                  : "opacity-85 hover:opacity-100"
-              )}
-            >
-              {user?.profile_photo ? (
-                <Image
-                  src={user.profile_photo}
-                  alt={user?.name || "Account"}
-                  width={isCompact ? 24 : 30}
-                  height={isCompact ? 24 : 30}
-                  unoptimized
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div
-                  className={cn(
-                    "w-full h-full flex items-center justify-center",
-                    isAccountActive
-                      ? isDashboardTheme
-                        ? "bg-[#1C1917] text-amber-300"
-                        : isSubscriptionTheme
-                        ? "bg-[#6D28D9] text-white"
-                        : isDocumentTheme
-                        ? "bg-[#EA580C] text-white"
-                        : isVehicleTheme
-                        ? "bg-[#881337] text-white"
-                        : "bg-[#1C9E30] text-white"
-                      : "bg-slate-200 text-slate-700"
-                  )}
-                >
-                  {user?.name ? (
-                    user.name.charAt(0).toUpperCase()
-                  ) : (
-                    <User className={isCompact ? "w-3.5 h-3.5" : "w-4 h-4"} />
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </Link>
       </nav>
     </>
   );

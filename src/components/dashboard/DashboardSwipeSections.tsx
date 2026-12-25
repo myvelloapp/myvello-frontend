@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,6 +13,9 @@ import {
   AlertCircle,
   Check,
   RotateCcw,
+  MoreHorizontal,
+  Eye,
+  Edit2,
 } from "@/components/icons/SolarIcons";
 import {
   NavGarageIcon,
@@ -97,6 +101,159 @@ function DashboardSectionHeader({
         </button>
       </div>
     </div>
+  );
+}
+
+interface CardMoreMenuProps {
+  theme: "emerald" | "violet";
+  label: string;
+  onView: () => void;
+  onEdit: () => void;
+  onMarkPaid: () => void;
+}
+
+function DashboardCardMoreMenu({
+  theme,
+  label,
+  onView,
+  onEdit,
+  onMarkPaid,
+}: CardMoreMenuProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const isViolet = theme === "violet";
+
+  const openMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (isOpen) {
+      setIsOpen(false);
+      return;
+    }
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (rect) {
+      const menuW = 160;
+      const menuH = 128;
+      const left = Math.max(
+        10,
+        Math.min(window.innerWidth - menuW - 10, rect.right - menuW)
+      );
+      const top =
+        rect.bottom + menuH + 12 > window.innerHeight
+          ? Math.max(10, rect.top - menuH - 6)
+          : rect.bottom + 6;
+      setPos({ top, left });
+    }
+    setIsOpen(true);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutside = (ev: MouseEvent) => {
+      if (
+        menuRef.current?.contains(ev.target as Node) ||
+        triggerRef.current?.contains(ev.target as Node)
+      ) {
+        return;
+      }
+      setIsOpen(false);
+    };
+    const handleClose = () => setIsOpen(false);
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("scroll", handleClose, true);
+    window.addEventListener("resize", handleClose);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("scroll", handleClose, true);
+      window.removeEventListener("resize", handleClose);
+    };
+  }, [isOpen]);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={openMenu}
+        aria-label={label}
+        className={cn(
+          "w-6.5 h-6.5 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-90 touch-manipulation",
+          isOpen
+            ? isViolet
+              ? "bg-violet-100 text-[#5B21B6]"
+              : "bg-emerald-100 text-[#02361B]"
+            : isViolet
+            ? "bg-slate-50 hover:bg-violet-50 text-slate-400 hover:text-[#5B21B6]"
+            : "bg-slate-50 hover:bg-emerald-50 text-slate-400 hover:text-[#02361B]"
+        )}
+      >
+        <MoreHorizontal className="w-3.5 h-3.5" />
+      </button>
+
+      {isOpen &&
+        pos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            onClick={(e) => e.stopPropagation()}
+            style={{ top: pos.top, left: pos.left }}
+            className={cn(
+              "fixed z-[9999] w-[160px] bg-white rounded-[14px] border p-1.5 shadow-[0_14px_34px_-8px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-150 select-none",
+              isViolet ? "border-violet-100/90" : "border-emerald-100/90"
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onView();
+              }}
+              className={cn(
+                "w-full flex items-center gap-2 px-2.5 py-2 rounded-[9px] text-[11.5px] font-bold text-slate-700 cursor-pointer transition-colors text-left",
+                isViolet ? "hover:bg-violet-50 hover:text-[#5B21B6]" : "hover:bg-emerald-50 hover:text-[#02361B]"
+              )}
+            >
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span>View Details</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onEdit();
+              }}
+              className={cn(
+                "w-full flex items-center gap-2 px-2.5 py-2 rounded-[9px] text-[11.5px] font-bold text-slate-700 cursor-pointer transition-colors text-left",
+                isViolet ? "hover:bg-violet-50 hover:text-[#5B21B6]" : "hover:bg-emerald-50 hover:text-[#02361B]"
+              )}
+            >
+              <Edit2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{isViolet ? "Edit Plan" : "Edit EMI"}</span>
+            </button>
+            <div className="my-1 border-t border-slate-100" />
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onMarkPaid();
+              }}
+              className={cn(
+                "w-full flex items-center gap-2 px-2.5 py-2 rounded-[9px] text-[11.5px] font-bold cursor-pointer transition-colors text-left",
+                isViolet
+                  ? "text-[#5B21B6] hover:bg-violet-50"
+                  : "text-emerald-700 hover:bg-emerald-50"
+              )}
+            >
+              <Check className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+              <span>Mark Paid</span>
+            </button>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
@@ -527,13 +684,22 @@ export function EmiSwipeSection({
                 {/* Right Details Column */}
                 <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
                   <div className="space-y-1">
-                    <Link
-                      href={`/emis/${loan.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="font-bold text-slate-900 text-[13.5px] leading-snug truncate block hover:text-emerald-700"
-                    >
-                      {loan.loan_name}
-                    </Link>
+                    <div className="flex items-start justify-between gap-1.5 min-w-0">
+                      <Link
+                        href={`/emis/${loan.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-bold text-slate-900 text-[13.5px] leading-snug truncate block hover:text-emerald-700 flex-1 min-w-0"
+                      >
+                        {loan.loan_name}
+                      </Link>
+                      <DashboardCardMoreMenu
+                        theme="emerald"
+                        label={`Actions for ${loan.loan_name}`}
+                        onView={() => router.push(`/emis/${loan.id}`)}
+                        onEdit={() => router.push(`/emis/${loan.id}?edit=1`)}
+                        onMarkPaid={() => onMarkPaid(loan)}
+                      />
+                    </div>
 
                     <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 truncate">
                       <BankLogo bankName={loan.lender_name} size="xs" />
@@ -736,13 +902,22 @@ export function SubscriptionSwipeSection({
                     </div>
                   </div>
 
-                  <SubscriptionDaysRing
-                    nextPaymentDate={sub.next_payment_date}
-                    billingCycle={sub.billing_cycle}
-                    billingInterval={sub.billing_interval}
-                    fallbackDays={days}
-                    status={sub.status}
-                  />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <SubscriptionDaysRing
+                      nextPaymentDate={sub.next_payment_date}
+                      billingCycle={sub.billing_cycle}
+                      billingInterval={sub.billing_interval}
+                      fallbackDays={days}
+                      status={sub.status}
+                    />
+                    <DashboardCardMoreMenu
+                      theme="violet"
+                      label={`Actions for ${sub.name}`}
+                      onView={() => router.push(`/subscriptions/${sub.id}`)}
+                      onEdit={() => router.push(`/subscriptions/${sub.id}?edit=1`)}
+                      onMarkPaid={() => onRecordPayment(sub)}
+                    />
+                  </div>
                 </div>
 
                 {/* Row 2 */}
