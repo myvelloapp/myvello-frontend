@@ -35,6 +35,26 @@ const STATUS_PILLS = [
   { key: "failed", label: "Failed" },
 ];
 
+function getPlanBadgeStyle(planId: string) {
+  const id = (planId || "").toLowerCase();
+  if (id === "ultra" || id === "family") {
+    return {
+      pill: "bg-[#141210] text-amber-300 border-[#292524]",
+      dot: "bg-amber-400",
+    };
+  }
+  if (id === "pro") {
+    return {
+      pill: "bg-amber-50 text-[#92400E] border-amber-200/90",
+      dot: "bg-[#B45309]",
+    };
+  }
+  return {
+    pill: "bg-[#F3EFE8] text-stone-600 border-[#E7E5E0]",
+    dot: "bg-stone-400",
+  };
+}
+
 export default function AdminSubscriptionsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [kpis, setKpis] = useState({
@@ -87,44 +107,67 @@ export default function AdminSubscriptionsPage() {
       {/* Revenue & Plan KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Est. MRR</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+              Est. MRR
+            </span>
+            <span className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-700 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1.5 tabular-nums">
+          <p className="text-2xl sm:text-3xl font-black text-emerald-700 mt-2 tabular-nums">
             ₹{kpis.mrr.toLocaleString("en-IN")}
           </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-            <IndianRupee className="w-3.5 h-3.5 text-[#B45309]" />
-            <span>Total Revenue</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+              Total Revenue
+            </span>
+            <span className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200/80 text-[#B45309] flex items-center justify-center shrink-0">
+              <IndianRupee className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-[#141210] mt-1.5 tabular-nums">
+          <p className="text-2xl sm:text-3xl font-black text-[#141210] mt-2 tabular-nums">
             ₹{kpis.total_revenue.toLocaleString("en-IN")}
           </p>
         </div>
 
         <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-            <Crown className="w-3.5 h-3.5 text-[#B45309]" />
-            <span>Paid Users</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+              Paid Users
+            </span>
+            <span className="w-7 h-7 rounded-lg bg-[#141210] border border-[#292524] text-amber-300 flex items-center justify-center shrink-0">
+              <Crown className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-[#B45309] mt-1.5 tabular-nums">
+          <p className="text-2xl sm:text-3xl font-black text-[#141210] mt-2 tabular-nums">
             {kpis.paid_users}
           </p>
-          <p className="text-[11px] font-semibold text-stone-400 mt-0.5">
-            Pro: {kpis.pro_users} · Ultra: {kpis.ultra_users}
-          </p>
+          <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/90 text-[#92400E] text-[10px] font-extrabold tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" />
+              Pro: {kpis.pro_users}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#141210] border border-[#292524] text-amber-300 text-[10px] font-extrabold tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              Ultra: {kpis.ultra_users}
+            </span>
+          </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
-            <Users className="w-3.5 h-3.5 text-stone-400" />
-            <span>Free Users</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+              Free Users
+            </span>
+            <span className="w-7 h-7 rounded-lg bg-[#F3EFE8] border border-[#E7E5E0] text-stone-500 flex items-center justify-center shrink-0">
+              <Users className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-stone-700 mt-1.5 tabular-nums">
+          <p className="text-2xl sm:text-3xl font-black text-stone-700 mt-2 tabular-nums">
             {kpis.free_users}
           </p>
         </div>
@@ -221,16 +264,20 @@ export default function AdminSubscriptionsPage() {
                       )}
                     </td>
                     <td className="py-3 px-4">
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border",
-                          tx.plan_id === "ultra"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : "bg-amber-50 text-[#92400E] border-amber-200"
-                        )}
-                      >
-                        {tx.plan_id}
-                      </span>
+                      {(() => {
+                        const style = getPlanBadgeStyle(tx.plan_id);
+                        return (
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide border",
+                              style.pill
+                            )}
+                          >
+                            <span className={cn("w-1.5 h-1.5 rounded-full", style.dot)} />
+                            {tx.plan_id}
+                          </span>
+                        );
+                      })()}
                       <span className="ml-1.5 text-[11px] text-stone-500 capitalize">
                         {tx.billing_cycle}
                       </span>
@@ -242,14 +289,24 @@ export default function AdminSubscriptionsPage() {
                     <td className="py-3 px-4">
                       <span
                         className={cn(
-                          "px-2 py-0.5 rounded-full text-[10px] font-extrabold border capitalize",
+                          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border capitalize",
                           tx.status === "paid"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : tx.status === "pending"
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            ? "bg-[#FAF8F4] text-stone-600 border-[#E7E5E0]"
                             : "bg-rose-50 text-rose-700 border-rose-200"
                         )}
                       >
+                        <span
+                          className={cn(
+                            "w-1.5 h-1.5 rounded-full",
+                            tx.status === "paid"
+                              ? "bg-emerald-500"
+                              : tx.status === "pending"
+                              ? "bg-amber-400"
+                              : "bg-rose-500"
+                          )}
+                        />
                         {tx.status}
                       </span>
                     </td>
