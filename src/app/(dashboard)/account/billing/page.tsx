@@ -24,7 +24,6 @@ import {
   Menu,
   Receipt,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -287,13 +286,6 @@ function BillingContent() {
             <h1 className={cn("text-3xl font-black tracking-tight leading-tight", theme.heading)}>
               Account
             </h1>
-
-            {data?.razorpay.test_mode && (
-              <span className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold", theme.activeTab)}>
-                <Sparkles className="w-3.5 h-3.5" />
-                Razorpay Test Mode
-              </span>
-            )}
           </div>
 
           {/* Shared Top Profile Card (1:1 Continuity with Settings & Payment History) */}
@@ -344,14 +336,6 @@ function BillingContent() {
 
             {/* Tab Content Body */}
             <div className="p-4 sm:p-6 space-y-6">
-              {/* Mobile Test Mode pill */}
-              {data?.razorpay.test_mode && (
-                <div className={cn("lg:hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold", theme.activeTab)}>
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Razorpay Test Mode
-                </div>
-              )}
-
               {data?.current_plan.in_grace_period && (
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50 border border-amber-300 text-[#92400E] text-xs sm:text-sm font-bold flex items-center gap-2.5">
                   <AlertCircle className="w-5 h-5 text-[#B45309] shrink-0" />
