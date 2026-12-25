@@ -285,7 +285,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
               <div className="h-16 flex items-center justify-between px-5 border-b border-slate-100 shrink-0">
                 <BrandLogo
                   className="h-8 w-auto"
-                  href={isSubscriptionTheme ? "/subscriptions" : isDocumentTheme ? "/documents" : isVehicleTheme ? "/vehicles" : "/emis"}
+                  href="/dashboard"
                   theme={logoTheme}
                   onClick={onClose}
                 />

@@ -270,15 +270,7 @@ export function Sidebar() {
         >
           <BrandLogo
             className="h-9 w-auto"
-            href={
-              isSubscriptionTheme
-                ? "/subscriptions"
-                : isDocumentTheme
-                ? "/documents"
-                : isVehicleTheme
-                ? "/vehicles"
-                : "/emis"
-            }
+            href="/dashboard"
             theme={logoTheme}
           />
         </div>
