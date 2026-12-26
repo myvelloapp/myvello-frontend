@@ -26,6 +26,7 @@ interface CustomDatePickerProps {
   theme?: "emerald" | "violet" | "amber" | "maroon";
   layout?: "default" | "stacked";
   align?: "left" | "right";
+  alignIconToAction?: boolean;
   triggerClassName?: string;
 }
 
@@ -62,6 +63,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   theme = "emerald",
   layout = "default",
   align = "left",
+  alignIconToAction = false,
   triggerClassName,
 }) => {
   const isGrouped = variant === "grouped";
@@ -525,22 +527,29 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
-            <CalendarIcon
+            <span
               className={cn(
-                "w-4 h-4 transition-colors",
-                isOpen || value
-                  ? isMaroon
-                    ? "text-[#881337]"
-                    : isAmber
-                    ? "text-[#EA580C]"
-                    : isViolet
-                    ? "text-[#6D28D9]"
-                    : "text-emerald-700"
-                  : isMaroon
-                  ? "text-[#8F5A66]/65"
-                  : "text-slate-400"
+                "flex items-center justify-center shrink-0",
+                alignIconToAction && "w-8 h-8"
               )}
-            />
+            >
+              <CalendarIcon
+                className={cn(
+                  "w-4 h-4 transition-colors",
+                  isOpen || value
+                    ? isMaroon
+                      ? "text-[#881337]"
+                      : isAmber
+                      ? "text-[#EA580C]"
+                      : isViolet
+                      ? "text-[#6D28D9]"
+                      : "text-emerald-700"
+                    : isMaroon
+                    ? "text-[#8F5A66]/65"
+                    : "text-slate-400"
+                )}
+              />
+            </span>
           </div>
         </div>
       ) : isGrouped ? (

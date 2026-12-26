@@ -2039,6 +2039,7 @@ export function DocumentFormWizard() {
                               variant="grouped"
                               layout="stacked"
                               theme="amber"
+                              alignIconToAction
                               label={field.label}
                               labelBadge={
                                 isAutoMatched ? (
