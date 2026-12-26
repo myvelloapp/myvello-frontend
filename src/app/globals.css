@@ -1366,3 +1366,49 @@ body {
     animation: none !important;
   }
 }
+
+/* International-standard ~44px touch hit areas on coarse pointers (mobile/tablet)
+   without visually bloating compact icons, pills, or sleek cards. */
+@media (pointer: coarse) {
+  .tap-target {
+    position: relative;
+  }
+  .tap-target::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    pointer-events: auto;
+  }
+
+  .tap-target-lg {
+    position: relative;
+  }
+  .tap-target-lg::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+    pointer-events: auto;
+  }
+
+  /* Expands vertical hit area safely on tightly spaced horizontal button rows */
+  .tap-target-y {
+    position: relative;
+  }
+  .tap-target-y::after {
+    content: "";
+    position: absolute;
+    top: -9px;
+    bottom: -9px;
+    left: -2px;
+    right: -2px;
+    pointer-events: auto;
+  }
+
+  /* Use on buttons that are already `position: absolute` */
+  .tap-target-abs::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    pointer-events: auto;
+  }
+}

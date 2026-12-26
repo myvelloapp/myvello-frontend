@@ -270,7 +270,7 @@ export function DocumentCard({
                   e.stopPropagation();
                   onToggleMenu(doc.id);
                 }}
-                className="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full bg-slate-50 hover:bg-amber-50 text-slate-500 hover:text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors"
+                className="tap-target w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full bg-slate-50 hover:bg-amber-50 text-slate-500 hover:text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors"
                 aria-label="Document actions"
               >
                 <MoreHorizontal className="w-3.5 h-3.5" />
@@ -381,7 +381,7 @@ export function DocumentCard({
                 }}
                 title="Download document"
                 aria-label="Download document"
-                className="w-8 h-7.5 sm:w-8 sm:h-8 rounded-full bg-[#FFF3EB] hover:bg-[#FFE5D4] border border-orange-200/85 text-[#C2410C] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-45"
+                className="tap-target-y w-8 h-7.5 sm:w-8 sm:h-8 rounded-full bg-[#FFF3EB] hover:bg-[#FFE5D4] border border-orange-200/85 text-[#C2410C] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-45"
               >
                 {isDownloading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -399,7 +399,7 @@ export function DocumentCard({
                 }}
                 title="Share document"
                 aria-label="Share document"
-                className="w-8 h-7.5 sm:w-8 sm:h-8 rounded-full bg-[#FFF3EB] hover:bg-[#FFE5D4] border border-orange-200/85 text-[#C2410C] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 touch-manipulation disabled:opacity-45"
+                className="tap-target-y w-8 h-7.5 sm:w-8 sm:h-8 rounded-full bg-[#FFF3EB] hover:bg-[#FFE5D4] border border-orange-200/85 text-[#C2410C] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 touch-manipulation disabled:opacity-45"
               >
                 {isSharing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -418,7 +418,7 @@ export function DocumentCard({
                   }}
                   title="Quick View all pages"
                   aria-label="Quick View document"
-                  className="flex-1 sm:flex-none h-7.5 sm:w-8 sm:h-8 px-2.5 sm:px-0 rounded-full btn-gradient-amber border border-[#EA580C]/50 text-white flex flex-row sm:flex-col items-center justify-center gap-1 sm:gap-0 shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-45"
+                  className="tap-target-y flex-1 sm:flex-none h-7.5 sm:w-8 sm:h-8 px-2.5 sm:px-0 rounded-full btn-gradient-amber border border-[#EA580C]/50 text-white flex flex-row sm:flex-col items-center justify-center gap-1 sm:gap-0 shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-45"
                 >
                   {isQuickViewLoading ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
@@ -492,7 +492,7 @@ export function DocumentCard({
                   e.stopPropagation();
                   onToggleMenu(doc.id);
                 }}
-                className="w-8 h-8 rounded-full hover:bg-amber-50 text-slate-400 hover:text-[#9A3412] flex items-center justify-center cursor-pointer"
+                className="tap-target w-8 h-8 rounded-full hover:bg-amber-50 text-slate-400 hover:text-[#9A3412] flex items-center justify-center cursor-pointer"
                 aria-label="More options"
               >
                 <MoreHorizontal className="w-4 h-4" />

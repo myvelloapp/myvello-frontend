@@ -190,7 +190,7 @@ function DashboardCardMoreMenu({
         onClick={openMenu}
         aria-label={label}
         className={cn(
-          "w-6.5 h-6.5 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-90 touch-manipulation",
+          "tap-target w-6.5 h-6.5 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-90 touch-manipulation",
           isOpen
             ? isViolet
               ? "bg-violet-100 text-[#5B21B6]"

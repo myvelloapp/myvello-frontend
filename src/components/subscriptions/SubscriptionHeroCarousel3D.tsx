@@ -243,7 +243,7 @@ export function SubscriptionHeroCarousel3D({
                   type="button"
                   onClick={goPrev}
                   aria-label="Previous subscription"
-                  className="absolute left-[1px] top-[calc(50%+8px)] -translate-y-1/2 z-50 w-7.5 h-7.5 rounded-full bg-white/95 hover:bg-violet-50 text-[#1E1042] border border-violet-200/90 shadow-[0_4px_14px_rgba(46,16,101,0.28)] flex items-center justify-center cursor-pointer transition-all active:scale-90"
+                  className="tap-target-abs absolute left-[1px] top-[calc(50%+8px)] -translate-y-1/2 z-50 w-7.5 h-7.5 rounded-full bg-white/95 hover:bg-violet-50 text-[#1E1042] border border-violet-200/90 shadow-[0_4px_14px_rgba(46,16,101,0.28)] flex items-center justify-center cursor-pointer transition-all active:scale-90"
                 >
                   <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
                 </button>
@@ -251,7 +251,7 @@ export function SubscriptionHeroCarousel3D({
                   type="button"
                   onClick={goNext}
                   aria-label="Next subscription"
-                  className="absolute right-[1px] top-[calc(50%+8px)] -translate-y-1/2 z-50 w-7.5 h-7.5 rounded-full bg-white/95 hover:bg-violet-50 text-[#1E1042] border border-violet-200/90 shadow-[0_4px_14px_rgba(46,16,101,0.28)] flex items-center justify-center cursor-pointer transition-all active:scale-90"
+                  className="tap-target-abs absolute right-[1px] top-[calc(50%+8px)] -translate-y-1/2 z-50 w-7.5 h-7.5 rounded-full bg-white/95 hover:bg-violet-50 text-[#1E1042] border border-violet-200/90 shadow-[0_4px_14px_rgba(46,16,101,0.28)] flex items-center justify-center cursor-pointer transition-all active:scale-90"
                 >
                   <ChevronRight className="w-4 h-4 stroke-[2.5]" />
                 </button>

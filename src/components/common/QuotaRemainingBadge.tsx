@@ -130,7 +130,7 @@ export function QuotaRemainingBadge({
   );
 
   const pillClasses = cn(
-    "inline-flex items-center gap-1 px-2 h-5 rounded-full border text-[10px] font-extrabold leading-none tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer touch-manipulation",
+    "tap-target-y inline-flex items-center gap-1 px-2 h-5 rounded-full border text-[10px] font-extrabold leading-none tabular-nums whitespace-nowrap shrink-0 transition-colors cursor-pointer touch-manipulation",
     isUnlimited
       ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
       : isFull

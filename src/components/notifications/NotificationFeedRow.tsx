@@ -643,7 +643,7 @@ export function NotificationFeedRow({
               onClick={(e) => onDismiss(e, item.id)}
               aria-label="Dismiss reminder"
               title="Dismiss"
-              className="w-6 h-6 rounded-full text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
+              className="tap-target-lg w-6 h-6 rounded-full text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
             >
               <X className="w-3.5 h-3.5 stroke-[2.2]" />
             </button>
@@ -750,7 +750,7 @@ export function NotificationFeedRow({
                 type="button"
                 onClick={(e) => onMarkRead(e, item.id)}
                 className={cn(
-                  "h-7.5 px-2 text-[11px] text-slate-500 font-bold cursor-pointer transition-colors",
+                  "tap-target-y h-7.5 px-2 text-[11px] text-slate-500 font-bold cursor-pointer transition-colors",
                   isDashboardTheme ? "hover:text-[#92400E]" : isVehicleTheme ? "hover:text-[#881337]" : isDocumentTheme ? "hover:text-[#9A3412]" : isSubscriptionTheme ? "hover:text-[#5B21B6]" : "hover:text-[#0E6A39]"
                 )}
               >
@@ -787,7 +787,7 @@ export function NotificationFeedRow({
                 type="button"
                 onClick={(e) => onMarkRead(e, item.id)}
                 className={cn(
-                  "h-7.5 px-2 text-[11px] text-slate-500 font-bold cursor-pointer transition-colors",
+                  "tap-target-y h-7.5 px-2 text-[11px] text-slate-500 font-bold cursor-pointer transition-colors",
                   isDashboardTheme
                     ? "hover:text-[#92400E]"
                     : isVehicleTheme
