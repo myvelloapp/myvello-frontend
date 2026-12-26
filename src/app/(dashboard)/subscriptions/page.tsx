@@ -2207,12 +2207,13 @@ export default function SubscriptionsPage() {
             onClick={() => setIsMobileCalendarOpen(false)}
             role="dialog"
             aria-modal="true"
+            data-scroll-lock="true"
             aria-labelledby="mobile-sub-calendar-title"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none overscroll-none"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-lg bg-[#F3EFFC] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-violet-200/80 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] animate-sheet-up sm:animate-popup-enter"
+              className="relative w-full max-w-lg bg-[#F3EFFC] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-violet-200/80 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] animate-sheet-up sm:animate-popup-enter overscroll-contain"
             >
               <div className="px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0">
                 <div className="w-10 h-1 bg-violet-950/15 rounded-full mx-auto mb-3 sm:hidden" />

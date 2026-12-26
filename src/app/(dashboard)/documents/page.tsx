@@ -1018,12 +1018,17 @@ export default function DocumentsPage() {
 
       {/* Mobile Calendar Modal (matches EMI & Subscriptions bottom sheet) */}
       {isMobileCalendarOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-scroll-lock="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden overscroll-none"
+        >
           <div
-            className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs transition-opacity touch-none"
             onClick={() => setIsMobileCalendarOpen(false)}
           />
-          <div className="relative z-10 w-full sm:max-w-[400px] bg-[#FFFCF5] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-amber-200/80 shadow-2xl p-4 sm:p-5 animate-sheet-up max-h-[88dvh] overflow-y-auto">
+          <div className="relative z-10 w-full sm:max-w-[400px] bg-[#FFFCF5] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-amber-200/80 shadow-2xl p-4 sm:p-5 animate-sheet-up max-h-[88dvh] overflow-y-auto overscroll-contain">
             <div className="w-10 h-1 rounded-full bg-amber-300/60 mx-auto mb-3 sm:hidden" />
             <div className="flex items-center justify-between mb-3.5 px-0.5">
               <div>

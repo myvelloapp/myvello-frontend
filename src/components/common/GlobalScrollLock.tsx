@@ -39,7 +39,12 @@ function hasActiveOverlay(): boolean {
       cls.includes("bg-slate-950/") ||
       cls.includes("bg-black/") ||
       cls.includes("bg-stone-950/") ||
-      cls.includes("bg-[#141210]/");
+      cls.includes("bg-[#141210]/") ||
+      cls.includes("bg-[#0A0908]/") ||
+      cls.includes("bg-[#4A0D1D]/") ||
+      cls.includes("bg-[#1E1042]/") ||
+      cls.includes("bg-[#02361B]/") ||
+      cls.includes("bg-[#451A03]/");
     if (looksLikeBackdrop) {
       return true;
     }

@@ -887,12 +887,17 @@ function DashboardContent() {
 
       {/* Mobile Unified Calendar Bottom Sheet */}
       {isMobileCalendarOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-scroll-lock="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden overscroll-none"
+        >
           <div
-            className="fixed inset-0 bg-[#0A0908]/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#0A0908]/60 backdrop-blur-xs touch-none"
             onClick={() => setIsMobileCalendarOpen(false)}
           />
-          <div className="relative z-10 w-full sm:max-w-[400px] bg-[#FDFBF7] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-[#ECE3CC] shadow-2xl p-4 sm:p-5 animate-sheet-up max-h-[88dvh] overflow-y-auto">
+          <div className="relative z-10 w-full sm:max-w-[400px] bg-[#FDFBF7] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-[#ECE3CC] shadow-2xl p-4 sm:p-5 animate-sheet-up max-h-[88dvh] overflow-y-auto overscroll-contain">
             <div className="w-10 h-1 rounded-full bg-stone-300 mx-auto mb-3 sm:hidden" />
             <div className="flex items-center justify-between mb-3.5 px-0.5">
               <div>

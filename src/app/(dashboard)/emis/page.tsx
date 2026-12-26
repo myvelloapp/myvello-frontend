@@ -2115,12 +2115,13 @@ export default function EmiManagementPage() {
             onClick={() => setIsMobileCalendarOpen(false)}
             role="dialog"
             aria-modal="true"
+            data-scroll-lock="true"
             aria-labelledby="mobile-emi-calendar-title"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none overscroll-none"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-lg bg-[#EDF8F2] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-emerald-100/80 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] animate-sheet-up sm:animate-popup-enter"
+              className="relative w-full max-w-lg bg-[#EDF8F2] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-emerald-100/80 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh] animate-sheet-up sm:animate-popup-enter overscroll-contain"
             >
               {/* Sheet Header */}
               <div className="px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0">
