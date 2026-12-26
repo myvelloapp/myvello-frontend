@@ -17,6 +17,11 @@ export interface BillingStatusData {
   current_plan: {
     id: string;
     name: string;
+    billing_cycle?: "monthly" | "yearly" | null;
+    quota_mode?: "total" | "monthly_add";
+    cycle_starts_at?: string | null;
+    cycle_resets_at?: string | null;
+    monthly_quotas?: Partial<Record<"emis" | "vehicles" | "subscriptions" | "documents", number>>;
     expires_at: string | null;
     in_grace_period?: boolean;
     grace_days_left?: number;
@@ -32,6 +37,7 @@ export interface BillingStatusData {
     family_members: number;
     storage_mb: number;
   };
+  monthly_usage?: Partial<Record<"emis" | "vehicles" | "subscriptions" | "documents", number>> | null;
   currency: "INR" | "USD";
   plans: PricingPlanItem[];
   razorpay: {

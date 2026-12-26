@@ -70,8 +70,10 @@ apiClient.interceptors.response.use(
           detail: {
             message: error.response.data.message,
             module: error.response.data.module,
+            quota_mode: error.response.data.quota_mode,
             used: error.response.data.used,
             limit: error.response.data.limit,
+            resets_at: error.response.data.resets_at,
             plan_id: error.response.data.plan_id,
           },
         })

@@ -245,12 +245,33 @@ function BillingContent() {
     return maxSave;
   }, [data?.plans]);
 
-  const quotaRows: Array<{ label: string; used: number; limit?: number; unit?: string }> = data
+  const isMonthlyAddMode = data?.current_plan.quota_mode === "monthly_add";
+  const quotaRows: Array<{ label: string; used: number; limit?: number; unit?: string; hint?: string }> = data
     ? [
-        { label: "EMIs & Loans", used: data.usage.emis, limit: data.current_plan.limits.emis },
-        { label: "Vehicles", used: data.usage.vehicles, limit: data.current_plan.limits.vehicles },
-        { label: "Subscriptions", used: data.usage.subscriptions, limit: data.current_plan.limits.subscriptions },
-        { label: "Documents", used: data.usage.documents, limit: data.current_plan.limits.documents },
+        {
+          label: isMonthlyAddMode ? "EMIs (this month)" : "EMIs & Loans",
+          used: isMonthlyAddMode ? (data.monthly_usage?.emis ?? 0) : data.usage.emis,
+          limit: isMonthlyAddMode ? data.current_plan.monthly_quotas?.emis : data.current_plan.limits.emis,
+          hint: isMonthlyAddMode ? `${data.usage.emis} total active` : undefined,
+        },
+        {
+          label: isMonthlyAddMode ? "Vehicles (this month)" : "Vehicles",
+          used: isMonthlyAddMode ? (data.monthly_usage?.vehicles ?? 0) : data.usage.vehicles,
+          limit: isMonthlyAddMode ? data.current_plan.monthly_quotas?.vehicles : data.current_plan.limits.vehicles,
+          hint: isMonthlyAddMode ? `${data.usage.vehicles} total active` : undefined,
+        },
+        {
+          label: isMonthlyAddMode ? "Subscriptions (this mo)" : "Subscriptions",
+          used: isMonthlyAddMode ? (data.monthly_usage?.subscriptions ?? 0) : data.usage.subscriptions,
+          limit: isMonthlyAddMode ? data.current_plan.monthly_quotas?.subscriptions : data.current_plan.limits.subscriptions,
+          hint: isMonthlyAddMode ? `${data.usage.subscriptions} total active` : undefined,
+        },
+        {
+          label: isMonthlyAddMode ? "Documents (this mo)" : "Documents",
+          used: isMonthlyAddMode ? (data.monthly_usage?.documents ?? 0) : data.usage.documents,
+          limit: isMonthlyAddMode ? data.current_plan.monthly_quotas?.documents : data.current_plan.limits.documents,
+          hint: isMonthlyAddMode ? `${data.usage.documents} total active` : undefined,
+        },
         { label: "Family Members", used: data.usage.family_members, limit: data.current_plan.limits.family_members },
       ]
     : [];
@@ -470,12 +491,14 @@ function BillingContent() {
 
                     {/* Right: Live Usage vs Plan Quotas */}
                     <div className={cn("lg:col-span-7 rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3", theme.softPanel)}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
                         <h3 className={cn("text-[11px] font-black uppercase tracking-wider", theme.accentText)}>
-                          Live Usage vs Plan Quotas
+                          {isMonthlyAddMode ? "This Month's Add Quota (No Rollover)" : "Live Usage vs Plan Quotas"}
                         </h3>
                         <span className="text-[11px] font-semibold text-stone-400">
-                          Real-time
+                          {isMonthlyAddMode && data.current_plan.cycle_resets_at
+                            ? `Resets ${new Date(data.current_plan.cycle_resets_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
+                            : "Real-time"}
                         </span>
                       </div>
 
@@ -513,6 +536,11 @@ function BillingContent() {
                                     </>
                                   )}
                                 </p>
+                                {row.hint && (
+                                  <p className="text-[10px] font-medium text-stone-400 tabular-nums">
+                                    {row.hint}
+                                  </p>
+                                )}
                               </div>
                               {!isUnlimited ? (
                                 <div className="h-1.5 rounded-full bg-slate-200/75 overflow-hidden">

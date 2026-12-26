@@ -43,8 +43,13 @@ export function PlanLimitGuard({
       .getStatus()
       .then((status) => {
         if (cancelled || !status) return;
-        const limit = status.current_plan?.limits?.[module];
-        const used = status.usage?.[module];
+        const isMonthlyAdd = status.current_plan?.quota_mode === "monthly_add";
+        const limit = isMonthlyAdd
+          ? status.current_plan?.monthly_quotas?.[module]
+          : status.current_plan?.limits?.[module];
+        const used = isMonthlyAdd
+          ? status.monthly_usage?.[module]
+          : status.usage?.[module];
 
         if (typeof limit === "number" && limit >= 0 && typeof used === "number" && used >= limit) {
           const returnTo =
@@ -55,8 +60,10 @@ export function PlanLimitGuard({
           // UpgradePlanModal lives in RootLayout so it survives router.replace & loading.tsx cleanly
           openPlanLimitModal({
             module,
+            quota_mode: isMonthlyAdd ? "monthly_add" : "total",
             used,
             limit,
+            resets_at: isMonthlyAdd ? status.current_plan?.cycle_resets_at ?? null : null,
             plan_id: status.current_plan?.id,
             returnTo,
           });

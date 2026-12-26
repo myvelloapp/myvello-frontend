@@ -9,8 +9,10 @@ import { cn } from "@/lib/utils";
 export interface PlanLimitDetail {
   message?: string;
   module?: string;
+  quota_mode?: "total" | "monthly_add";
   used?: number;
   limit?: number;
+  resets_at?: string | null;
   plan_id?: string;
   returnTo?: string;
 }
@@ -215,10 +217,23 @@ export function UpgradePlanModal() {
           </div>
 
           <h2 className={cn("text-[22px] font-black tracking-tight leading-tight", t.heading)}>
-            {meta.title}
+            {detail.quota_mode === "monthly_add" ? `Monthly ${meta.title}` : meta.title}
           </h2>
           <p className={cn("mt-2 text-[13.5px] leading-relaxed", t.body)}>
-            You&apos;ve used all available <strong>{meta.noun}</strong> on your current plan. Upgrade to unlock higher limits across all modules.
+            {detail.quota_mode === "monthly_add" ? (
+              <>
+                You&apos;ve added all <strong>{detail.limit} new {meta.noun}</strong> included this month on{" "}
+                <strong>MyVello Pro (Yearly)</strong>. Unused slots do not roll over.
+              </>
+            ) : detail.plan_id === "pro" ? (
+              <>
+                You&apos;ve used all available <strong>{meta.noun}</strong> on <strong>MyVello Pro</strong>. Switch to Yearly for fresh monthly slots or go <strong>Ultra</strong> for Unlimited!
+              </>
+            ) : (
+              <>
+                You&apos;ve used all available <strong>{meta.noun}</strong> on your current plan. Upgrade to unlock higher limits across all modules.
+              </>
+            )}
           </p>
 
           {/* Module-Themed Usage Box */}
@@ -228,7 +243,9 @@ export function UpgradePlanModal() {
               style={{ backgroundImage: t.usageBoxBg }}
             >
               <p className={cn("text-[10px] font-bold uppercase tracking-[2px] mb-2.5", t.usageLabel)}>
-                Current Plan Usage
+                {detail.quota_mode === "monthly_add"
+                  ? "This Month's Add Quota"
+                  : "Current Plan Usage"}
               </p>
               <div
                 className={cn(
@@ -240,7 +257,9 @@ export function UpgradePlanModal() {
                 {detail.used} / {detail.limit}
               </div>
               <p className={cn("text-[11px] font-medium mt-2.5", t.usageSub)}>
-                Upgrade anytime &bull; Instant activation
+                {detail.quota_mode === "monthly_add" && detail.resets_at
+                  ? `Next +${detail.limit} slots unlock on ${new Date(detail.resets_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · Or go Ultra`
+                  : "Upgrade anytime • Instant activation"}
               </p>
             </div>
           )}
