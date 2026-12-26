@@ -964,7 +964,10 @@ function DashboardContent() {
       {/* Delete Confirmation Modal (EMI / Subscription) */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-[9998] bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150"
+          role="dialog"
+          aria-modal="true"
+          data-scroll-lock="true"
+          className="fixed inset-0 z-[9998] bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150 overscroll-none"
           onClick={() => !isDeleting && setDeleteTarget(null)}
         >
           <div

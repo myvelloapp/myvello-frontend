@@ -62,6 +62,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
     let ticking = false;
 
     const handleScroll = () => {
+      if (isOpen) return;
       if (!ticking) {
         window.requestAnimationFrame(() => {
           const currentScrollY = Math.max(0, window.scrollY);
@@ -90,7 +91,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [isOpen]);
 
   // Reset to normal when route changes
   useEffect(() => {
@@ -270,15 +271,21 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
     <>
       {/* Slide-out Mobile Drawer (Clean Light Theme matching Desktop Sidebar) */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          data-scroll-lock="true"
+          className="fixed inset-0 z-50 lg:hidden overscroll-none"
+        >
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-popup-backdrop"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-popup-backdrop touch-none"
             onClick={onClose}
           />
 
           {/* Drawer content */}
-          <div className="fixed inset-y-0 left-0 w-72 sm:w-80 max-w-[85vw] bg-white text-slate-800 border-r border-slate-200/90 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.3)] flex flex-col justify-between z-10 animate-slide-right overflow-y-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] select-none">
+          <div className="fixed inset-y-0 left-0 w-72 sm:w-80 max-w-[85vw] bg-white text-slate-800 border-r border-slate-200/90 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.3)] flex flex-col justify-between z-10 animate-slide-right overflow-y-auto overscroll-contain pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] select-none">
             <div className="flex-1 flex flex-col">
               {/* Header with Brand Logo & Close Button */}
               <div className="h-16 flex items-center justify-between px-5 border-b border-slate-100 shrink-0">
