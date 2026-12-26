@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { Layers as LucideLayers } from "lucide-react";
 import {
   Plus,
   LayoutList,
@@ -797,7 +798,7 @@ export default function SubscriptionsPage() {
         label: "All Categories",
         icon: (
           <div className="w-4 h-4 rounded-[5px] bg-violet-50 flex items-center justify-center text-violet-600 shrink-0">
-            <Layers className="w-2.5 h-2.5" />
+            <LucideLayers className="w-2.5 h-2.5" strokeWidth={2.2} />
           </div>
         ),
       },

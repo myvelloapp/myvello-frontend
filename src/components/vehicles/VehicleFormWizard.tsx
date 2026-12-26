@@ -5,6 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Lock } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -18,7 +19,6 @@ import {
   Bike,
   Truck,
   FileText,
-  Lock,
   Clock,
   Loader2,
   X,
@@ -1098,7 +1098,7 @@ export function VehicleFormWizard() {
               </div>
 
               <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] text-[11px] font-black shadow-2xs shrink-0">
-                <Lock className="w-3 h-3" />
+                <Lock className="w-3 h-3" strokeWidth={2} />
                 <span>AES-256 Encrypted</span>
               </span>
             </div>
@@ -2674,7 +2674,7 @@ export function VehicleFormWizard() {
                 </div>
 
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#FCEEF1] text-[#881337] border border-[#F7E5E9] shrink-0">
-                  <Lock className="w-2.5 h-2.5" />
+                  <Lock className="w-2.5 h-2.5" strokeWidth={2.2} />
                   <span>Garage</span>
                 </span>
               </div>

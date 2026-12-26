@@ -121,6 +121,9 @@ export const documentService = {
       form,
       { headers: { "Content-Type": "multipart/form-data" } }
     );
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
     return res.data.data;
   },
 
@@ -260,10 +263,16 @@ export const documentService = {
 
   async restoreDocument(id: number): Promise<void> {
     await apiClient.post(`/documents/${id}/restore`);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
   },
 
   async deleteDocument(id: number): Promise<void> {
     await apiClient.delete(`/documents/${id}`);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
   },
 
   async createShareLink(

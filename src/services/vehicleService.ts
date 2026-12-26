@@ -105,6 +105,9 @@ export const vehicleService = {
     const response = await apiClient.post<ApiResponse<Vehicle>>("/vehicles", payload, {
       headers: isForm ? { "Content-Type": "multipart/form-data" } : undefined,
     });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
     return response.data.data;
   },
 
@@ -119,6 +122,9 @@ export const vehicleService = {
 
   async deleteVehicle(id: number): Promise<void> {
     await apiClient.delete(`/vehicles/${id}`);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
   },
 
   async uploadDocument(

@@ -11,6 +11,7 @@ import React, {
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Layers as LucideLayers } from "lucide-react";
 import {
   Plus,
   LayoutList,
@@ -636,7 +637,7 @@ export default function EmiManagementPage() {
         label: "All Categories",
         icon: (
           <div className="w-4 h-4 rounded-[5px] bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
-            <Layers className="w-2.5 h-2.5" />
+            <LucideLayers className="w-2.5 h-2.5" strokeWidth={2.2} />
           </div>
         ),
       },

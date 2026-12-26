@@ -80,6 +80,9 @@ export const subscriptionService = {
       "/subscriptions",
       data
     );
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
     return res.data.data;
   },
 
@@ -93,6 +96,9 @@ export const subscriptionService = {
 
   async deleteSubscription(id: number): Promise<void> {
     await apiClient.delete(`/subscriptions/${id}`);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
   },
 
   async pauseSubscription(id: number): Promise<Subscription> {

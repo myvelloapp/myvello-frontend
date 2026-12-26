@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { Layers as LucideLayers, FileText as LucideFileText } from "lucide-react";
 import {
   Plus,
   Search,
@@ -252,7 +253,7 @@ export default function DocumentsPage() {
         badge: String(info.count),
         icon: (
           <div className="w-4 h-4 rounded-[5px] bg-amber-50 flex items-center justify-center text-[#EA580C] shrink-0">
-            <FileText className="w-2.5 h-2.5" />
+            <LucideFileText className="w-2.5 h-2.5" strokeWidth={2.2} />
           </div>
         ),
       }));
@@ -263,7 +264,7 @@ export default function DocumentsPage() {
         label: "All Categories",
         icon: (
           <div className="w-4 h-4 rounded-[5px] bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
-            <Layers className="w-2.5 h-2.5" />
+            <LucideLayers className="w-2.5 h-2.5" strokeWidth={2.2} />
           </div>
         ),
       },

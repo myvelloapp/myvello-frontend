@@ -183,6 +183,9 @@ export const emiService = {
    */
   async createEmi(payload: CreateEmiPayload): Promise<Emi> {
     const response = await apiClient.post<ApiResponse<Emi>>("/emis", payload);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
     return response.data.data;
   },
 
@@ -215,6 +218,9 @@ export const emiService = {
    */
   async deleteEmi(id: number): Promise<void> {
     await apiClient.delete(`/emis/${id}`);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
+    }
   },
 
   /**

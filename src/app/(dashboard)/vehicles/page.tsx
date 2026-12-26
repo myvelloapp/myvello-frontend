@@ -4,6 +4,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Car as LucideCar,
+  Bike as LucideBike,
+  Truck as LucideTruck,
+  Layers as LucideLayers,
+} from "lucide-react";
+import {
   Plus,
   Search,
   X,
@@ -11,12 +17,8 @@ import {
   SlidersHorizontal,
   MoreHorizontal,
   Archive,
-  Car,
-  Bike,
-  Truck,
   Trash2,
   Loader2,
-  Layers,
   RotateCcw,
 } from "@/components/icons/SolarIcons";
 import { NavGarageIcon } from "@/components/icons/NavIcons";
@@ -54,9 +56,13 @@ const vehicleWorkspaceCache = new Map<
 >();
 
 function ClassFilterIcon({ classKey }: { classKey: string }) {
-  if (classKey === "two_wheeler") return <Bike className="w-3.5 h-3.5 text-[#881337]" />;
-  if (classKey === "commercial_goods") return <Truck className="w-3.5 h-3.5 text-amber-700" />;
-  return <Car className="w-3.5 h-3.5 text-[#881337]" />;
+  if (classKey === "two_wheeler") {
+    return <LucideBike className="w-3.5 h-3.5 text-[#881337] shrink-0" strokeWidth={2} />;
+  }
+  if (classKey === "commercial_goods") {
+    return <LucideTruck className="w-3.5 h-3.5 text-amber-700 shrink-0" strokeWidth={2} />;
+  }
+  return <LucideCar className="w-3.5 h-3.5 text-[#881337] shrink-0" strokeWidth={2} />;
 }
 
 export default function VehiclesPage() {
@@ -173,7 +179,7 @@ export default function VehiclesPage() {
         label: "All Classes",
         icon: (
           <div className="w-4 h-4 rounded-full bg-[#FCEEF1] text-[#881337] flex items-center justify-center shrink-0">
-            <Layers className="w-2.5 h-2.5" />
+            <LucideLayers className="w-2.5 h-2.5" strokeWidth={2.2} />
           </div>
         ),
       },
@@ -506,7 +512,7 @@ export default function VehiclesPage() {
                                     )}
                                   >
                                     <div className="flex items-center gap-2">
-                                      <Layers className="w-3.5 h-3.5" />
+                                      <LucideLayers className="w-3.5 h-3.5" strokeWidth={2} />
                                       <span>Active Vehicles</span>
                                     </div>
                                     <span

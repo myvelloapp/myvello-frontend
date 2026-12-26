@@ -13,7 +13,7 @@ import {
   Globe,
   Layers,
   Bike,
-} from "@/components/icons/SolarIcons";
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DropdownOption } from "@/components/ui/CustomDropdown";
 
@@ -31,7 +31,7 @@ export const LOAN_CATEGORY_OPTIONS: DropdownOption[] = [
     label: "Home Loan",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0">
-        <Home className="w-3 h-3 text-teal-700" />
+        <Home className="w-3 h-3 text-teal-700" strokeWidth={2} />
       </div>
     ),
   },
@@ -40,7 +40,7 @@ export const LOAN_CATEGORY_OPTIONS: DropdownOption[] = [
     label: "Vehicle Loan (Car / Bike)",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-        <Car className="w-3 h-3 text-blue-600" />
+        <Car className="w-3 h-3 text-blue-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -49,7 +49,7 @@ export const LOAN_CATEGORY_OPTIONS: DropdownOption[] = [
     label: "Personal Loan",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-pink-50 border border-pink-100 flex items-center justify-center shrink-0">
-        <User className="w-3 h-3 text-pink-600" />
+        <User className="w-3 h-3 text-pink-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -58,7 +58,7 @@ export const LOAN_CATEGORY_OPTIONS: DropdownOption[] = [
     label: "Education Loan",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-amber-50 border border-amber-100 flex items-center justify-center shrink-0">
-        <GraduationCap className="w-3 h-3 text-amber-600" />
+        <GraduationCap className="w-3 h-3 text-amber-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -67,7 +67,7 @@ export const LOAN_CATEGORY_OPTIONS: DropdownOption[] = [
     label: "Consumer Durable / Gadget",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-purple-50 border border-purple-100 flex items-center justify-center shrink-0">
-        <Smartphone className="w-3 h-3 text-purple-600" />
+        <Smartphone className="w-3 h-3 text-purple-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -76,7 +76,7 @@ export const LOAN_CATEGORY_OPTIONS: DropdownOption[] = [
     label: "Gold Loan",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
-        <Coins className="w-3 h-3 text-amber-600" />
+        <Coins className="w-3 h-3 text-amber-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -85,7 +85,7 @@ export const LOAN_CATEGORY_OPTIONS: DropdownOption[] = [
     label: "Business Loan",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-        <Briefcase className="w-3 h-3 text-emerald-600" />
+        <Briefcase className="w-3 h-3 text-emerald-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -94,7 +94,7 @@ export const LOAN_CATEGORY_OPTIONS: DropdownOption[] = [
     label: "Other Loan",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
-        <CreditCard className="w-3 h-3 text-slate-600" />
+        <CreditCard className="w-3 h-3 text-slate-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -106,7 +106,7 @@ export const PAYMENT_METHOD_OPTIONS: DropdownOption[] = [
     label: "Auto Debit (Bank Mandate / NACH)",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-        <RefreshCw className="w-3 h-3 text-emerald-600" />
+        <RefreshCw className="w-3 h-3 text-emerald-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -115,7 +115,7 @@ export const PAYMENT_METHOD_OPTIONS: DropdownOption[] = [
     label: "UPI (GPay / PhonePe / Paytm)",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-        <Zap className="w-3 h-3 text-emerald-600" />
+        <Zap className="w-3 h-3 text-emerald-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -124,7 +124,7 @@ export const PAYMENT_METHOD_OPTIONS: DropdownOption[] = [
     label: "NetBanking / NEFT",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-        <Globe className="w-3 h-3 text-blue-600" />
+        <Globe className="w-3 h-3 text-blue-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -133,7 +133,7 @@ export const PAYMENT_METHOD_OPTIONS: DropdownOption[] = [
     label: "Credit Card",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-purple-50 border border-purple-100 flex items-center justify-center shrink-0">
-        <CreditCard className="w-3 h-3 text-purple-600" />
+        <CreditCard className="w-3 h-3 text-purple-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -142,7 +142,7 @@ export const PAYMENT_METHOD_OPTIONS: DropdownOption[] = [
     label: "Cash / Cheque",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-amber-50 border border-amber-100 flex items-center justify-center shrink-0">
-        <Coins className="w-3 h-3 text-amber-600" />
+        <Coins className="w-3 h-3 text-amber-600" strokeWidth={2} />
       </div>
     ),
   },
@@ -184,7 +184,7 @@ export const CATEGORY_FILTER_OPTIONS: DropdownOption[] = [
     label: "All Categories",
     icon: (
       <div className="w-4 h-4 rounded-[5px] bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
-        <Layers className="w-2.5 h-2.5" />
+        <Layers className="w-2.5 h-2.5" strokeWidth={2.2} />
       </div>
     ),
   },
