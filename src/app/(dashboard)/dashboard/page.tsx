@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { Trash2, Loader2 } from "lucide-react";
 import { Calendar, Menu, X } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
@@ -31,6 +32,7 @@ import {
 import { MarkAsPaidModal, type MarkAsPaidTarget } from "@/components/common/MarkAsPaidModal";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace, type WorkspaceId } from "@/context/WorkspaceContext";
+import { useToast } from "@/context/ToastContext";
 import { vehicleService } from "@/services/vehicleService";
 import { emiService, type EmiListItem } from "@/services/emiService";
 import { subscriptionService } from "@/services/subscriptionService";
@@ -90,6 +92,7 @@ function DashboardContent() {
   const router = useRouter();
   const { user } = useAuth();
   const { workspaces, activeWorkspace, switchWorkspace, isWorkspaceReady } = useWorkspace();
+  const { showToast } = useToast();
 
   const currency = user?.preferred_currency || "INR";
 
@@ -120,6 +123,39 @@ function DashboardContent() {
     document: VaultDocument;
     files: DocumentFileMeta[];
   } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: "emi" | "subscription";
+    id: number;
+    name: string;
+  } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      if (deleteTarget.type === "emi") {
+        await emiService.deleteEmi(deleteTarget.id);
+        setEmis((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+        showToast("EMI deleted");
+        void loadSingleModule("emi");
+      } else {
+        await subscriptionService.deleteSubscription(deleteTarget.id);
+        setSubscriptions((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+        showToast("Subscription deleted");
+        void loadSingleModule("subscription");
+      }
+      setDeleteTarget(null);
+    } catch {
+      showToast(
+        deleteTarget.type === "emi"
+          ? "Failed to delete EMI"
+          : "Failed to delete subscription"
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const activeWorkspaceObj = useMemo(
     () => workspaces.find((w) => w.id === selectedWorkspaceId) || workspaces[0],
@@ -762,6 +798,13 @@ function DashboardContent() {
                       onAdd={() => navigateToModule("emi", "/emis/new")}
                       onViewAll={() => navigateToModule("emi")}
                       onMarkPaid={(loan) => setSelectedEmiForPay(loan)}
+                      onDelete={(loan) =>
+                        setDeleteTarget({
+                          type: "emi",
+                          id: loan.id,
+                          name: loan.loan_name,
+                        })
+                      }
                     />
                   )}
 
@@ -773,6 +816,13 @@ function DashboardContent() {
                       onAdd={() => navigateToModule("subscription", "/subscriptions/new")}
                       onViewAll={() => navigateToModule("subscription")}
                       onRecordPayment={(sub) => setSelectedSubForPay(sub)}
+                      onDelete={(sub) =>
+                        setDeleteTarget({
+                          type: "subscription",
+                          id: sub.id,
+                          name: sub.name,
+                        })
+                      }
                     />
                   )}
 
@@ -887,6 +937,54 @@ function DashboardContent() {
           files={quickViewTarget.files}
           onClose={() => setQuickViewTarget(null)}
         />
+      )}
+
+      {/* Delete Confirmation Modal (EMI / Subscription) */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[9998] bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => !isDeleting && setDeleteTarget(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white rounded-3xl border border-slate-200/80 shadow-2xl p-5 space-y-4 animate-in zoom-in-95 duration-150"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" strokeWidth={2} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-black text-slate-900">
+                  Delete {deleteTarget.type === "emi" ? "EMI" : "Subscription"}?
+                </h3>
+                <p className="text-xs font-medium text-slate-500 mt-1 leading-relaxed">
+                  Are you sure you want to delete{" "}
+                  <span className="font-bold text-slate-800">{deleteTarget.name}</span>?
+                  This will free up your slot immediately.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+                className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
+              >
+                {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </DashboardLayout>
   );

@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
 import {
   Plus,
   ChevronLeft,
@@ -120,6 +121,7 @@ interface CardMoreMenuProps {
   onView: () => void;
   onEdit: () => void;
   onMarkPaid: () => void;
+  onDelete?: () => void;
 }
 
 function DashboardCardMoreMenu({
@@ -128,6 +130,7 @@ function DashboardCardMoreMenu({
   onView,
   onEdit,
   onMarkPaid,
+  onDelete,
 }: CardMoreMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -145,7 +148,7 @@ function DashboardCardMoreMenu({
     const rect = triggerRef.current?.getBoundingClientRect();
     if (rect) {
       const menuW = 160;
-      const menuH = 128;
+      const menuH = onDelete ? 172 : 128;
       const left = Math.max(
         10,
         Math.min(window.innerWidth - menuW - 10, rect.right - menuW)
@@ -260,6 +263,22 @@ function DashboardCardMoreMenu({
               <Check className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
               <span>Mark Paid</span>
             </button>
+            {onDelete && (
+              <>
+                <div className="my-1 border-t border-slate-100" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    onDelete();
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-[9px] text-[11.5px] font-bold text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors text-left"
+                >
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                  <span>Delete</span>
+                </button>
+              </>
+            )}
           </div>,
           document.body
         )}
@@ -587,6 +606,7 @@ interface EmiSwipeSectionProps {
   onAdd: () => void;
   onViewAll: () => void;
   onMarkPaid: (loan: EmiListItem) => void;
+  onDelete?: (loan: EmiListItem) => void;
 }
 
 export function EmiSwipeSection({
@@ -596,6 +616,7 @@ export function EmiSwipeSection({
   onAdd,
   onViewAll,
   onMarkPaid,
+  onDelete,
 }: EmiSwipeSectionProps) {
   const router = useRouter();
   const activeEmis = emis.filter((e) => e.status === "active");
@@ -708,6 +729,7 @@ export function EmiSwipeSection({
                         onView={() => router.push(`/emis/${loan.id}`)}
                         onEdit={() => router.push(`/emis/${loan.id}?edit=1`)}
                         onMarkPaid={() => onMarkPaid(loan)}
+                        onDelete={onDelete ? () => onDelete(loan) : undefined}
                       />
                     </div>
 
@@ -815,6 +837,7 @@ interface SubscriptionSwipeSectionProps {
   onAdd: () => void;
   onViewAll: () => void;
   onRecordPayment: (sub: Subscription) => void;
+  onDelete?: (sub: Subscription) => void;
 }
 
 export function SubscriptionSwipeSection({
@@ -824,6 +847,7 @@ export function SubscriptionSwipeSection({
   onAdd,
   onViewAll,
   onRecordPayment,
+  onDelete,
 }: SubscriptionSwipeSectionProps) {
   const router = useRouter();
   const activeSubs = subscriptions.filter((s) => s.status === "active");
@@ -926,6 +950,7 @@ export function SubscriptionSwipeSection({
                       onView={() => router.push(`/subscriptions/${sub.id}`)}
                       onEdit={() => router.push(`/subscriptions/${sub.id}?edit=1`)}
                       onMarkPaid={() => onRecordPayment(sub)}
+                      onDelete={onDelete ? () => onDelete(sub) : undefined}
                     />
                   </div>
                 </div>
