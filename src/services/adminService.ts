@@ -202,6 +202,8 @@ export interface VehicleCatalogItem {
   slug: string;
   maker: string;
   model: string;
+  model_year: number | null;
+  linked_years: number[];
   source: string;
   source_url: string | null;
   image_path: string;
@@ -221,6 +223,8 @@ export interface VehicleCatalogSummary {
   missing_files: number;
   total_bytes: number;
   total_vehicles_linked: number;
+  unspecified_year_count?: number;
+  available_years?: number[];
   sources: Record<string, number>;
 }
 
@@ -369,6 +373,7 @@ export const adminService = {
   async getVehicleCatalog(params?: {
     q?: string;
     source?: string;
+    year?: string;
     missing?: boolean;
   }): Promise<VehicleCatalogResponse> {
     const res = await apiClient.get<ApiResponse<VehicleCatalogResponse>>(
@@ -377,11 +382,23 @@ export const adminService = {
         params: {
           ...(params?.q ? { q: params.q } : {}),
           ...(params?.source && params.source !== "all" ? { source: params.source } : {}),
+          ...(params?.year && params.year !== "all" ? { year: params.year } : {}),
           ...(params?.missing ? { missing: 1 } : {}),
         },
       }
     );
     return res.data.data;
+  },
+
+  async updateVehicleCatalogYear(
+    id: number,
+    modelYear: number | null
+  ): Promise<VehicleCatalogItem> {
+    const res = await apiClient.patch<ApiResponse<{ item: VehicleCatalogItem }>>(
+      `/admin/vehicle-catalog/${id}`,
+      { model_year: modelYear }
+    );
+    return res.data.data.item;
   },
 
   async downloadVehicleCatalogImage(id: number, fallbackFilename: string): Promise<void> {
@@ -408,11 +425,15 @@ export const adminService = {
   async replaceVehicleCatalogImage(
     id: number,
     file: File,
-    optimize = true
+    optimize = true,
+    modelYear?: number | null
   ): Promise<VehicleCatalogItem> {
     const formData = new FormData();
     formData.append("image", file);
     formData.append("optimize", optimize ? "1" : "0");
+    if (modelYear !== undefined) {
+      formData.append("model_year", modelYear === null ? "" : String(modelYear));
+    }
     const res = await apiClient.post<ApiResponse<{ item: VehicleCatalogItem }>>(
       `/admin/vehicle-catalog/${id}/replace`,
       formData,

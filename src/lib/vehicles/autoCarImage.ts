@@ -176,6 +176,7 @@ export async function autoFetchAndCutoutVehicleImage(params: {
       maker,
       model,
       color: params.color,
+      year: params.year,
       image: finalFile,
       source:
         resolved.provider === "serper"

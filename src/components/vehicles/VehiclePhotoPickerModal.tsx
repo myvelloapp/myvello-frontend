@@ -179,6 +179,7 @@ export function VehiclePhotoPickerModal({
         const res = await vehicleService.saveCatalogImage({
           maker: queryMaker.trim() || "Vehicle",
           model: queryModel.trim() || "Model",
+          year,
           image: resultFile,
           source: "wikimedia",
           source_url: resultSourceUrl,

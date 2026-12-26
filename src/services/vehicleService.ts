@@ -288,6 +288,7 @@ export const vehicleService = {
     maker: string;
     model: string;
     color?: string | null;
+    year?: number | string | null;
     image: File;
     source?: "serper" | "google_cse" | "wikimedia" | "gemini";
     source_url?: string;
@@ -297,6 +298,10 @@ export const vehicleService = {
     form.append("maker", payload.maker);
     form.append("model", payload.model);
     if (payload.color) form.append("color", payload.color);
+    if (payload.year) {
+      const m = String(payload.year).match(/\b(19[5-9]\d|20[0-4]\d)\b/);
+      if (m) form.append("year", m[1]);
+    }
     form.append("image", payload.image);
     if (payload.source) form.append("source", payload.source);
     if (payload.source_url) form.append("source_url", payload.source_url);
