@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useCarouselSwipe } from "@/hooks/useCarouselSwipe";
 import {
   Clock,
   Plus,
@@ -43,7 +44,6 @@ export function VehicleHeroCarousel3D({
 }: VehicleHeroCarousel3DProps) {
   const router = useRouter();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [hasFannedOut, setHasFannedOut] = useState(false);
   const [isIntroComplete, setIsIntroComplete] = useState(false);
 
@@ -95,17 +95,11 @@ export function VehicleHeroCarousel3D({
     setActiveIndex((prev) => (prev - 1 + total) % total);
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStartX(e.touches[0].clientX);
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX === null) return;
-    const diff = touchStartX - e.changedTouches[0].clientX;
-    if (diff > 35) goNext();
-    else if (diff < -35) goPrev();
-    setTouchStartX(null);
-  };
+  const swipeRef = useCarouselSwipe<HTMLDivElement>({
+    onNext: goNext,
+    onPrev: goPrev,
+    enabled: total > 1,
+  });
 
   const getCircularOffset = (idx: number): number => {
     if (total <= 1) return 0;
@@ -159,10 +153,9 @@ export function VehicleHeroCarousel3D({
 
   return (
     <div
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      ref={swipeRef}
       className={cn(
-        "relative overflow-hidden select-none",
+        "relative overflow-hidden select-none touch-pan-y",
         isMobileHero
           ? "pt-[max(calc(env(safe-area-inset-top,0px)+4.75rem),5.35rem)] pb-7 px-2"
           : "rounded-[24px] pt-[5.35rem] pb-7 px-2 shadow-[0_12px_32px_-8px_rgba(74,13,29,0.28)] border border-[#4A0D1D]/20"
