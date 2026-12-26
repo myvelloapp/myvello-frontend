@@ -811,11 +811,11 @@ export default function VehiclesPage() {
           role="dialog"
           aria-modal="true"
           data-scroll-lock="true"
-          className="fixed inset-0 z-50 lg:hidden flex items-end sm:items-center justify-center p-3 bg-[#4A0D1D]/45 backdrop-blur-xs animate-in fade-in duration-150 overscroll-none"
+          className="fixed inset-0 z-50 lg:hidden flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs animate-in fade-in duration-150 overscroll-none"
           onClick={() => setIsMobileCalendarOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-[#FDF6F7] rounded-[26px] border border-[#F7E5E9] shadow-2xl p-3 space-y-3 animate-sheet-up max-h-[88dvh] overflow-y-auto overscroll-contain"
+            className="w-full max-w-md bg-[#FDF6F7] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-[#F7E5E9] shadow-2xl p-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] space-y-3 animate-sheet-up max-h-[88dvh] overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-2 pt-1">

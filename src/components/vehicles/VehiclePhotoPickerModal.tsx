@@ -226,11 +226,14 @@ export function VehiclePhotoPickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2.5 sm:p-5 bg-[#4A0D1D]/50 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      data-scroll-lock="true"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#4A0D1D]/50 backdrop-blur-xs overscroll-none"
       onClick={() => !isProcessing && !isSaving && onClose()}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] bg-[#FDF6F7] rounded-[24px] border border-[#F7E5E9] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl max-h-[92dvh] sm:max-h-[90vh] bg-[#FDF6F7] rounded-t-[28px] sm:rounded-[24px] border-t sm:border border-[#F7E5E9] shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
