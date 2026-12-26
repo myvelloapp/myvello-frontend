@@ -5,7 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, ShieldCheck, FileWarning } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -25,6 +25,7 @@ import {
   AlertCircle,
   AlertTriangle,
   RefreshCw,
+  FileWarning,
   CheckCircle2,
   Plus,
   Trash2,
@@ -2574,7 +2575,7 @@ export function VehicleFormWizard() {
                   {/* Gentle Non-Blocking Missing Documents Reminder on Step 3 */}
                   {currentStep === 3 && !isEditMode && missingStagedMandatory.length > 0 && (
                     <div className="rounded-2xl border border-amber-200 bg-gradient-to-r from-[#FFFBEB] via-[#FFF8E7] to-[#FCEEF1]/60 px-3.5 py-3 flex items-start gap-2.5 text-xs">
-                      <FileWarning className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" strokeWidth={2} />
+                      <FileWarning className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                       <div className="min-w-0 space-y-0.5">
                         <p className="font-black text-[#4A0D1D]">
                           {classMeta.mandatoryDocs.length - missingStagedMandatory.length}/
