@@ -205,10 +205,16 @@ export async function extractPastelTintHexFromBlob(
 
         totalBodyWeight += bodyWeight;
 
-        // OKLCH chroma >= 0.032 cleanly captures dark forest green, navy, maroon, bronze & yellow!
-        if (C >= 0.032 && L <= 0.93) {
+        // Capture both vivid paints (C >= 0.032) AND deep dark/metallic paints (forest green, navy, maroon)
+        // using relative chroma C/L so pale blue windshield reflections (high L, low C/L) don't win!
+        const relChroma = C / Math.max(0.18, L);
+        const isDarkPaint = C >= 0.018 && L >= 0.16 && L <= 0.48 && relChroma >= 0.055;
+        const isVividPaint = C >= 0.032 && L <= 0.93;
+
+        if (isVividPaint || isDarkPaint) {
           const bin = Math.floor(h / 10) % BINS;
-          const w = bodyWeight * (0.6 + Math.min(0.28, C) * 4.5);
+          const strength = isVividPaint ? Math.min(0.28, C) * 4.5 : relChroma * 1.8;
+          const w = bodyWeight * (0.6 + strength);
           const rad = (h * Math.PI) / 180;
           bins[bin].weight += w;
           bins[bin].chromaSum += C * w;
@@ -241,7 +247,7 @@ export async function extractPastelTintHexFromBlob(
     const coloredShare = totalBodyWeight > 0 ? totalColoredWeight / totalBodyWeight : 0;
     const dominance = totalBinWeighted > 0 ? bestArcWeight / totalBinWeighted : 0;
 
-    if (coloredShare >= 0.08 && dominance >= 0.30 && bestArcWeight > 0) {
+    if (coloredShare >= 0.04 && dominance >= 0.34 && bestArcWeight > 0) {
       let sinS = 0;
       let cosS = 0;
       let cSum = 0;
@@ -255,17 +261,14 @@ export async function extractPastelTintHexFromBlob(
       let avgH = (Math.atan2(sinS, cosS) * 180) / Math.PI;
       if (avgH < 0) avgH += 360;
       const avgC = cSum / wSum;
-      const targetL = avgH >= 70 && avgH <= 175 ? 0.928 : 0.916;
-      const targetC = Math.max(0.042, Math.min(0.068, 0.036 + avgC * 0.22));
+      const targetL = avgH >= 70 && avgH <= 195 ? 0.926 : 0.916;
+      const targetC = Math.max(0.040, Math.min(0.068, 0.034 + avgC * 0.24));
       return oklchToHex(targetL, targetC, avgH);
     }
 
-    // Ambiguous/heavily shaded pixels -> gentle tie-breaker from official RC color name if colored
-    const hintHue = hueHintFromColorName(fallbackColor);
-    if (hintHue !== null) {
-      const targetL = hintHue >= 70 && hintHue <= 175 ? 0.93 : 0.92;
-      return oklchToHex(targetL, 0.038, hintHue);
-    }
+    // Strictly derive from actual image pixels (never let stale RC text like "DESERT YELLOW"
+    // tint a custom-uploaded dark green or black vehicle!)
+    void fallbackColor;
 
     // True neutral pastel matching actual vehicle brightness (no fake baby-blue cast!)
     const avgL = lumSum / lumWeight;
