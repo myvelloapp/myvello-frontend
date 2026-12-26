@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ChevronDown, Check, Plus } from "@/components/icons/SolarIcons";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
@@ -22,6 +23,8 @@ interface DashboardWorkspaceMenuProps {
   onSelect: (id: WorkspaceId) => void;
   onClose: () => void;
   className?: string;
+  style?: React.CSSProperties;
+  menuRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 /**
@@ -34,11 +37,15 @@ export function DashboardWorkspaceMenu({
   onSelect,
   onClose,
   className,
+  style,
+  menuRef,
 }: DashboardWorkspaceMenuProps) {
   return (
     <div
+      ref={menuRef}
+      style={style}
       className={cn(
-        "bg-white rounded-[22px] border border-[#E7E5E0] shadow-[0_22px_50px_-12px_rgba(20,18,16,0.32)] overflow-hidden z-[60] animate-in fade-in slide-in-from-top-2 duration-200",
+        "bg-white rounded-[22px] border border-[#E7E5E0] shadow-[0_22px_50px_-12px_rgba(20,18,16,0.32)] overflow-hidden z-[9999] animate-in fade-in slide-in-from-top-2 duration-200",
         className
       )}
     >
@@ -147,17 +154,42 @@ export function DashboardWorkspaceSwitcher({
   variant = "hero-pill",
 }: DashboardWorkspaceSwitcherProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number; width: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
+    if (!isOpen) {
+      setMenuPos(null);
+      return;
+    }
+    const syncPos = () => {
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const width = Math.min(window.innerWidth - 24, window.innerWidth >= 640 ? 292 : 276);
+      setMenuPos({
+        top: rect.bottom + 8,
+        right: Math.max(12, window.innerWidth - rect.right),
+        width,
+      });
     };
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (containerRef.current?.contains(target) || menuRef.current?.contains(target)) {
+        return;
+      }
+      setIsOpen(false);
+    };
+    const handleCloseOnScroll = () => setIsOpen(false);
+    syncPos();
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    window.addEventListener("resize", syncPos);
+    window.addEventListener("scroll", handleCloseOnScroll, { passive: true, capture: true });
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("resize", syncPos);
+      window.removeEventListener("scroll", handleCloseOnScroll, true);
+    };
   }, [isOpen]);
 
   const active =
@@ -208,15 +240,21 @@ export function DashboardWorkspaceSwitcher({
         />
       </button>
 
-      {isOpen && (
-        <DashboardWorkspaceMenu
-          workspaces={workspaces}
-          activeWorkspaceId={activeWorkspaceId}
-          onSelect={onSelect}
-          onClose={() => setIsOpen(false)}
-          className="absolute right-0 mt-2 w-[276px] sm:w-[292px]"
-        />
-      )}
+      {isOpen &&
+        menuPos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <DashboardWorkspaceMenu
+            menuRef={menuRef}
+            workspaces={workspaces}
+            activeWorkspaceId={activeWorkspaceId}
+            onSelect={onSelect}
+            onClose={() => setIsOpen(false)}
+            className="fixed"
+            style={{ top: menuPos.top, right: menuPos.right, width: menuPos.width }}
+          />,
+          document.body
+        )}
     </div>
   );
 }

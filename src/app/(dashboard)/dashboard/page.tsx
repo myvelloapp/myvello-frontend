@@ -627,58 +627,57 @@ function DashboardContent() {
   return (
     <DashboardLayout hideMobileHeader>
       <div className="relative flex flex-col">
-        {/* Mobile Fixed Top Bar (Outside sticky z-10 hero so dropdown always floats above sheet & calendar orb) */}
-        <div className="lg:hidden fixed top-0 left-0 right-0 z-40 min-h-18 sm:min-h-18 pt-[max(env(safe-area-inset-top,0px),0.625rem)] pb-1.5 sm:pt-0 sm:pb-0 px-3.5 sm:px-6 flex items-center justify-between select-none pointer-events-none">
-          {/* PhonePe-style ultra-clean mobile hero top bar: Avatar (opens drawer) + Workspace pill */}
-          <button
-            type="button"
-            onClick={handleOpenMobileMenu}
-            aria-label="Open account menu"
-            title={user?.name || "Menu"}
-            className="pointer-events-auto relative w-9.5 h-9.5 rounded-full shadow-[0_4px_14px_-4px_rgba(10,9,8,0.45)] flex items-center justify-center active:scale-95 transition-all touch-manipulation shrink-0 cursor-pointer"
-          >
-            <span className="w-full h-full rounded-full bg-[#141210] border-2 border-[#FCD34D] overflow-hidden flex items-center justify-center">
-              {user?.profile_photo ? (
-                <Image
-                  src={user.profile_photo}
-                  alt={user?.name || "Account"}
-                  width={38}
-                  height={38}
-                  unoptimized
-                  className="w-full h-full rounded-full object-cover"
-                />
-              ) : (
-                <span className="w-full h-full rounded-full bg-gradient-to-tr from-[#44403C] to-[#141210] text-amber-300 text-xs font-black flex items-center justify-center">
-                  {user?.name ? user.name.trim().charAt(0).toUpperCase() : "J"}
+        {/* Mobile-First Sticky Obsidian + Gold Hero Banner (top bar lives inside so sheet glides over it on scroll) */}
+        <div className="lg:hidden sticky top-0 z-10 shrink-0">
+          <div className="absolute top-0 left-0 right-0 z-30 min-h-18 sm:min-h-18 pt-[max(env(safe-area-inset-top,0px),0.625rem)] pb-1.5 sm:pt-0 sm:pb-0 px-3.5 sm:px-6 flex items-center justify-between select-none pointer-events-none">
+            {/* PhonePe-style ultra-clean mobile hero top bar: Avatar (opens drawer) + Workspace pill */}
+            <button
+              type="button"
+              onClick={handleOpenMobileMenu}
+              aria-label="Open account menu"
+              title={user?.name || "Menu"}
+              className="pointer-events-auto relative w-9.5 h-9.5 rounded-full shadow-[0_4px_14px_-4px_rgba(10,9,8,0.45)] flex items-center justify-center active:scale-95 transition-all touch-manipulation shrink-0 cursor-pointer"
+            >
+              <span className="w-full h-full rounded-full bg-[#141210] border-2 border-[#FCD34D] overflow-hidden flex items-center justify-center">
+                {user?.profile_photo ? (
+                  <Image
+                    src={user.profile_photo}
+                    alt={user?.name || "Account"}
+                    width={38}
+                    height={38}
+                    unoptimized
+                    className="w-full h-full rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="w-full h-full rounded-full bg-gradient-to-tr from-[#44403C] to-[#141210] text-amber-300 text-xs font-black flex items-center justify-center">
+                    {user?.name ? user.name.trim().charAt(0).toUpperCase() : "J"}
+                  </span>
+                )}
+              </span>
+
+              {flags.enforce_plan_limits && activePlanId !== "free" && (
+                <span
+                  aria-label={activePlanId === "ultra" ? "Ultra Account" : "Pro Account"}
+                  className={cn(
+                    "absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center shadow-xs",
+                    activePlanId === "ultra"
+                      ? "bg-[#141210] border-[1.5px] border-[#FCD34D] text-[#FCD34D]"
+                      : "bg-[#FCD34D] border-[1.5px] border-[#141210] text-[#141210]"
+                  )}
+                >
+                  <Crown className="w-2.5 h-2.5" />
                 </span>
               )}
-            </span>
+            </button>
 
-            {flags.enforce_plan_limits && activePlanId !== "free" && (
-              <span
-                aria-label={activePlanId === "ultra" ? "Ultra Account" : "Pro Account"}
-                className={cn(
-                  "absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center shadow-xs",
-                  activePlanId === "ultra"
-                    ? "bg-[#141210] border-[1.5px] border-[#FCD34D] text-[#FCD34D]"
-                    : "bg-[#FCD34D] border-[1.5px] border-[#141210] text-[#141210]"
-                )}
-              >
-                <Crown className="w-2.5 h-2.5" />
-              </span>
-            )}
-          </button>
+            <DashboardWorkspaceSwitcher
+              workspaces={workspaces}
+              activeWorkspaceId={selectedWorkspaceId}
+              onSelect={setSelectedWorkspaceId}
+              variant="hero-pill"
+            />
+          </div>
 
-          <DashboardWorkspaceSwitcher
-            workspaces={workspaces}
-            activeWorkspaceId={selectedWorkspaceId}
-            onSelect={setSelectedWorkspaceId}
-            variant="hero-pill"
-          />
-        </div>
-
-        {/* Mobile-First Sticky Obsidian + Gold Hero Banner */}
-        <div className="lg:hidden sticky top-0 z-10 shrink-0">
           <DashboardHeroCarousel3D
             variant="mobile-hero"
             items={unifiedDueItems}
