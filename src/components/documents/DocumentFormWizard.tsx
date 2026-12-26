@@ -2037,8 +2037,16 @@ export function DocumentFormWizard() {
                           {field.inputType === "date" ? (
                             <CustomDatePicker
                               variant="grouped"
+                              layout="stacked"
                               theme="amber"
                               label={field.label}
+                              labelBadge={
+                                isAutoMatched ? (
+                                  <span className="text-[9.5px] font-extrabold text-[#C2410C] bg-amber-50 px-1.5 py-0.2 rounded shrink-0">
+                                    Auto
+                                  </span>
+                                ) : undefined
+                              }
                               value={val}
                               onChange={(next) => setFieldValue(field, next)}
                               placeholder={field.placeholder || "Select date"}

@@ -14,6 +14,7 @@ interface CustomDatePickerProps {
   onChange: (value: string) => void;
   placeholder?: string;
   label?: string;
+  labelBadge?: React.ReactNode;
   minDate?: string;
   maxDate?: string;
   disabled?: boolean;
@@ -22,6 +23,7 @@ interface CustomDatePickerProps {
   hasError?: boolean;
   variant?: "default" | "grouped";
   theme?: "emerald" | "violet" | "amber" | "maroon";
+  layout?: "default" | "stacked";
   align?: "left" | "right";
   triggerClassName?: string;
 }
@@ -48,6 +50,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   onChange,
   placeholder = "Select date...",
   label,
+  labelBadge,
   minDate: _minDate,
   maxDate: _maxDate,
   disabled = false,
@@ -56,6 +59,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   hasError = false,
   variant = "default",
   theme = "emerald",
+  layout = "default",
   align = "left",
   triggerClassName,
 }) => {
@@ -400,7 +404,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   return (
     <div ref={containerRef} className={cn("relative inline-block w-full text-left", className)}>
       {/* Trigger Button Input */}
-      {isGrouped && isMaroon ? (
+      {isGrouped && (isMaroon || layout === "stacked") ? (
         <div
           role="button"
           tabIndex={disabled ? -1 : 0}
@@ -416,22 +420,54 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
             hasError
               ? "bg-rose-50/20"
               : isOpen
-              ? "bg-[#FCEEF1]/55"
-              : "hover:bg-[#FDF6F7]",
+              ? isMaroon
+                ? "bg-[#FCEEF1]/55"
+                : isAmber
+                ? "bg-amber-50/35"
+                : isViolet
+                ? "bg-violet-50/35"
+                : "bg-emerald-50/25"
+              : isMaroon
+              ? "hover:bg-[#FDF6F7]"
+              : "hover:bg-slate-50/50",
             disabled && "opacity-50 cursor-not-allowed"
           )}
         >
           <div className="flex-1 min-w-0">
-            <span className="text-[10.5px] font-bold text-[#8F5A66] block leading-none mb-1 truncate">
-              {label || placeholder}
-              {required && <span className="text-rose-500 font-bold ml-1">*</span>}
+            <span
+              className={cn(
+                "text-[10.5px] font-bold flex items-center gap-1.5 leading-none mb-1 truncate",
+                isMaroon ? "text-[#8F5A66]" : "text-slate-400"
+              )}
+            >
+              <span className="truncate">
+                {label || placeholder}
+                {required && <span className="text-rose-500 font-bold ml-0.5">*</span>}
+              </span>
+              {labelBadge}
             </span>
             {value ? (
-              <span className="text-[14px] sm:text-sm font-bold text-[#4A0D1D] block leading-snug">
+              <span
+                className={cn(
+                  "text-[14px] sm:text-sm font-bold block leading-snug",
+                  isMaroon
+                    ? "text-[#4A0D1D]"
+                    : isAmber
+                    ? "text-[#451A03]"
+                    : isViolet
+                    ? "text-[#1E1042]"
+                    : "text-[#02361B]"
+                )}
+              >
                 {formattedDisplay}
               </span>
             ) : (
-              <span className="text-[14px] sm:text-sm font-medium text-[#8F5A66]/60 block leading-snug">
+              <span
+                className={cn(
+                  "text-[14px] sm:text-sm font-medium block leading-snug",
+                  isMaroon ? "text-[#8F5A66]/60" : "text-slate-400"
+                )}
+              >
                 {placeholder}
               </span>
             )}
@@ -442,7 +478,12 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               <button
                 type="button"
                 onClick={handleClear}
-                className="p-1 rounded-md hover:bg-[#FCEEF1] text-[#8F5A66] hover:text-[#4A0D1D] transition-colors cursor-pointer"
+                className={cn(
+                  "p-1 rounded-md transition-colors cursor-pointer",
+                  isMaroon
+                    ? "hover:bg-[#FCEEF1] text-[#8F5A66] hover:text-[#4A0D1D]"
+                    : "hover:bg-slate-100 text-slate-400 hover:text-slate-600"
+                )}
                 title="Clear date"
                 aria-label="Clear date"
               >
@@ -452,7 +493,17 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
             <CalendarIcon
               className={cn(
                 "w-4 h-4 transition-colors",
-                isOpen || value ? "text-[#881337]" : "text-[#8F5A66]/65"
+                isOpen || value
+                  ? isMaroon
+                    ? "text-[#881337]"
+                    : isAmber
+                    ? "text-[#EA580C]"
+                    : isViolet
+                    ? "text-[#6D28D9]"
+                    : "text-emerald-700"
+                  : isMaroon
+                  ? "text-[#8F5A66]/65"
+                  : "text-slate-400"
               )}
             />
           </div>
