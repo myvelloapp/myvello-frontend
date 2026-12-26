@@ -371,7 +371,7 @@ export function VehicleCard({
                 onToggleMenu(vehicle.id);
               }}
               aria-label="Vehicle actions"
-              className="tap-target w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full bg-white/90 hover:bg-white text-[#8F5A66] hover:text-[#4A0D1D] flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+              className="tap-target w-8.5 h-8.5 sm:w-7 sm:h-7 rounded-full bg-white/90 hover:bg-white text-[#8F5A66] hover:text-[#4A0D1D] flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
             >
               <MoreHorizontal className="w-3.5 h-3.5" />
             </button>
@@ -565,9 +565,9 @@ export function VehicleCard({
                 }}
                 title="Download vehicle papers"
                 aria-label="Download vehicle papers"
-                className="tap-target-y w-8 h-7.5 sm:w-7.5 sm:h-7.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-40"
+                className="tap-target-y w-9 h-9 sm:w-7.5 sm:h-7.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-40"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               </button>
 
               <button
@@ -579,9 +579,9 @@ export function VehicleCard({
                 }}
                 title="Share vehicle papers"
                 aria-label="Share vehicle papers"
-                className="tap-target-y w-8 h-7.5 sm:w-7.5 sm:h-7.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-40"
+                className="tap-target-y w-9 h-9 sm:w-7.5 sm:h-7.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-40"
               >
-                <Share2 className="w-3.5 h-3.5" />
+                <Share2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               </button>
 
               {onInspect && (
@@ -594,7 +594,7 @@ export function VehicleCard({
                   }}
                   title="Show all papers (MVD Inspection Mode)"
                   aria-label="Open MVD Inspection Mode"
-                  className="tap-target-y flex-1 sm:flex-none h-7.5 sm:w-7.5 sm:h-7.5 px-2.5 sm:px-0 rounded-full btn-gradient-maroon border border-[#9F1239]/50 text-white flex flex-row sm:flex-col items-center justify-center gap-1 sm:gap-0 shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-40"
+                  className="tap-target-y flex-1 sm:flex-none h-9 sm:w-7.5 sm:h-7.5 px-3 sm:px-0 rounded-full btn-gradient-maroon border border-[#9F1239]/50 text-white flex flex-row sm:flex-col items-center justify-center gap-1.5 sm:gap-0 shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-40"
                 >
                   {isInspectLoading ? (
                     <Loader2 className="w-3 h-3 animate-spin" />

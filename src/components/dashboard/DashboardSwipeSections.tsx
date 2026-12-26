@@ -90,7 +90,7 @@ function DashboardSectionHeader({
         <button
           type="button"
           onClick={onViewAll}
-          className="h-8 px-2.5 sm:px-3 rounded-full bg-white hover:bg-[#F2EFE9] border border-[#E7E5E0] text-[11px] font-bold text-[#1C1917] inline-flex items-center gap-0.5 shadow-2xs transition-all active:scale-95 cursor-pointer touch-manipulation"
+          className="h-9 sm:h-8 px-3 rounded-full bg-white hover:bg-[#F2EFE9] border border-[#E7E5E0] text-[11.5px] sm:text-[11px] font-bold text-[#1C1917] inline-flex items-center gap-0.5 shadow-2xs transition-all active:scale-95 cursor-pointer touch-manipulation"
         >
           <span>View</span>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -102,7 +102,7 @@ function DashboardSectionHeader({
           aria-label={`Add ${meta.label}`}
           title={`Add ${meta.label}`}
           className={cn(
-            "w-8 h-8 rounded-full text-white flex items-center justify-center shadow-sm transition-all active:scale-90 cursor-pointer touch-manipulation",
+            "w-9 h-9 sm:w-8 sm:h-8 rounded-full text-white flex items-center justify-center shadow-sm transition-all active:scale-90 cursor-pointer touch-manipulation",
             meta.addBtnClass
           )}
         >
@@ -190,7 +190,7 @@ function DashboardCardMoreMenu({
         onClick={openMenu}
         aria-label={label}
         className={cn(
-          "tap-target w-6.5 h-6.5 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-90 touch-manipulation",
+          "tap-target w-8.5 h-8.5 sm:w-6.5 sm:h-6.5 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-90 touch-manipulation",
           isOpen
             ? isViolet
               ? "bg-violet-100 text-[#5B21B6]"
@@ -809,7 +809,7 @@ export function EmiSwipeSection({
                         e.stopPropagation();
                         onMarkPaid(loan);
                       }}
-                      className="h-7 px-3 rounded-full btn-gradient-glow text-white text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 touch-manipulation"
+                      className="tap-target-y h-9 sm:h-7 px-3.5 sm:px-3 rounded-full btn-gradient-glow text-white text-[11px] sm:text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 touch-manipulation"
                     >
                       <Check className="w-3 h-3 stroke-[2.8]" />
                       <span>Mark Paid</span>
@@ -986,7 +986,7 @@ export function SubscriptionSwipeSection({
                       e.stopPropagation();
                       onRecordPayment(sub);
                     }}
-                    className="h-7.5 px-3 rounded-full btn-gradient-violet text-white text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 touch-manipulation"
+                    className="tap-target-y h-9 sm:h-7.5 px-3.5 sm:px-3 rounded-full btn-gradient-violet text-white text-[11px] sm:text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 touch-manipulation"
                   >
                     <Check className="w-3 h-3 stroke-[2.8]" />
                     <span>Mark Paid</span>

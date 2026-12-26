@@ -643,7 +643,7 @@ export function NotificationFeedRow({
               onClick={(e) => onDismiss(e, item.id)}
               aria-label="Dismiss reminder"
               title="Dismiss"
-              className="tap-target-lg w-6 h-6 rounded-full text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
+              className="tap-target-lg w-7.5 h-7.5 sm:w-6 sm:h-6 rounded-full text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
             >
               <X className="w-3.5 h-3.5 stroke-[2.2]" />
             </button>
@@ -710,7 +710,7 @@ export function NotificationFeedRow({
                   }
                   onClick={(e) => onAcceptInvite(e, item, inviteId)}
                   className={cn(
-                    "h-7.5 px-3.5 rounded-full text-white text-[11px] font-bold shadow-2xs active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60",
+                    "tap-target-y h-9 sm:h-7.5 px-4 sm:px-3.5 rounded-full text-white text-[11.5px] sm:text-[11px] font-bold shadow-2xs active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60",
                     isDashboardTheme ? "bg-[#B45309] hover:bg-[#92400E]" : isVehicleTheme ? "bg-[#881337] hover:bg-[#6B0F2B]" : isDocumentTheme ? "bg-[#EA580C] hover:bg-[#9A3412]" : isSubscriptionTheme ? "bg-[#6D28D9] hover:bg-[#5B21B6]" : "bg-[#0B8F3B] hover:bg-[#097A32]"
                   )}
                 >
@@ -734,7 +734,7 @@ export function NotificationFeedRow({
                     decliningInviteId === inviteId
                   }
                   onClick={(e) => onDeclineInvite(e, item, inviteId)}
-                  className="h-7.5 px-3 rounded-full border border-slate-200 hover:border-rose-200 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-[11px] font-bold transition-all cursor-pointer active:scale-95 touch-manipulation inline-flex items-center justify-center gap-1 disabled:opacity-60"
+                  className="tap-target-y h-9 sm:h-7.5 px-3.5 sm:px-3 rounded-full border border-slate-200 hover:border-rose-200 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-[11.5px] sm:text-[11px] font-bold transition-all cursor-pointer active:scale-95 touch-manipulation inline-flex items-center justify-center gap-1 disabled:opacity-60"
                 >
                   {decliningInviteId === inviteId ? (
                     <span className="w-3 h-3 border-2 border-rose-600 border-t-transparent rounded-full animate-spin" />
@@ -764,7 +764,7 @@ export function NotificationFeedRow({
               type="button"
               onClick={(e) => onActionClick(e, item)}
               className={cn(
-                "h-7.5 px-3.5 rounded-full border text-[11px] font-bold active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center gap-1",
+                "tap-target-y h-9 sm:h-7.5 px-4 sm:px-3.5 rounded-full border text-[11.5px] sm:text-[11px] font-bold active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center gap-1",
                 isDiscoverySub || isSubscription
                   ? "bg-[#EFE7FE] hover:bg-[#E4D5FD] text-[#5B21B6] border-[#DBC9FA]"
                   : !isEmiRelated && !visuals.isDocument && isDashboardTheme
