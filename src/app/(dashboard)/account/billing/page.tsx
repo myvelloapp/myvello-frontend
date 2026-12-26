@@ -19,12 +19,12 @@ import { clearPostAuthRedirect } from "@/lib/postAuthRedirect";
 import {
   AlertCircle,
   CreditCard,
-  Crown,
   ShieldCheck,
 } from "lucide-react";
 import {
   ArrowRight,
   Check,
+  Crown,
   Infinity as InfinityIcon,
   Loader2,
   Menu,

@@ -4,13 +4,14 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Crown, Shield, User } from "lucide-react";
+import { Shield, User } from "lucide-react";
 import {
   X,
   LogOut,
   Smartphone,
   ChevronDown,
   Download,
+  Crown,
 } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/context/NotificationContext";
@@ -426,30 +427,30 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                     "w-full flex items-center justify-between p-2 rounded-[14px] bg-white hover:bg-slate-50 border border-slate-200/90 shadow-2xs transition-all cursor-pointer text-left active:scale-[0.98] touch-manipulation",
                     isAccountOpen &&
                       (isDashboardTheme
-                        ? "border-[#DFD8C8] ring-2 ring-amber-500/15 bg-[#FAF8F4]"
+                        ? "border-[#B45309]/45 bg-[#FAF8F4]"
                         : isSubscriptionTheme
-                        ? "border-violet-300 ring-2 ring-violet-500/15 bg-slate-50/70"
+                        ? "border-violet-300 bg-slate-50/70"
                         : isDocumentTheme
-                        ? "border-amber-300 ring-2 ring-amber-500/15 bg-slate-50/70"
+                        ? "border-amber-300 bg-slate-50/70"
                         : isVehicleTheme
-                        ? "border-[#E9B8C3] ring-2 ring-[#881337]/15 bg-slate-50/70"
-                        : "border-emerald-300 ring-2 ring-emerald-500/15 bg-slate-50/70")
+                        ? "border-[#E9B8C3] bg-slate-50/70"
+                        : "border-emerald-300 bg-slate-50/70")
                   )}
                   aria-expanded={isAccountOpen}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
                       className={cn(
-                        "relative w-8.5 h-8.5 rounded-full overflow-hidden shrink-0 ring-2 border border-white shadow-2xs flex items-center justify-center",
+                        "relative w-8.5 h-8.5 rounded-full overflow-hidden shrink-0 border-[1.5px] flex items-center justify-center",
                         isDashboardTheme
-                          ? "ring-amber-500/25 bg-gradient-to-tr from-[#44403C] to-[#141210]"
+                          ? "border-[#B45309]/45 bg-gradient-to-tr from-[#44403C] to-[#141210]"
                           : isSubscriptionTheme
-                          ? "ring-violet-500/20 bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95]"
+                          ? "border-violet-400/55 bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95]"
                           : isDocumentTheme
-                          ? "ring-amber-500/25 bg-gradient-to-tr from-[#FB923C] to-[#C2410C]"
+                          ? "border-amber-400/60 bg-gradient-to-tr from-[#FB923C] to-[#C2410C]"
                           : isVehicleTheme
-                          ? "ring-[#881337]/20 bg-gradient-to-tr from-[#9F1239] to-[#4A0D1D]"
-                          : "ring-emerald-500/20 bg-gradient-to-tr from-[#1C9E30] to-[#005E35]"
+                          ? "border-[#881337]/45 bg-gradient-to-tr from-[#9F1239] to-[#4A0D1D]"
+                          : "border-emerald-400/55 bg-gradient-to-tr from-[#1C9E30] to-[#005E35]"
                       )}
                     >
                       {user?.profile_photo ? (
