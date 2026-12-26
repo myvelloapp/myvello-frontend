@@ -5,6 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Clock } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -17,7 +18,6 @@ import {
   X,
   ChevronDown,
   Plus,
-  Clock,
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { SubscriptionServiceSelector } from "@/components/subscriptions/SubscriptionServiceSelector";

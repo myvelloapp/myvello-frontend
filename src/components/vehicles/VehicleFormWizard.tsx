@@ -5,7 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck, Clock } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -19,7 +19,6 @@ import {
   Bike,
   Truck,
   FileText,
-  Clock,
   Loader2,
   X,
   AlertCircle,

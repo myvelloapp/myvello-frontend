@@ -5,6 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Clock } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,7 +25,6 @@ import {
   AlertTriangle,
   Loader2,
   X,
-  Clock,
   RefreshCw,
   Image as ImageIcon,
   Eye,
