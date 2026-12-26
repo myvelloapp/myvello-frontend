@@ -2,13 +2,15 @@
 
 import React from "react";
 import {
-  Car,
-  Bike,
-  Truck,
+  Car as LucideCar,
+  Bike as LucideBike,
+  Truck as LucideTruck,
+  Fuel as LucideFuel,
+} from "lucide-react";
+import {
   FileText,
   AlertCircle,
   CheckCircle2,
-  Fuel,
   MoreHorizontal,
   Archive,
   RotateCcw,
@@ -50,9 +52,9 @@ interface VehicleCardProps {
 }
 
 function VehicleClassIcon({ vehicleClass, className }: { vehicleClass: Vehicle["vehicle_class"]; className?: string }) {
-  if (vehicleClass === "two_wheeler") return <Bike className={className} />;
-  if (vehicleClass === "commercial_goods") return <Truck className={className} />;
-  return <Car className={className} />;
+  if (vehicleClass === "two_wheeler") return <LucideBike className={className} strokeWidth={2} />;
+  if (vehicleClass === "commercial_goods") return <LucideTruck className={className} strokeWidth={2} />;
+  return <LucideCar className={className} strokeWidth={2} />;
 }
 
 function getValidityItem(
@@ -300,7 +302,7 @@ export function VehicleCard({
                 <>
                   <span className="hidden sm:inline opacity-50">•</span>
                   <span className="hidden sm:inline-flex items-center gap-0.5">
-                    <Fuel className="w-2.5 h-2.5" />
+                    <LucideFuel className="w-2.5 h-2.5" strokeWidth={2} />
                     {vehicle.fuel_type}
                   </span>
                 </>
