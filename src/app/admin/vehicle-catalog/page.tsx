@@ -8,6 +8,10 @@ import {
   VehicleCatalogSummary,
 } from "@/services/adminService";
 import {
+  optimizeCutoutBlobToCompactWebp,
+  removeVehicleBackground,
+} from "@/lib/vehicles/backgroundRemoval";
+import {
   AlertCircle,
   AlertTriangle,
   Car,
@@ -16,8 +20,10 @@ import {
   ExternalLink,
   HardDrive,
   Image as ImageIcon,
+  Loader2,
   RefreshCw,
   Search,
+  Sparkles,
   Upload,
   X,
   ZoomIn,
@@ -74,6 +80,67 @@ const CHECKER_STYLE: React.CSSProperties = {
   backgroundColor: "#faf8f4",
 };
 
+async function detectAlreadyTransparent(blob: Blob): Promise<boolean> {
+  if (!blob.type.includes("png") && !blob.type.includes("webp")) {
+    return false;
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      try {
+        const w = Math.min(img.width, 64);
+        const h = Math.min(img.height, 64);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(false);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const corners = [
+          ctx.getImageData(0, 0, 1, 1).data[3],
+          ctx.getImageData(w - 1, 0, 1, 1).data[3],
+          ctx.getImageData(0, h - 1, 1, 1).data[3],
+          ctx.getImageData(w - 1, h - 1, 1, 1).data[3],
+        ];
+        resolve(corners.filter((a) => a < 30).length >= 3);
+      } catch {
+        resolve(false);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(false);
+    };
+    img.src = url;
+  });
+}
+
+async function readImageDimensions(blob: Blob): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const dims = {
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+      };
+      URL.revokeObjectURL(url);
+      resolve(dims);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+
 export default function AdminVehicleCatalogPage() {
   const [items, setItems] = useState<VehicleCatalogItem[]>([]);
   const [summary, setSummary] = useState<VehicleCatalogSummary | null>(null);
@@ -89,13 +156,21 @@ export default function AdminVehicleCatalogPage() {
   const [previewItem, setPreviewItem] = useState<VehicleCatalogItem | null>(null);
 
   const [replaceItem, setReplaceItem] = useState<VehicleCatalogItem | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [selectedPreviewUrl, setSelectedPreviewUrl] = useState<string | null>(null);
-  const [optimizeWebp, setOptimizeWebp] = useState(true);
+  const [rawFile, setRawFile] = useState<File | null>(null);
+  const [preparedFile, setPreparedFile] = useState<File | null>(null);
+  const [preparedPreviewUrl, setPreparedPreviewUrl] = useState<string | null>(null);
+  const [preparedDims, setPreparedDims] = useState<{ width: number; height: number } | null>(null);
+  const [preparedNote, setPreparedNote] = useState<string | null>(null);
+  const [autoRemoveBg, setAutoRemoveBg] = useState(true);
+  const [autoResizeWebp, setAutoResizeWebp] = useState(true);
+  const [processing, setProcessing] = useState(false);
+  const [processStage, setProcessStage] = useState<string>("");
+  const [processPercent, setProcessPercent] = useState<number>(0);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const processRunRef = useRef(0);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -118,32 +193,142 @@ export default function AdminVehicleCatalogPage() {
 
   useEffect(() => {
     return () => {
-      if (selectedPreviewUrl) URL.revokeObjectURL(selectedPreviewUrl);
+      if (preparedPreviewUrl) URL.revokeObjectURL(preparedPreviewUrl);
     };
-  }, [selectedPreviewUrl]);
+  }, [preparedPreviewUrl]);
+
+  const clearPreparedState = () => {
+    processRunRef.current += 1;
+    setProcessing(false);
+    setProcessStage("");
+    setProcessPercent(0);
+    setPreparedFile(null);
+    setPreparedDims(null);
+    setPreparedNote(null);
+    setPreparedPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  };
+
+  const runImagePreparation = useCallback(
+    async (
+      file: File,
+      slug: string,
+      opts: { removeBg: boolean; resizeWebp: boolean; forceBgRemoval?: boolean }
+    ) => {
+      const runId = processRunRef.current + 1;
+      processRunRef.current = runId;
+      setUploadError(null);
+      setProcessing(true);
+      setProcessStage("Inspecting image...");
+      setProcessPercent(5);
+
+      try {
+        let outputFile: File = file;
+        let note = "Original file (unmodified)";
+
+        if (opts.removeBg) {
+          const alreadyTransparent = opts.forceBgRemoval
+            ? false
+            : await detectAlreadyTransparent(file);
+
+          if (runId !== processRunRef.current) return;
+
+          if (alreadyTransparent) {
+            if (opts.resizeWebp) {
+              setProcessStage("Already transparent — trimming & resizing...");
+              setProcessPercent(80);
+              outputFile = await optimizeCutoutBlobToCompactWebp(file, slug);
+              note = "Already transparent · trimmed & resized to 520×360 WebP";
+            } else {
+              note = "Already transparent · original size kept";
+            }
+          } else {
+            outputFile = await removeVehicleBackground(file, slug, (p) => {
+              if (runId !== processRunRef.current) return;
+              setProcessStage(p.stage);
+              setProcessPercent(p.percent);
+            });
+            note = "AI background removed · trimmed & resized to 520×360 WebP";
+          }
+        } else if (opts.resizeWebp) {
+          setProcessStage("Trimming & resizing to compact WebP...");
+          setProcessPercent(65);
+          outputFile = await optimizeCutoutBlobToCompactWebp(file, slug);
+          note = "Trimmed & resized to 520×360 WebP (BG kept)";
+        }
+
+        if (runId !== processRunRef.current) return;
+
+        const dims = await readImageDimensions(outputFile);
+        if (runId !== processRunRef.current) return;
+
+        const nextUrl = URL.createObjectURL(outputFile);
+        setPreparedFile(outputFile);
+        setPreparedDims(dims);
+        setPreparedNote(note);
+        setPreparedPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return nextUrl;
+        });
+      } catch (err) {
+        if (runId !== processRunRef.current) return;
+        console.warn("Catalog image preparation failed:", err);
+        setUploadError(
+          "AI background removal failed in this browser. Falling back to resized original or try disabling AI cutout."
+        );
+        try {
+          const fallbackFile = opts.resizeWebp
+            ? await optimizeCutoutBlobToCompactWebp(file, slug)
+            : file;
+          if (runId !== processRunRef.current) return;
+          const dims = await readImageDimensions(fallbackFile);
+          const nextUrl = URL.createObjectURL(fallbackFile);
+          setPreparedFile(fallbackFile);
+          setPreparedDims(dims);
+          setPreparedNote(
+            opts.resizeWebp ? "Fallback: resized to 520×360 WebP (BG kept)" : "Original file"
+          );
+          setPreparedPreviewUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return nextUrl;
+          });
+        } catch {
+          // Keep null preview so user can retry
+        }
+      } finally {
+        if (runId === processRunRef.current) {
+          setProcessing(false);
+          setProcessStage("");
+          setProcessPercent(0);
+        }
+      }
+    },
+    []
+  );
 
   const openReplaceModal = (item: VehicleCatalogItem) => {
+    clearPreparedState();
     setReplaceItem(item);
-    setSelectedFile(null);
-    if (selectedPreviewUrl) URL.revokeObjectURL(selectedPreviewUrl);
-    setSelectedPreviewUrl(null);
-    setOptimizeWebp(true);
+    setRawFile(null);
+    setAutoRemoveBg(true);
+    setAutoResizeWebp(true);
     setUploadError(null);
     setDragActive(false);
   };
 
   const closeReplaceModal = () => {
     if (uploading) return;
+    clearPreparedState();
     setReplaceItem(null);
-    setSelectedFile(null);
-    if (selectedPreviewUrl) URL.revokeObjectURL(selectedPreviewUrl);
-    setSelectedPreviewUrl(null);
+    setRawFile(null);
     setUploadError(null);
   };
 
   const handleFilePick = (file: File | null) => {
     setUploadError(null);
-    if (!file) return;
+    if (!file || !replaceItem) return;
     const allowed = ["image/png", "image/webp", "image/jpeg", "image/jpg"];
     if (!allowed.includes(file.type)) {
       setUploadError("Please select a PNG, WebP, or JPEG image.");
@@ -153,21 +338,45 @@ export default function AdminVehicleCatalogPage() {
       setUploadError("File is too large. Maximum allowed size is 8 MB.");
       return;
     }
-    if (selectedPreviewUrl) URL.revokeObjectURL(selectedPreviewUrl);
-    setSelectedFile(file);
-    setSelectedPreviewUrl(URL.createObjectURL(file));
+    setRawFile(file);
+    void runImagePreparation(file, replaceItem.slug, {
+      removeBg: autoRemoveBg,
+      resizeWebp: autoResizeWebp,
+    });
+  };
+
+  const handleToggleRemoveBg = (checked: boolean) => {
+    setAutoRemoveBg(checked);
+    if (rawFile && replaceItem) {
+      void runImagePreparation(rawFile, replaceItem.slug, {
+        removeBg: checked,
+        resizeWebp: autoResizeWebp,
+      });
+    }
+  };
+
+  const handleToggleResizeWebp = (checked: boolean) => {
+    setAutoResizeWebp(checked);
+    if (rawFile && replaceItem) {
+      void runImagePreparation(rawFile, replaceItem.slug, {
+        removeBg: autoRemoveBg,
+        resizeWebp: checked,
+      });
+    }
   };
 
   const handleReplaceSubmit = async () => {
-    if (!replaceItem || !selectedFile) return;
+    if (!replaceItem || !preparedFile || processing) return;
     setUploading(true);
     setUploadError(null);
     setNotice(null);
     try {
+      // Avoid double WebP compression on the server when the browser already produced the compact WebP.
+      const serverOptimize = autoResizeWebp && !preparedFile.type.includes("webp");
       const updated = await adminService.replaceVehicleCatalogImage(
         replaceItem.id,
-        selectedFile,
-        optimizeWebp
+        preparedFile,
+        serverOptimize
       );
       setItems((prev) => prev.map((it) => (it.id === updated.id ? updated : it)));
       setSummary((prev) => {
@@ -196,10 +405,9 @@ export default function AdminVehicleCatalogPage() {
       setNotice(
         `Replaced "${updated.maker} ${updated.model}" — all ${updated.vehicles_count} linked vehicle(s) now show the new image.`
       );
+      clearPreparedState();
       setReplaceItem(null);
-      setSelectedFile(null);
-      if (selectedPreviewUrl) URL.revokeObjectURL(selectedPreviewUrl);
-      setSelectedPreviewUrl(null);
+      setRawFile(null);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data
@@ -641,10 +849,10 @@ export default function AdminVehicleCatalogPage() {
           onClick={closeReplaceModal}
         >
           <div
-            className="bg-white rounded-2xl border border-[#E7E5E0] shadow-2xl max-w-xl w-full overflow-hidden"
+            className="bg-white rounded-2xl border border-[#E7E5E0] shadow-2xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-stone-100 flex items-start justify-between gap-3">
+            <div className="px-5 py-4 border-b border-stone-100 flex items-start justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h3 className="text-base font-black text-[#141210]">
                   Replace Catalog Image
@@ -665,7 +873,7 @@ export default function AdminVehicleCatalogPage() {
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-5 space-y-4 overflow-y-auto">
               {/* Side-by-side preview */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
@@ -688,19 +896,57 @@ export default function AdminVehicleCatalogPage() {
                       </span>
                     )}
                   </div>
+                  <p className="text-[10px] text-stone-400 font-medium tabular-nums truncate">
+                    {replaceItem.width && replaceItem.height
+                      ? `${replaceItem.width}×${replaceItem.height}px`
+                      : "—"}
+                    {replaceItem.file_exists ? ` · ${formatBytes(replaceItem.file_size)}` : ""}
+                  </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#B45309]">
-                    New Image
-                  </p>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#B45309]">
+                      New Image (Final)
+                    </p>
+                    {rawFile && !processing && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void runImagePreparation(rawFile, replaceItem.slug, {
+                            removeBg: true,
+                            resizeWebp: autoResizeWebp,
+                            forceBgRemoval: true,
+                          })
+                        }
+                        className="text-[10px] font-bold text-[#B45309] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                        title="Force AI background removal even if corners look transparent"
+                      >
+                        <Sparkles className="w-2.5 h-2.5" />
+                        <span>Re-cut AI</span>
+                      </button>
+                    )}
+                  </div>
                   <div
-                    className="h-36 rounded-xl border border-amber-200 flex items-center justify-center p-2.5"
+                    className="h-36 rounded-xl border border-amber-200 flex items-center justify-center p-2.5 relative overflow-hidden"
                     style={CHECKER_STYLE}
                   >
-                    {selectedPreviewUrl ? (
+                    {processing ? (
+                      <div className="text-center px-3 space-y-2 w-full">
+                        <Loader2 className="w-5 h-5 animate-spin text-[#B45309] mx-auto" />
+                        <p className="text-[10.5px] font-bold text-[#141210] leading-tight">
+                          {processStage || "Processing image..."}
+                        </p>
+                        <div className="h-1.5 rounded-full bg-stone-200/80 overflow-hidden max-w-[160px] mx-auto">
+                          <div
+                            className="h-full rounded-full bg-[#B45309] transition-all"
+                            style={{ width: `${Math.max(5, Math.min(100, processPercent))}%` }}
+                          />
+                        </div>
+                      </div>
+                    ) : preparedPreviewUrl ? (
                       <img
-                        src={selectedPreviewUrl}
+                        src={preparedPreviewUrl}
                         alt="New preview"
                         className="max-h-full max-w-full object-contain"
                       />
@@ -710,8 +956,22 @@ export default function AdminVehicleCatalogPage() {
                       </span>
                     )}
                   </div>
+                  <p className="text-[10px] text-stone-500 font-medium tabular-nums truncate">
+                    {processing
+                      ? `${processPercent}% complete...`
+                      : preparedFile
+                      ? `${preparedDims ? `${preparedDims.width}×${preparedDims.height}px · ` : ""}${formatBytes(preparedFile.size)}`
+                      : "Target: max 520×360 WebP"}
+                  </p>
                 </div>
               </div>
+
+              {preparedNote && !processing && (
+                <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[11px] text-emerald-800 font-semibold flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{preparedNote}</span>
+                </div>
+              )}
 
               {/* Dropzone */}
               <div
@@ -725,9 +985,9 @@ export default function AdminVehicleCatalogPage() {
                   setDragActive(false);
                   handleFilePick(e.dataTransfer.files?.[0] || null);
                 }}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => !uploading && fileInputRef.current?.click()}
                 className={cn(
-                  "rounded-xl border-2 border-dashed p-5 text-center cursor-pointer transition-colors",
+                  "rounded-xl border-2 border-dashed p-4 text-center cursor-pointer transition-colors",
                   dragActive
                     ? "border-[#B45309] bg-amber-50/60"
                     : "border-[#E7E5E0] bg-[#FAF8F4] hover:border-amber-300"
@@ -738,36 +998,61 @@ export default function AdminVehicleCatalogPage() {
                   type="file"
                   accept="image/png,image/webp,image/jpeg"
                   className="hidden"
-                  onChange={(e) => handleFilePick(e.target.files?.[0] || null)}
+                  onChange={(e) => {
+                    handleFilePick(e.target.files?.[0] || null);
+                    e.target.value = "";
+                  }}
                 />
-                <Upload className="w-5 h-5 mx-auto text-[#B45309] mb-1.5" />
+                <Upload className="w-4.5 h-4.5 mx-auto text-[#B45309] mb-1" />
                 <p className="text-xs font-bold text-[#141210]">
-                  {selectedFile ? selectedFile.name : "Click to select or drag & drop image"}
+                  {rawFile ? rawFile.name : "Click to select or drag & drop any vehicle photo"}
                 </p>
                 <p className="text-[10.5px] text-stone-500 mt-0.5">
-                  {selectedFile
-                    ? `${formatBytes(selectedFile.size)} · Click to change`
-                    : "PNG, WebP, or JPEG (transparent PNG recommended · max 8 MB)"}
+                  {rawFile
+                    ? `Original: ${formatBytes(rawFile.size)} · Click to choose another`
+                    : "PNG, WebP, or JPEG (max 8 MB) — AI auto-cuts background & resizes"}
                 </p>
               </div>
 
-              {/* Optimize Checkbox */}
-              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={optimizeWebp}
-                  onChange={(e) => setOptimizeWebp(e.target.checked)}
-                  className="mt-0.5 accent-[#B45309]"
-                />
-                <div className="text-[11.5px]">
-                  <p className="font-bold text-[#141210]">
-                    Optimize to compact WebP (keeps transparency)
-                  </p>
-                  <p className="text-stone-500 text-[10.5px]">
-                    Resizes up to 720×480 for fast loading on mobile &amp; web. Uncheck to store the exact original file.
-                  </p>
-                </div>
-              </label>
+              {/* Automatic Processing Options */}
+              <div className="space-y-2">
+                <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/80 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoRemoveBg}
+                    onChange={(e) => handleToggleRemoveBg(e.target.checked)}
+                    disabled={uploading}
+                    className="mt-0.5 accent-[#B45309]"
+                  />
+                  <div className="text-[11.5px]">
+                    <p className="font-bold text-[#141210] inline-flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5 text-[#B45309]" />
+                      <span>Auto-remove background (AI cutout · Free)</span>
+                    </p>
+                    <p className="text-stone-500 text-[10.5px]">
+                      Runs right in your browser (₹0 cost). Automatically skips if the PNG/WebP is already transparent.
+                    </p>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoResizeWebp}
+                    onChange={(e) => handleToggleResizeWebp(e.target.checked)}
+                    disabled={uploading}
+                    className="mt-0.5 accent-[#B45309]"
+                  />
+                  <div className="text-[11.5px]">
+                    <p className="font-bold text-[#141210]">
+                      Auto-trim margins &amp; resize to 520×360 WebP
+                    </p>
+                    <p className="text-stone-500 text-[10.5px]">
+                      Matches the exact compact catalog cutout size (~20–60 KB) used across all MyVello apps.
+                    </p>
+                  </div>
+                </label>
+              </div>
 
               {/* Impact Note */}
               <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-[11px] text-[#92400E] font-medium">
@@ -797,11 +1082,17 @@ export default function AdminVehicleCatalogPage() {
                 <button
                   type="button"
                   onClick={handleReplaceSubmit}
-                  disabled={!selectedFile || uploading}
+                  disabled={!preparedFile || processing || uploading}
                   className="px-4 h-9.5 rounded-xl bg-[#141210] hover:bg-stone-800 text-amber-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  <span>{uploading ? "Replacing..." : "Save & Replace Globally"}</span>
+                  <span>
+                    {processing
+                      ? "Processing..."
+                      : uploading
+                      ? "Replacing..."
+                      : "Save & Replace Globally"}
+                  </span>
                 </button>
               </div>
             </div>
