@@ -11,7 +11,9 @@ import {
   Search,
   Wand2,
   AlertCircle,
-} from "@/components/icons/SolarIcons";
+  Check,
+  Lock,
+} from "lucide-react";
 import { extractPastelTintHexFromBlob } from "@/lib/vehicles/tintGradient";
 import { vehicleService } from "@/services/vehicleService";
 import { removeVehicleBackground } from "@/lib/vehicles/backgroundRemoval";
@@ -73,10 +75,10 @@ export function VehiclePhotoPickerModal({
       setCachedUrl(res.cached_url);
       setCandidates(res.candidates || []);
       if (!res.cached_url && (!res.candidates || res.candidates.length === 0)) {
-        setErrorMsg("No clean photos found on Wikimedia. Try shorter model name or upload your own photo.");
+        setErrorMsg("No clean photos found. Try a shorter model name or upload your own photo.");
       }
     } catch {
-      setErrorMsg("Could not search Wikimedia Commons right now.");
+      setErrorMsg("Could not search photos right now. Please try again.");
     } finally {
       setIsSearching(false);
     }
@@ -156,7 +158,7 @@ export function VehiclePhotoPickerModal({
   const handleSelectCandidate = async (cand: VehicleImageCandidate) => {
     setIsProcessing(true);
     setErrorMsg(null);
-    setProgressStage("Fetching Wikimedia photo...");
+    setProgressStage("Fetching photo...");
     setProgressPct(4);
     try {
       const blob = await vehicleService.fetchProxyImageBlob(
@@ -166,7 +168,7 @@ export function VehiclePhotoPickerModal({
       await processBlobToResult(blob, "wikimedia", cand.source_url);
     } catch {
       setIsProcessing(false);
-      setErrorMsg("Could not download this Wikimedia photo. Try another one.");
+      setErrorMsg("Could not download this photo. Try another one.");
     }
   };
 
@@ -238,106 +240,152 @@ export function VehiclePhotoPickerModal({
       >
         {/* Header */}
         <div className="px-5 py-4 bg-white border-b border-[#F7E5E9] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0">
-              <Wand2 className="w-4.5 h-4.5" />
+              <Wand2 className="w-4.5 h-4.5 stroke-[2]" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-black text-[#4A0D1D] truncate">
-                AI Vehicle Photo Cutout (₹0)
-              </h3>
-              <p className="text-[11px] font-medium text-[#8F5A66] truncate">
-                Google Images (Serper) / Wikimedia → AI Cutout WebP (~40 KB)
-              </p>
-            </div>
+            <h3 className="text-[15px] sm:text-base font-black text-[#4A0D1D] truncate">
+              AI Vehicle Photo Cutout
+            </h3>
           </div>
           <button
             type="button"
             disabled={isProcessing || isSaving}
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] flex items-center justify-center cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] flex items-center justify-center cursor-pointer shrink-0 transition-colors active:scale-95"
             aria-label="Close photo picker"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 stroke-[2.2]" />
           </button>
         </div>
 
         {/* Body */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
           {/* Search Bar */}
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              value={queryMaker}
-              onChange={(e) => setQueryMaker(e.target.value)}
-              placeholder="Maker (e.g. Maruti Suzuki)"
-              className="flex-1 h-10 px-3 rounded-xl bg-white border border-[#F7E5E9] text-xs font-bold text-[#4A0D1D] focus:border-[#881337]"
-            />
-            <input
-              type="text"
-              value={queryModel}
-              onChange={(e) => setQueryModel(e.target.value)}
-              placeholder="Model (e.g. Swift)"
-              className="flex-1 h-10 px-3 rounded-xl bg-white border border-[#F7E5E9] text-xs font-bold text-[#4A0D1D] focus:border-[#881337]"
-            />
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isSearching && !isProcessing) runSearch(queryMaker, queryModel);
+            }}
+            className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto] gap-2.5 items-end"
+          >
+            <div className="space-y-1">
+              <label
+                htmlFor="vpp-maker"
+                className="block text-[10.5px] font-bold uppercase tracking-wider text-[#8F5A66] pl-1"
+              >
+                Maker
+              </label>
+              <input
+                id="vpp-maker"
+                type="text"
+                value={queryMaker}
+                onChange={(e) => setQueryMaker(e.target.value)}
+                placeholder="e.g. Maruti Suzuki"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#EED6DC] text-[13px] font-bold text-[#4A0D1D] placeholder:text-[#B58993] placeholder:font-medium shadow-2xs focus:outline-none focus:border-[#881337] focus:ring-2 focus:ring-[#881337]/15 transition-all"
+              />
+            </div>
+            <div className="space-y-1">
+              <label
+                htmlFor="vpp-model"
+                className="block text-[10.5px] font-bold uppercase tracking-wider text-[#8F5A66] pl-1"
+              >
+                Model
+              </label>
+              <input
+                id="vpp-model"
+                type="text"
+                value={queryModel}
+                onChange={(e) => setQueryModel(e.target.value)}
+                placeholder="e.g. Swift"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#EED6DC] text-[13px] font-bold text-[#4A0D1D] placeholder:text-[#B58993] placeholder:font-medium shadow-2xs focus:outline-none focus:border-[#881337] focus:ring-2 focus:ring-[#881337]/15 transition-all"
+              />
+            </div>
             <button
-              type="button"
+              type="submit"
               disabled={isSearching || isProcessing}
-              onClick={() => runSearch(queryMaker, queryModel)}
-              className="h-10 px-4 rounded-xl btn-gradient-maroon text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+              className="col-span-2 sm:col-span-1 h-11 px-5 rounded-xl btn-gradient-maroon text-white text-[13px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 disabled:opacity-50 active:scale-[0.98] transition-transform"
             >
               {isSearching ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Search className="w-3.5 h-3.5" />
+                <Search className="w-4 h-4 stroke-[2.2]" />
               )}
               <span>Search</span>
             </button>
-          </div>
+          </form>
 
           {/* Toggle AI BG Removal + Ground Shadow + Upload Own Photo */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white border border-[#F7E5E9] px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#4A0D1D] cursor-pointer select-none">
+          <div className="rounded-2xl bg-white border border-[#F7E5E9] divide-y divide-[#F7E5E9] overflow-hidden">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3">
+              <label className="inline-flex items-center gap-2.5 text-[12.5px] font-bold text-[#4A0D1D] cursor-pointer select-none min-h-[32px]">
                 <input
                   type="checkbox"
                   checked={removeBgEnabled}
                   onChange={(e) => setRemoveBgEnabled(e.target.checked)}
-                  className="rounded border-[#F7E5E9] text-[#881337] focus:ring-[#881337]"
+                  className="peer sr-only"
                 />
-                <Sparkles className="w-3.5 h-3.5 text-[#881337]" />
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "w-4.5 h-4.5 rounded-[6px] border flex items-center justify-center shrink-0 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-[#881337]/25",
+                    removeBgEnabled
+                      ? "bg-[#881337] border-[#881337] text-white shadow-[0_2px_6px_-2px_rgba(136,19,55,0.45)]"
+                      : "bg-white border-[#D9B4BE]"
+                  )}
+                >
+                  {removeBgEnabled && <Check className="w-3 h-3 stroke-[3]" />}
+                </span>
+                <Sparkles className="w-3.5 h-3.5 text-[#881337] stroke-[2]" />
                 <span>Auto-remove background</span>
               </label>
 
               {removeBgEnabled && (
-                <label className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#6B0F2B] cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-[#6B0F2B] cursor-pointer select-none min-h-[32px]">
                   <input
                     type="checkbox"
                     checked={groundShadowEnabled}
                     onChange={(e) => setGroundShadowEnabled(e.target.checked)}
-                    className="rounded border-[#F7E5E9] text-[#881337] focus:ring-[#881337]"
+                    className="peer sr-only"
                   />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "w-4.5 h-4.5 rounded-[6px] border flex items-center justify-center shrink-0 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-[#881337]/25",
+                      groundShadowEnabled
+                        ? "bg-[#881337] border-[#881337] text-white shadow-[0_2px_6px_-2px_rgba(136,19,55,0.45)]"
+                        : "bg-white border-[#D9B4BE]"
+                    )}
+                  >
+                    {groundShadowEnabled && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
                   <span>Natural ground shadow</span>
                 </label>
               )}
             </div>
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleUploadOwnFile(e.target.files)}
-            />
-            <button
-              type="button"
-              disabled={isProcessing}
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#F7E5E9] text-[#881337] text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
-            >
-              <Upload className="w-3 h-3" />
-              <span>Upload Own Photo</span>
-            </button>
+            <div className="px-4 py-3 bg-[#FDF9FA] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#8F5A66]">
+                <Lock className="w-3.5 h-3.5 text-[#881337]/70 shrink-0 stroke-[2]" />
+                <span>Uploaded photos stay private to your vehicle only.</span>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handleUploadOwnFile(e.target.files)}
+              />
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full sm:w-auto h-10 px-4 rounded-xl bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#EBCAD2] text-[#881337] text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 disabled:opacity-50 transition-colors active:scale-[0.98]"
+              >
+                <Upload className="w-3.5 h-3.5 stroke-[2.2]" />
+                <span>Upload Own Photo</span>
+              </button>
+            </div>
           </div>
 
           {/* Error Banner */}
@@ -418,7 +466,7 @@ export function VehiclePhotoPickerModal({
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
                     {resultSource === "wikimedia"
-                      ? "Save to Global Cache & Apply"
+                      ? "Save & Apply Photo"
                       : "Save Vehicle Photo"}
                   </span>
                 </button>
@@ -440,10 +488,10 @@ export function VehiclePhotoPickerModal({
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-black text-emerald-900">
-                    Cached PNG Already Available!
+                    Saved Cutout Already Available
                   </p>
                   <p className="text-[11px] font-medium text-emerald-700">
-                    Instant load • ₹0 cost • Ready to apply
+                    Instant load • Ready to apply
                   </p>
                 </div>
               </div>
@@ -459,11 +507,11 @@ export function VehiclePhotoPickerModal({
             </div>
           )}
 
-          {/* Wikimedia Candidates Grid */}
+          {/* Photo Suggestions Grid */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#8F5A66]">
-                Wikimedia Commons Candidates ({candidates.length})
+                Photo Suggestions ({candidates.length})
               </span>
               {isSearching && (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#881337]" />
