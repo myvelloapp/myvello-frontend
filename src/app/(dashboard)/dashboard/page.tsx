@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Trash2, Loader2 } from "lucide-react";
-import { Calendar, Menu, X } from "@/components/icons/SolarIcons";
+import { Calendar, Crown, Menu, X } from "@/components/icons/SolarIcons";
+import { normalizePlanId } from "@/components/admin/PlanBadge";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
 import {
@@ -91,6 +93,10 @@ const DocumentQuickViewer = dynamic(
 function DashboardContent() {
   const router = useRouter();
   const { user } = useAuth();
+  const flags = useFeatureFlags();
+  const activePlanId = normalizePlanId(
+    (user as { current_plan_id?: string } | null)?.current_plan_id
+  );
   const { workspaces, activeWorkspace, switchWorkspace, isWorkspaceReady } = useWorkspace();
   const { showToast } = useToast();
 
@@ -629,20 +635,36 @@ function DashboardContent() {
             onClick={handleOpenMobileMenu}
             aria-label="Open account menu"
             title={user?.name || "Menu"}
-            className="pointer-events-auto relative w-9.5 h-9.5 rounded-full bg-[#141210] border-2 border-[#FCD34D] shadow-[0_4px_14px_-4px_rgba(10,9,8,0.45)] overflow-hidden flex items-center justify-center active:scale-95 transition-all touch-manipulation shrink-0 cursor-pointer"
+            className="pointer-events-auto relative w-9.5 h-9.5 rounded-full shadow-[0_4px_14px_-4px_rgba(10,9,8,0.45)] flex items-center justify-center active:scale-95 transition-all touch-manipulation shrink-0 cursor-pointer"
           >
-            {user?.profile_photo ? (
-              <Image
-                src={user.profile_photo}
-                alt={user?.name || "Account"}
-                width={38}
-                height={38}
-                unoptimized
-                className="w-full h-full rounded-full object-cover"
-              />
-            ) : (
-              <span className="w-full h-full rounded-full bg-gradient-to-tr from-[#44403C] to-[#141210] text-amber-300 text-xs font-black flex items-center justify-center">
-                {user?.name ? user.name.trim().charAt(0).toUpperCase() : "J"}
+            <span className="w-full h-full rounded-full bg-[#141210] border-2 border-[#FCD34D] overflow-hidden flex items-center justify-center">
+              {user?.profile_photo ? (
+                <Image
+                  src={user.profile_photo}
+                  alt={user?.name || "Account"}
+                  width={38}
+                  height={38}
+                  unoptimized
+                  className="w-full h-full rounded-full object-cover"
+                />
+              ) : (
+                <span className="w-full h-full rounded-full bg-gradient-to-tr from-[#44403C] to-[#141210] text-amber-300 text-xs font-black flex items-center justify-center">
+                  {user?.name ? user.name.trim().charAt(0).toUpperCase() : "J"}
+                </span>
+              )}
+            </span>
+
+            {flags.enforce_plan_limits && activePlanId !== "free" && (
+              <span
+                aria-label={activePlanId === "ultra" ? "Ultra Account" : "Pro Account"}
+                className={cn(
+                  "absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center shadow-xs",
+                  activePlanId === "ultra"
+                    ? "bg-[#141210] border-[1.5px] border-[#FCD34D] text-[#FCD34D]"
+                    : "bg-[#FCD34D] border-[1.5px] border-[#141210] text-[#141210]"
+                )}
+              >
+                <Crown className="w-2.5 h-2.5" />
               </span>
             )}
           </button>
