@@ -168,7 +168,7 @@ export function VehicleHeroCarousel3D({
       >
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('/images/garage-categories/hero-carousel-bg.png')" }}
+          style={{ backgroundImage: "url('/images/garage-categories/hero-carousel-bg.webp')" }}
         />
         <HeroAmbientCometOverlay variant="garage" />
       </div>

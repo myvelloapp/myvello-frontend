@@ -55,7 +55,7 @@ export const DASHBOARD_MODULE_META: Record<GroupFeatureType, ModuleVisualMeta> =
     addBtnClass: "btn-gradient-maroon",
     route: "/vehicles",
     addRoute: "/vehicles/new",
-    artwork: "/images/group-categories/garage-groups.png",
+    artwork: "/images/group-categories/garage-groups.webp",
     title: "Garage Management",
   },
   emi: {
@@ -67,7 +67,7 @@ export const DASHBOARD_MODULE_META: Record<GroupFeatureType, ModuleVisualMeta> =
     addBtnClass: "btn-gradient-glow",
     route: "/emis",
     addRoute: "/emis/new",
-    artwork: "/images/group-categories/emi-groups.png",
+    artwork: "/images/group-categories/emi-groups.webp",
     title: "EMI Management",
   },
   subscription: {
@@ -79,7 +79,7 @@ export const DASHBOARD_MODULE_META: Record<GroupFeatureType, ModuleVisualMeta> =
     addBtnClass: "btn-gradient-violet",
     route: "/subscriptions",
     addRoute: "/subscriptions/new",
-    artwork: "/images/group-categories/sub-groups.png",
+    artwork: "/images/group-categories/sub-groups.webp",
     title: "Subscriptions",
   },
   document: {
@@ -91,7 +91,7 @@ export const DASHBOARD_MODULE_META: Record<GroupFeatureType, ModuleVisualMeta> =
     addBtnClass: "btn-gradient-amber",
     route: "/documents",
     addRoute: "/documents/new",
-    artwork: "/images/group-categories/doc-groups.png",
+    artwork: "/images/group-categories/doc-groups.webp",
     title: "Documents Vault",
   },
 };

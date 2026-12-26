@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { meta, pages } = await fetchServerSeoConfig();
   const page = pages.home;
   const canonical = meta.canonical_url || "https://myvello.app";
-  const ogImage = page?.og_image_url || meta.og_image_url || "/images/og.png";
+  const ogImage = page?.og_image_url || meta.og_image_url || "/images/og.jpg";
 
   return {
     title: page?.meta_title || meta.meta_title || meta.site_title,

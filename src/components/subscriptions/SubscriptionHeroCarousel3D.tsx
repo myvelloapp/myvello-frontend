@@ -165,7 +165,7 @@ export function SubscriptionHeroCarousel3D({
       >
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('/images/subscription-categories/hero-carousel-bg.png')" }}
+          style={{ backgroundImage: "url('/images/subscription-categories/hero-carousel-bg.webp')" }}
         />
         <HeroAmbientCometOverlay variant="subscription" />
       </div>

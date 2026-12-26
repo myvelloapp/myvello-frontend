@@ -318,7 +318,7 @@ export function getCategoryVisualTheme(
     catLower.includes("bike")
   ) {
     return {
-      imageUrl: "/images/emi-categories/vehicle-bike.png",
+      imageUrl: "/images/emi-categories/vehicle-bike.webp",
       isPhoto: false,
       heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #ECFFF4 52%, #CCF7DE 100%)",
       thumbGradient: "linear-gradient(145deg, #E3FFEF 0%, #F4FFF9 100%)",
@@ -340,7 +340,7 @@ export function getCategoryVisualTheme(
     catLower.includes("electronics")
   ) {
     return {
-      imageUrl: "/images/emi-categories/consumer-durable.png",
+      imageUrl: "/images/emi-categories/consumer-durable.webp",
       isPhoto: true,
       heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #F3EEFF 52%, #E2D6FF 100%)",
       thumbGradient: "linear-gradient(145deg, #EFEAFF 0%, #F8F6FF 100%)",
@@ -357,7 +357,7 @@ export function getCategoryVisualTheme(
     titleLower.includes("home loan")
   ) {
     return {
-      imageUrl: "/images/emi-categories/home-loan.png",
+      imageUrl: "/images/emi-categories/home-loan.webp",
       isPhoto: false,
       heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #EAF7FF 52%, #C7E9FF 100%)",
       thumbGradient: "linear-gradient(145deg, #E2F4FF 0%, #F5FAFF 100%)",
@@ -374,7 +374,7 @@ export function getCategoryVisualTheme(
     catLower.includes("motor")
   ) {
     return {
-      imageUrl: "/images/emi-categories/vehicle-car.png",
+      imageUrl: "/images/emi-categories/vehicle-car.webp",
       isPhoto: true,
       heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #EBFFF4 52%, #CCF9DF 100%)",
       thumbGradient: "linear-gradient(145deg, #E4FFF1 0%, #F5FFFA 100%)",
@@ -391,7 +391,7 @@ export function getCategoryVisualTheme(
     combined.includes("school")
   ) {
     return {
-      imageUrl: "/images/emi-categories/education-loan.png",
+      imageUrl: "/images/emi-categories/education-loan.webp",
       isPhoto: false,
       heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #FFF7E0 52%, #FDE7B0 100%)",
       thumbGradient: "linear-gradient(145deg, #FEF4D6 0%, #FFFDF5 100%)",
@@ -403,7 +403,7 @@ export function getCategoryVisualTheme(
 
   if (combined.includes("gold") || combined.includes("jewel")) {
     return {
-      imageUrl: "/images/emi-categories/gold-loan.png",
+      imageUrl: "/images/emi-categories/gold-loan.webp",
       isPhoto: false,
       heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #FEF6D8 52%, #FDE49B 100%)",
       thumbGradient: "linear-gradient(145deg, #FEF3C7 0%, #FFFBEB 100%)",
@@ -420,7 +420,7 @@ export function getCategoryVisualTheme(
     combined.includes("enterprise")
   ) {
    return {
-  imageUrl: "/images/emi-categories/business-loan.png",
+  imageUrl: "/images/emi-categories/business-loan.webp",
   isPhoto: false,
 
   heroGradient:
@@ -439,7 +439,7 @@ export function getCategoryVisualTheme(
 
   if (catLower.includes("person") || titleLower.includes("personal")) {
     return {
-      imageUrl: "/images/emi-categories/personal-loan.png",
+      imageUrl: "/images/emi-categories/personal-loan.webp",
       isPhoto: false,
       heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #FFF0F6 52%, #FFD6E8 100%)",
       thumbGradient: "linear-gradient(145deg, #FFECF4 0%, #FFF7FA 100%)",
@@ -450,7 +450,7 @@ export function getCategoryVisualTheme(
   }
 
   return {
-    imageUrl: "/images/emi-categories/other-loan.png",
+    imageUrl: "/images/emi-categories/other-loan.webp",
     isPhoto: false,
     heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #F1F5F9 52%, #DCE4EF 100%)",
     thumbGradient: "linear-gradient(145deg, #E8EEF5 0%, #F8FAFC 100%)",

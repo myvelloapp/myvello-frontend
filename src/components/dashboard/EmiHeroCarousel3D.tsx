@@ -161,7 +161,7 @@ export function EmiHeroCarousel3D({
         >
           <div
             className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: "url('/images/emi-categories/hero-carousel-bg.png')" }}
+            style={{ backgroundImage: "url('/images/emi-categories/hero-carousel-bg.webp')" }}
           />
           <HeroAmbientCometOverlay variant="emi" />
         </div>

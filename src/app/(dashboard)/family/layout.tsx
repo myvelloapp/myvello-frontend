@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     siteName: "Myvello",
     images: [
       {
-        url: "/og.png",
+        url: "/images/og.jpg",
         width: 1200,
         height: 630,
         alt: "Myvello Household Workspace Invitation",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     title: "Join Household Workspace | Myvello",
     description:
       "Collaborate on shared household loans and pool EMI schedules in complete privacy.",
-    images: ["/og.png"],
+    images: ["/images/og.jpg"],
   },
 };
 

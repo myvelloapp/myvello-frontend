@@ -188,7 +188,7 @@ export function DashboardHeroCarousel3D({
       >
         {/* Background artwork provided by user */}
         <img
-          src="/images/dashboard/hero-carousel-bg.png"
+          src="/images/dashboard/hero-carousel-bg.webp"
           alt=""
           aria-hidden="true"
           className="absolute inset-0 w-full h-full object-cover object-bottom pointer-events-none select-none opacity-95"

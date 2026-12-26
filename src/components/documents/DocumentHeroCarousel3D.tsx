@@ -111,7 +111,7 @@ export function DocumentHeroCarousel3D({
       >
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('/images/document-categories/hero-carousel-bg.jpg')" }}
+          style={{ backgroundImage: "url('/images/document-categories/hero-carousel-bg.webp')" }}
         />
         <HeroAmbientCometOverlay variant="document" />
       </div>

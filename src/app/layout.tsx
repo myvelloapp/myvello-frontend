@@ -86,7 +86,7 @@ export const metadata: Metadata = {
     siteName: "MyVello app",
     images: [
       {
-        url: "/images/og.png",
+        url: "/images/og.jpg",
         width: 1200,
         height: 630,
         alt: "MyVello app — Your Life. Your Records. One Place.",
@@ -100,7 +100,7 @@ export const metadata: Metadata = {
     title: "MyVello app — Track EMIs, Vehicles, Subscriptions & Documents",
     description:
       "Private personal and family platform for EMIs, loan schedules, vehicle renewals, subscriptions, and important document expiries.",
-    images: ["/images/og.png"],
+    images: ["/images/og.jpg"],
   },
 };
 

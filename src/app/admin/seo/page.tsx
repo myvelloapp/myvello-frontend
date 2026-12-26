@@ -311,7 +311,7 @@ export default function AdminSeoPage() {
                       type="url"
                       value={meta.og_image_url}
                       onChange={(e) => setMeta((m) => ({ ...m, og_image_url: e.target.value }))}
-                      placeholder="https://myvello.app/images/og.png"
+                      placeholder="https://myvello.app/images/og.jpg"
                       className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-mono font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
                     />
                   </div>
@@ -510,7 +510,7 @@ export default function AdminSeoPage() {
                     type="url"
                     value={activePage.og_image_url}
                     onChange={(e) => updateActivePage({ og_image_url: e.target.value })}
-                    placeholder="https://myvello.app/images/og.png"
+                    placeholder="https://myvello.app/images/og.jpg"
                     className="w-full h-10 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-mono font-semibold text-[#141210] focus:outline-none focus:border-[#B45309] focus:bg-white"
                   />
                 </div>

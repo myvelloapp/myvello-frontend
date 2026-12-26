@@ -131,7 +131,7 @@ export const DEFAULT_GLOBAL_META: GlobalMetaConfig = {
   og_title: "MyVello app — Your Life. Your Records. One Place.",
   og_description:
     "Track loan EMIs, vehicle RC & insurance renewals, recurring subscriptions, and important family documents with timely reminders.",
-  og_image_url: "https://myvello.app/images/og.png",
+  og_image_url: "https://myvello.app/images/og.jpg",
   organization_name: "MyVello app",
   business_type: "Personal Finance & Record Management SaaS",
   contact_email: "myvelloapp@gmail.com",
@@ -148,7 +148,7 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
     og_title: "MyVello app — Your Life. Your Records. One Place.",
     og_description:
       "Track loan EMIs, vehicle RC & insurance renewals, recurring subscriptions, and important family documents with timely reminders.",
-    og_image_url: "https://myvello.app/images/og.png",
+    og_image_url: "https://myvello.app/images/og.jpg",
   },
   pricing: {
     label: "Pricing & Plans",
@@ -159,7 +159,7 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
     og_title: "MyVello app Pricing & Plans",
     og_description:
       "Simple, transparent plans to track EMIs, vehicle renewals, recurring subscriptions, and family document expiries.",
-    og_image_url: "https://myvello.app/images/og.png",
+    og_image_url: "https://myvello.app/images/og.jpg",
   },
   install: {
     label: "Install App",
@@ -170,7 +170,7 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
     og_title: "Install MyVello app",
     og_description:
       "Quick one-tap access to your EMIs, vehicle documents, subscriptions, and reminders from your phone home screen.",
-    og_image_url: "https://myvello.app/images/og.png",
+    og_image_url: "https://myvello.app/images/og.jpg",
   },
   privacy: {
     label: "Privacy Policy",
@@ -180,7 +180,7 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
       "Learn how MyVello app protects your personal records, uploaded documents, and account privacy.",
     og_title: "Privacy Policy — MyVello app",
     og_description: "Your records stay private to your account. Read our privacy commitments.",
-    og_image_url: "https://myvello.app/images/og.png",
+    og_image_url: "https://myvello.app/images/og.jpg",
   },
   terms: {
     label: "Terms & Conditions",
@@ -189,7 +189,7 @@ export const DEFAULT_STATIC_PAGES_SEO: StaticPagesSeoMap = {
     meta_description: "Read the terms and conditions for using MyVello app.",
     og_title: "Terms & Conditions — MyVello app",
     og_description: "Terms of service governing use of the MyVello app platform.",
-    og_image_url: "https://myvello.app/images/og.png",
+    og_image_url: "https://myvello.app/images/og.jpg",
   },
 };
 
