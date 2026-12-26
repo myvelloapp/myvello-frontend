@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api";
 import { compressFilesForAiScan } from "@/lib/compressDocumentFile";
+import { emitQuickSync } from "@/lib/quickSync";
 import {
   omniParser,
   type CaptureSource,
@@ -152,6 +153,15 @@ export const detectedEventService = {
       success: boolean;
       data: { module: string; action: string; event: DetectedEventRecord };
     }>(`/detected-events/${id}/approve`, overrides || {});
+    const mod = res.data.data?.module;
+    emitQuickSync(
+      mod === "emi"
+        ? ["discoveries", "emis", "calendar", "quota", "notifications"]
+        : mod === "subscription"
+        ? ["discoveries", "subscriptions", "subscription_calendar", "quota", "notifications"]
+        : ["discoveries", "emis", "subscriptions", "quota", "notifications"],
+      { broadcast: true }
+    );
     return res.data.data;
   },
 
@@ -167,6 +177,12 @@ export const detectedEventService = {
       entity_type: entityType,
       entity_id: entityId,
     });
+    emitQuickSync(
+      entityType === "emi"
+        ? ["discoveries", "emis", "calendar", "payments", "notifications"]
+        : ["discoveries", "subscriptions", "subscription_calendar", "payments", "notifications"],
+      { broadcast: true }
+    );
     return res.data.data;
   },
 
@@ -180,6 +196,10 @@ export const detectedEventService = {
       success: boolean;
       data: { approved_count: number };
     }>("/detected-events/approve-all", params || {});
+    emitQuickSync(
+      ["discoveries", "emis", "subscriptions", "calendar", "subscription_calendar", "quota", "notifications"],
+      { broadcast: true }
+    );
     return res.data.data;
   },
 
@@ -187,11 +207,13 @@ export const detectedEventService = {
     const res = await apiClient.post<{ success: boolean; data: DetectedEventRecord }>(
       `/detected-events/${id}/ignore`
     );
+    emitQuickSync(["discoveries", "notifications"], { broadcast: true });
     return res.data.data;
   },
 
   async deleteEvent(id: number): Promise<void> {
     await apiClient.delete(`/detected-events/${id}`);
+    emitQuickSync(["discoveries", "notifications"], { broadcast: true });
   },
 
   async analyzeReceiptWithAi(

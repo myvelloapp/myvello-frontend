@@ -23,6 +23,13 @@ import {
 import { DocumentDetailTabsCard } from "@/components/documents/DocumentDetailTabsCard";
 import { DocumentQuickViewer } from "@/components/documents/DocumentQuickViewer";
 import { documentService } from "@/services/documentService";
+import {
+  dedupeRequest,
+  getQuickCache,
+  listenQuickSync,
+  setQuickCache,
+  shouldRefetchOnFocus,
+} from "@/lib/quickSync";
 import { useToast } from "@/context/ToastContext";
 import {
   generateDocumentThumbnail,
@@ -41,9 +48,14 @@ export default function DocumentDetailPage() {
   const { showToast } = useToast();
   const docId = Number(params.id);
 
-  const [doc, setDoc] = useState<VaultDocument | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [doc, setDoc] = useState<VaultDocument | null>(() =>
+    !Number.isNaN(docId) ? getQuickCache<VaultDocument>(`doc_detail:${docId}`) ?? null : null
+  );
+  const [isLoading, setIsLoading] = useState(() =>
+    !Number.isNaN(docId) ? !getQuickCache<VaultDocument>(`doc_detail:${docId}`) : true
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const lastFetchAtRef = useRef<number>(0);
 
   const [selectedFileId, setSelectedFileId] = useState<number | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -74,24 +86,34 @@ export default function DocumentDetailPage() {
   const [renewExtractedUpdates, setRenewExtractedUpdates] = useState<Partial<VaultDocument>>({});
   const [isRenewing, setIsRenewing] = useState(false);
 
-  const loadDoc = useCallback(async () => {
+  const loadDoc = useCallback(async (isSilent = false) => {
     if (!docId || Number.isNaN(docId)) {
       setErrorMsg("Invalid document ID.");
       setIsLoading(false);
       return;
     }
+    const cacheKey = `doc_detail:${docId}`;
+    const cached = getQuickCache<VaultDocument>(cacheKey);
+    if (cached && !isSilent) {
+      setDoc(cached);
+      setIsLoading(false);
+    }
     try {
-      const data = await documentService.getDocument(docId);
+      const data = await dedupeRequest(cacheKey, () => documentService.getDocument(docId));
+      setQuickCache(cacheKey, data);
+      lastFetchAtRef.current = Date.now();
       setDoc(data);
       setSelectedFileId((prev) => {
         if (prev && data.all_files?.some((f) => f.id === prev)) return prev;
         return data.files?.[0]?.id ?? data.all_files?.[0]?.id ?? null;
       });
-      setRenewIssueDate(new Date().toISOString().slice(0, 10));
-      setRenewExpiryDate(data.expiry_date || "");
-      setRenewNextDate(data.next_renewal_date || "");
+      setRenewIssueDate((prev) => prev || new Date().toISOString().slice(0, 10));
+      setRenewExpiryDate((prev) => prev || data.expiry_date || "");
+      setRenewNextDate((prev) => prev || data.next_renewal_date || "");
     } catch {
-      setErrorMsg("Document not found or access denied.");
+      if (!cached) {
+        setErrorMsg("Document not found or access denied.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -101,24 +123,43 @@ export default function DocumentDetailPage() {
     loadDoc();
   }, [loadDoc]);
 
+  useEffect(() => {
+    const unsub = listenQuickSync(["documents"], () => {
+      if (Date.now() - lastFetchAtRef.current < 400) return;
+      void loadDoc(true);
+    });
+    const onFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void loadDoc(true);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      unsub();
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [loadDoc]);
+
   const allFiles: DocumentFileMeta[] = doc?.all_files || doc?.files || [];
   const activeFile = allFiles.find((f) => f.id === selectedFileId) || allFiles[0] || null;
   const currentFiles = allFiles.filter((f) => f.is_current !== false);
   const archivedFiles = allFiles.filter((f) => f.is_current === false);
 
-  // Fetch decrypted full image / PDF preview blob whenever activeFile changes
+  const activeDocId = doc?.id ?? null;
+  const activeFileId = activeFile?.id ?? null;
+
+  // Fetch decrypted full image / PDF preview blob ONLY when document or selected file ID actually changes
   useEffect(() => {
     let cancelled = false;
     let createdUrl: string | null = null;
 
-    if (!doc || !activeFile) {
+    if (!activeDocId || !activeFileId) {
       setPreviewUrl(null);
       return;
     }
 
     setLoadingPreview(true);
     documentService
-      .fetchFileBlob(doc.id, activeFile.id, false)
+      .fetchFileBlob(activeDocId, activeFileId, false)
       .then((blob) => {
         if (cancelled) return;
         createdUrl = URL.createObjectURL(blob);
@@ -135,7 +176,7 @@ export default function DocumentDetailPage() {
       cancelled = true;
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-  }, [doc, activeFile]);
+  }, [activeDocId, activeFileId]);
 
   const handleDownload = async () => {
     if (!doc || !activeFile) return;

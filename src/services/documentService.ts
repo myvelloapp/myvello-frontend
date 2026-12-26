@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api";
+import { emitQuickSync } from "@/lib/quickSync";
 import {
   compressDocumentFiles,
   compressFilesForAiScan,
@@ -121,9 +122,7 @@ export const documentService = {
       form,
       { headers: { "Content-Type": "multipart/form-data" } }
     );
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["documents", "quota"], { broadcast: true });
     return res.data.data;
   },
 
@@ -132,6 +131,7 @@ export const documentService = {
       `/documents/${id}`,
       data
     );
+    emitQuickSync(["documents"], { broadcast: true });
     return res.data.data;
   },
 
@@ -190,11 +190,13 @@ export const documentService = {
       form,
       { headers: { "Content-Type": "multipart/form-data" } }
     );
+    emitQuickSync(["documents"], { broadcast: true });
     return res.data.data;
   },
 
   async deleteFile(docId: number, fileId: number): Promise<void> {
     await apiClient.delete(`/documents/${docId}/files/${fileId}`);
+    emitQuickSync(["documents"], { broadcast: true });
   },
 
   async fetchThumbnailBlob(docId: number, fileId: number): Promise<Blob> {
@@ -214,6 +216,7 @@ export const documentService = {
 
   async archiveDocument(id: number): Promise<void> {
     await apiClient.post(`/documents/${id}/archive`);
+    emitQuickSync(["documents", "notifications"], { broadcast: true });
   },
 
   async checkDuplicate(payload: {
@@ -263,16 +266,12 @@ export const documentService = {
 
   async restoreDocument(id: number): Promise<void> {
     await apiClient.post(`/documents/${id}/restore`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["documents", "quota"], { broadcast: true });
   },
 
   async deleteDocument(id: number): Promise<void> {
     await apiClient.delete(`/documents/${id}`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["documents", "quota", "notifications"], { broadcast: true });
   },
 
   async createShareLink(

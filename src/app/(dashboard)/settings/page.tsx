@@ -254,15 +254,23 @@ function SettingsPageContent() {
   }, [loadProfile]);
 
   useEffect(() => {
-    const handleSync = () => loadProfile(true);
-    window.addEventListener("focus", handleSync);
-    window.addEventListener("myvello:live_data_update", handleSync);
-    window.addEventListener("myvello:refresh_profile", handleSync);
+    let lastSyncAt = Date.now();
+    const handleEventSync = () => {
+      if (Date.now() - lastSyncAt < 1_000) return;
+      lastSyncAt = Date.now();
+      void loadProfile(true);
+    };
+    const handleFocusSync = () => {
+      if (document.hidden || Date.now() - lastSyncAt < 20_000) return;
+      lastSyncAt = Date.now();
+      void loadProfile(true);
+    };
+    window.addEventListener("focus", handleFocusSync);
+    window.addEventListener("myvello:refresh_profile", handleEventSync);
 
     return () => {
-      window.removeEventListener("focus", handleSync);
-      window.removeEventListener("myvello:live_data_update", handleSync);
-      window.removeEventListener("myvello:refresh_profile", handleSync);
+      window.removeEventListener("focus", handleFocusSync);
+      window.removeEventListener("myvello:refresh_profile", handleEventSync);
     };
   }, [loadProfile]);
 

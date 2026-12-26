@@ -41,6 +41,13 @@ import {
   InviteMemberModal,
 } from "@/components/groups/CreateJoinGroupModals";
 import { familyService, FamilyDetail } from "@/services/familyService";
+import {
+  dedupeRequest,
+  getQuickCache,
+  listenQuickSync,
+  setQuickCache,
+  shouldRefetchOnFocus,
+} from "@/lib/quickSync";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/context/ToastContext";
@@ -124,6 +131,7 @@ function GroupDetailContent() {
   const [isProcessingConfirm, setIsProcessingConfirm] = useState(false);
 
   const dangerSectionRef = useRef<HTMLDivElement>(null);
+  const lastFetchAtRef = useRef<number>(0);
   const defaultCurrency = user?.preferred_currency || "INR";
 
   const fetchDetail = useCallback(
@@ -134,13 +142,22 @@ function GroupDetailContent() {
         return;
       }
 
-      if (!silent) setIsLoading(true);
+      const cacheKey = `family_detail:${familyId}`;
+      const cached = getQuickCache<FamilyDetail>(cacheKey);
+      if (cached && !silent) {
+        setDetail(cached);
+        setIsLoading(false);
+      } else if (!silent) {
+        setIsLoading(true);
+      }
       try {
-        const data = await familyService.getFamily(familyId);
+        const data = await dedupeRequest(cacheKey, () => familyService.getFamily(familyId));
+        lastFetchAtRef.current = Date.now();
+        setQuickCache(cacheKey, data);
         setDetail(data);
         setLoadError(null);
       } catch (err: unknown) {
-        if (!silent) {
+        if (!silent && !cached) {
           const errorObj = err as { response?: { data?: { message?: string } } };
           setLoadError(
             errorObj.response?.data?.message ||
@@ -148,7 +165,7 @@ function GroupDetailContent() {
           );
         }
       } finally {
-        if (!silent) setIsLoading(false);
+        setIsLoading(false);
       }
     },
     [familyId]
@@ -159,6 +176,22 @@ function GroupDetailContent() {
       fetchDetail();
     }
   }, [isAuthLoading, user, fetchDetail]);
+
+  useEffect(() => {
+    const unsub = listenQuickSync(["family"], () => {
+      if (Date.now() - lastFetchAtRef.current < 400) return;
+      void fetchDetail(true);
+    });
+    const onFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void fetchDetail(true);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      unsub();
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [fetchDetail]);
 
   const handleClosePopup = useCallback(() => {
     if (isPopupExiting) return;

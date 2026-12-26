@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, Suspense, useMemo } from "react";
+import React, { useState, useEffect, useCallback, Suspense, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -28,6 +28,13 @@ import {
 import { EmiDetailTabsCard } from "@/components/emis/EmiDetailTabsCard";
 import { EmiDetailSkeleton } from "@/components/emis/EmiDetailSkeleton";
 import { emiService } from "@/services/emiService";
+import {
+  dedupeRequest,
+  getQuickCache,
+  listenQuickSync,
+  setQuickCache,
+  shouldRefetchOnFocus,
+} from "@/lib/quickSync";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useAppNavigation } from "@/context/NavigationContext";
 import { DEFAULT_REMINDER_TIME } from "@/lib/reminderTimes";
@@ -133,9 +140,14 @@ function EmiDetailContent() {
   const rawId = params?.id;
   const loanId = Number(rawId);
 
-  const [loan, setLoan] = useState<DetailedEmi | null>(null);
+  const [loan, setLoan] = useState<DetailedEmi | null>(() =>
+    !Number.isNaN(loanId) ? getQuickCache<DetailedEmi>(`emi_detail:${loanId}`) ?? null : null
+  );
   const currency = loan?.currency || user?.preferred_currency || "INR";
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() =>
+    !Number.isNaN(loanId) ? !getQuickCache<DetailedEmi>(`emi_detail:${loanId}`) : true
+  );
+  const lastFetchAtRef = useRef<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
@@ -186,7 +198,7 @@ function EmiDetailContent() {
     return () => clearTimeout(timer);
   }, [saveSuccess, searchParams, loanId]);
 
-  // Background refresh helper for modals & live window events
+  // Background refresh helper for modals & live window events (deduped + cached)
   const loadLoanDetails = useCallback(async (isSilent = false) => {
     if (!loanId || isNaN(loanId)) {
       if (!isSilent) {
@@ -196,16 +208,23 @@ function EmiDetailContent() {
       return;
     }
 
-    if (!isSilent) {
+    const cacheKey = `emi_detail:${loanId}`;
+    const cached = getQuickCache<DetailedEmi>(cacheKey);
+    if (cached && !isSilent) {
+      setLoan(cached);
+      setIsLoading(false);
+    } else if (!isSilent) {
       setIsLoading(true);
     }
     try {
-      const data = (await emiService.getEmi(loanId)) as DetailedEmi;
+      const data = (await dedupeRequest(cacheKey, () => emiService.getEmi(loanId))) as DetailedEmi;
+      setQuickCache(cacheKey, data);
+      lastFetchAtRef.current = Date.now();
       setError(null);
       setLoan((prev) => (areLoanDetailsEqual(prev, data) ? prev : data));
       router.prefetch(`/emis/${loanId}/edit`);
     } catch (err: unknown) {
-      if (!isSilent) {
+      if (!isSilent && !cached) {
         const apiErr = err as { response?: { data?: { message?: string } } };
         const msg =
           apiErr?.response?.data?.message ||
@@ -213,81 +232,50 @@ function EmiDetailContent() {
         setError(msg);
       }
     } finally {
-      if (!isSilent) {
-        setIsLoading(false);
-      }
+      setIsLoading(false);
     }
   }, [loanId, router]);
 
   useEffect(() => {
-    let cancelled = false;
-    if (!loanId || isNaN(loanId)) {
-      Promise.resolve().then(() => {
-        if (!cancelled) {
-          setError("Invalid loan identifier.");
-          setIsLoading(false);
-        }
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
+    void loadLoanDetails(false);
+  }, [loadLoanDetails]);
 
-    emiService
-      .getEmi(loanId)
-      .then((res) => {
-        if (cancelled) return;
-        const data = res as DetailedEmi;
-        setError(null);
-        setLoan((prev) => (areLoanDetailsEqual(prev, data) ? prev : data));
-        router.prefetch(`/emis/${loanId}/edit`);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        const apiErr = err as { response?: { data?: { message?: string } } };
-        setError(
-          apiErr?.response?.data?.message ||
-            "Loan record not found or you do not have permission to view it."
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
+  // Live real-time background sync when viewing this EMI (coalesced + throttled focus)
+  useEffect(() => {
+    const unsub = listenQuickSync(["emis", "profile"], () => {
+      if (Date.now() - lastFetchAtRef.current < 400) return;
+      void loadLoanDetails(true);
+    });
+    const handleFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void loadLoanDetails(true);
     };
-  }, [loanId, router]);
-
-  // Live real-time background sync when viewing this EMI
-  useEffect(() => {
-    const handleRefresh = () => loadLoanDetails(true);
-    window.addEventListener("myvello:refresh_emis", handleRefresh);
-    window.addEventListener("myvello:refresh_profile", handleRefresh);
-    window.addEventListener("myvello:live_data_update", handleRefresh);
-    window.addEventListener("focus", handleRefresh);
+    window.addEventListener("focus", handleFocus);
 
     return () => {
-      window.removeEventListener("myvello:refresh_emis", handleRefresh);
-      window.removeEventListener("myvello:refresh_profile", handleRefresh);
-      window.removeEventListener("myvello:live_data_update", handleRefresh);
-      window.removeEventListener("focus", handleRefresh);
+      unsub();
+      window.removeEventListener("focus", handleFocus);
     };
   }, [loadLoanDetails]);
 
-  // Archive / Reactivate
+  // Archive / Reactivate (optimistic + service emits targeted sync)
   const handleToggleArchive = async () => {
     if (!loan) return;
     setIsArchiving(true);
     setActionError(null);
+    const prevStatus = loan.status;
+    const optimisticStatus = prevStatus === "closed" ? "active" : "closed";
+    setLoan((prev) => (prev ? { ...prev, status: optimisticStatus as DetailedEmi["status"] } : null));
     try {
       const res = await emiService.archiveEmi(loan.id);
-      setLoan((prev) => (prev ? { ...prev, status: res.status as DetailedEmi["status"] } : null));
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_emis"));
-        window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
-      }
+      setLoan((prev) => {
+        if (!prev) return null;
+        const next = { ...prev, status: res.status as DetailedEmi["status"] };
+        setQuickCache(`emi_detail:${prev.id}`, next);
+        return next;
+      });
     } catch (err: unknown) {
+      setLoan((prev) => (prev ? { ...prev, status: prevStatus } : null));
       const apiErr = err as { response?: { data?: { message?: string } } };
       setActionError(apiErr?.response?.data?.message || "Failed to update archive status.");
     } finally {
@@ -295,17 +283,13 @@ function EmiDetailContent() {
     }
   };
 
-  // Delete
+  // Delete (service emits emis + calendar + quota + notifications)
   const handleDeleteLoan = async () => {
     if (!loan) return;
     setIsDeleting(true);
     setActionError(null);
     try {
       await emiService.deleteEmi(loan.id);
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_emis"));
-        window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
-      }
       router.replace("/emis");
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { message?: string } } };
@@ -323,10 +307,6 @@ function EmiDetailContent() {
       await emiService.markScheduleAsUnpaid(loan.id, unpayTarget.id);
       setUnpayTarget(null);
       await loadLoanDetails(true);
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_emis"));
-        window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
-      }
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { message?: string } } };
       setActionError(apiErr?.response?.data?.message || "Failed to mark installment as unpaid.");
@@ -763,11 +743,7 @@ function EmiDetailContent() {
           familyMembers={loan?.family?.members}
           onSuccess={() => {
             setPayTarget(null);
-            loadLoanDetails();
-            if (typeof window !== "undefined") {
-              window.dispatchEvent(new CustomEvent("myvello:refresh_emis"));
-              window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
-            }
+            void loadLoanDetails(true);
           }}
         />
       )}
@@ -782,11 +758,7 @@ function EmiDetailContent() {
           familyMembers={loan?.family?.members}
           onSuccess={() => {
             setIsForecloseModalOpen(false);
-            loadLoanDetails();
-            if (typeof window !== "undefined") {
-              window.dispatchEvent(new CustomEvent("myvello:refresh_emis"));
-              window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
-            }
+            void loadLoanDetails(true);
           }}
         />
       )}

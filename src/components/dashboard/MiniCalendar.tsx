@@ -187,9 +187,15 @@ export function MiniCalendar({ onSelectEvent: _onSelectEvent, isExternalLoading 
   }, [isWorkspaceReady, activeWorkspace.id, year, month, cacheKey, loadCalendarEvents]);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const handleRefresh = () => {
-      calendarEventCache.clear();
-      loadCalendarEvents(true);
+      // Coalesce burst events (emis + calendar) into a single calendar fetch
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        calendarEventCache.clear();
+        loadCalendarEvents(true);
+      }, 120);
     };
     const mql =
       typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)") : null;
@@ -199,12 +205,11 @@ export function MiniCalendar({ onSelectEvent: _onSelectEvent, isExternalLoading 
 
     window.addEventListener("myvello:refresh_emis", handleRefresh);
     window.addEventListener("myvello:refresh_calendar", handleRefresh);
-    window.addEventListener("myvello:live_data_update", handleRefresh);
     mql?.addEventListener("change", handleMediaChange);
     return () => {
+      if (timer) clearTimeout(timer);
       window.removeEventListener("myvello:refresh_emis", handleRefresh);
       window.removeEventListener("myvello:refresh_calendar", handleRefresh);
-      window.removeEventListener("myvello:live_data_update", handleRefresh);
       mql?.removeEventListener("change", handleMediaChange);
     };
   }, [loadCalendarEvents]);

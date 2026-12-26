@@ -1,9 +1,10 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@/types";
 import { authService, LoginPayload, RegisterPayload } from "@/services/authService";
+import { clearAllQuickCaches, setQuickCacheUser } from "@/lib/quickSync";
 
 interface AuthContextType {
   user: User | null;
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const token = typeof window !== "undefined" ? localStorage.getItem("myvello_token") : null;
     if (!token) {
+      setQuickCacheUser(null);
       setUser(null);
       setIsLoading(false);
       return;
@@ -43,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const abortTimer = setTimeout(() => controller.abort(), 10000);
       try {
         const currentUser = await authService.getAuthenticatedUser(controller.signal);
+        setQuickCacheUser(currentUser?.id ?? null);
         setUser((prev) => {
           if (prev && JSON.stringify(prev) === JSON.stringify(currentUser)) {
             return prev;
@@ -57,6 +60,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // If verification genuinely failed (e.g. 401 token expired)
         if (typeof window !== "undefined" && !localStorage.getItem("myvello_token")) {
+          setQuickCacheUser(null);
+          clearAllQuickCaches();
           setUser(null);
           try {
             localStorage.removeItem("myvello_user");
@@ -78,9 +83,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const token = localStorage.getItem("myvello_token");
       const cachedUser = localStorage.getItem("myvello_user");
       if (token && cachedUser) {
-        setUser(JSON.parse(cachedUser));
+        const parsed = JSON.parse(cachedUser) as User;
+        setQuickCacheUser(parsed?.id ?? null);
+        setUser(parsed);
         setIsLoading(false);
       } else if (!token) {
+        setQuickCacheUser(null);
         setIsLoading(false);
       }
     } catch {
@@ -89,8 +97,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
-  const login = async (payload: LoginPayload) => {
+  const login = useCallback(async (payload: LoginPayload) => {
     const data = await authService.login(payload);
+    setQuickCacheUser(data.user?.id ?? null);
     setUser(data.user);
     try {
       sessionStorage.removeItem("myvello_pwa_dismissed_session");
@@ -112,10 +121,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       router.push("/dashboard");
     }
-  };
+  }, [router]);
 
-  const register = async (payload: RegisterPayload) => {
+  const register = useCallback(async (payload: RegisterPayload) => {
     const data = await authService.register(payload);
+    setQuickCacheUser(data.user?.id ?? null);
     setUser(data.user);
     try {
       sessionStorage.removeItem("myvello_pwa_dismissed_session");
@@ -124,10 +134,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
     router.push("/verify-email");
-  };
+  }, [router]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await authService.logout();
+    setQuickCacheUser(null);
+    clearAllQuickCaches();
     setUser(null);
     try {
       sessionStorage.removeItem("myvello_pwa_dismissed_session");
@@ -136,21 +148,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
     router.push("/login");
-  };
+  }, [router]);
+
+  const contextValue = useMemo(
+    () => ({
+      user,
+      isAuthenticated: Boolean(user),
+      isEmailVerified: Boolean(user?.email_verified_at),
+      isLoading,
+      login,
+      register,
+      logout,
+      refreshUser,
+    }),
+    [user, isLoading, login, register, logout, refreshUser]
+  );
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: Boolean(user),
-        isEmailVerified: Boolean(user?.email_verified_at),
-        isLoading,
-        login,
-        register,
-        logout,
-        refreshUser,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

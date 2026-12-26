@@ -1,6 +1,7 @@
 import apiClient from "@/lib/api";
 import { ApiResponse } from "@/types";
 import type { GroupFeatureType } from "@/lib/groupFeatures";
+import { emitQuickSync } from "@/lib/quickSync";
 
 export interface FamilyMemberPreview {
   id: number;
@@ -140,6 +141,7 @@ export const familyService = {
       name,
       ...(features && features.length > 0 ? { features } : {}),
     });
+    emitQuickSync(["family", "workspaces"], { broadcast: true });
     return response.data.data;
   },
 
@@ -159,6 +161,7 @@ export const familyService = {
       email,
       role,
     });
+    emitQuickSync(["family"], { broadcast: true });
     return response.data.data;
   },
 
@@ -181,18 +184,7 @@ export const familyService = {
     >("/families/accept-invite", {
       token,
     });
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
-      try {
-        if ("BroadcastChannel" in window) {
-          const channel = new BroadcastChannel("myvello_notifications");
-          channel.postMessage({ type: "INVITATION_ACCEPTED", timestamp: Date.now() });
-          channel.close();
-        }
-      } catch {
-        // ignore
-      }
-    }
+    emitQuickSync(["family", "workspaces", "notifications"], { broadcast: true });
     return response.data.data;
   },
 
@@ -221,18 +213,7 @@ export const familyService = {
         role: string;
       }>
     >(`/families/invitations/${invitationId}/accept`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
-      try {
-        if ("BroadcastChannel" in window) {
-          const channel = new BroadcastChannel("myvello_notifications");
-          channel.postMessage({ type: "INVITATION_ACCEPTED", timestamp: Date.now() });
-          channel.close();
-        }
-      } catch {
-        // ignore
-      }
-    }
+    emitQuickSync(["family", "workspaces", "notifications"], { broadcast: true });
     return response.data.data;
   },
 
@@ -241,18 +222,7 @@ export const familyService = {
    */
   async declineInvitationById(invitationId: number): Promise<void> {
     await apiClient.post(`/families/invitations/${invitationId}/decline`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
-      try {
-        if ("BroadcastChannel" in window) {
-          const channel = new BroadcastChannel("myvello_notifications");
-          channel.postMessage({ type: "INVITATION_DECLINED", timestamp: Date.now() });
-          channel.close();
-        }
-      } catch {
-        // ignore
-      }
-    }
+    emitQuickSync(["family", "notifications"], { broadcast: true });
   },
 
   /**
@@ -260,6 +230,7 @@ export const familyService = {
    */
   async removeMember(familyId: number, memberId: number): Promise<void> {
     await apiClient.delete(`/families/${familyId}/members/${memberId}`);
+    emitQuickSync(["family", "workspaces"], { broadcast: true });
   },
 
   /**
@@ -269,6 +240,7 @@ export const familyService = {
     const response = await apiClient.patch<ApiResponse<{ id: number; role: string }>>(`/families/${familyId}/members/${memberId}/role`, {
       role,
     });
+    emitQuickSync(["family"], { broadcast: true });
     return response.data.data;
   },
 
@@ -283,6 +255,7 @@ export const familyService = {
     const response = await apiClient.put<
       ApiResponse<{ id: number; name: string; features?: GroupFeatureType[] }>
     >(`/families/${familyId}`, body);
+    emitQuickSync(["family", "workspaces"], { broadcast: true });
     return response.data.data;
   },
 
@@ -291,6 +264,7 @@ export const familyService = {
    */
   async cancelInvitation(familyId: number, invitationId: number): Promise<void> {
     await apiClient.delete(`/families/${familyId}/invitations/${invitationId}`);
+    emitQuickSync(["family"], { broadcast: true });
   },
 
   /**
@@ -298,6 +272,7 @@ export const familyService = {
    */
   async leaveFamily(familyId: number): Promise<void> {
     await apiClient.post(`/families/${familyId}/leave`);
+    emitQuickSync(["family", "workspaces"], { broadcast: true });
   },
 
   /**
@@ -310,10 +285,12 @@ export const familyService = {
       const errorObj = err as { response?: { status?: number } };
       if (errorObj?.response?.status === 405) {
         await apiClient.post(`/families/${familyId}/delete`);
+        emitQuickSync(["family", "workspaces"], { broadcast: true });
         return;
       }
       throw err;
     }
+    emitQuickSync(["family", "workspaces"], { broadcast: true });
   },
 };
 

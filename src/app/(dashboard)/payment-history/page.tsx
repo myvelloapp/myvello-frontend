@@ -430,20 +430,31 @@ export default function PaymentHistoryPage({
   }, [fetchHistoryPage, applyHistoryResponse, currentPage, baseCacheKey, debouncedSearch]);
 
   useEffect(() => {
-    const handleRefresh = () => {
+    let lastRefreshAt = 0;
+    let inFlight = false;
+    const handleRefresh = (isFocus = false) => {
+      if (document.hidden || inFlight) return;
+      const now = Date.now();
+      if (isFocus && now - lastRefreshAt < 20_000) return;
+      if (!isFocus && now - lastRefreshAt < 350) return;
+      lastRefreshAt = now;
+      inFlight = true;
       paymentHistoryCache.clear();
       void fetchHistoryPage(currentPage)
         .then((response) => applyHistoryResponse(response, currentPage, true))
-        .catch((err) => console.error("Failed to fetch payment history:", err));
+        .catch((err) => console.error("Failed to fetch payment history:", err))
+        .finally(() => {
+          inFlight = false;
+        });
     };
-    window.addEventListener("myvello:refresh_payments", handleRefresh);
-    window.addEventListener("myvello:live_data_update", handleRefresh);
-    window.addEventListener("focus", handleRefresh);
+    const onPaymentEvent = () => handleRefresh(false);
+    const onFocus = () => handleRefresh(true);
+    window.addEventListener("myvello:refresh_payments", onPaymentEvent);
+    window.addEventListener("focus", onFocus);
 
     return () => {
-      window.removeEventListener("myvello:refresh_payments", handleRefresh);
-      window.removeEventListener("myvello:live_data_update", handleRefresh);
-      window.removeEventListener("focus", handleRefresh);
+      window.removeEventListener("myvello:refresh_payments", onPaymentEvent);
+      window.removeEventListener("focus", onFocus);
     };
   }, [fetchHistoryPage, applyHistoryResponse, currentPage]);
 

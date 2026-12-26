@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, Suspense } from "react";
+import React, { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -23,6 +23,7 @@ import {
 } from "@/components/subscriptions/SubscriptionDetailSections";
 import { SubscriptionDetailTabsCard } from "@/components/subscriptions/SubscriptionDetailTabsCard";
 import { subscriptionService } from "@/services/subscriptionService";
+import { dedupeRequest, listenQuickSync, shouldRefetchOnFocus } from "@/lib/quickSync";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useAppNavigation } from "@/context/NavigationContext";
 import { DEFAULT_REMINDER_TIME } from "@/lib/reminderTimes";
@@ -159,20 +160,25 @@ function SubscriptionDetailContent() {
     }, 200);
   }, [isPopupExiting, goBack]);
 
-  const loadSubscription = useCallback(async () => {
+  const lastFetchAtRef = useRef<number>(0);
+
+  const loadSubscription = useCallback(async (isSilent = false) => {
     if (Number.isNaN(subId) || subId <= 0) {
       setError("Invalid subscription ID.");
       setIsLoading(false);
       return;
     }
 
-    if (!subscriptionDetailCache.has(cacheKey)) {
+    if (!isSilent && !subscriptionDetailCache.has(cacheKey)) {
       setIsLoading(true);
     }
     setError(null);
 
     try {
-      const fresh = await subscriptionService.getSubscription(subId);
+      const fresh = await dedupeRequest(`sub_detail:${cacheKey}`, () =>
+        subscriptionService.getSubscription(subId)
+      );
+      lastFetchAtRef.current = Date.now();
       const existing = subscriptionDetailCache.get(cacheKey);
       subscriptionDetailCache.set(cacheKey, fresh);
       setSubscription((prev) => {
@@ -213,14 +219,18 @@ function SubscriptionDetailContent() {
   }, [router, subId]);
 
   useEffect(() => {
-    const onRefresh = () => {
-      loadSubscription();
+    const unsub = listenQuickSync(["subscriptions"], () => {
+      if (Date.now() - lastFetchAtRef.current < 400) return;
+      void loadSubscription(true);
+    });
+    const onFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void loadSubscription(true);
     };
-    window.addEventListener("myvello:refresh_subscriptions", onRefresh);
-    window.addEventListener("myvello:live_data_update", onRefresh);
+    window.addEventListener("focus", onFocus);
     return () => {
-      window.removeEventListener("myvello:refresh_subscriptions", onRefresh);
-      window.removeEventListener("myvello:live_data_update", onRefresh);
+      unsub();
+      window.removeEventListener("focus", onFocus);
     };
   }, [loadSubscription]);
 
@@ -253,13 +263,7 @@ function SubscriptionDetailContent() {
   ]);
 
   const notifySync = () => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_subscriptions"));
-      window.dispatchEvent(
-        new CustomEvent("myvello:refresh_subscription_calendar")
-      );
-      window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
-    }
+    // Service layer automatically emits targeted coalesced quickSync events & cross-tab broadcasts.
   };
 
   const handleOpenEdit = () => {
@@ -270,15 +274,19 @@ function SubscriptionDetailContent() {
     if (!subscription || isMutating) return;
     setIsMutating(true);
     setActionError(null);
+    const prevStatus = subscription.status;
+    const isReactivating =
+      prevStatus === "paused" || prevStatus === "cancelled" || prevStatus === "archived";
+    const optimisticStatus = isReactivating ? "active" : "paused";
+    setSubscription((prev) => (prev ? { ...prev, status: optimisticStatus } : prev));
     try {
-      if (subscription.status === "paused" || subscription.status === "cancelled" || subscription.status === "archived") {
-        await subscriptionService.resumeSubscription(subscription.id);
-      } else {
-        await subscriptionService.pauseSubscription(subscription.id);
-      }
-      await loadSubscription();
-      notifySync();
+      const updated = isReactivating
+        ? await subscriptionService.resumeSubscription(subscription.id)
+        : await subscriptionService.pauseSubscription(subscription.id);
+      setSubscription(updated);
+      subscriptionDetailCache.set(cacheKey, updated);
     } catch (err: unknown) {
+      setSubscription((prev) => (prev ? { ...prev, status: prevStatus } : prev));
       const errObj = err as { response?: { data?: { message?: string } } };
       setActionError(
         errObj.response?.data?.message || "Failed to update subscription status."
@@ -292,11 +300,14 @@ function SubscriptionDetailContent() {
     if (!subscription || isMutating) return;
     setIsMutating(true);
     setActionError(null);
+    const prevStatus = subscription.status;
+    setSubscription((prev) => (prev ? { ...prev, status: "cancelled" } : prev));
     try {
-      await subscriptionService.cancelSubscription(subscription.id);
-      await loadSubscription();
-      notifySync();
+      const updated = await subscriptionService.cancelSubscription(subscription.id);
+      setSubscription(updated);
+      subscriptionDetailCache.set(cacheKey, updated);
     } catch (err: unknown) {
+      setSubscription((prev) => (prev ? { ...prev, status: prevStatus } : prev));
       const errObj = err as { response?: { data?: { message?: string } } };
       setActionError(
         errObj.response?.data?.message || "Failed to cancel subscription."
@@ -310,11 +321,14 @@ function SubscriptionDetailContent() {
     if (!subscription || isMutating) return;
     setIsMutating(true);
     setActionError(null);
+    const prevStatus = subscription.status;
+    setSubscription((prev) => (prev ? { ...prev, status: "archived" } : prev));
     try {
-      await subscriptionService.archiveSubscription(subscription.id);
-      await loadSubscription();
-      notifySync();
+      const updated = await subscriptionService.archiveSubscription(subscription.id);
+      setSubscription(updated);
+      subscriptionDetailCache.set(cacheKey, updated);
     } catch (err: unknown) {
+      setSubscription((prev) => (prev ? { ...prev, status: prevStatus } : prev));
       const errObj = err as { response?: { data?: { message?: string } } };
       setActionError(
         errObj.response?.data?.message || "Failed to archive subscription."
@@ -795,8 +809,7 @@ function SubscriptionDetailContent() {
           subscription={subscription}
           onSuccess={() => {
             setIsPaymentModalOpen(false);
-            loadSubscription();
-            notifySync();
+            void loadSubscription(true);
           }}
         />
       </div>

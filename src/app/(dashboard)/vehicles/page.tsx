@@ -41,6 +41,12 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { vehicleService } from "@/services/vehicleService";
+import {
+  dedupeRequest,
+  listenQuickSync,
+  onClearQuickCaches,
+  shouldRefetchOnFocus,
+} from "@/lib/quickSync";
 import { getVehicleDisplayTitle, VEHICLE_CLASS_META } from "@/lib/vehicles/presets";
 import type { Vehicle, VehicleStats } from "@/types/vehicle";
 import { cn } from "@/lib/utils";
@@ -54,6 +60,9 @@ const vehicleWorkspaceCache = new Map<
     lookup_provider: string;
   }
 >();
+onClearQuickCaches(() => {
+  vehicleWorkspaceCache.clear();
+});
 
 function ClassFilterIcon({ classKey }: { classKey: string }) {
   if (classKey === "two_wheeler") {
@@ -100,6 +109,8 @@ export default function VehiclesPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>(cachedInit?.vehicles ?? []);
   const [stats, setStats] = useState<VehicleStats | null>(cachedInit?.stats ?? null);
   const [isLoading, setIsLoading] = useState(!cachedInit);
+  const lastFetchAtRef = useRef<number>(0);
+  const requestSeqRef = useRef<number>(0);
 
   const currency = user?.preferred_currency || "INR";
 
@@ -107,14 +118,19 @@ export default function VehiclesPage() {
     async (isSilent = false) => {
       if (!isWorkspaceReady) return;
       const key = `${user?.id ?? "anon"}:${activeWorkspace.id}`;
+      const seq = ++requestSeqRef.current;
       if (!isSilent && !vehicleWorkspaceCache.has(key)) {
         setIsLoading(true);
       }
 
       try {
-        const res = await vehicleService.getVehicles(
-          activeWorkspace.type === "family" ? activeWorkspace.id : "personal"
+        const res = await dedupeRequest(`vehicles_list:${key}`, () =>
+          vehicleService.getVehicles(
+            activeWorkspace.type === "family" ? activeWorkspace.id : "personal"
+          )
         );
+        if (seq !== requestSeqRef.current) return;
+        lastFetchAtRef.current = Date.now();
         vehicleWorkspaceCache.set(key, res);
         setVehicles(res.vehicles || []);
         setStats(res.stats || null);
@@ -124,7 +140,9 @@ export default function VehiclesPage() {
           showToast("Failed to load vehicles");
         }
       } finally {
-        setIsLoading(false);
+        if (seq === requestSeqRef.current) {
+          setIsLoading(false);
+        }
       }
     },
     [isWorkspaceReady, activeWorkspace.id, activeWorkspace.type, user?.id, showToast]
@@ -143,8 +161,25 @@ export default function VehiclesPage() {
     }
   }, [isWorkspaceReady, loadVehicles]);
 
-  // Close menus on outside click
   useEffect(() => {
+    const unsub = listenQuickSync(["vehicles"], () => {
+      if (Date.now() - lastFetchAtRef.current < 350) return;
+      void loadVehicles(true);
+    });
+    const onFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void loadVehicles(true);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      unsub();
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [loadVehicles]);
+
+  // Close menus on outside click (ONLY attached while a menu is actually open)
+  useEffect(() => {
+    if (activeMenuVehicleId === null && !isTabMenuOpen) return;
     const handleClick = (e: MouseEvent) => {
       if (activeMenuVehicleId !== null) setActiveMenuVehicleId(null);
       if (tabMenuRef.current && !tabMenuRef.current.contains(e.target as Node)) {
@@ -153,7 +188,7 @@ export default function VehiclesPage() {
     };
     document.addEventListener("click", handleClick);
     return () => document.removeEventListener("click", handleClick);
-  }, [activeMenuVehicleId]);
+  }, [activeMenuVehicleId, isTabMenuOpen]);
 
   const tabVehicles = useMemo(() => {
     return vehicles.filter((v) =>

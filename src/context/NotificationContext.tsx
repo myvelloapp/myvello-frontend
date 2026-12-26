@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { ChevronRight, X } from "lucide-react";
 import {
@@ -21,6 +21,16 @@ import {
   resolveNotificationVisuals,
 } from "@/components/notifications/NotificationFeedRow";
 import { cn } from "@/lib/utils";
+import {
+  clearLocalSnapshot,
+  emitQuickSync,
+  onClearQuickCaches,
+  readLocalSnapshot,
+  shouldRefetchOnFocus,
+  subscribeQuickSyncBroadcast,
+  writeLocalSnapshot,
+  type QuickSyncChannel,
+} from "@/lib/quickSync";
 
 interface NotificationContextType {
   notifications: NotificationItem[];
@@ -221,18 +231,21 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const lastFetchAtRef = useRef<number>(0);
   const syncedPushUserIdRef = useRef<number | null>(null);
 
-  // Broadcast helper for real-time multi-tab syncing
-  const broadcastSync = (type: string) => {
-    try {
-      if (typeof window !== "undefined" && "BroadcastChannel" in window) {
-        const channel = new BroadcastChannel("myvello_notifications");
-        channel.postMessage({ type, timestamp: Date.now() });
-        channel.close();
-      }
-    } catch {
-      // ignore
-    }
-  };
+  // Broadcast helper for targeted multi-tab syncing (never spam unrelated modules)
+  const broadcastSync = useCallback((type: string) => {
+    const channelMap: Record<string, QuickSyncChannel[]> = {
+      MARK_READ: ["notifications"],
+      MARK_ALL_READ: ["notifications"],
+      DELETE: ["notifications"],
+      CLEAR_READ: ["notifications"],
+      PAYMENT_RECORDED: ["notifications", "payments", "emis", "subscriptions"],
+      PAYMENT_REVERTED: ["notifications", "payments", "emis", "subscriptions"],
+      INVITATION_ACCEPTED: ["notifications", "family", "workspaces"],
+      INVITATION_DECLINED: ["notifications", "family"],
+    };
+    const targets = channelMap[type] || ["notifications"];
+    emitQuickSync(targets, { broadcast: true, coalesceMs: 120 });
+  }, []);
 
   const fetchNotifications = useCallback(
     async (filterOverrideOrSilent?: NotificationFilter | boolean, isSilentParam?: boolean) => {
@@ -271,12 +284,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             const newest = brandNewItems[0];
             setIncomingToast(newest);
 
-            // Automatically trigger instant data refreshes across all open views without page reload
+            // Automatically trigger targeted instant data refreshes across open views without spamming unrelated modules
             if (typeof window !== "undefined") {
-              window.dispatchEvent(new CustomEvent("myvello:live_data_update", { detail: newest }));
-              window.dispatchEvent(new CustomEvent("myvello:refresh_workspaces"));
-
               const titleLower = (newest.title || "").toLowerCase();
+              const channelsToSync: QuickSyncChannel[] = [];
+
               if (
                 newest.type === "family" ||
                 titleLower.includes("family") ||
@@ -285,18 +297,39 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                 titleLower.includes("joined") ||
                 titleLower.includes("invitation")
               ) {
-                window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
+                channelsToSync.push("family", "workspaces");
+              }
+
+              if (
+                newest.emi_id ||
+                titleLower.includes("emi") ||
+                titleLower.includes("loan")
+              ) {
+                channelsToSync.push("emis");
+              }
+
+              if (newest.subscription_id || titleLower.includes("subscription")) {
+                channelsToSync.push("subscriptions");
+              }
+
+              if (newest.document_id || titleLower.includes("document")) {
+                channelsToSync.push("documents");
+              }
+
+              if (newest.vehicle_id || titleLower.includes("vehicle")) {
+                channelsToSync.push("vehicles");
               }
 
               if (
                 newest.type === "success" ||
                 titleLower.includes("payment") ||
-                titleLower.includes("reconciled") ||
-                newest.emi_id
+                titleLower.includes("reconciled")
               ) {
-                window.dispatchEvent(new CustomEvent("myvello:refresh_emis"));
-                window.dispatchEvent(new CustomEvent("myvello:refresh_payments"));
-                window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
+                channelsToSync.push("payments");
+              }
+
+              if (channelsToSync.length > 0) {
+                emitQuickSync(channelsToSync, { coalesceMs: 500 });
               }
             }
           }
@@ -315,6 +348,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           setUnreadCount(newUnreadCount);
           notificationsRef.current = newNotifications;
           unreadCountRef.current = newUnreadCount;
+          writeLocalSnapshot("notifications", userId, {
+            notifications: newNotifications.slice(0, 60),
+            unread_count: newUnreadCount,
+          });
         }
         lastFetchAtRef.current = Date.now();
       } catch (err) {
@@ -331,10 +368,35 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     [userId]
   );
 
-  // Initial fetch on mount / user change
+  // Instant snapshot hydration on mount / user change, then silent background sync
   useEffect(() => {
+    if (userId) {
+      const snap = readLocalSnapshot<{ notifications: NotificationItem[]; unread_count: number }>(
+        "notifications",
+        userId
+      );
+      if (snap && Array.isArray(snap.notifications)) {
+        setNotifications(snap.notifications);
+        setUnreadCount(snap.unread_count ?? snap.notifications.filter((n) => !n.is_read).length);
+        notificationsRef.current = snap.notifications;
+        unreadCountRef.current = snap.unread_count ?? 0;
+        setIsLoading(false);
+        fetchNotifications(true);
+        return;
+      }
+    }
     fetchNotifications();
-  }, [fetchNotifications]);
+  }, [userId, fetchNotifications]);
+
+  useEffect(() => {
+    return onClearQuickCaches(() => {
+      clearLocalSnapshot("notifications");
+      notificationsRef.current = [];
+      unreadCountRef.current = 0;
+      lastFetchAtRef.current = 0;
+      isInitialLoadRef.current = true;
+    });
+  }, []);
 
   // Automatic background push subscription synchronization for active user
   useEffect(() => {
@@ -375,57 +437,66 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     timer = setTimeout(tick, 30000);
 
     const handleFocus = () => {
-      if (document.hidden || Date.now() - lastFetchAtRef.current < 15_000) return;
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
       fetchNotifications(true);
     };
 
     const handleVisibilityChange = () => {
-      if (!document.hidden && Date.now() - lastFetchAtRef.current >= 15_000) {
-        fetchNotifications(true);
-      }
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      fetchNotifications(true);
     };
 
     const handleEventDrivenRefresh = () => {
+      // Short coalesce guard so multi-event bursts don't hammer /notifications
+      if (Date.now() - lastFetchAtRef.current < 1_000) return;
       fetchNotifications(true);
     };
 
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("myvello:refresh_notifications", handleEventDrivenRefresh);
-    window.addEventListener("myvello:live_data_update", handleEventDrivenRefresh);
-    window.addEventListener("myvello:refresh_emis", handleEventDrivenRefresh);
-    window.addEventListener("myvello:refresh_payments", handleEventDrivenRefresh);
-    window.addEventListener("myvello:refresh_family", handleEventDrivenRefresh);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("myvello:refresh_notifications", handleEventDrivenRefresh);
-      window.removeEventListener("myvello:live_data_update", handleEventDrivenRefresh);
-      window.removeEventListener("myvello:refresh_emis", handleEventDrivenRefresh);
-      window.removeEventListener("myvello:refresh_payments", handleEventDrivenRefresh);
-      window.removeEventListener("myvello:refresh_family", handleEventDrivenRefresh);
     };
   }, [userId, fetchNotifications]);
 
-  // Multi-tab real-time synchronization
+  // Targeted multi-tab real-time synchronization (never spam unrelated modules)
   useEffect(() => {
-    if (typeof window === "undefined" || !("BroadcastChannel" in window)) return;
-
-    const channel = new BroadcastChannel("myvello_notifications");
-    channel.onmessage = () => {
-      fetchNotifications(true);
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
-        window.dispatchEvent(new CustomEvent("myvello:refresh_workspaces"));
-        window.dispatchEvent(new CustomEvent("myvello:refresh_emis"));
-        window.dispatchEvent(new CustomEvent("myvello:refresh_payments"));
+    const unsubV2 = subscribeQuickSyncBroadcast((channels) => {
+      if (channels.includes("notifications")) {
+        fetchNotifications(true);
       }
-    };
+      const otherChannels = channels.filter((c) => c !== "notifications");
+      if (otherChannels.length > 0) {
+        emitQuickSync(otherChannels, { broadcast: false, coalesceMs: 400 });
+      }
+    });
+
+    let legacyChannel: BroadcastChannel | null = null;
+    if (typeof window !== "undefined" && "BroadcastChannel" in window) {
+      try {
+        legacyChannel = new BroadcastChannel("myvello_notifications");
+        legacyChannel.onmessage = (event: MessageEvent) => {
+          const type = String(event.data?.type || "");
+          fetchNotifications(true);
+          if (type === "PAYMENT_RECORDED" || type === "PAYMENT_REVERTED") {
+            emitQuickSync(["payments", "emis", "subscriptions"], { broadcast: false, coalesceMs: 400 });
+          } else if (type === "INVITATION_ACCEPTED" || type === "INVITATION_DECLINED") {
+            emitQuickSync(["family", "workspaces"], { broadcast: false, coalesceMs: 400 });
+          }
+        };
+      } catch {
+        // ignore
+      }
+    }
 
     return () => {
-      channel.close();
+      unsubV2();
+      legacyChannel?.close();
     };
   }, [fetchNotifications]);
 
@@ -433,14 +504,20 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setIncomingToast(null);
   }, []);
 
-  const markAsRead = async (id: number) => {
-    // Optimistic update
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
-    );
-    setUnreadCount((prev) => Math.max(0, prev - 1));
-    unreadCountRef.current = Math.max(0, unreadCountRef.current - 1);
-    prevUnreadCountRef.current = Math.max(0, prevUnreadCountRef.current - 1);
+  const markAsRead = useCallback(async (id: number) => {
+    // Optimistic update + snapshot update
+    setNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, is_read: true } : n));
+      const nextUnread = next.filter((n) => !n.is_read).length;
+      unreadCountRef.current = nextUnread;
+      prevUnreadCountRef.current = nextUnread;
+      setUnreadCount(nextUnread);
+      writeLocalSnapshot("notifications", userId, {
+        notifications: next.slice(0, 60),
+        unread_count: nextUnread,
+      });
+      return next;
+    });
 
     try {
       await notificationService.markAsRead(id);
@@ -449,11 +526,18 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       console.error("Failed to mark notification as read:", err);
       await fetchNotifications(true);
     }
-  };
+  }, [userId, broadcastSync, fetchNotifications]);
 
-  const markAllAsRead = async () => {
-    // Optimistic update
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+  const markAllAsRead = useCallback(async () => {
+    // Optimistic update + snapshot update
+    setNotifications((prev) => {
+      const next = prev.map((n) => ({ ...n, is_read: true }));
+      writeLocalSnapshot("notifications", userId, {
+        notifications: next.slice(0, 60),
+        unread_count: 0,
+      });
+      return next;
+    });
     setUnreadCount(0);
     unreadCountRef.current = 0;
     prevUnreadCountRef.current = 0;
@@ -465,16 +549,21 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       console.error("Failed to mark all as read:", err);
       await fetchNotifications(true);
     }
-  };
+  }, [userId, broadcastSync, fetchNotifications]);
 
-  const deleteNotification = async (id: number) => {
-    const target = notificationsRef.current.find((n) => n.id === id);
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-    if (target && !target.is_read) {
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-      unreadCountRef.current = Math.max(0, unreadCountRef.current - 1);
-      prevUnreadCountRef.current = Math.max(0, prevUnreadCountRef.current - 1);
-    }
+  const deleteNotification = useCallback(async (id: number) => {
+    setNotifications((prev) => {
+      const next = prev.filter((n) => n.id !== id);
+      const nextUnread = next.filter((n) => !n.is_read).length;
+      unreadCountRef.current = nextUnread;
+      prevUnreadCountRef.current = nextUnread;
+      setUnreadCount(nextUnread);
+      writeLocalSnapshot("notifications", userId, {
+        notifications: next.slice(0, 60),
+        unread_count: nextUnread,
+      });
+      return next;
+    });
 
     try {
       await notificationService.deleteNotification(id);
@@ -483,10 +572,17 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       console.error("Failed to delete notification:", err);
       await fetchNotifications(true);
     }
-  };
+  }, [userId, broadcastSync, fetchNotifications]);
 
-  const clearRead = async () => {
-    setNotifications((prev) => prev.filter((n) => !n.is_read));
+  const clearRead = useCallback(async () => {
+    setNotifications((prev) => {
+      const next = prev.filter((n) => !n.is_read);
+      writeLocalSnapshot("notifications", userId, {
+        notifications: next.slice(0, 60),
+        unread_count: unreadCountRef.current,
+      });
+      return next;
+    });
 
     try {
       await notificationService.clearRead();
@@ -495,11 +591,38 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       console.error("Failed to clear read notifications:", err);
       await fetchNotifications(true);
     }
-  };
+  }, [userId, broadcastSync, fetchNotifications]);
 
-  const handleSetFilter = (newFilter: NotificationFilter) => {
+  const handleSetFilter = useCallback((newFilter: NotificationFilter) => {
     setFilter(newFilter);
-  };
+  }, []);
+
+  const contextValue = useMemo<NotificationContextType>(
+    () => ({
+      notifications,
+      unreadCount,
+      isLoading,
+      filter,
+      setFilter: handleSetFilter,
+      fetchNotifications,
+      markAsRead,
+      markAllAsRead,
+      deleteNotification,
+      clearRead,
+    }),
+    [
+      notifications,
+      unreadCount,
+      isLoading,
+      filter,
+      handleSetFilter,
+      fetchNotifications,
+      markAsRead,
+      markAllAsRead,
+      deleteNotification,
+      clearRead,
+    ]
+  );
 
   const handleToastClick = async () => {
     if (!incomingToast) return;
@@ -516,20 +639,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   };
 
   return (
-    <NotificationContext.Provider
-      value={{
-        notifications,
-        unreadCount,
-        isLoading,
-        filter,
-        setFilter: handleSetFilter,
-        fetchNotifications,
-        markAsRead,
-        markAllAsRead,
-        deleteNotification,
-        clearRead,
-      }}
-    >
+    <NotificationContext.Provider value={contextValue}>
       {children}
 
       {/* Instant Floating Live Notification Popup Banner (Desktop & Mobile unified, window-themed) */}

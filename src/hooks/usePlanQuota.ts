@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { billingService, BillingStatusData } from "@/services/billingService";
 import { useAuth } from "@/modules/authentication/AuthContext";
+import { onClearQuickCaches } from "@/lib/quickSync";
 
 export type QuotaModuleKey = "vehicles" | "emis" | "subscriptions" | "documents";
 
@@ -30,6 +31,31 @@ function notifyAll(data: BillingStatusData | null) {
   for (const fn of listeners) {
     fn(data);
   }
+}
+
+export function resetPlanQuotaCache(): void {
+  cachedUserKey = null;
+  cachedStatus = null;
+  cachedAt = 0;
+  inflight = null;
+  inflightKey = null;
+  notifyAll(null);
+}
+
+onClearQuickCaches(() => {
+  resetPlanQuotaCache();
+});
+
+export function getCachedBillingStatus(userId?: number | null): BillingStatusData | null {
+  if (!userId || !cachedUserKey || !cachedStatus) return null;
+  return cachedUserKey.startsWith(`${userId}:`) ? cachedStatus : null;
+}
+
+export function setCachedBillingStatus(userId: number, planKey: string, data: BillingStatusData): void {
+  cachedUserKey = `${userId}:${planKey}`;
+  cachedStatus = data;
+  cachedAt = Date.now();
+  notifyAll(data);
 }
 
 async function fetchStatusShared(userKey: string, force = false): Promise<BillingStatusData | null> {

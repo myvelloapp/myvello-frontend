@@ -309,24 +309,24 @@ function NotificationsPageContent() {
         return next;
       });
 
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
-        window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
-      }
       await refreshWorkspaces();
       if (res.family_id) {
         switchWorkspace(res.family_id, res.features?.[0]);
       }
-    } catch {
-      setAcceptedInviteIds((prev) => {
-        const next = new Set(prev);
-        next.add(inviteId);
-        next.add(item.id);
-        return next;
-      });
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_family"));
-        window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { status?: number; data?: { message?: string } } };
+      const status = apiErr?.response?.status;
+      if (status === 404 || status === 409 || status === 410) {
+        // Invitation was already handled or expired on server
+        setAcceptedInviteIds((prev) => {
+          const next = new Set(prev);
+          next.add(inviteId);
+          next.add(item.id);
+          return next;
+        });
+        showToast(apiErr?.response?.data?.message || "Invitation was already processed.");
+      } else {
+        showToast(apiErr?.response?.data?.message || "Could not accept invitation. Please try again.");
       }
     } finally {
       setAcceptingInviteId(null);

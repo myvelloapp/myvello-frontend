@@ -44,6 +44,13 @@ import {
 } from "@/components/vehicles/VehicleShareDownloadModal";
 import { VehicleInspectionViewer } from "@/components/vehicles/VehicleInspectionViewer";
 import { vehicleService } from "@/services/vehicleService";
+import {
+  dedupeRequest,
+  getQuickCache,
+  listenQuickSync,
+  setQuickCache,
+  shouldRefetchOnFocus,
+} from "@/lib/quickSync";
 import { autoFetchAndCutoutVehicleImage } from "@/lib/vehicles/autoCarImage";
 import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";
 import { useToast } from "@/context/ToastContext";
@@ -254,9 +261,15 @@ export default function VehicleDetailPage() {
     initialTabParam === "specs" ? "specs" : "documents"
   );
 
-  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [vehicle, setVehicle] = useState<Vehicle | null>(() =>
+    !Number.isNaN(vehicleId) ? getQuickCache<Vehicle>(`veh_detail:${vehicleId}`) ?? null : null
+  );
+  const [isLoading, setIsLoading] = useState(() =>
+    !Number.isNaN(vehicleId) ? !getQuickCache<Vehicle>(`veh_detail:${vehicleId}`) : true
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const lastFetchAtRef = useRef<number>(0);
+  const autoPhotoAttemptedRef = useRef<number | null>(null);
   const [isPopupExiting, setIsPopupExiting] = useState(false);
 
   // Header & modal states
@@ -295,17 +308,27 @@ export default function VehicleDetailPage() {
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [isInspectionOpen, setIsInspectionOpen] = useState(false);
 
-  const loadVehicle = useCallback(async () => {
+  const loadVehicle = useCallback(async (isSilent = false) => {
     if (!vehicleId || Number.isNaN(vehicleId)) {
       setErrorMsg("Invalid vehicle ID.");
       setIsLoading(false);
       return;
     }
+    const cacheKey = `veh_detail:${vehicleId}`;
+    const cached = getQuickCache<Vehicle>(cacheKey);
+    if (cached && !isSilent) {
+      setVehicle(cached);
+      setIsLoading(false);
+    }
     try {
-      const data = await vehicleService.getVehicle(vehicleId);
+      const data = await dedupeRequest(cacheKey, () => vehicleService.getVehicle(vehicleId));
+      setQuickCache(cacheKey, data);
+      lastFetchAtRef.current = Date.now();
       setVehicle(data);
     } catch {
-      setErrorMsg("Vehicle not found or access denied.");
+      if (!cached) {
+        setErrorMsg("Vehicle not found or access denied.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -313,6 +336,22 @@ export default function VehicleDetailPage() {
 
   useEffect(() => {
     loadVehicle();
+  }, [loadVehicle]);
+
+  useEffect(() => {
+    const unsub = listenQuickSync(["vehicles"], () => {
+      if (Date.now() - lastFetchAtRef.current < 400) return;
+      void loadVehicle(true);
+    });
+    const onFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void loadVehicle(true);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      unsub();
+      window.removeEventListener("focus", onFocus);
+    };
   }, [loadVehicle]);
 
   useEffect(() => {
@@ -364,33 +403,45 @@ export default function VehicleDetailPage() {
     return () => document.removeEventListener("mousedown", onClick);
   }, [isMoreOpen]);
 
-  // Silent auto-fetch if vehicle has no cutout image yet
+  const vehicleIdLoaded = vehicle?.id ?? null;
+  const vehicleImageUrl = vehicle?.image_url ?? null;
+  const vehicleMaker = vehicle?.maker ?? null;
+  const vehicleModel = vehicle?.model ?? null;
+  const vehicleVariant = vehicle?.variant ?? null;
+  const vehicleColor = vehicle?.color ?? null;
+  const vehicleYear = vehicle?.manufacture_year ?? null;
+  const vehicleClass = vehicle?.vehicle_class ?? undefined;
+
+  // Silent auto-fetch ONCE per vehicle if it has no cutout image yet
   useEffect(() => {
-    if (!vehicle || vehicle.image_url || !vehicle.maker || !vehicle.model) return;
+    if (!vehicleIdLoaded || vehicleImageUrl || !vehicleMaker || !vehicleModel) return;
+    if (autoPhotoAttemptedRef.current === vehicleIdLoaded) return;
+    autoPhotoAttemptedRef.current = vehicleIdLoaded;
     let cancelled = false;
     const run = async () => {
       setIsAutoFetchingPhoto(true);
       const res = await autoFetchAndCutoutVehicleImage({
-        maker: vehicle.maker || "",
-        model: vehicle.model || "",
-        variant: vehicle.variant,
-        color: vehicle.color,
-        year: vehicle.manufacture_year,
-        vehicleClass: vehicle.vehicle_class,
-        vehicleId: vehicle.id,
+        maker: vehicleMaker,
+        model: vehicleModel,
+        variant: vehicleVariant,
+        color: vehicleColor,
+        year: vehicleYear,
+        vehicleClass,
+        vehicleId: vehicleIdLoaded,
       });
       if (!cancelled) {
         if (res?.imageUrl) {
-          setVehicle((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  image_url: res.imageUrl,
-                  dominant_tint: res.dominantTint ?? prev.dominant_tint,
-                  catalog_image_slug: res.slug ?? prev.catalog_image_slug,
-                }
-              : prev
-          );
+          setVehicle((prev) => {
+            if (!prev) return prev;
+            const next = {
+              ...prev,
+              image_url: res.imageUrl,
+              dominant_tint: res.dominantTint ?? prev.dominant_tint,
+              catalog_image_slug: res.slug ?? prev.catalog_image_slug,
+            };
+            setQuickCache(`veh_detail:${prev.id}`, next);
+            return next;
+          });
         }
         setIsAutoFetchingPhoto(false);
       }
@@ -399,11 +450,13 @@ export default function VehicleDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [vehicle]);
+  }, [vehicleIdLoaded, vehicleImageUrl, vehicleMaker, vehicleModel, vehicleVariant, vehicleColor, vehicleYear, vehicleClass]);
 
-  // Load decrypted preview blob
+  const previewDocId = previewDoc?.id ?? null;
+
+  // Load decrypted preview blob ONLY when previewDoc ID or vehicle ID changes
   useEffect(() => {
-    if (!previewDoc || !vehicle) {
+    if (!previewDocId || !vehicleIdLoaded) {
       setPreviewUrl(null);
       return;
     }
@@ -411,7 +464,7 @@ export default function VehicleDetailPage() {
     let url: string | null = null;
     setIsLoadingPreview(true);
     vehicleService
-      .fetchDocumentBlob(vehicle.id, previewDoc.id, false)
+      .fetchDocumentBlob(vehicleIdLoaded, previewDocId, false)
       .then((blob) => {
         if (cancelled) return;
         url = URL.createObjectURL(blob);
@@ -427,7 +480,7 @@ export default function VehicleDetailPage() {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [previewDoc, vehicle, showToast]);
+  }, [previewDocId, vehicleIdLoaded, showToast]);
 
   const handleCopyText = async (key: string, value?: string | null) => {
     if (!value) return;

@@ -190,9 +190,15 @@ export function MiniSubscriptionCalendar({
   }, [isWorkspaceReady, activeWorkspace.id, year, month, cacheKey, loadCalendar]);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const handleRefresh = () => {
-      subCalendarCache.clear();
-      loadCalendar(true);
+      // Coalesce burst events (subscriptions + calendar) into a single fetch
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        subCalendarCache.clear();
+        loadCalendar(true);
+      }, 120);
     };
     const mql =
       typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)") : null;
@@ -202,12 +208,11 @@ export function MiniSubscriptionCalendar({
 
     window.addEventListener("myvello:refresh_subscriptions", handleRefresh);
     window.addEventListener("myvello:refresh_subscription_calendar", handleRefresh);
-    window.addEventListener("myvello:live_data_update", handleRefresh);
     mql?.addEventListener("change", handleMediaChange);
     return () => {
+      if (timer) clearTimeout(timer);
       window.removeEventListener("myvello:refresh_subscriptions", handleRefresh);
       window.removeEventListener("myvello:refresh_subscription_calendar", handleRefresh);
-      window.removeEventListener("myvello:live_data_update", handleRefresh);
       mql?.removeEventListener("change", handleMediaChange);
     };
   }, [loadCalendar]);

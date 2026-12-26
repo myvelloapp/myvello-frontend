@@ -1,5 +1,6 @@
 import apiClient from "@/lib/api";
 import { ApiResponse } from "@/types";
+import { emitQuickSync } from "@/lib/quickSync";
 import { PlanEntitlements, PlanLimits, PricingPlanItem } from "@/services/siteConfigService";
 
 export interface BillingTransaction {
@@ -86,6 +87,7 @@ export const billingService = {
     const res = await apiClient.post<
       ApiResponse<{ current_plan_id: string; plan_expires_at: string }>
     >("/billing/verify", payload);
+    emitQuickSync(["quota", "profile"], { broadcast: true, force: true });
     return res.data.data;
   },
 };

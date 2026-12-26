@@ -1,4 +1,5 @@
 import apiClient from "@/lib/api";
+import { emitQuickSync } from "@/lib/quickSync";
 import {
   compressDocumentFile,
   compressFilesForAiScan,
@@ -105,26 +106,24 @@ export const vehicleService = {
     const response = await apiClient.post<ApiResponse<Vehicle>>("/vehicles", payload, {
       headers: isForm ? { "Content-Type": "multipart/form-data" } : undefined,
     });
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["vehicles", "quota"], { broadcast: true });
     return response.data.data;
   },
 
   async updateVehicle(id: number, payload: Record<string, unknown>): Promise<Vehicle> {
     const response = await apiClient.put<ApiResponse<Vehicle>>(`/vehicles/${id}`, payload);
+    emitQuickSync(["vehicles"], { broadcast: true });
     return response.data.data;
   },
 
   async archiveVehicle(id: number): Promise<void> {
     await apiClient.post(`/vehicles/${id}/archive`);
+    emitQuickSync(["vehicles"], { broadcast: true });
   },
 
   async deleteVehicle(id: number): Promise<void> {
     await apiClient.delete(`/vehicles/${id}`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["vehicles", "quota"], { broadcast: true });
   },
 
   async uploadDocument(
@@ -156,6 +155,7 @@ export const vehicleService = {
       form,
       { headers: { "Content-Type": "multipart/form-data" } }
     );
+    emitQuickSync(["vehicles"], { broadcast: true });
     return response.data.data;
   },
 
@@ -169,6 +169,7 @@ export const vehicleService = {
 
   async deleteDocument(vehicleId: number, docId: number): Promise<void> {
     await apiClient.delete(`/vehicles/${vehicleId}/documents/${docId}`);
+    emitQuickSync(["vehicles"], { broadcast: true });
   },
 
   async createShareLink(
@@ -208,6 +209,7 @@ export const vehicleService = {
       `/vehicles/${vehicleId}/challans`,
       payload
     );
+    emitQuickSync(["vehicles"], { broadcast: true });
     return response.data.data;
   },
 
@@ -220,11 +222,13 @@ export const vehicleService = {
       `/vehicles/${vehicleId}/challans/${challanId}`,
       { status }
     );
+    emitQuickSync(["vehicles"], { broadcast: true });
     return response.data.data;
   },
 
   async deleteChallan(vehicleId: number, challanId: number): Promise<void> {
     await apiClient.delete(`/vehicles/${vehicleId}/challans/${challanId}`);
+    emitQuickSync(["vehicles"], { broadcast: true });
   },
 
   async addFastagLog(

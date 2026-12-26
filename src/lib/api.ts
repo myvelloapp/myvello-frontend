@@ -1,4 +1,5 @@
 import axios from "axios";
+import { clearAllQuickCaches } from "@/lib/quickSync";
 
 function normalizeLocalBackendUrl(url: string): string {
   // php artisan serve binds IPv4 127.0.0.1:8000 only; bypass Windows ::1 IPv6 connect refusal delay
@@ -39,6 +40,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401 && typeof window !== "undefined") {
+      clearAllQuickCaches();
       localStorage.removeItem("myvello_token");
       localStorage.removeItem("myvello_user");
       document.cookie = "myvello_token=; path=/; max-age=0; SameSite=Lax";

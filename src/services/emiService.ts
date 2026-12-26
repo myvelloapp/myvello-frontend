@@ -1,5 +1,6 @@
 import apiClient from "@/lib/api";
 import { ApiResponse, Emi, EmiSchedule, EmiPayment } from "@/types";
+import { emitQuickSync } from "@/lib/quickSync";
 
 export interface EmiListItem {
   id: number;
@@ -183,9 +184,7 @@ export const emiService = {
    */
   async createEmi(payload: CreateEmiPayload): Promise<Emi> {
     const response = await apiClient.post<ApiResponse<Emi>>("/emis", payload);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["emis", "calendar", "quota"], { broadcast: true });
     return response.data.data;
   },
 
@@ -202,6 +201,7 @@ export const emiService = {
    */
   async updateEmi(id: number, payload: UpdateEmiPayload): Promise<Emi & { schedules: EmiSchedule[]; payments: EmiPayment[] }> {
     const response = await apiClient.put<ApiResponse<Emi & { schedules: EmiSchedule[]; payments: EmiPayment[] }>>(`/emis/${id}`, payload);
+    emitQuickSync(["emis", "calendar"], { broadcast: true });
     return response.data.data;
   },
 
@@ -210,6 +210,7 @@ export const emiService = {
    */
   async archiveEmi(id: number): Promise<{ id: number; status: string }> {
     const response = await apiClient.post<ApiResponse<{ id: number; status: string }>>(`/emis/${id}/archive`);
+    emitQuickSync(["emis", "calendar"], { broadcast: true });
     return response.data.data;
   },
 
@@ -218,9 +219,7 @@ export const emiService = {
    */
   async deleteEmi(id: number): Promise<void> {
     await apiClient.delete(`/emis/${id}`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["emis", "calendar", "quota", "notifications"], { broadcast: true });
   },
 
   /**
@@ -228,18 +227,7 @@ export const emiService = {
    */
   async markScheduleAsPaid(emiId: number, scheduleId: number, payload: MarkAsPaidPayload): Promise<void> {
     await apiClient.post(`/emis/${emiId}/schedules/${scheduleId}/mark-paid`, payload);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
-      try {
-        if ("BroadcastChannel" in window) {
-          const channel = new BroadcastChannel("myvello_notifications");
-          channel.postMessage({ type: "PAYMENT_RECORDED", timestamp: Date.now() });
-          channel.close();
-        }
-      } catch {
-        // ignore
-      }
-    }
+    emitQuickSync(["emis", "calendar", "payments", "notifications"], { broadcast: true });
   },
 
   /**
@@ -247,9 +235,7 @@ export const emiService = {
    */
   async markScheduleAsUnpaid(emiId: number, scheduleId: number): Promise<void> {
     await apiClient.post(`/emis/${emiId}/schedules/${scheduleId}/mark-unpaid`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
-    }
+    emitQuickSync(["emis", "calendar", "payments", "notifications"], { broadcast: true });
   },
 
   /**
@@ -257,6 +243,7 @@ export const emiService = {
    */
   async forecloseEmi(emiId: number, payload: ForeclosurePayload): Promise<Emi> {
     const response = await apiClient.post<ApiResponse<Emi>>(`/emis/${emiId}/foreclose`, payload);
+    emitQuickSync(["emis", "calendar", "payments", "notifications"], { broadcast: true });
     return response.data.data;
   },
 

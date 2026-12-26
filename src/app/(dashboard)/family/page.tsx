@@ -26,6 +26,7 @@ import {
   FamilySummary,
   IncomingInvitationItem,
 } from "@/services/familyService";
+import { listenQuickSync, shouldRefetchOnFocus } from "@/lib/quickSync";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/context/ToastContext";
@@ -67,6 +68,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
   const { user } = useAuth();
   const {
     switchWorkspace,
+    families: contextFamilies,
     refreshWorkspaces,
     isSubscriptionTheme,
     isDocumentTheme,
@@ -85,10 +87,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
       : emi;
   const { showToast } = useToast();
 
-  const [families, setFamilies] = useState<FamilySummary[]>([]);
+  // Seed instantly from WorkspaceContext (zero skeleton flash on revisit!)
+  const [families, setFamilies] = useState<FamilySummary[]>(contextFamilies);
   const [myInvitations, setMyInvitations] = useState<IncomingInvitationItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(contextFamilies.length === 0);
   const [error, setError] = useState<string | null>(null);
+  const lastFetchAtRef = useRef<number>(0);
 
   // Filter / Search / Sort state
   const [activeFilter, setActiveFilter] = useState<GroupFilterTab>("all");
@@ -161,6 +165,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
       ]);
       setFamilies(familyList || []);
       setMyInvitations(incomingInvites || []);
+      lastFetchAtRef.current = Date.now();
       setError(null);
     } catch {
       if (!isSilent && !hasFamiliesRef.current) {
@@ -173,18 +178,23 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
   }, []);
 
   useEffect(() => {
-    loadData();
+    void loadData(contextFamilies.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadData]);
 
   useEffect(() => {
-    const handleRefresh = () => loadData(true);
-    window.addEventListener("myvello:refresh_family", handleRefresh);
-    window.addEventListener("myvello:live_data_update", handleRefresh);
-    window.addEventListener("focus", handleRefresh);
+    const unsub = listenQuickSync(["family"], () => {
+      if (Date.now() - lastFetchAtRef.current < 400) return;
+      void loadData(true);
+    });
+    const handleFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void loadData(true);
+    };
+    window.addEventListener("focus", handleFocus);
     return () => {
-      window.removeEventListener("myvello:refresh_family", handleRefresh);
-      window.removeEventListener("myvello:live_data_update", handleRefresh);
-      window.removeEventListener("focus", handleRefresh);
+      unsub();
+      window.removeEventListener("focus", handleFocus);
     };
   }, [loadData]);
 

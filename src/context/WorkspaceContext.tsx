@@ -18,6 +18,13 @@ import {
   normalizeGroupFeatures,
   resolveFeatureFromPathname,
 } from "@/lib/groupFeatures";
+import {
+  clearLocalSnapshot,
+  onClearQuickCaches,
+  readLocalSnapshot,
+  shouldRefetchOnFocus,
+  writeLocalSnapshot,
+} from "@/lib/quickSync";
 
 export type WorkspaceId = "all" | "personal" | number;
 export type AppModuleTheme = "emi" | "subscription" | "document" | "vehicle" | "dashboard";
@@ -180,7 +187,9 @@ export function WorkspaceProvider({
         try {
           const list = await familyService.getFamilies();
           lastFetchAtRef.current = Date.now();
-          setFamilies(list || []);
+          const safeList = list || [];
+          setFamilies(safeList);
+          writeLocalSnapshot("families", userId, safeList);
         } catch (err) {
           if (isSilent) {
             console.warn("Failed to refresh family workspaces:", err);
@@ -200,19 +209,38 @@ export function WorkspaceProvider({
     [userId]
   );
 
-  // Load families on mount or authenticated user change
+  // Instant cold-boot hydration from user-scoped snapshot before network refresh
   useEffect(() => {
-    refreshWorkspaces();
-  }, [refreshWorkspaces]);
+    if (!userId) {
+      setFamilies([]);
+      setIsLoading(false);
+      return;
+    }
+    const snap = readLocalSnapshot<FamilySummary[]>("families", userId);
+    if (snap && Array.isArray(snap)) {
+      setFamilies(snap);
+      setIsLoading(false);
+    }
+    refreshWorkspaces(Boolean(snap));
+  }, [userId, refreshWorkspaces]);
+
+  // Clear snapshot on logout / account switch
+  useEffect(() => {
+    return onClearQuickCaches(() => {
+      clearLocalSnapshot("families");
+      lastFetchAtRef.current = 0;
+    });
+  }, []);
 
   // Listen for instant workspace refresh events and throttled window focus
   useEffect(() => {
     const handleRefresh = () => {
+      // Short 1s coalesce guard prevents duplicate back-to-back emits from double-fetching
+      if (Date.now() - lastFetchAtRef.current < 1_000) return;
       refreshWorkspaces(true);
     };
     const handleFocusRefresh = () => {
-      if (document.hidden) return;
-      if (Date.now() - lastFetchAtRef.current < 15_000) return;
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
       refreshWorkspaces(true);
     };
     window.addEventListener("myvello:refresh_workspaces", handleRefresh);
@@ -361,25 +389,43 @@ export function WorkspaceProvider({
     [activeFeature]
   );
 
+  const contextValue = useMemo<WorkspaceContextType>(
+    () => ({
+      activeFeature,
+      moduleTheme,
+      isSubscriptionTheme,
+      isDocumentTheme,
+      isVehicleTheme,
+      isDashboardTheme,
+      activeWorkspace,
+      workspaces,
+      families,
+      featureFamilies,
+      isLoading,
+      isWorkspaceReady,
+      switchWorkspace,
+      refreshWorkspaces,
+    }),
+    [
+      activeFeature,
+      moduleTheme,
+      isSubscriptionTheme,
+      isDocumentTheme,
+      isVehicleTheme,
+      isDashboardTheme,
+      activeWorkspace,
+      workspaces,
+      families,
+      featureFamilies,
+      isLoading,
+      isWorkspaceReady,
+      switchWorkspace,
+      refreshWorkspaces,
+    ]
+  );
+
   return (
-    <WorkspaceContext.Provider
-      value={{
-        activeFeature,
-        moduleTheme,
-        isSubscriptionTheme,
-        isDocumentTheme,
-        isVehicleTheme,
-        isDashboardTheme,
-        activeWorkspace,
-        workspaces,
-        families,
-        featureFamilies,
-        isLoading,
-        isWorkspaceReady,
-        switchWorkspace,
-        refreshWorkspaces,
-      }}
-    >
+    <WorkspaceContext.Provider value={contextValue}>
       {children}
     </WorkspaceContext.Provider>
   );

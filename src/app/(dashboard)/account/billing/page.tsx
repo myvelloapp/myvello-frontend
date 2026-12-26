@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState, Suspense } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Script from "next/script";
@@ -10,6 +10,8 @@ import { ProfileHeroCard } from "@/components/account/ProfileHeroCard";
 import { BillingBodySkeleton, BillingPageSkeleton } from "@/components/account/BillingSkeleton";
 import { PlanBadge, normalizePlanId } from "@/components/admin/PlanBadge";
 import { billingService, BillingStatusData } from "@/services/billingService";
+import { getCachedBillingStatus, setCachedBillingStatus, notifyQuotaChanged } from "@/hooks/usePlanQuota";
+import { listenQuickSync, shouldRefetchOnFocus } from "@/lib/quickSync";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/context/ToastContext";
@@ -146,29 +148,56 @@ function BillingContent() {
   const initialBilling = searchParams.get("billing") === "monthly" ? "monthly" : "yearly";
   const requestedPlan = searchParams.get("plan") || "";
 
-  const [data, setData] = useState<BillingStatusData | null>(null);
+  const cachedBilling = getCachedBillingStatus(user?.id);
+  const [data, setData] = useState<BillingStatusData | null>(cachedBilling);
   const [billing, setBilling] = useState<"monthly" | "yearly">(initialBilling);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cachedBilling);
   const [payingPlanId, setPayingPlanId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [rzpReady, setRzpReady] = useState(false);
+  const lastFetchAtRef = useRef<number>(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (isSilent = false) => {
+    const warm = getCachedBillingStatus(user?.id);
+    if (!isSilent && !warm) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const res = await billingService.getStatus();
+      lastFetchAtRef.current = Date.now();
       setData(res);
+      if (user?.id) {
+        const planKey = (user as { current_plan_id?: string }).current_plan_id || res.current_plan?.id || "";
+        setCachedBillingStatus(user.id, planKey, res);
+      }
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } } };
-      setError(e?.response?.data?.message || "Could not load billing status.");
+      if (!warm) {
+        const e = err as { response?: { data?: { message?: string } } };
+        setError(e?.response?.data?.message || "Could not load billing status.");
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
-    void load();
+    void load(Boolean(getCachedBillingStatus(user?.id)));
+  }, [load, user?.id]);
+
+  useEffect(() => {
+    const unsub = listenQuickSync(["quota"], () => {
+      if (Date.now() - lastFetchAtRef.current < 400) return;
+      void load(true);
+    });
+    const onFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void load(true);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      unsub();
+      window.removeEventListener("focus", onFocus);
+    };
   }, [load]);
 
   const handleCheckout = async (planId: string) => {
@@ -198,8 +227,9 @@ function BillingContent() {
         }) => {
           try {
             await billingService.verifyPayment(response);
+            notifyQuotaChanged();
             await refreshUser().catch(() => {});
-            await load();
+            await load(true);
             if (safeReturnTo) {
               showToast(`Upgraded to ${order.plan_name}! Taking you back...`, "success");
               window.setTimeout(() => {
@@ -281,7 +311,6 @@ function BillingContent() {
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
         strategy="lazyOnload"
-        onLoad={() => setRzpReady(true)}
       />
 
       <div className="relative pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-5 lg:pt-2 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip min-h-dvh">
@@ -960,8 +989,6 @@ function BillingContent() {
           </div>
         </div>
       </div>
-
-      {rzpReady ? null : null}
     </DashboardLayout>
   );
 }

@@ -43,6 +43,12 @@ import { useAuth } from "@/modules/authentication/AuthContext";
 import { useDocumentPrivacyBlur } from "@/hooks/useDocumentPrivacyBlur";
 import { useToast } from "@/context/ToastContext";
 import { documentService } from "@/services/documentService";
+import {
+  dedupeRequest,
+  listenQuickSync,
+  onClearQuickCaches,
+  shouldRefetchOnFocus,
+} from "@/lib/quickSync";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
 import { getPresetMeta } from "@/lib/documents/presets";
 import type {
@@ -60,6 +66,9 @@ const docWorkspaceCache = new Map<
   string,
   { documents: VaultDocument[]; stats: DocumentVaultStats }
 >();
+onClearQuickCaches(() => {
+  docWorkspaceCache.clear();
+});
 
 export default function DocumentsPage() {
   const router = useRouter();
@@ -109,6 +118,8 @@ export default function DocumentsPage() {
     cachedInit ? activeWorkspace.id : null
   );
   const [isLoading, setIsLoading] = useState(!cachedInit);
+  const lastFetchAtRef = useRef<number>(0);
+  const requestSeqRef = useRef<number>(0);
 
   const isWorkspaceTransitioning =
     loadedWorkspaceId !== null && loadedWorkspaceId !== activeWorkspace.id;
@@ -119,17 +130,22 @@ export default function DocumentsPage() {
       const targetId = activeWorkspace.id;
       const targetType = activeWorkspace.type || "personal";
       const key = `${user?.id ?? "anon"}:${targetId}`;
+      const seq = ++requestSeqRef.current;
 
       if (!isSilent && !docWorkspaceCache.has(key)) {
         setIsLoading(true);
       }
 
       try {
-        const res = await documentService.getDocuments({
-          status: "all",
-          workspace_type: targetType,
-          family_id: targetType === "family" ? targetId : undefined,
-        });
+        const res = await dedupeRequest(`docs_list:${key}`, () =>
+          documentService.getDocuments({
+            status: "all",
+            workspace_type: targetType,
+            family_id: targetType === "family" ? targetId : undefined,
+          })
+        );
+        if (seq !== requestSeqRef.current) return;
+        lastFetchAtRef.current = Date.now();
         docWorkspaceCache.set(key, res);
         setDocuments(res.documents || []);
         setStats(res.stats);
@@ -139,7 +155,9 @@ export default function DocumentsPage() {
           console.error("Failed to load documents:", err);
         }
       } finally {
-        setIsLoading(false);
+        if (seq === requestSeqRef.current) {
+          setIsLoading(false);
+        }
       }
     },
     [isWorkspaceReady, activeWorkspace.id, activeWorkspace.type, user?.id]
@@ -170,12 +188,18 @@ export default function DocumentsPage() {
   }, [isWorkspaceReady, loadDocuments]);
 
   useEffect(() => {
-    const onRefresh = () => loadDocuments(true);
-    window.addEventListener("myvello:refresh_documents", onRefresh);
-    window.addEventListener("myvello:live_data_update", onRefresh);
+    const unsub = listenQuickSync(["documents"], () => {
+      if (Date.now() - lastFetchAtRef.current < 350) return;
+      void loadDocuments(true);
+    });
+    const onFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      void loadDocuments(true);
+    };
+    window.addEventListener("focus", onFocus);
     return () => {
-      window.removeEventListener("myvello:refresh_documents", onRefresh);
-      window.removeEventListener("myvello:live_data_update", onRefresh);
+      unsub();
+      window.removeEventListener("focus", onFocus);
     };
   }, [loadDocuments]);
 

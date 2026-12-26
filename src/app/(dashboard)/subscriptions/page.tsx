@@ -625,7 +625,14 @@ export default function SubscriptionsPage() {
 
       const promise = (async () => {
         try {
-          await syncAndroidCapturedEvents().catch(() => 0);
+          // Non-blocking Android capture sync: trigger refresh only if new events arrive
+          void syncAndroidCapturedEvents()
+            .then((count) => {
+              if (count > 0 && fetchSeq === latestFetchSeqRef.current) {
+                window.dispatchEvent(new CustomEvent("myvello:smart-discoveries-updated"));
+              }
+            })
+            .catch(() => 0);
 
           void detectedEventService
             .getEvents({ status: "pending_review", suggested_module: "subscription" })
@@ -681,22 +688,24 @@ export default function SubscriptionsPage() {
   }, [isWorkspaceReady, loadSubscriptions]);
 
   useEffect(() => {
-    const handleRefresh = () => loadSubscriptions(true);
+    const handleRefresh = () => {
+      if (Date.now() - lastFetchAtRef.current < 350) return;
+      loadSubscriptions(true);
+    };
     const handleFocusRefresh = () => {
-      if (Date.now() - lastFetchAtRef.current > 30_000) {
+      if (document.hidden) return;
+      if (Date.now() - lastFetchAtRef.current >= 20_000) {
         loadSubscriptions(true);
       }
     };
 
     window.addEventListener("myvello:refresh_subscriptions", handleRefresh);
     window.addEventListener("myvello:smart-discoveries-updated", handleRefresh);
-    window.addEventListener("myvello:live_data_update", handleRefresh);
     window.addEventListener("focus", handleFocusRefresh);
 
     return () => {
       window.removeEventListener("myvello:refresh_subscriptions", handleRefresh);
       window.removeEventListener("myvello:smart-discoveries-updated", handleRefresh);
-      window.removeEventListener("myvello:live_data_update", handleRefresh);
       window.removeEventListener("focus", handleFocusRefresh);
     };
   }, [loadSubscriptions]);
@@ -956,12 +965,8 @@ export default function SubscriptionsPage() {
   };
 
   const refreshAfterMutation = useCallback(() => {
-    loadSubscriptions(true);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_subscriptions"));
-      window.dispatchEvent(new CustomEvent("myvello:refresh_subscription_calendar"));
-      window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
-    }
+    // Service layer already emits coalesced targeted quickSync events; trigger single local refresh
+    void loadSubscriptions(true);
   }, [loadSubscriptions]);
 
   const openAddModal = useCallback(() => {

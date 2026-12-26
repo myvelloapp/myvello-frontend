@@ -42,6 +42,13 @@ import {
 } from "@/lib/groupFeatures";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import {
+  dedupeRequest,
+  getQuickCache,
+  listenQuickSync,
+  setQuickCache,
+  shouldRefetchOnFocus,
+} from "@/lib/quickSync";
 import { getVehicleDisplayTitle, formatVehicleDate } from "@/lib/vehicles/presets";
 import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";
 import { getCategoryVisualTheme } from "@/lib/categoryConfig";
@@ -134,12 +141,88 @@ function DashboardContent() {
 
   const activeWorkspaceKey = `${activeWorkspaceObj?.id ?? "personal"}|${activeModules.join(",")}`;
   const lastLoadedKeyRef = useRef<string | null>(null);
+  const lastFetchAtRef = useRef<number>(0);
   const requestSeqRef = useRef<number>(0);
+
+  const loadSingleModule = useCallback(
+    async (mod: GroupFeatureType) => {
+      if (!activeModules.includes(mod)) return;
+      const isFamily = activeWorkspaceObj?.type === "family";
+      const familyParam = isFamily ? activeWorkspaceObj.id : "personal";
+      const workspaceType = isFamily ? "family" : "personal";
+      const cacheKey = `dashboard:${activeWorkspaceKey}`;
+
+      try {
+        if (mod === "vehicle") {
+          const res = await dedupeRequest(`dash:veh:${familyParam}`, () =>
+            vehicleService.getVehicles(familyParam)
+          );
+          const next = res.vehicles || [];
+          setVehicles(next);
+          const prev = getQuickCache<{ vehicles: Vehicle[]; emis: EmiListItem[]; subscriptions: Subscription[]; documents: VaultDocument[] }>(cacheKey);
+          setQuickCache(cacheKey, { vehicles: next, emis: prev?.emis ?? emis, subscriptions: prev?.subscriptions ?? subscriptions, documents: prev?.documents ?? documents });
+        } else if (mod === "emi") {
+          const res = await dedupeRequest(`dash:emi:${familyParam}`, () =>
+            emiService.getEmis({ family_id: isFamily ? activeWorkspaceObj.id : "personal" })
+          );
+          const next = res.emis || [];
+          setEmis(next);
+          const prev = getQuickCache<{ vehicles: Vehicle[]; emis: EmiListItem[]; subscriptions: Subscription[]; documents: VaultDocument[] }>(cacheKey);
+          setQuickCache(cacheKey, { vehicles: prev?.vehicles ?? vehicles, emis: next, subscriptions: prev?.subscriptions ?? subscriptions, documents: prev?.documents ?? documents });
+        } else if (mod === "subscription") {
+          const res = await dedupeRequest(`dash:sub:${familyParam}`, () =>
+            subscriptionService.getSubscriptions(
+              isFamily
+                ? { workspace_type: "family", family_id: activeWorkspaceObj.id, status: "active" }
+                : { workspace_type: workspaceType, status: "active" }
+            )
+          );
+          const next = res.subscriptions || [];
+          setSubscriptions(next);
+          const prev = getQuickCache<{ vehicles: Vehicle[]; emis: EmiListItem[]; subscriptions: Subscription[]; documents: VaultDocument[] }>(cacheKey);
+          setQuickCache(cacheKey, { vehicles: prev?.vehicles ?? vehicles, emis: prev?.emis ?? emis, subscriptions: next, documents: prev?.documents ?? documents });
+        } else if (mod === "document") {
+          const res = await dedupeRequest(`dash:doc:${familyParam}`, () =>
+            documentService.getDocuments(
+              isFamily
+                ? { workspace_type: "family", family_id: activeWorkspaceObj.id, status: "active" }
+                : { workspace_type: workspaceType, status: "active" }
+            )
+          );
+          const next = res.documents || [];
+          setDocuments(next);
+          const prev = getQuickCache<{ vehicles: Vehicle[]; emis: EmiListItem[]; subscriptions: Subscription[]; documents: VaultDocument[] }>(cacheKey);
+          setQuickCache(cacheKey, { vehicles: prev?.vehicles ?? vehicles, emis: prev?.emis ?? emis, subscriptions: prev?.subscriptions ?? subscriptions, documents: next });
+        }
+        lastFetchAtRef.current = Date.now();
+      } catch {
+        // keep current state on transient error
+      }
+    },
+    [activeWorkspaceObj, activeModules, activeWorkspaceKey, vehicles, emis, subscriptions, documents]
+  );
 
   const loadAllModules = useCallback(
     async (isSilent = false) => {
       const seq = ++requestSeqRef.current;
-      if (!isSilent) setIsLoading(true);
+      const cacheKey = `dashboard:${activeWorkspaceKey}`;
+      const cached = getQuickCache<{
+        vehicles: Vehicle[];
+        emis: EmiListItem[];
+        subscriptions: Subscription[];
+        documents: VaultDocument[];
+      }>(cacheKey);
+
+      if (cached) {
+        setVehicles(cached.vehicles);
+        setEmis(cached.emis);
+        setSubscriptions(cached.subscriptions);
+        setDocuments(cached.documents);
+        setIsLoading(false);
+      } else if (!isSilent) {
+        setIsLoading(true);
+      }
+
       const isFamily = activeWorkspaceObj?.type === "family";
       const familyParam = isFamily ? activeWorkspaceObj.id : "personal";
       const workspaceType = isFamily ? "family" : "personal";
@@ -147,25 +230,31 @@ function DashboardContent() {
       try {
         const [vehRes, emiRes, subRes, docRes] = await Promise.allSettled([
           activeModules.includes("vehicle")
-            ? vehicleService.getVehicles(familyParam)
+            ? dedupeRequest(`dash:veh:${familyParam}`, () => vehicleService.getVehicles(familyParam))
             : Promise.resolve(null),
           activeModules.includes("emi")
-            ? emiService.getEmis({
-                family_id: isFamily ? activeWorkspaceObj.id : "personal",
-              })
+            ? dedupeRequest(`dash:emi:${familyParam}`, () =>
+                emiService.getEmis({
+                  family_id: isFamily ? activeWorkspaceObj.id : "personal",
+                })
+              )
             : Promise.resolve(null),
           activeModules.includes("subscription")
-            ? subscriptionService.getSubscriptions(
-                isFamily
-                  ? { workspace_type: "family", family_id: activeWorkspaceObj.id, status: "active" }
-                  : { workspace_type: workspaceType, status: "active" }
+            ? dedupeRequest(`dash:sub:${familyParam}`, () =>
+                subscriptionService.getSubscriptions(
+                  isFamily
+                    ? { workspace_type: "family", family_id: activeWorkspaceObj.id, status: "active" }
+                    : { workspace_type: workspaceType, status: "active" }
+                )
               )
             : Promise.resolve(null),
           activeModules.includes("document")
-            ? documentService.getDocuments(
-                isFamily
-                  ? { workspace_type: "family", family_id: activeWorkspaceObj.id, status: "active" }
-                  : { workspace_type: workspaceType, status: "active" }
+            ? dedupeRequest(`dash:doc:${familyParam}`, () =>
+                documentService.getDocuments(
+                  isFamily
+                    ? { workspace_type: "family", family_id: activeWorkspaceObj.id, status: "active" }
+                    : { workspace_type: workspaceType, status: "active" }
+                )
               )
             : Promise.resolve(null),
         ]);
@@ -173,29 +262,54 @@ function DashboardContent() {
         // Discard stale response if a newer workspace request started
         if (seq !== requestSeqRef.current) return;
 
-        if (vehRes.status === "fulfilled" && vehRes.value) {
-          setVehicles(vehRes.value.vehicles || []);
-        } else if (!activeModules.includes("vehicle")) {
-          setVehicles([]);
+        const nextVehicles =
+          vehRes.status === "fulfilled" && vehRes.value
+            ? vehRes.value.vehicles || []
+            : !activeModules.includes("vehicle")
+            ? []
+            : cached?.vehicles ?? [];
+
+        const nextEmis =
+          emiRes.status === "fulfilled" && emiRes.value
+            ? emiRes.value.emis || []
+            : !activeModules.includes("emi")
+            ? []
+            : cached?.emis ?? [];
+
+        const nextSubscriptions =
+          subRes.status === "fulfilled" && subRes.value
+            ? subRes.value.subscriptions || []
+            : !activeModules.includes("subscription")
+            ? []
+            : cached?.subscriptions ?? [];
+
+        const nextDocuments =
+          docRes.status === "fulfilled" && docRes.value
+            ? docRes.value.documents || []
+            : !activeModules.includes("document")
+            ? []
+            : cached?.documents ?? [];
+
+        if (vehRes.status === "fulfilled" || !activeModules.includes("vehicle")) {
+          setVehicles(nextVehicles);
+        }
+        if (emiRes.status === "fulfilled" || !activeModules.includes("emi")) {
+          setEmis(nextEmis);
+        }
+        if (subRes.status === "fulfilled" || !activeModules.includes("subscription")) {
+          setSubscriptions(nextSubscriptions);
+        }
+        if (docRes.status === "fulfilled" || !activeModules.includes("document")) {
+          setDocuments(nextDocuments);
         }
 
-        if (emiRes.status === "fulfilled" && emiRes.value) {
-          setEmis(emiRes.value.emis || []);
-        } else if (!activeModules.includes("emi")) {
-          setEmis([]);
-        }
-
-        if (subRes.status === "fulfilled" && subRes.value) {
-          setSubscriptions(subRes.value.subscriptions || []);
-        } else if (!activeModules.includes("subscription")) {
-          setSubscriptions([]);
-        }
-
-        if (docRes.status === "fulfilled" && docRes.value) {
-          setDocuments(docRes.value.documents || []);
-        } else if (!activeModules.includes("document")) {
-          setDocuments([]);
-        }
+        setQuickCache(cacheKey, {
+          vehicles: nextVehicles,
+          emis: nextEmis,
+          subscriptions: nextSubscriptions,
+          documents: nextDocuments,
+        });
+        lastFetchAtRef.current = Date.now();
       } catch {
         // Keep existing state on transient errors
       } finally {
@@ -204,7 +318,7 @@ function DashboardContent() {
         }
       }
     },
-    [activeWorkspaceObj, activeModules]
+    [activeWorkspaceObj, activeModules, activeWorkspaceKey]
   );
 
   // Wait for WorkspaceContext hydration and only trigger once per workspace+modules key
@@ -215,24 +329,27 @@ function DashboardContent() {
     loadAllModules(false);
   }, [isWorkspaceReady, activeWorkspaceKey, loadAllModules]);
 
-  // Real-time refresh listeners
+  // Targeted real-time refresh listeners (each module refreshes ONLY itself; focus throttled 20s)
   useEffect(() => {
-    const refresh = () => loadAllModules(true);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("myvello:live_data_update", refresh);
-    window.addEventListener("myvello:refresh_emis", refresh);
-    window.addEventListener("myvello:refresh_subscriptions", refresh);
-    window.addEventListener("myvello:refresh_documents", refresh);
-    window.addEventListener("myvello:refresh_vehicles", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("myvello:live_data_update", refresh);
-      window.removeEventListener("myvello:refresh_emis", refresh);
-      window.removeEventListener("myvello:refresh_subscriptions", refresh);
-      window.removeEventListener("myvello:refresh_documents", refresh);
-      window.removeEventListener("myvello:refresh_vehicles", refresh);
+    const handleFocus = () => {
+      if (!shouldRefetchOnFocus(lastFetchAtRef.current, 20_000)) return;
+      loadAllModules(true);
     };
-  }, [loadAllModules]);
+    const unsubSync = listenQuickSync(
+      ["emis", "subscriptions", "documents", "vehicles"],
+      (channel) => {
+        if (channel === "emis") void loadSingleModule("emi");
+        else if (channel === "subscriptions") void loadSingleModule("subscription");
+        else if (channel === "documents") void loadSingleModule("document");
+        else if (channel === "vehicles") void loadSingleModule("vehicle");
+      }
+    );
+    window.addEventListener("focus", handleFocus);
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      unsubSync();
+    };
+  }, [loadAllModules, loadSingleModule]);
 
   // Unified items for Hero Banner (strictly filtered to <= 30 days inside hero) & Unified Calendar
   const unifiedDueItems = useMemo<DashboardDueItem[]>(() => {
@@ -738,7 +855,7 @@ function DashboardContent() {
         isOpen={Boolean(selectedEmiForPay)}
         onClose={() => setSelectedEmiForPay(null)}
         emi={selectedEmiForPay}
-        onSuccess={() => loadAllModules(true)}
+        onSuccess={() => loadSingleModule("emi")}
       />
 
       {/* Subscription Mark as Paid Modal */}
@@ -749,7 +866,7 @@ function DashboardContent() {
           onClose={() => setSelectedSubForPay(null)}
           onSuccess={() => {
             setSelectedSubForPay(null);
-            loadAllModules(true);
+            loadSingleModule("subscription");
           }}
         />
       )}

@@ -1,5 +1,6 @@
 export * from "@/types/subscription";
 import { apiClient } from "@/lib/api";
+import { emitQuickSync } from "@/lib/quickSync";
 import {
   Subscription,
   SubscriptionCategory,
@@ -80,9 +81,7 @@ export const subscriptionService = {
       "/subscriptions",
       data
     );
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["subscriptions", "subscription_calendar", "quota"], { broadcast: true });
     return res.data.data;
   },
 
@@ -91,20 +90,20 @@ export const subscriptionService = {
       `/subscriptions/${id}`,
       data
     );
+    emitQuickSync(["subscriptions", "subscription_calendar"], { broadcast: true });
     return res.data.data;
   },
 
   async deleteSubscription(id: number): Promise<void> {
     await apiClient.delete(`/subscriptions/${id}`);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:quota_changed"));
-    }
+    emitQuickSync(["subscriptions", "subscription_calendar", "quota", "notifications"], { broadcast: true });
   },
 
   async pauseSubscription(id: number): Promise<Subscription> {
     const res = await apiClient.post<{ success: boolean; data: Subscription }>(
       `/subscriptions/${id}/pause`
     );
+    emitQuickSync(["subscriptions", "subscription_calendar"], { broadcast: true });
     return res.data.data;
   },
 
@@ -116,6 +115,7 @@ export const subscriptionService = {
       `/subscriptions/${id}/resume`,
       options
     );
+    emitQuickSync(["subscriptions", "subscription_calendar"], { broadcast: true });
     return res.data.data;
   },
 
@@ -123,6 +123,7 @@ export const subscriptionService = {
     const res = await apiClient.post<{ success: boolean; data: Subscription }>(
       `/subscriptions/${id}/cancel`
     );
+    emitQuickSync(["subscriptions", "subscription_calendar"], { broadcast: true });
     return res.data.data;
   },
 
@@ -130,6 +131,7 @@ export const subscriptionService = {
     const res = await apiClient.post<{ success: boolean; data: Subscription }>(
       `/subscriptions/${id}/archive`
     );
+    emitQuickSync(["subscriptions", "subscription_calendar"], { broadcast: true });
     return res.data.data;
   },
 
@@ -179,18 +181,7 @@ export const subscriptionService = {
       };
     }>(`/subscriptions/${subscriptionId}/payments`, data);
 
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_payments"));
-      try {
-        if ("BroadcastChannel" in window) {
-          const channel = new BroadcastChannel("myvello_notifications");
-          channel.postMessage({ type: "PAYMENT_RECORDED", timestamp: Date.now() });
-          channel.close();
-        }
-      } catch {
-        // ignore
-      }
-    }
+    emitQuickSync(["subscriptions", "subscription_calendar", "payments", "notifications"], { broadcast: true });
 
     return res.data.data;
   },
@@ -206,18 +197,7 @@ export const subscriptionService = {
     }>(`/subscriptions/${subscriptionId}/payments/${paymentId}`, {
       params: options?.revert_due_date ? { revert_due_date: 1 } : undefined,
     });
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("myvello:refresh_payments"));
-      try {
-        if ("BroadcastChannel" in window) {
-          const channel = new BroadcastChannel("myvello_notifications");
-          channel.postMessage({ type: "PAYMENT_REVERTED", timestamp: Date.now() });
-          channel.close();
-        }
-      } catch {
-        // ignore
-      }
-    }
+    emitQuickSync(["subscriptions", "subscription_calendar", "payments", "notifications"], { broadcast: true });
     return res.data.data || {};
   },
 

@@ -452,7 +452,14 @@ export default function EmiManagementPage() {
           const familyFilter =
             targetWorkspaceId === "all" ? undefined : targetWorkspaceId;
 
-          await syncAndroidCapturedEvents().catch(() => 0);
+          // Non-blocking Android capture sync: trigger refresh only if new events arrive
+          void syncAndroidCapturedEvents()
+            .then((count) => {
+              if (count > 0 && fetchSeq === latestFetchSeqRef.current) {
+                window.dispatchEvent(new CustomEvent("myvello:smart-discoveries-updated"));
+              }
+            })
+            .catch(() => 0);
 
           // Fetch pending EMI discoveries in background without blocking main EMI payload
           void detectedEventService
@@ -504,26 +511,26 @@ export default function EmiManagementPage() {
     loadEmis();
   }, [isWorkspaceReady, loadEmis]);
 
-  // Event-driven real-time background sync (with 30s throttle on window focus)
+  // Event-driven real-time background sync (coalesced + 20s throttle on window focus)
   useEffect(() => {
     const handleRefresh = () => {
+      if (Date.now() - lastFetchAtRef.current < 350) return;
       loadEmis(true);
     };
     const handleFocusRefresh = () => {
-      if (Date.now() - lastFetchAtRef.current > 30_000) {
+      if (document.hidden) return;
+      if (Date.now() - lastFetchAtRef.current >= 20_000) {
         loadEmis(true);
       }
     };
 
     window.addEventListener("myvello:refresh_emis", handleRefresh);
     window.addEventListener("myvello:smart-discoveries-updated", handleRefresh);
-    window.addEventListener("myvello:live_data_update", handleRefresh);
     window.addEventListener("focus", handleFocusRefresh);
 
     return () => {
       window.removeEventListener("myvello:refresh_emis", handleRefresh);
       window.removeEventListener("myvello:smart-discoveries-updated", handleRefresh);
-      window.removeEventListener("myvello:live_data_update", handleRefresh);
       window.removeEventListener("focus", handleFocusRefresh);
     };
   }, [loadEmis]);
