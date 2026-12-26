@@ -188,7 +188,7 @@ export function SubscriptionFormWizard({
     "personal"
   );
   const [familyId, setFamilyId] = useState<number | null>(null);
-  const [hasSelectedVault, setHasSelectedVault] = useState(isEditMode);
+  const [hasSelectedVault, setHasSelectedVault] = useState(true);
   const [reminder7Days, setReminder7Days] = useState(true);
   const [reminder3Days, setReminder3Days] = useState(true);
   const [reminder1Day, setReminder1Day] = useState(true);

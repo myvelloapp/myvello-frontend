@@ -535,7 +535,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
   const paymentMenuRef = useRef<HTMLDivElement>(null);
   const [isShareMenuOpen, setIsShareMenuOpen] = useState(false);
   const shareMenuRef = useRef<HTMLDivElement>(null);
-  const [hasSelectedVault, setHasSelectedVault] = useState(isEditMode);
+  const [hasSelectedVault, setHasSelectedVault] = useState(true);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [showOtherGroups, setShowOtherGroups] = useState(false);
   const [enablingFamilyId, setEnablingFamilyId] = useState<number | null>(null);

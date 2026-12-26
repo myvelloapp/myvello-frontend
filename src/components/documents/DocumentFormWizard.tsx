@@ -225,7 +225,7 @@ export function DocumentFormWizard() {
 
   const [ownershipType, setOwnershipType] = useState<"personal" | "family_shared">("personal");
   const [familyId, setFamilyId] = useState<number | null>(null);
-  const [hasSelectedVault, setHasSelectedVault] = useState(isEditMode);
+  const [hasSelectedVault, setHasSelectedVault] = useState(true);
   const [isShareMenuOpen, setIsShareMenuOpen] = useState(false);
   const [showOtherGroups, setShowOtherGroups] = useState(false);
   const [enablingFamilyId, setEnablingFamilyId] = useState<number | null>(null);
