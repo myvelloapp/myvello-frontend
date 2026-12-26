@@ -313,14 +313,6 @@ export default function RegisterPage() {
           <BottomLeftFlowingWaves theme="obsidian" gradientPrefix="auth-register" className="lg:w-full" />
         </div>
 
-        {/* Mobile Brand Header Band (reaches vertical midpoint of Back button with desktop pattern) */}
-        <div
-          aria-hidden="true"
-          className="lg:hidden absolute top-0 inset-x-0 h-[calc(max(1rem,env(safe-area-inset-top))+30px)] sm:h-[calc(max(1rem,env(safe-area-inset-top))+22px)] bg-theme-gradient overflow-hidden z-[1] pointer-events-none shadow-[0_6px_18px_-8px_rgba(18,11,5,0.35)] border-b border-amber-400/20"
-        >
-          <div className="absolute inset-0 bg-auth-pattern" style={{ backgroundSize: "680px" }} />
-        </div>
-
         {/* Top Header: Safe-Area Compliant 44px Back Button */}
         <div className="relative z-10 pt-2 sm:pt-0">
           <BackButton

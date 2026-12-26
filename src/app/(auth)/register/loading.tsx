@@ -12,14 +12,6 @@ export default function RegisterLoading() {
           <BottomLeftFlowingWaves theme="obsidian" gradientPrefix="auth-reg-load" className="lg:w-full" />
         </div>
 
-        {/* Mobile Brand Header Band */}
-        <div
-          aria-hidden="true"
-          className="lg:hidden absolute top-0 inset-x-0 h-[calc(max(1rem,env(safe-area-inset-top))+30px)] sm:h-[calc(max(1rem,env(safe-area-inset-top))+22px)] bg-theme-gradient overflow-hidden z-[1] pointer-events-none shadow-[0_6px_18px_-8px_rgba(18,11,5,0.35)] border-b border-amber-400/20"
-        >
-          <div className="absolute inset-0 bg-auth-pattern" style={{ backgroundSize: "680px" }} />
-        </div>
-
         {/* Top Header Placeholder */}
         <div className="relative z-10 pt-2 sm:pt-0">
           <div className="w-11 h-11 rounded-[14px] sm:rounded-[16px] bg-white/80 border border-[#E7E5E0]" />
