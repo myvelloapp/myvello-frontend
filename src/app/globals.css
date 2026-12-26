@@ -1368,12 +1368,13 @@ body {
 }
 
 /* International-standard ~44px touch hit areas on coarse pointers (mobile/tablet)
-   without visually bloating compact icons, pills, or sleek cards. */
+   without visually bloating compact icons, pills, or sleek cards.
+   Uses ::before so it never collides with ::after sheen overlays on .btn-gradient-*. */
 @media (pointer: coarse) {
   .tap-target {
     position: relative;
   }
-  .tap-target::after {
+  .tap-target::before {
     content: "";
     position: absolute;
     inset: -9px;
@@ -1383,7 +1384,7 @@ body {
   .tap-target-lg {
     position: relative;
   }
-  .tap-target-lg::after {
+  .tap-target-lg::before {
     content: "";
     position: absolute;
     inset: -11px;
@@ -1394,7 +1395,7 @@ body {
   .tap-target-y {
     position: relative;
   }
-  .tap-target-y::after {
+  .tap-target-y::before {
     content: "";
     position: absolute;
     top: -9px;
@@ -1405,7 +1406,7 @@ body {
   }
 
   /* Use on buttons that are already `position: absolute` */
-  .tap-target-abs::after {
+  .tap-target-abs::before {
     content: "";
     position: absolute;
     inset: -9px;
