@@ -26,12 +26,12 @@ export function ForgotPasswordSkeleton() {
       aria-label="Loading password recovery form"
     >
       {/* Logo skeleton */}
-      <div className="mb-6">
+      <div className="mb-6 flex justify-center">
         <div className="h-8 sm:h-9 w-32 rounded-xl bg-slate-200/80" />
       </div>
 
       {/* Heading skeleton */}
-      <div className="space-y-2 mb-2">
+      <div className="space-y-2 mb-2 flex flex-col items-center">
         <div className="h-7 sm:h-8 w-48 rounded-lg bg-slate-200/85" />
         <div className="h-7 sm:h-8 w-36 rounded-lg bg-slate-200/85" />
       </div>
@@ -153,18 +153,18 @@ export default function ForgotPasswordPage() {
         ) : (
           <div className="relative z-10 w-full max-w-[340px] sm:max-w-[360px] mx-auto my-auto py-4">
             {/* Logo */}
-            <div className="mb-6">
+            <div className="mb-6 flex justify-center">
               <BrandLogo className="h-8 sm:h-9 w-auto" />
             </div>
 
             {isSubmitted ? (
               /* Success State (Touch-Optimized for Mobile) */
               <div className="space-y-5 animate-in fade-in duration-200">
-                <div className="w-13 h-13 rounded-2xl btn-gradient-obsidian text-white flex items-center justify-center shadow-md shadow-amber-700/25">
+                <div className="w-13 h-13 mx-auto rounded-2xl btn-gradient-obsidian text-white flex items-center justify-center shadow-md shadow-amber-700/25">
                   <CheckCircle2 className="w-7 h-7 text-white stroke-[2.5]" />
                 </div>
 
-                <div>
+                <div className="text-center">
                   <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-2">
                     Recovery link
                     <br />
@@ -200,12 +200,12 @@ export default function ForgotPasswordPage() {
             ) : (
               /* Reset Request Form */
               <div>
-                <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-2">
+                <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-2 text-center">
                   Reset your
                   <br />
                   password
                 </h1>
-                <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+                <p className="text-xs text-slate-500 mb-4 leading-relaxed text-center">
                   Enter your registered email address and we&apos;ll send you instructions to recover your account.
                 </p>
 
