@@ -203,6 +203,10 @@ export function PricingClient() {
             })}
           </div>
 
+          <p className="mt-5 text-center text-xs font-medium text-stone-500">
+            Deleting completed items frees your slot. Existing records can always be viewed &amp; edited &mdash; never deleted on plan expiry.
+          </p>
+
           {/* Feature Comparison Matrix */}
           {visiblePlans.length > 1 && (
             <div className="mt-16">
