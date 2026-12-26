@@ -37,18 +37,18 @@ export function RegisterFormSkeleton() {
       aria-label="Loading registration form"
     >
       {/* Logo skeleton */}
-      <div className="mb-6 flex justify-center">
-        <div className="h-11 sm:h-9 w-40 sm:w-32 rounded-xl bg-slate-200/80" />
+      <div className="mb-4 sm:mb-6 flex justify-center">
+        <div className="h-9.5 sm:h-9 w-36 sm:w-32 rounded-xl bg-slate-200/80" />
       </div>
 
       {/* Heading skeleton */}
-      <div className="space-y-2 mb-6 flex flex-col items-center">
+      <div className="space-y-2 mb-5 sm:mb-6 flex flex-col items-center">
         <div className="h-7 sm:h-8 w-48 rounded-lg bg-slate-200/85" />
         <div className="h-7 sm:h-8 w-32 rounded-lg bg-slate-200/85" />
       </div>
 
       {/* Google button skeleton */}
-      <div className="h-[52px] sm:h-11 w-full rounded-xl bg-slate-100 border border-slate-200/70" />
+      <div className="h-[48px] sm:h-11 w-full rounded-xl bg-slate-100 border border-slate-200/70" />
 
       {/* Divider skeleton */}
       <div className="my-4.5 flex items-center gap-3 select-none">
@@ -330,12 +330,12 @@ export default function RegisterPage() {
         ) : (
           <div className="relative z-10 w-full max-w-[340px] sm:max-w-[360px] mx-auto my-auto py-4">
             {/* Logo */}
-            <div className="mb-6 flex justify-center">
-              <BrandLogo className="h-11 sm:h-9 w-auto" />
+            <div className="mb-4 sm:mb-6 flex justify-center">
+              <BrandLogo className="h-9.5 sm:h-9 w-auto" />
             </div>
 
             {/* Heading */}
-            <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-6 text-center">
+            <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-5 sm:mb-6 text-center">
               Create your free
               <br />
               account
@@ -360,11 +360,11 @@ export default function RegisterPage() {
                 type="button"
                 onClick={handleGoogleRegister}
                 className={cn(
-                  "w-full min-h-[52px] sm:min-h-[44px] h-[52px] sm:h-11 flex items-center justify-center gap-2.5 rounded-xl border border-stone-200/90 bg-[#FAF9F7] hover:bg-stone-100/80 hover:border-stone-300 text-[#141210] text-sm font-extrabold shadow-2xs transition-all cursor-pointer active:scale-[0.98] touch-manipulation",
-                  flags.whatsapp_auth_enabled && "mt-3 sm:mt-2.5"
+                  "w-full min-h-[48px] sm:min-h-[44px] h-[48px] sm:h-11 flex items-center justify-center gap-2.5 rounded-xl border border-stone-200/90 bg-[#FAF9F7] hover:bg-stone-100/80 hover:border-stone-300 text-[#141210] text-[13.5px] sm:text-sm font-extrabold shadow-2xs transition-all cursor-pointer active:scale-[0.98] touch-manipulation",
+                  flags.whatsapp_auth_enabled && "mt-2.5"
                 )}
               >
-                <svg className="w-4.5 h-4.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path
                     fill="#4285F4"
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"

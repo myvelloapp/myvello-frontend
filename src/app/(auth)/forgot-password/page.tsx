@@ -26,8 +26,8 @@ export function ForgotPasswordSkeleton() {
       aria-label="Loading password recovery form"
     >
       {/* Logo skeleton */}
-      <div className="mb-6 flex justify-center">
-        <div className="h-11 sm:h-9 w-40 sm:w-32 rounded-xl bg-slate-200/80" />
+      <div className="mb-4 sm:mb-6 flex justify-center">
+        <div className="h-9.5 sm:h-9 w-36 sm:w-32 rounded-xl bg-slate-200/80" />
       </div>
 
       {/* Heading skeleton */}
@@ -150,8 +150,8 @@ export default function ForgotPasswordPage() {
         ) : (
           <div className="relative z-10 w-full max-w-[340px] sm:max-w-[360px] mx-auto my-auto py-4">
             {/* Logo */}
-            <div className="mb-6 flex justify-center">
-              <BrandLogo className="h-11 sm:h-9 w-auto" />
+            <div className="mb-4 sm:mb-6 flex justify-center">
+              <BrandLogo className="h-9.5 sm:h-9 w-auto" />
             </div>
 
             {isSubmitted ? (
