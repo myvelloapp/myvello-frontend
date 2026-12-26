@@ -2040,6 +2040,18 @@ export function DocumentFormWizard() {
 
                       return (
                         <div key={`${presetType}-${field.key}`}>
+                          {field.inputType === "date" ? (
+                            <CustomDatePicker
+                              variant="grouped"
+                              theme="amber"
+                              label={field.label}
+                              value={val}
+                              onChange={(next) => setFieldValue(field, next)}
+                              placeholder={field.placeholder || "Select date"}
+                              required={field.required}
+                              hasError={hasError}
+                            />
+                          ) : (
                           <div className="relative px-4 py-2 min-h-[54px] flex items-center justify-between gap-2">
                             <div className="flex-1 min-w-0">
                               <label
@@ -2058,7 +2070,7 @@ export function DocumentFormWizard() {
                               </label>
                               <input
                                 id={`doc-field-${field.key}`}
-                                type={field.inputType === "date" ? "date" : "text"}
+                                type="text"
                                 value={val}
                                 onChange={(e) => setFieldValue(field, e.target.value)}
                                 placeholder={field.placeholder}
@@ -2096,6 +2108,7 @@ export function DocumentFormWizard() {
                               <RefreshCw className="w-4 h-4" />
                             </button>
                           </div>
+                          )}
 
                           {hasError && (
                             <p className="text-[11px] font-semibold text-rose-500 px-4 pb-2.5 flex items-center gap-1">
@@ -2278,18 +2291,20 @@ export function DocumentFormWizard() {
                               className="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#451A03] select-text"
                             />
                             <div className="flex items-center gap-2">
-                              <input
-                                type="date"
+                              <CustomDatePicker
+                                theme="amber"
+                                align="right"
                                 value={cd.date}
-                                onChange={(e) => {
-                                  const val = e.target.value;
+                                onChange={(val) => {
                                   setCustomDates((prev) =>
                                     prev.map((item, i) =>
                                       i === idx ? { ...item, date: val } : item
                                     )
                                   );
                                 }}
-                                className="flex-1 sm:flex-initial h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#451A03]"
+                                placeholder="Select date"
+                                className="flex-1 sm:w-[162px] sm:flex-none"
+                                triggerClassName="h-9 sm:h-9 min-h-[36px] sm:min-h-[36px] px-3 rounded-lg border-slate-200 text-xs sm:text-xs font-semibold shadow-none"
                               />
                               <button
                                 type="button"
