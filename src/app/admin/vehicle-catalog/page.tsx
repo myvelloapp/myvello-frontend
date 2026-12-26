@@ -741,6 +741,11 @@ export default function AdminVehicleCatalogPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
             {filteredItems.map((item) => {
               const badge = sourceBadgeMeta(item.source);
+              const displayYear = item.model_year ?? item.linked_years?.[0] ?? null;
+              const displayTitle = `${item.maker} ${item.model}${displayYear ? ` ${displayYear}` : ""}`;
+              const googleImagesUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
+                `${displayTitle} side view`
+              )}`;
               return (
                 <div
                   key={item.id}
@@ -797,8 +802,11 @@ export default function AdminVehicleCatalogPage() {
                   <div className="p-3.5 flex-1 flex flex-col gap-2.5">
                     <div className="min-w-0">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-sm font-black text-[#141210] truncate">
-                          {item.maker} {item.model}
+                        <h3
+                          className="text-sm font-black text-[#141210] truncate"
+                          title={displayTitle}
+                        >
+                          {displayTitle}
                         </h3>
                         {item.model_year ? (
                           <span className="px-2 py-0.5 rounded-md bg-[#141210] text-amber-400 text-[10px] font-black tabular-nums shrink-0">
@@ -851,6 +859,16 @@ export default function AdminVehicleCatalogPage() {
                         <span>Replace</span>
                       </button>
 
+                      <a
+                        href={googleImagesUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Search Google Images for "${displayTitle} side view"`}
+                        className="w-8.5 h-8.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-[#B45309] flex items-center justify-center shrink-0"
+                      >
+                        <Search className="w-3.5 h-3.5" />
+                      </a>
+
                       {item.source_url && (
                         <a
                           href={item.source_url}
@@ -885,6 +903,9 @@ export default function AdminVehicleCatalogPage() {
               <div className="min-w-0">
                 <h3 className="text-sm font-black text-[#141210] truncate">
                   {previewItem.maker} {previewItem.model}
+                  {(previewItem.model_year ?? previewItem.linked_years?.[0])
+                    ? ` ${previewItem.model_year ?? previewItem.linked_years?.[0]}`
+                    : ""}
                 </h3>
                 <p className="text-[11px] font-mono text-stone-400 truncate">
                   {previewItem.slug}
@@ -959,7 +980,10 @@ export default function AdminVehicleCatalogPage() {
                   Replace Catalog Image
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5 truncate">
-                  {replaceItem.maker} {replaceItem.model}{" "}
+                  {replaceItem.maker} {replaceItem.model}
+                  {(replaceItem.model_year ?? replaceItem.linked_years?.[0])
+                    ? ` ${replaceItem.model_year ?? replaceItem.linked_years?.[0]}`
+                    : ""}{" "}
                   <span className="font-mono text-stone-400">({replaceItem.slug})</span>
                 </p>
               </div>
