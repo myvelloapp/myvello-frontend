@@ -4,10 +4,10 @@ import React, { useCallback, useEffect, useState, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
 import {
   ArrowLeft,
   Loader2,
-  AlertTriangle,
   X,
   Upload,
   RefreshCw,

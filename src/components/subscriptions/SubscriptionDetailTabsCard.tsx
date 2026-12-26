@@ -2,14 +2,16 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Clock,
+  TrendingUp,
+  AlertCircle,
+} from "lucide-react";
+import {
   Check,
   ChevronRight,
   Receipt,
   Pencil,
-  Clock,
-  TrendingUp,
   ExternalLink,
-  AlertCircle,
 } from "@/components/icons/SolarIcons";
 import type {
   Subscription,

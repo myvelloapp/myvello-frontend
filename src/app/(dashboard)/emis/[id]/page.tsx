@@ -4,8 +4,8 @@ import React, { useState, useEffect, useCallback, Suspense, useMemo, useRef } fr
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { AlertCircle } from "lucide-react";
 import {
-  AlertCircle,
   Plus,
   ArrowLeft,
   Trash2,

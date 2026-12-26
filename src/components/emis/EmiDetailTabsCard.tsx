@@ -2,13 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { Clock } from "lucide-react";
 import {
   Check,
   MoreHorizontal,
   Calendar,
   Receipt,
   Pencil,
-  Clock,
 } from "@/components/icons/SolarIcons";
 import { Emi, EmiPayment, EmiSchedule, User } from "@/types";
 import { BankLogo } from "@/components/ui/BankLogo";

@@ -2,26 +2,28 @@
 
 import React, { useRef, useState } from "react";
 import {
+  PauseCircle,
+  PlayCircle,
+  XCircle,
+  CreditCard,
+  Wallet,
+  TrendingUp,
+  Repeat,
+  Lock,
+  Clock,
+  BellOff,
+} from "lucide-react";
+import {
   ChevronLeft,
   Pencil,
   MoreHorizontal,
   Download,
-  PauseCircle,
-  PlayCircle,
   Archive,
-  XCircle,
   Trash2,
   RotateCcw,
-  CreditCard,
   Calendar,
-  Wallet,
   CheckCircle2,
-  TrendingUp,
-  Repeat,
-  Lock,
   Users,
-  Clock,
-  BellOff,
 } from "@/components/icons/SolarIcons";
 import type { Subscription } from "@/types/subscription";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";

@@ -2,6 +2,16 @@
 
 import React, { useState } from "react";
 import {
+  Lock,
+  Clock,
+  Bell,
+  BellOff,
+  FileText,
+  ShieldCheck,
+  AlertCircle,
+  User,
+} from "lucide-react";
+import {
   ChevronLeft,
   Pencil,
   MoreHorizontal,
@@ -12,21 +22,13 @@ import {
   Archive,
   ArchiveRestore,
   Trash2,
-  Lock,
   Users,
-  Clock,
-  Bell,
-  BellOff,
   Calendar,
-  FileText,
-  ShieldCheck,
-  AlertCircle,
   Eye,
   EyeOff,
   Copy,
   Check,
   Loader2,
-  User,
 } from "@/components/icons/SolarIcons";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { DocumentDaysRing } from "@/components/documents/DocumentDaysRing";

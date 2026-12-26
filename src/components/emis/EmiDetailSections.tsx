@@ -3,25 +3,27 @@
 import React, { useRef, useState } from "react";
 import Image from "next/image";
 import {
+  Landmark,
+  CreditCard,
+  Wallet,
+  TrendingUp,
+  Lock,
+  Clock,
+  BellOff,
+} from "lucide-react";
+import {
   ChevronLeft,
   Pencil,
   MoreHorizontal,
-  Landmark,
   Download,
   Archive,
   ArchiveRestore,
   Trash2,
   RotateCcw,
-  CreditCard,
   Calendar,
-  Wallet,
   CheckCircle2,
   Percent,
-  TrendingUp,
-  Lock,
   Users,
-  Clock,
-  BellOff,
 } from "@/components/icons/SolarIcons";
 import { Emi, EmiSchedule } from "@/types";
 import { BankLogo } from "@/components/ui/BankLogo";
