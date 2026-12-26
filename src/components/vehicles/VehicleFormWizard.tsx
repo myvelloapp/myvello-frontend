@@ -5,7 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,7 +24,6 @@ import {
   X,
   AlertCircle,
   AlertTriangle,
-  ShieldCheck,
   RefreshCw,
   FileWarning,
   CheckCircle2,
@@ -1553,7 +1552,7 @@ export function VehicleFormWizard() {
                     <div className="rounded-[20px] border border-[#F7E5E9] bg-white/90 p-3.5 shadow-[0_4px_16px_-6px_rgba(74,13,29,0.08)] space-y-2.5 animate-in fade-in duration-200">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <ShieldCheck className="w-4 h-4 text-[#881337] shrink-0" />
+                          <ShieldCheck className="w-4 h-4 text-[#881337] shrink-0" strokeWidth={2} />
                           <span className="text-xs font-black text-[#4A0D1D] truncate">
                             {isCommercial
                               ? "Commercial Mandatory Papers"
@@ -2094,7 +2093,7 @@ export function VehicleFormWizard() {
                       {isCommercial && (
                         <>
                           <div className="px-4 py-2 bg-[#FEF9C3]/65 text-[11px] font-black text-amber-900 flex items-center gap-1.5">
-                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                             <span>Commercial Yellow Board Mandatory Dates</span>
                           </div>
                           {[
