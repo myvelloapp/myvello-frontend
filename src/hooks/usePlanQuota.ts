@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { billingService, BillingStatusData } from "@/services/billingService";
+import { useAuth } from "@/modules/authentication/AuthContext";
 
 export type QuotaModuleKey = "vehicles" | "emis" | "subscriptions" | "documents";
 
@@ -18,9 +19,11 @@ export interface ModuleQuotaInfo {
 
 const CACHE_TTL_MS = 30_000;
 
+let cachedUserKey: string | null = null;
 let cachedStatus: BillingStatusData | null = null;
 let cachedAt = 0;
 let inflight: Promise<BillingStatusData | null> | null = null;
+let inflightKey: string | null = null;
 const listeners = new Set<(data: BillingStatusData | null) => void>();
 
 function notifyAll(data: BillingStatusData | null) {
@@ -29,25 +32,40 @@ function notifyAll(data: BillingStatusData | null) {
   }
 }
 
-async function fetchStatusShared(force = false): Promise<BillingStatusData | null> {
+async function fetchStatusShared(userKey: string, force = false): Promise<BillingStatusData | null> {
+  if (cachedUserKey !== userKey) {
+    cachedUserKey = userKey;
+    cachedStatus = null;
+    cachedAt = 0;
+    inflight = null;
+    inflightKey = null;
+    notifyAll(null);
+  }
+
   if (!force && cachedStatus && Date.now() - cachedAt < CACHE_TTL_MS) {
     return cachedStatus;
   }
-  if (!force && inflight) {
+  if (!force && inflight && inflightKey === userKey) {
     return inflight;
   }
 
+  inflightKey = userKey;
   inflight = billingService
     .getStatus()
     .then((data) => {
-      cachedStatus = data;
-      cachedAt = Date.now();
-      notifyAll(data);
+      if (cachedUserKey === userKey) {
+        cachedStatus = data;
+        cachedAt = Date.now();
+        notifyAll(data);
+      }
       return data;
     })
-    .catch(() => cachedStatus)
+    .catch(() => (cachedUserKey === userKey ? cachedStatus : null))
     .finally(() => {
-      inflight = null;
+      if (inflightKey === userKey) {
+        inflight = null;
+        inflightKey = null;
+      }
     });
 
   return inflight;
@@ -65,21 +83,33 @@ export function notifyQuotaChanged() {
 
 /**
  * Shared cached billing quota hook (1 API call across Dashboard + all 4 module pages).
+ * Automatically scoped per authenticated user + plan so switching accounts or plans never leaks stale limits.
  */
 export function usePlanQuota() {
-  const [status, setStatus] = useState<BillingStatusData | null>(cachedStatus);
+  const { user } = useAuth();
+  const planKey = (user as { current_plan_id?: string } | null)?.current_plan_id || "";
+  const userKey = user?.id ? `${user.id}:${planKey}` : "";
+
+  const [status, setStatus] = useState<BillingStatusData | null>(() =>
+    userKey && cachedUserKey === userKey ? cachedStatus : null
+  );
 
   useEffect(() => {
+    if (!userKey) {
+      setStatus(null);
+      return;
+    }
+
     let active = true;
     const listener = (data: BillingStatusData | null) => {
       if (active) setStatus(data);
     };
     listeners.add(listener);
 
-    void fetchStatusShared(false);
+    void fetchStatusShared(userKey, cachedUserKey !== userKey);
 
     const handleRefresh = () => {
-      void fetchStatusShared(true);
+      void fetchStatusShared(userKey, true);
     };
 
     window.addEventListener("myvello:quota_changed", handleRefresh);
@@ -88,7 +118,7 @@ export function usePlanQuota() {
       listeners.delete(listener);
       window.removeEventListener("myvello:quota_changed", handleRefresh);
     };
-  }, []);
+  }, [userKey]);
 
   const getQuotaInfo = (module: QuotaModuleKey): ModuleQuotaInfo | null => {
     if (!status) return null;

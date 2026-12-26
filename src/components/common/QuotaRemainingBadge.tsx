@@ -28,7 +28,22 @@ export function QuotaRemainingBadge({
   if (!flags.enforce_plan_limits) return null;
 
   const info = getQuotaInfo(module);
-  if (!info || info.isUnlimited) return null;
+  if (!info) return null;
+
+  if (info.isUnlimited) {
+    return (
+      <span
+        title={`Unlimited ${module} on ${info.planName}`}
+        className={cn(
+          "inline-flex items-center gap-1 px-2 h-5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-extrabold leading-none whitespace-nowrap shrink-0",
+          className
+        )}
+      >
+        <span>∞</span>
+        <span>Unlimited</span>
+      </span>
+    );
+  }
 
   const isFull = info.remaining === 0;
   const isLast = info.remaining === 1;
