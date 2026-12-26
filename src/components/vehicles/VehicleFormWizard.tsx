@@ -5,7 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck, FileWarning } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -25,7 +25,6 @@ import {
   AlertCircle,
   AlertTriangle,
   RefreshCw,
-  FileWarning,
   CheckCircle2,
   Plus,
   Trash2,
@@ -2179,18 +2178,20 @@ export function VehicleFormWizard() {
                               className="flex-1 h-9 px-3 rounded-lg border border-[#F7E5E9] bg-white text-xs font-semibold text-[#4A0D1D] placeholder:text-[#8F5A66]/60 focus:outline-none focus:border-[#881337] select-text"
                             />
                             <div className="flex items-center gap-2">
-                              <input
-                                type="date"
+                              <CustomDatePicker
+                                theme="maroon"
+                                align="right"
                                 value={cd.date}
-                                onChange={(e) => {
-                                  const val = e.target.value;
+                                onChange={(val) => {
                                   setCustomDates((prev) =>
                                     prev.map((item, i) =>
                                       i === idx ? { ...item, date: val } : item
                                     )
                                   );
                                 }}
-                                className="flex-1 sm:flex-initial h-9 px-3 rounded-lg border border-[#F7E5E9] bg-white text-xs font-semibold text-[#4A0D1D] focus:outline-none focus:border-[#881337]"
+                                placeholder="Select date"
+                                className="flex-1 sm:w-[162px] sm:flex-none"
+                                triggerClassName="h-9 sm:h-9 min-h-[36px] sm:min-h-[36px] px-3 rounded-lg border-[#F7E5E9] text-xs sm:text-xs font-semibold shadow-none"
                               />
                               <button
                                 type="button"
@@ -2573,7 +2574,7 @@ export function VehicleFormWizard() {
                   {/* Gentle Non-Blocking Missing Documents Reminder on Step 3 */}
                   {currentStep === 3 && !isEditMode && missingStagedMandatory.length > 0 && (
                     <div className="rounded-2xl border border-amber-200 bg-gradient-to-r from-[#FFFBEB] via-[#FFF8E7] to-[#FCEEF1]/60 px-3.5 py-3 flex items-start gap-2.5 text-xs">
-                      <FileWarning className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                      <FileWarning className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" strokeWidth={2} />
                       <div className="min-w-0 space-y-0.5">
                         <p className="font-black text-[#4A0D1D]">
                           {classMeta.mandatoryDocs.length - missingStagedMandatory.length}/

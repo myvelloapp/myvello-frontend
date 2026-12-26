@@ -22,6 +22,8 @@ interface CustomDatePickerProps {
   hasError?: boolean;
   variant?: "default" | "grouped";
   theme?: "emerald" | "violet" | "amber" | "maroon";
+  align?: "left" | "right";
+  triggerClassName?: string;
 }
 
 const MONTH_NAMES = [
@@ -54,6 +56,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   hasError = false,
   variant = "default",
   theme = "emerald",
+  align = "left",
+  triggerClassName,
 }) => {
   const isGrouped = variant === "grouped";
   const isViolet = theme === "violet";
@@ -589,7 +593,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               : isMaroon
               ? "bg-white hover:bg-[#FCEEF1]/40 border-[#F5D5DC] text-[#4A0D1D] hover:border-[#881337]/40"
               : "bg-white hover:bg-emerald-50/20 border-slate-200/90 text-[#02361B] hover:border-emerald-300",
-            disabled && "opacity-50 cursor-not-allowed bg-slate-50"
+            disabled && "opacity-50 cursor-not-allowed bg-slate-50",
+            triggerClassName
           )}
         >
           <div className="flex items-center gap-2 truncate">
@@ -654,7 +659,10 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               isMaroon
                 ? "border-[#F5D5DC] shadow-[0_12px_28px_-6px_rgba(74,13,29,0.16)]"
                 : "border-emerald-100/90 shadow-[0_12px_28px_-6px_rgba(2,54,27,0.14)]",
-              "p-3.5 space-y-2.5 animate-dropdown-down right-0 sm:right-auto left-auto sm:left-0",
+              "p-3.5 space-y-2.5 animate-dropdown-down",
+              align === "right"
+                ? "right-0 left-auto"
+                : "right-0 sm:right-auto left-auto sm:left-0",
               openUpwards ? "bottom-full mb-1.5" : "top-full mt-1.5"
             )}
           >
