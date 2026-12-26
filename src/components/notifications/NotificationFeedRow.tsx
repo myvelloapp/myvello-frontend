@@ -4,14 +4,16 @@ import React from "react";
 import Image from "next/image";
 import {
   AlertTriangle,
-  Check,
-  CheckCircle2,
-  ChevronRight,
   Clock,
   FileText,
   Repeat,
   Shield,
   Sparkles,
+} from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  ChevronRight,
   Users,
   X,
 } from "@/components/icons/SolarIcons";
@@ -654,6 +656,12 @@ export function NotificationFeedRow({
             "font-black mt-0.5 leading-snug tracking-tight",
             isSubscription || isDiscoverySub || (!isEmiRelated && isSubscriptionTheme)
               ? "text-[#1E1042]"
+              : !isEmiRelated && !visuals.isDocument && isDashboardTheme
+              ? "text-[#141210]"
+              : !isEmiRelated && !visuals.isDocument && isVehicleTheme
+              ? "text-[#4A0D1D]"
+              : visuals.isDocument || (!isEmiRelated && isDocumentTheme)
+              ? "text-[#451A03]"
               : "text-[#02361B]",
             isCompact ? "text-[13px] line-clamp-1" : "text-[13.5px] sm:text-[14.5px]"
           )}
@@ -774,6 +782,12 @@ export function NotificationFeedRow({
                   "h-7.5 px-2 text-[11px] text-slate-500 font-bold cursor-pointer transition-colors",
                   isSubscription || isDiscoverySub || (!isEmiRelated && isSubscriptionTheme)
                     ? "hover:text-[#5B21B6]"
+                    : !isEmiRelated && !visuals.isDocument && isDashboardTheme
+                    ? "hover:text-[#92400E]"
+                    : !isEmiRelated && !visuals.isDocument && isVehicleTheme
+                    ? "hover:text-[#881337]"
+                    : visuals.isDocument || (!isEmiRelated && isDocumentTheme)
+                    ? "hover:text-[#9A3412]"
                     : "hover:text-[#0E6A39]"
                 )}
               >
@@ -790,6 +804,12 @@ export function NotificationFeedRow({
                 "h-6 text-[11px] text-slate-500 font-bold cursor-pointer transition-colors",
                 isSubscription || isDiscoverySub || (!isEmiRelated && isSubscriptionTheme)
                   ? "hover:text-[#5B21B6]"
+                  : !isEmiRelated && !visuals.isDocument && isDashboardTheme
+                  ? "hover:text-[#92400E]"
+                  : !isEmiRelated && !visuals.isDocument && isVehicleTheme
+                  ? "hover:text-[#881337]"
+                  : visuals.isDocument || (!isEmiRelated && isDocumentTheme)
+                  ? "hover:text-[#9A3412]"
                   : "hover:text-[#0E6A39]"
               )}
             >
