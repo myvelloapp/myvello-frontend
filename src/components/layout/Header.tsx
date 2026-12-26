@@ -9,8 +9,11 @@ import {
   CheckCheck,
   ChevronRight,
   ChevronDown,
+  Crown,
   X,
 } from "@/components/icons/SolarIcons";
+import { normalizePlanId } from "@/components/admin/PlanBadge";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { BellOffIcon as BellOffLinear } from "@solar-icons/react/linear";
 import { NavRemindersIcon, NavSettingsIcon } from "@/components/icons/NavIcons";
 import { useNotifications } from "@/context/NotificationContext";
@@ -48,6 +51,10 @@ export function Header({
   const pathname = usePathname();
   const { goBack } = useAppNavigation();
   const { user } = useAuth();
+  const flags = useFeatureFlags();
+  const activePlanId = normalizePlanId(
+    (user as { current_plan_id?: string } | null)?.current_plan_id
+  );
   const {
     notifications,
     unreadCount,
@@ -311,45 +318,74 @@ export function Header({
                 type="button"
                 onClick={onOpenMobileMenu}
                 className={cn(
-                  "relative w-9.5 h-9.5 rounded-full border-2 overflow-hidden flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0",
+                  "relative w-9.5 h-9.5 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0",
                   isDashboardTheme
-                    ? "bg-[#141210] border-[#FCD34D] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.45)]"
+                    ? "shadow-[0_4px_14px_-4px_rgba(20,18,16,0.45)]"
                     : isSubscriptionTheme
-                    ? "bg-[#1E1042] border-[#C4B5FD] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.45)]"
+                    ? "shadow-[0_4px_14px_-4px_rgba(46,16,101,0.45)]"
                     : isDocumentTheme
-                    ? "bg-[#451A03] border-[#FDBA74] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.45)]"
+                    ? "shadow-[0_4px_14px_-4px_rgba(120,53,15,0.45)]"
                     : isVehicleTheme
-                    ? "bg-[#4A0D1D] border-[#FDA4AF] shadow-[0_4px_14px_-4px_rgba(74,13,29,0.5)]"
-                    : "bg-[#02361B] border-[#6EE7B7] shadow-[0_4px_14px_-4px_rgba(2,54,27,0.45)]"
+                    ? "shadow-[0_4px_14px_-4px_rgba(74,13,29,0.5)]"
+                    : "shadow-[0_4px_14px_-4px_rgba(2,54,27,0.45)]"
                 )}
                 aria-label="Open account menu"
                 title={user?.name || "Menu"}
               >
-                {user?.profile_photo ? (
-                  <Image
-                    src={user.profile_photo}
-                    alt={user?.name || "Account"}
-                    width={38}
-                    height={38}
-                    unoptimized
-                    className="w-full h-full rounded-full object-cover"
-                  />
-                ) : (
+                <span
+                  className={cn(
+                    "w-full h-full rounded-full border-2 overflow-hidden flex items-center justify-center",
+                    isDashboardTheme
+                      ? "bg-[#141210] border-[#FCD34D]"
+                      : isSubscriptionTheme
+                      ? "bg-[#1E1042] border-[#C4B5FD]"
+                      : isDocumentTheme
+                      ? "bg-[#451A03] border-[#FDBA74]"
+                      : isVehicleTheme
+                      ? "bg-[#4A0D1D] border-[#FDA4AF]"
+                      : "bg-[#02361B] border-[#6EE7B7]"
+                  )}
+                >
+                  {user?.profile_photo ? (
+                    <Image
+                      src={user.profile_photo}
+                      alt={user?.name || "Account"}
+                      width={38}
+                      height={38}
+                      unoptimized
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <span
+                      className={cn(
+                        "w-full h-full rounded-full text-xs font-black flex items-center justify-center",
+                        isDashboardTheme
+                          ? "bg-gradient-to-tr from-[#44403C] to-[#141210] text-amber-300"
+                          : isSubscriptionTheme
+                          ? "bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95] text-white"
+                          : isDocumentTheme
+                          ? "bg-gradient-to-tr from-[#FB923C] to-[#C2410C] text-white"
+                          : isVehicleTheme
+                          ? "bg-gradient-to-tr from-[#9F1239] to-[#4A0D1D] text-white"
+                          : "bg-gradient-to-tr from-[#1C9E30] to-[#005E35] text-white"
+                      )}
+                    >
+                      {user?.name ? user.name.trim().charAt(0).toUpperCase() : "J"}
+                    </span>
+                  )}
+                </span>
+
+                {flags.enforce_plan_limits && activePlanId !== "free" && (
                   <span
+                    aria-label={activePlanId === "ultra" ? "Ultra Account" : "Pro Account"}
                     className={cn(
-                      "w-full h-full rounded-full text-xs font-black flex items-center justify-center",
-                      isDashboardTheme
-                        ? "bg-gradient-to-tr from-[#44403C] to-[#141210] text-amber-300"
-                        : isSubscriptionTheme
-                        ? "bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95] text-white"
-                        : isDocumentTheme
-                        ? "bg-gradient-to-tr from-[#FB923C] to-[#C2410C] text-white"
-                        : isVehicleTheme
-                        ? "bg-gradient-to-tr from-[#9F1239] to-[#4A0D1D] text-white"
-                        : "bg-gradient-to-tr from-[#1C9E30] to-[#005E35] text-white"
+                      "absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center shadow-xs",
+                      activePlanId === "ultra"
+                        ? "bg-[#141210] border-[1.5px] border-[#FCD34D] text-[#FCD34D]"
+                        : "bg-[#FCD34D] border-[1.5px] border-[#141210] text-[#141210]"
                     )}
                   >
-                    {user?.name ? user.name.trim().charAt(0).toUpperCase() : "J"}
+                    <Crown className="w-2.5 h-2.5" />
                   </span>
                 )}
               </button>

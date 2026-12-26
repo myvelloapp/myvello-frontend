@@ -60,8 +60,6 @@ export function VehiclePhotoPickerModal({
 
   const [resultFile, setResultFile] = useState<File | null>(null);
   const [resultPreviewUrl, setResultPreviewUrl] = useState<string | null>(null);
-  const [resultSource, setResultSource] = useState<"wikimedia" | "user_upload">("wikimedia");
-  const [resultSourceUrl, setResultSourceUrl] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
 
   const runSearch = async (m: string, mod: string) => {
@@ -112,11 +110,7 @@ export function VehiclePhotoPickerModal({
 
   if (!isOpen) return null;
 
-  const processBlobToResult = async (
-    blob: Blob,
-    source: "wikimedia" | "user_upload",
-    sourceUrl?: string
-  ) => {
+  const processBlobToResult = async (blob: Blob) => {
     setIsProcessing(true);
     setErrorMsg(null);
     setProgressPct(5);
@@ -143,8 +137,6 @@ export function VehiclePhotoPickerModal({
         });
       }
       setResultFile(outputFile);
-      setResultSource(source);
-      setResultSourceUrl(sourceUrl);
       setProgressPct(100);
       setProgressStage("Ready to save!");
     } catch (err) {
@@ -165,7 +157,7 @@ export function VehiclePhotoPickerModal({
         cand.proxy_url || cand.thumb_url || cand.image_url,
         cand.proxy_sig
       );
-      await processBlobToResult(blob, "wikimedia", cand.source_url);
+      await processBlobToResult(blob);
     } catch {
       setIsProcessing(false);
       setErrorMsg("Could not download this photo. Try another one.");
@@ -174,7 +166,7 @@ export function VehiclePhotoPickerModal({
 
   const handleUploadOwnFile = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    await processBlobToResult(files[0], "user_upload");
+    await processBlobToResult(files[0]);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -183,38 +175,24 @@ export function VehiclePhotoPickerModal({
     setIsSaving(true);
     setErrorMsg(null);
     try {
-      if (resultSource === "wikimedia") {
-        const res = await vehicleService.saveCatalogImage({
-          maker: queryMaker.trim() || "Vehicle",
-          model: queryModel.trim() || "Model",
-          year,
-          image: resultFile,
-          source: "wikimedia",
-          source_url: resultSourceUrl,
-          vehicle_id: vehicleId,
-        });
-        if (res.image_url) {
-          onSaved(res.image_url, res.slug, res.dominant_tint ?? null);
-          onClose();
-        }
-      } else if (vehicleId) {
-        // Private user upload: stored ONLY on this vehicle, NEVER in global catalog cache!
+      // PRIVACY GUARANTEE: Both Search picks and Own Photo uploads from this modal
+      // are saved strictly privately on this vehicle — NEVER into the global catalog!
+      if (vehicleId) {
         const res = await vehicleService.uploadVehiclePhoto(vehicleId, resultFile);
         if (res.image_url) {
           onSaved(res.image_url, null, res.dominant_tint ?? null);
           onClose();
         }
       } else if (onPrivatePhotoSelected) {
-        // New vehicle not yet saved: hold custom photo locally and upload privately with vehicle creation
         const tintHex = await extractPastelTintHexFromBlob(resultFile);
         const preview = URL.createObjectURL(resultFile);
         onPrivatePhotoSelected(resultFile, preview, tintHex);
         onClose();
       } else {
-        setErrorMsg("Save this vehicle first before uploading a private custom photo.");
+        setErrorMsg("Save this vehicle first before saving a private photo.");
       }
     } catch {
-      setErrorMsg("Failed to save PNG image to server.");
+      setErrorMsg("Failed to save photo. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -367,7 +345,7 @@ export function VehiclePhotoPickerModal({
             <div className="px-4 py-3 bg-[#FDF9FA] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#8F5A66]">
                 <Lock className="w-3.5 h-3.5 text-[#881337]/70 shrink-0 stroke-[2]" />
-                <span>Uploaded photos stay private to your vehicle only.</span>
+                <span>Any photo you pick or upload stays private to your vehicle only.</span>
               </div>
               <input
                 ref={fileInputRef}
@@ -464,11 +442,7 @@ export function VehiclePhotoPickerModal({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-gradient-maroon text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
                 >
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>
-                    {resultSource === "wikimedia"
-                      ? "Save & Apply Photo"
-                      : "Save Vehicle Photo"}
-                  </span>
+                  <span>Save Vehicle Photo</span>
                 </button>
               </div>
             </div>
