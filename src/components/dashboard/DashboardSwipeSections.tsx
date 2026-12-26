@@ -44,6 +44,15 @@ import type { Subscription } from "@/types/subscription";
 import type { VaultDocument } from "@/types/document";
 import { cn } from "@/lib/utils";
 import { useDocumentPrivacyBlur } from "@/hooks/useDocumentPrivacyBlur";
+import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
+import type { QuotaModuleKey } from "@/hooks/usePlanQuota";
+
+const FEATURE_TO_QUOTA_KEY: Record<GroupFeatureType, QuotaModuleKey> = {
+  vehicle: "vehicles",
+  emi: "emis",
+  subscription: "subscriptions",
+  document: "documents",
+};
 
 interface SectionHeaderProps {
   module: GroupFeatureType;
@@ -75,6 +84,7 @@ function DashboardSectionHeader({
         >
           ({count})
         </span>
+        <QuotaRemainingBadge module={FEATURE_TO_QUOTA_KEY[module]} compact />
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">

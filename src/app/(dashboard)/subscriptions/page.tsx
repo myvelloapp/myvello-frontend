@@ -52,6 +52,7 @@ import { MiniSubscriptionCalendar } from "@/components/subscriptions/MiniSubscri
 import { SubscriptionListSkeleton } from "@/components/subscriptions/SubscriptionListSkeleton";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
+import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { SubscriptionDaysRing } from "@/components/subscriptions/SubscriptionDaysRing";
 import { SmartDiscoveriesQueryTrigger } from "@/components/capture/SmartDiscoveriesSheet";
@@ -1192,6 +1193,7 @@ export default function SubscriptionsPage() {
                           <span className="text-sm sm:text-base font-extrabold text-[#6D28D9] shrink-0">
                             ({filteredSubscriptions.length})
                           </span>
+                          {activeTab === "active" && <QuotaRemainingBadge module="subscriptions" />}
                         </div>
 
                         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

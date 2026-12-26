@@ -34,6 +34,7 @@ import {
 import { VehicleInspectionViewer } from "@/components/vehicles/VehicleInspectionViewer";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
+import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -424,6 +425,7 @@ export default function VehiclesPage() {
                         <span className="text-sm sm:text-base font-extrabold text-[#881337] shrink-0">
                           ({filteredVehicles.length})
                         </span>
+                        {activeTab === "active" && <QuotaRemainingBadge module="vehicles" />}
                       </div>
 
                       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

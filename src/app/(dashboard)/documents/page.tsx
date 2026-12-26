@@ -26,6 +26,7 @@ import { NavDocumentsIcon } from "@/components/icons/NavIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { TopRightFlowingWaves, BottomLeftFlowingWaves } from "@/components/layout/AppWaveBackground";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
+import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
 import { DocumentHeroCarousel3D } from "@/components/documents/DocumentHeroCarousel3D";
 import { DocumentStatCardRow } from "@/components/documents/DocumentStatCardRow";
 import { DocumentMiniCalendar } from "@/components/documents/DocumentMiniCalendar";
@@ -614,6 +615,7 @@ export default function DocumentsPage() {
                       <span className="text-sm sm:text-base font-extrabold text-[#EA580C] shrink-0">
                         ({filteredDocuments.length})
                       </span>
+                      {activeTab === "active" && <QuotaRemainingBadge module="documents" />}
                     </div>
 
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

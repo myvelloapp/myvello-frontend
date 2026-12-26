@@ -60,6 +60,7 @@ import {
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
+import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
 import { formatCurrency } from "@/lib/formatters";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { BankLogo } from "@/components/ui/BankLogo";
@@ -1066,6 +1067,7 @@ export default function EmiManagementPage() {
                     <span className="text-sm sm:text-base font-extrabold text-emerald-600 shrink-0">
                       ({isInitialLoading ? "…" : filteredRealLoans.length})
                     </span>
+                    {activeTab === "active" && <QuotaRemainingBadge module="emis" />}
                   </div>
 
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
