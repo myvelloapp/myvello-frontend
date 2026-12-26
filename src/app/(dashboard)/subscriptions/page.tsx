@@ -2023,6 +2023,12 @@ export default function SubscriptionsPage() {
                                         <span>{getBillingCycleLabel(sub.billing_cycle)}</span>
                                       </div>
 
+                                      {sub.source === "myvello_billing" && (
+                                        <div className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-[3px] rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 max-w-full truncate">
+                                          <span className="truncate">Auto-synced • Free slot</span>
+                                        </div>
+                                      )}
+
                                       {sub.payment_method && (
                                         <div className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-[3px] rounded-full bg-violet-50 text-[#5B21B6] border border-violet-200/70 max-w-full truncate">
                                           <CreditCard className="w-2.5 h-2.5 shrink-0" />

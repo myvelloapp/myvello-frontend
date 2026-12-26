@@ -47,7 +47,8 @@ export interface Subscription {
     | "desktop_clip"
     | "receipt_ocr"
     | "manual_convert"
-    | "template";
+    | "template"
+    | "myvello_billing";
   reminder_enabled: boolean;
   reminder_days_before?: number[] | null;
   reminder_time?: string | null;

@@ -922,6 +922,11 @@ export function SubscriptionSwipeSection({
                         <span className="font-bold text-[#1E1042] text-[14px] leading-tight truncate">
                           {sub.name}
                         </span>
+                        {sub.source === "myvello_billing" && (
+                          <span className="text-[9px] font-bold px-1.5 py-[1px] rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                            Free slot
+                          </span>
+                        )}
                         {isOverdue && (
                           <span className="text-[9px] font-bold px-1.5 py-[1px] rounded-full bg-rose-100 text-rose-700 border border-rose-200 shrink-0">
                             Overdue

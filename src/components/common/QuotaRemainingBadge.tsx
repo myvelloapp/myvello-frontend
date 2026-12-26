@@ -207,7 +207,9 @@ export function QuotaRemainingBadge({
             </p>
 
             <p className="text-[10px] leading-snug text-stone-400 pt-1 border-t border-stone-800">
-              Shared items from family members never count toward your limit.
+              {module === "subscriptions"
+                ? "Shared items from family members and your MyVello plan never count toward your limit."
+                : "Shared items from family members never count toward your limit."}
             </p>
 
             {!isUnlimited && (
