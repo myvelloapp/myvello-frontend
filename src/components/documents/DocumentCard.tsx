@@ -41,6 +41,7 @@ interface DocumentCardProps {
   sharingId?: number | null;
   animate?: boolean;
   animationDelayMs?: number;
+  thumbnailHeightClassName?: string;
   onOpen: (doc: VaultDocument) => void;
   onQuickView?: (doc: VaultDocument) => void;
   isQuickViewLoading?: boolean;
@@ -129,6 +130,7 @@ export function DocumentCard({
   sharingId = null,
   animate = false,
   animationDelayMs = 0,
+  thumbnailHeightClassName = "h-24 sm:h-30",
   onOpen,
   onQuickView,
   isQuickViewLoading = false,
@@ -236,7 +238,12 @@ export function DocumentCard({
         )}
       >
         {/* Full-Bleed Edge-to-Edge Thumbnail Preview (Zero clutter overlay) */}
-        <div className="relative h-24 sm:h-30 w-full rounded-t-[15px] sm:rounded-t-[19px] overflow-hidden border-b border-amber-100/70">
+        <div
+          className={cn(
+            "relative w-full rounded-t-[15px] sm:rounded-t-[19px] overflow-hidden border-b border-amber-100/70",
+            thumbnailHeightClassName
+          )}
+        >
           <EncryptedThumbnail
             documentId={doc.id}
             file={doc.primary_file}

@@ -1037,9 +1037,9 @@ export function DocumentsSwipeSection({
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="w-[62vw] max-w-[270px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 h-[242px] rounded-[20px] bg-white border border-amber-100/90 shadow-[0_2px_18px_-4px_rgba(120,53,15,0.06)] animate-pulse overflow-hidden flex flex-col"
+              className="w-[62vw] max-w-[270px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 h-[282px] rounded-[20px] bg-white border border-amber-100/90 shadow-[0_2px_18px_-4px_rgba(120,53,15,0.06)] animate-pulse overflow-hidden flex flex-col"
             >
-              <div className="h-24 w-full bg-gradient-to-b from-[#FFF3EB] to-[#FFFBF2] border-b border-amber-100/80" />
+              <div className="h-[136px] w-full bg-gradient-to-b from-[#FFF3EB] to-[#FFFBF2] border-b border-amber-100/80" />
               <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
                 <div className="space-y-2">
                   <div className="h-4 w-16 rounded-full bg-amber-100/90 border border-amber-200/70" />
@@ -1070,6 +1070,7 @@ export function DocumentsSwipeSection({
               <DocumentCard
                 doc={doc}
                 viewMode="grid"
+                thumbnailHeightClassName="h-[136px]"
                 isBlurred={isDocPrivacyBlurred}
                 isMenuOpen={false}
                 copiedId={null}
