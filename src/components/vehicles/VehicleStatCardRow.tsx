@@ -5,7 +5,7 @@ import {
   CarIcon,
   ClockCircleIcon,
   DeliveryIcon,
-} from "@solar-icons/react/bold-duotone";
+} from "@solar-icons/react/linear";
 import type { VehicleStats } from "@/types/vehicle";
 import { cn } from "@/lib/utils";
 
@@ -202,7 +202,7 @@ export function VehicleStatCardRow({
                   c.iconBg
                 )}
               >
-                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" strokeWidth={1.75} />
               </div>
 
               <div className="min-w-0 flex-1">
