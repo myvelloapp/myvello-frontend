@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
-  ShieldCheck,
   Sparkles,
   KeyRound,
   Lock,
 } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { authService } from "@/services/authService";
 import { BrandLogo } from "@/components/common/BrandLogo";

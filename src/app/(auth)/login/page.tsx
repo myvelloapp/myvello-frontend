@@ -8,11 +8,11 @@ import {
   EyeOff,
   AlertCircle,
   Check,
-  ShieldCheck,
   Sparkles,
   TrendingUp,
   Building2,
 } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import {
   capturePostAuthRedirectFromUrl,

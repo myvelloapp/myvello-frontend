@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  ShieldCheck,
   Lock,
   CheckCircle2,
   ArrowRight,
@@ -35,6 +34,7 @@ import {
   CheckCircle,
   HelpCircle,
 } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { BrandLogo } from "@/components/common/BrandLogo";

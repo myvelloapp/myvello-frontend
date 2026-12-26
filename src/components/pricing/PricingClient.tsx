@@ -12,7 +12,8 @@ import {
   siteConfigService,
 } from "@/services/siteConfigService";
 import { useAuth } from "@/modules/authentication/AuthContext";
-import { Check, Minus, Sparkles, ArrowRight, ShieldCheck } from "lucide-react";
+import { Check, Minus, Sparkles, ArrowRight } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
 function formatQuota(val: number, unit?: string): string {

@@ -2,7 +2,8 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { X, Upload, FileText, Sparkles, ShieldCheck, AlertCircle, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react";
+import { X, Upload, FileText, Sparkles, AlertCircle, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import {
   omniParser,
   buildDraftFromExtractedEvent,

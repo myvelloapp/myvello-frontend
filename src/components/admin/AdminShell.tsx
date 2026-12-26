@@ -12,12 +12,12 @@ import {
   LayoutDashboard,
   Menu,
   Receipt,
-  Shield,
   ShieldPlus,
   ToggleLeft,
   Users,
   X,
 } from "lucide-react";
+import { Shield } from "@/components/icons/SolarIcons";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { AdminNotificationsBell } from "@/components/admin/AdminNotificationsBell";

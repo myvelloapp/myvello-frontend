@@ -10,7 +10,6 @@ import {
   CheckCheck,
   Edit2,
   EyeOff,
-  ShieldCheck,
   AlertTriangle,
   ArrowRightLeft,
   Monitor,
@@ -18,6 +17,7 @@ import {
   Zap,
   RefreshCw,
 } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import {
   detectedEventService,
   type DetectedEventRecord,

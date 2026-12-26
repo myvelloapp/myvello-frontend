@@ -4,8 +4,8 @@ import React, { useRef, useState, useEffect } from "react";
 import {
   DocumentTextIcon,
   ClockCircleIcon,
-  ShieldCheckIcon,
 } from "@solar-icons/react/linear";
+import { ShieldCheck as ShieldCheckDuotone } from "@/components/icons/SolarIcons";
 import type { DocumentVaultStats } from "@/types/document";
 import { cn } from "@/lib/utils";
 
@@ -161,7 +161,7 @@ export function DocumentStatCardRow({
     {
       label: "Lifetime Safe",
       value: lifetimeCount,
-      icon: ShieldCheckIcon,
+      icon: ShieldCheckDuotone,
       iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-200/80",
     },
   ];

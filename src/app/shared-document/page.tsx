@@ -7,9 +7,9 @@ import {
   ExternalLink,
   FileText,
   Loader2,
-  ShieldCheck,
   AlertCircle,
 } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { formatFileSize } from "@/lib/documents/presets";
 import {

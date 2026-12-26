@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import {
   DocumentTextIcon as FileText,
   CardIcon as CreditCard,
-  ShieldIcon as Shield,
   MedalRibbonStarIcon as Award,
   HeartPulseIcon as HeartPulse,
   Home2Icon as Home,
@@ -15,6 +14,7 @@ import {
   LockKeyholeIcon as Lock,
   BillListIcon as ReceiptText,
 } from "@solar-icons/react/linear";
+import { Shield } from "@/components/icons/SolarIcons";
 import { documentService } from "@/services/documentService";
 import { getPresetMeta } from "@/lib/documents/presets";
 import type { DocumentFileMeta } from "@/types/document";

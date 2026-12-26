@@ -13,11 +13,11 @@ import {
   CheckCircle2,
   Mail,
   Search,
-  ShieldCheck,
   ShieldPlus,
   Trash2,
   X,
 } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
 function GoogleMiniIcon() {

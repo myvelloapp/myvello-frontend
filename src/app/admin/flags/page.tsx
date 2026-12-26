@@ -12,8 +12,8 @@ import {
   Crown,
   Mail,
   RefreshCw,
-  Shield,
 } from "lucide-react";
+import { Shield } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
 function WhatsAppIcon() {

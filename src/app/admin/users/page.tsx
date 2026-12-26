@@ -20,9 +20,9 @@ import {
   RefreshCw,
   Repeat,
   Search,
-  ShieldCheck,
   X,
 } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
 const AUTH_PILLS = [

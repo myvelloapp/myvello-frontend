@@ -7,10 +7,10 @@ import {
   ExternalLink,
   FileText,
   Loader2,
-  ShieldCheck,
   AlertCircle,
   Car,
 } from "lucide-react";
+import { ShieldCheck } from "@/components/icons/SolarIcons";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
 import { formatVehicleDate, VEHICLE_DOC_META } from "@/lib/vehicles/presets";
