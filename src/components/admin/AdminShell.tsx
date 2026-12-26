@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
+  Car,
   CreditCard,
   Globe,
   LayoutDashboard,
@@ -34,6 +35,7 @@ const NAV_GROUPS = [
     title: "Operations",
     items: [
       { href: "/admin/health", label: "System Health", icon: Activity, permission: "health" },
+      { href: "/admin/vehicle-catalog", label: "Vehicle Catalog", icon: Car, permission: "health" },
       { href: "/admin/flags", label: "Feature Flags", icon: ToggleLeft, permission: "flags" },
       { href: "/admin/seo", label: "SEO & Scripts", icon: Globe, permission: "seo" },
       { href: "/admin/pricing", label: "Pricing & Plans", icon: CreditCard, permission: "pricing" },

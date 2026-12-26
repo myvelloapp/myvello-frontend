@@ -197,6 +197,38 @@ export interface AdminTeamMember {
   created_at: string;
 }
 
+export interface VehicleCatalogItem {
+  id: number;
+  slug: string;
+  maker: string;
+  model: string;
+  source: string;
+  source_url: string | null;
+  image_path: string;
+  image_url: string | null;
+  file_exists: boolean;
+  file_size: number;
+  extension: string | null;
+  width: number | null;
+  height: number | null;
+  vehicles_count: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface VehicleCatalogSummary {
+  total: number;
+  missing_files: number;
+  total_bytes: number;
+  total_vehicles_linked: number;
+  sources: Record<string, number>;
+}
+
+export interface VehicleCatalogResponse {
+  summary: VehicleCatalogSummary;
+  items: VehicleCatalogItem[];
+}
+
 export const adminService = {
   async getOverview(): Promise<AdminOverviewData> {
     const res = await apiClient.get<ApiResponse<AdminOverviewData>>("/admin/overview");
@@ -332,5 +364,60 @@ export const adminService = {
 
   async revokeTeamMember(id: number): Promise<void> {
     await apiClient.delete(`/admin/team/${id}`);
+  },
+
+  async getVehicleCatalog(params?: {
+    q?: string;
+    source?: string;
+    missing?: boolean;
+  }): Promise<VehicleCatalogResponse> {
+    const res = await apiClient.get<ApiResponse<VehicleCatalogResponse>>(
+      "/admin/vehicle-catalog",
+      {
+        params: {
+          ...(params?.q ? { q: params.q } : {}),
+          ...(params?.source && params.source !== "all" ? { source: params.source } : {}),
+          ...(params?.missing ? { missing: 1 } : {}),
+        },
+      }
+    );
+    return res.data.data;
+  },
+
+  async downloadVehicleCatalogImage(id: number, fallbackFilename: string): Promise<void> {
+    const res = await apiClient.get(`/admin/vehicle-catalog/${id}/download`, {
+      responseType: "blob",
+    });
+    const blob = new Blob([res.data], {
+      type: (res.headers?.["content-type"] as string) || "application/octet-stream",
+    });
+    const disposition = (res.headers?.["content-disposition"] as string) || "";
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    const filename = match?.[1] || fallbackFilename;
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  async replaceVehicleCatalogImage(
+    id: number,
+    file: File,
+    optimize = true
+  ): Promise<VehicleCatalogItem> {
+    const formData = new FormData();
+    formData.append("image", file);
+    formData.append("optimize", optimize ? "1" : "0");
+    const res = await apiClient.post<ApiResponse<{ item: VehicleCatalogItem }>>(
+      `/admin/vehicle-catalog/${id}/replace`,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    );
+    return res.data.data.item;
   },
 };
