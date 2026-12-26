@@ -4,7 +4,14 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Layers as LucideLayers, FileText as LucideFileText } from "lucide-react";
+import {
+  Layers,
+  Layers as LucideLayers,
+  FileText,
+  FileText as LucideFileText,
+  LayoutGrid,
+  Sparkles,
+} from "lucide-react";
 import {
   Plus,
   Search,
@@ -15,13 +22,9 @@ import {
   SlidersHorizontal,
   MoreHorizontal,
   LayoutList,
-  LayoutGrid,
   Archive,
-  FileText,
   RotateCcw,
   Trash2,
-  Sparkles,
-  Layers,
 } from "@/components/icons/SolarIcons";
 import { NavDocumentsIcon } from "@/components/icons/NavIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";

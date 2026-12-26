@@ -11,11 +11,17 @@ import React, {
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Layers as LucideLayers, AlertCircle, Clock } from "lucide-react";
+import {
+  Layers,
+  Layers as LucideLayers,
+  AlertCircle,
+  Clock,
+  LayoutGrid,
+  Sparkles,
+} from "lucide-react";
 import {
   Plus,
   LayoutList,
-  LayoutGrid,
   MoreHorizontal,
   Eye,
   Check,
@@ -27,10 +33,8 @@ import {
   Archive,
   ArchiveRestore,
   Trash2,
-  Layers,
   SlidersHorizontal,
   CheckCircle2,
-  Sparkles,
   ChevronDown,
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
