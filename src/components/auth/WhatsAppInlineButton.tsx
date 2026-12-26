@@ -394,9 +394,9 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
       <button
         type="button"
         onClick={handleOpenInline}
-        className="w-full min-h-[44px] h-11 flex items-center justify-center gap-2.5 rounded-xl border border-amber-300/80 bg-amber-50/90 hover:bg-amber-100/70 hover:border-amber-400 text-[#141210] text-xs sm:text-sm font-extrabold shadow-2xs transition-all cursor-pointer active:scale-[0.98] touch-manipulation"
+        className="w-full min-h-[52px] sm:min-h-[44px] h-[52px] sm:h-11 flex items-center justify-center gap-2.5 rounded-xl border border-amber-300/80 bg-amber-50/90 hover:bg-amber-100/70 hover:border-amber-400 text-[#141210] text-sm font-extrabold shadow-2xs transition-all cursor-pointer active:scale-[0.98] touch-manipulation"
       >
-        <WhatsAppLogo className="w-[18px] h-[18px] shrink-0" />
+        <WhatsAppLogo className="w-5 h-5 sm:w-[18px] sm:h-[18px] shrink-0" />
         <span className="font-extrabold">
           {mode === "register" ? "Continue with WhatsApp" : "Continue with WhatsApp"}
         </span>
@@ -411,7 +411,7 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
         <form
           onSubmit={handleSubmit}
           className={cn(
-            "relative flex items-center w-full min-h-[44px] h-11 rounded-xl border bg-amber-50/50 transition-all shadow-2xs",
+            "relative flex items-center w-full min-h-[54px] sm:min-h-[44px] h-[54px] sm:h-11 rounded-xl border bg-amber-50/50 transition-all shadow-2xs",
             errorMessage
               ? "border-rose-400 ring-2 ring-rose-500/15"
               : "border-amber-300/90 focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-500/20 focus-within:bg-white"
@@ -423,7 +423,7 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
               type="button"
               onClick={() => setIsCountryOpen((v) => !v)}
               aria-label="Select country code"
-              className="h-full pl-2.5 pr-1.5 flex items-center gap-1 text-xs font-extrabold text-[#141210] hover:bg-amber-100/60 rounded-l-[11px] transition-colors cursor-pointer touch-manipulation"
+              className="h-full pl-3 sm:pl-2.5 pr-2 sm:pr-1.5 flex items-center gap-1.5 sm:gap-1 text-[13px] sm:text-xs font-extrabold text-[#141210] hover:bg-amber-100/60 rounded-l-[11px] transition-colors cursor-pointer touch-manipulation"
             >
               <CountryFlag iso={selectedCountry.iso} name={selectedCountry.name} />
               <span className="tabular-nums">{selectedCountry.dial}</span>
@@ -497,7 +497,7 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
               if (errorMessage) setErrorMessage(null);
             }}
             placeholder="WhatsApp number"
-            className="flex-1 min-w-0 h-full px-2.5 bg-transparent text-[15px] sm:text-[13px] font-bold text-[#141210] placeholder:text-stone-400 placeholder:font-medium focus:outline-none tabular-nums"
+            className="flex-1 min-w-0 h-full px-3 sm:px-2.5 bg-transparent text-[16px] sm:text-[13px] font-bold text-[#141210] placeholder:text-stone-400 placeholder:font-medium focus:outline-none tabular-nums"
           />
 
           {/* Close / Cancel tiny icon */}
@@ -505,9 +505,9 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
             type="button"
             onClick={handleCancel}
             aria-label="Cancel WhatsApp login"
-            className="w-7 h-7 mr-1 rounded-full hover:bg-stone-200/60 text-stone-400 hover:text-stone-700 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 sm:w-7 sm:h-7 mr-1 rounded-full hover:bg-stone-200/60 text-stone-400 hover:text-stone-700 flex items-center justify-center transition-colors cursor-pointer shrink-0 touch-manipulation"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           </button>
 
           {/* Right-side WhatsApp Paper-Plane Send Icon Button */}
@@ -516,12 +516,12 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
             disabled={isSubmitting}
             aria-label="Send WhatsApp verification"
             title="Send verification code on WhatsApp"
-            className="w-9 h-9 mr-1 rounded-[9px] bg-[#25D366] hover:bg-[#1FB857] text-white flex items-center justify-center shadow-xs cursor-pointer disabled:opacity-60 active:scale-95 transition-all shrink-0 touch-manipulation"
+            className="w-10.5 h-10.5 sm:w-9 sm:h-9 mr-1.5 sm:mr-1 rounded-[10px] sm:rounded-[9px] bg-[#25D366] hover:bg-[#1FB857] text-white flex items-center justify-center shadow-xs cursor-pointer disabled:opacity-60 active:scale-95 transition-all shrink-0 touch-manipulation"
           >
             {isSubmitting ? (
-              <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <span className="w-4 h-4 sm:w-3.5 sm:h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
-              <WhatsAppSendIcon className="w-4 h-4 translate-x-[0.5px]" />
+              <WhatsAppSendIcon className="w-4.5 h-4.5 sm:w-4 sm:h-4 translate-x-[0.5px]" />
             )}
           </button>
         </form>
@@ -592,7 +592,7 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
   if (step === "verified") {
     return (
       <>
-        <div className="w-full min-h-[44px] h-11 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-extrabold flex items-center justify-center gap-2">
+        <div className="w-full min-h-[52px] sm:min-h-[44px] h-[52px] sm:h-11 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-sm sm:text-xs font-extrabold flex items-center justify-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>WhatsApp Verified!</span>
         </div>
@@ -618,7 +618,7 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
           setErrorMessage(null);
           setStep("input");
         }}
-        className="w-full h-9 rounded-lg btn-gradient-obsidian text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+        className="w-full h-11 sm:h-9 rounded-lg btn-gradient-obsidian text-white text-sm sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation"
       >
         <RefreshCw className="w-3.5 h-3.5" />
         <span>Try Again</span>

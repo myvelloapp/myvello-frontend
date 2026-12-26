@@ -48,7 +48,7 @@ export function RegisterFormSkeleton() {
       </div>
 
       {/* Google button skeleton */}
-      <div className="h-11 w-full rounded-xl bg-slate-100 border border-slate-200/70" />
+      <div className="h-[52px] sm:h-11 w-full rounded-xl bg-slate-100 border border-slate-200/70" />
 
       {/* Divider skeleton */}
       <div className="my-4.5 flex items-center gap-3 select-none">
@@ -360,11 +360,11 @@ export default function RegisterPage() {
                 type="button"
                 onClick={handleGoogleRegister}
                 className={cn(
-                  "w-full min-h-[44px] h-11 flex items-center justify-center gap-2.5 rounded-xl border border-stone-200/90 bg-[#FAF9F7] hover:bg-stone-100/80 hover:border-stone-300 text-[#141210] text-xs sm:text-sm font-extrabold shadow-2xs transition-all cursor-pointer active:scale-[0.98] touch-manipulation",
-                  flags.whatsapp_auth_enabled && "mt-2.5"
+                  "w-full min-h-[52px] sm:min-h-[44px] h-[52px] sm:h-11 flex items-center justify-center gap-2.5 rounded-xl border border-stone-200/90 bg-[#FAF9F7] hover:bg-stone-100/80 hover:border-stone-300 text-[#141210] text-sm font-extrabold shadow-2xs transition-all cursor-pointer active:scale-[0.98] touch-manipulation",
+                  flags.whatsapp_auth_enabled && "mt-3 sm:mt-2.5"
                 )}
               >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                <svg className="w-4.5 h-4.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24">
                   <path
                     fill="#4285F4"
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
