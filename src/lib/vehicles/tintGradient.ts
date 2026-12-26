@@ -1,8 +1,8 @@
 /**
- * Dynamic EMI-style thumbnail background generator:
- * ONLY applies a color-matched white-to-pastel gradient AFTER a converted cutout PNG/WebP exists
- * and its real dominant pixel tint has been extracted from the cutout.
- * Before conversion, returns a clean neutral white stage.
+ * Dynamic EMI-style thumbnail background generator powered by OKLCH perceptual color space:
+ * Extracts the vehicle's true painted-body hue (ignoring transparent ground shadows, edge halos,
+ * black rubber tires, and window sky glare) and converts it into a crisp, uniform pastel surface
+ * matching Material You tonal rules (L ≈ 0.915, controlled chroma C).
  */
 export interface VehicleGradientStyle {
   background: string;
@@ -10,7 +10,7 @@ export interface VehicleGradientStyle {
   tint: string | null;
 }
 
-function darkenHex(hex: string, factor = 0.91): string {
+function darkenHex(hex: string, factor = 0.90): string {
   const clean = hex.replace("#", "");
   if (clean.length !== 6) return "#F5D5DC";
   const r = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
@@ -44,19 +44,105 @@ export function buildVehicleThumbnailGradient(
   };
 }
 
-function toHexByte(v: number, min: number, max: number): string {
-  return Math.max(min, Math.min(max, Math.round(v)))
-    .toString(16)
-    .padStart(2, "0")
-    .toUpperCase();
+function srgbToLinear(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function linearToSrgb(c: number): number {
+  return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+}
+
+function rgbToOklch(r8: number, g8: number, b8: number): { L: number; C: number; h: number } {
+  const r = srgbToLinear(r8 / 255);
+  const g = srgbToLinear(g8 / 255);
+  const b = srgbToLinear(b8 / 255);
+
+  const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
+  const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
+  const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+
+  const l_ = Math.cbrt(l);
+  const m_ = Math.cbrt(m);
+  const s_ = Math.cbrt(s);
+
+  const L = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
+  const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
+  const bb = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
+
+  const C = Math.hypot(a, bb);
+  let h = (Math.atan2(bb, a) * 180) / Math.PI;
+  if (h < 0) h += 360;
+
+  return { L, C, h };
+}
+
+function oklchToLinearRgb(L: number, C: number, hDeg: number): [number, number, number] {
+  const rad = (hDeg * Math.PI) / 180;
+  const a = C * Math.cos(rad);
+  const bb = C * Math.sin(rad);
+
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * bb;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * bb;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * bb;
+
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+
+  const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  const b = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
+
+  return [r, g, b];
+}
+
+function oklchToHex(L: number, C: number, hDeg: number): string {
+  // Gamut-fit chroma cleanly so hues never clip/shift
+  let c = Math.max(0, C);
+  let rgb = oklchToLinearRgb(L, c, hDeg);
+  let steps = 0;
+  while (
+    c > 0.001 &&
+    steps < 14 &&
+    (rgb[0] < 0 || rgb[0] > 1 || rgb[1] < 0 || rgb[1] > 1 || rgb[2] < 0 || rgb[2] > 1)
+  ) {
+    c *= 0.88;
+    rgb = oklchToLinearRgb(L, c, hDeg);
+    steps += 1;
+  }
+
+  const toByte = (v: number) =>
+    Math.max(0, Math.min(255, Math.round(linearToSrgb(Math.max(0, Math.min(1, v))) * 255)))
+      .toString(16)
+      .padStart(2, "0")
+      .toUpperCase();
+
+  return `#${toByte(rgb[0])}${toByte(rgb[1])}${toByte(rgb[2])}`;
+}
+
+function hueHintFromColorName(color?: string | null): number | null {
+  const c = (color || "").toLowerCase().trim();
+  if (!c) return null;
+  if (/\b(maroon|burgundy|garnet|wine)\b/.test(c)) return 14;
+  if (/\b(red|crimson|scarlet|ruby|cherry|fiery|flame)\b/.test(c)) return 26;
+  if (/\b(orange|tangerine|coral|saffron|papaya)\b/.test(c)) return 46;
+  if (/\b(brown|bronze|copper|mocha|espresso|chocolate|magma)\b/.test(c)) return 58;
+  if (/\b(gold|golden|yellow|mustard|amber)\b/.test(c)) return 88;
+  if (/\b(green|olive|emerald|forest|mint|sage)\b/.test(c)) return 152;
+  if (/\b(teal|aqua|cyan|turquoise)\b/.test(c)) return 195;
+  if (/\b(blue|navy|cobalt|sapphire|indigo|azure|nexa)\b/.test(c)) return 255;
+  if (/\b(purple|violet|plum|lavender|magenta)\b/.test(c)) return 305;
+  return null;
 }
 
 /**
- * Client-side pixel tint extractor mirroring backend `VehicleImageCatalogService::extractPastelTintHexFromFile`.
- * Used immediately after manual vehicle photo cutout/compression in Create mode so the user sees
- * the exact matching white-to-pastel gradient privately BEFORE saving!
+ * Client-side OKLCH pastel tint extractor mirroring backend `VehicleImageCatalogService::extractPastelTintHexFromFile`.
+ * Used immediately after manual vehicle photo cutout/compression so the preview matches backend 1:1.
  */
-export async function extractPastelTintHexFromBlob(blob: Blob): Promise<string | null> {
+export async function extractPastelTintHexFromBlob(
+  blob: Blob,
+  fallbackColor?: string | null
+): Promise<string | null> {
   if (typeof document === "undefined") return null;
 
   const objectUrl = URL.createObjectURL(blob);
@@ -68,7 +154,7 @@ export async function extractPastelTintHexFromBlob(blob: Blob): Promise<string |
       el.src = objectUrl;
     });
 
-    const grid = 48;
+    const grid = 64;
     const canvas = document.createElement("canvas");
     canvas.width = grid;
     canvas.height = grid;
@@ -79,97 +165,114 @@ export async function extractPastelTintHexFromBlob(blob: Blob): Promise<string |
     ctx.drawImage(img, 0, 0, grid, grid);
     const data = ctx.getImageData(0, 0, grid, grid).data;
 
-    const hueBuckets = Array.from({ length: 12 }, () => ({ weight: 0, r: 0, g: 0, b: 0 }));
-    let totalOpaqueWeight = 0;
-    let totalVibrantWeight = 0;
-    let neutralR = 0;
-    let neutralG = 0;
-    let neutralB = 0;
-    let neutralWeight = 0;
-    let rawLumSum = 0;
-    let rawLumCount = 0;
+    const BINS = 36; // 10° precision per bin
+    const bins = Array.from({ length: BINS }, () => ({
+      weight: 0,
+      chromaSum: 0,
+      sinSum: 0,
+      cosSum: 0,
+    }));
 
-    for (let y = 0; y < grid; y++) {
+    let totalBodyWeight = 0;
+    let totalColoredWeight = 0;
+    let lumSum = 0;
+    let lumWeight = 0;
+
+    for (let y = 0; y < grid; y += 1) {
       const yRatio = y / grid;
-      const bodyWeight = yRatio >= 0.18 && yRatio <= 0.74 ? 2.2 : 0.7;
+      // Focus strongly on painted doors/hood/panels (32%–76%), avoid sky/glass glare & black tires
+      const bodyWeight =
+        yRatio >= 0.32 && yRatio <= 0.76 ? 2.4 : yRatio >= 0.16 && yRatio < 0.32 ? 0.7 : 0.25;
 
-      for (let x = 0; x < grid; x++) {
+      for (let x = 0; x < grid; x += 1) {
         const i = (y * grid + x) * 4;
         const a = data[i + 3];
-        // Ignore transparent pixels (~matches PHP GD alpha > 30 / 127)
-        if (a < 194) continue;
+        // Strictly ignore transparent BG, edge halos, and soft ground shadows
+        if (a < 230) continue;
 
         const r = data[i];
         const g = data[i + 1];
         const b = data[i + 2];
+        const { L, C, h } = rgbToOklch(r, g, b);
 
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        rawLumSum += lum;
-        rawLumCount++;
+        lumSum += L * bodyWeight;
+        lumWeight += bodyWeight;
 
-        const max = Math.max(r, g, b) / 255;
-        const min = Math.min(r, g, b) / 255;
-        const delta = max - min;
-        const sat = max > 0 ? delta / max : 0;
-
-        if (max < 0.14 || (max > 0.96 && sat < 0.05)) {
-          neutralWeight += bodyWeight * 0.4;
-          neutralR += r * bodyWeight * 0.4;
-          neutralG += g * bodyWeight * 0.4;
-          neutralB += b * bodyWeight * 0.4;
+        // Ignore pure black rubber/undercarriage and blown-out white specular glints
+        if (L < 0.14 || (L > 0.96 && C < 0.025)) {
           continue;
         }
 
-        totalOpaqueWeight += bodyWeight;
+        totalBodyWeight += bodyWeight;
 
-        if (sat >= 0.25 && delta > 0.09) {
-          let hue = 0;
-          if (max === r / 255) {
-            hue = (((g - b) / 255) / delta + 6) % 6;
-          } else if (max === g / 255) {
-            hue = ((b - r) / 255) / delta + 2;
-          } else {
-            hue = ((r - g) / 255) / delta + 4;
-          }
-          const bucket = Math.floor(hue * 2) % 12;
-          totalVibrantWeight += bodyWeight;
-          const w = bodyWeight * (0.7 + sat * 0.6);
-          hueBuckets[bucket].weight += w;
-          hueBuckets[bucket].r += r * w;
-          hueBuckets[bucket].g += g * w;
-          hueBuckets[bucket].b += b * w;
-        } else {
-          neutralWeight += bodyWeight;
-          neutralR += r * bodyWeight;
-          neutralG += g * bodyWeight;
-          neutralB += b * bodyWeight;
+        // OKLCH chroma >= 0.032 cleanly captures dark forest green, navy, maroon, bronze & yellow!
+        if (C >= 0.032 && L <= 0.93) {
+          const bin = Math.floor(h / 10) % BINS;
+          const w = bodyWeight * (0.6 + Math.min(0.28, C) * 4.5);
+          const rad = (h * Math.PI) / 180;
+          bins[bin].weight += w;
+          bins[bin].chromaSum += C * w;
+          bins[bin].sinSum += Math.sin(rad) * w;
+          bins[bin].cosSum += Math.cos(rad) * w;
+          totalColoredWeight += bodyWeight;
         }
       }
     }
 
-    if (rawLumCount === 0) return null;
+    if (lumWeight === 0) return null;
 
-    const vibrantShare = totalOpaqueWeight > 0 ? totalVibrantWeight / totalOpaqueWeight : 0;
-    let bestBucket = hueBuckets[0];
-    for (const b of hueBuckets) {
-      if (b.weight > bestBucket.weight) bestBucket = b;
+    // Pick strongest 30° arc (winning bin ± 1 neighbor)
+    let bestBin = 0;
+    let bestArcWeight = 0;
+    for (let i = 0; i < BINS; i += 1) {
+      const prev = (i + BINS - 1) % BINS;
+      const next = (i + 1) % BINS;
+      const arcW = bins[prev].weight + bins[i].weight + bins[next].weight;
+      if (arcW > bestArcWeight) {
+        bestArcWeight = arcW;
+        bestBin = i;
+      }
     }
 
-    if (bestBucket && vibrantShare >= 0.12 && bestBucket.weight > 0) {
-      const r = bestBucket.r / bestBucket.weight;
-      const g = bestBucket.g / bestBucket.weight;
-      const b = bestBucket.b / bestBucket.weight;
-      const mix = 0.78;
-      return `#${toHexByte(r * (1 - mix) + 255 * mix, 210, 252)}${toHexByte(g * (1 - mix) + 255 * mix, 210, 252)}${toHexByte(b * (1 - mix) + 255 * mix, 210, 252)}`;
+    const prevB = (bestBin + BINS - 1) % BINS;
+    const nextB = (bestBin + 1) % BINS;
+    const arcIndices = [prevB, bestBin, nextB];
+    const totalBinWeighted = bins.reduce((acc, b) => acc + b.weight, 0);
+    const coloredShare = totalBodyWeight > 0 ? totalColoredWeight / totalBodyWeight : 0;
+    const dominance = totalBinWeighted > 0 ? bestArcWeight / totalBinWeighted : 0;
+
+    if (coloredShare >= 0.08 && dominance >= 0.30 && bestArcWeight > 0) {
+      let sinS = 0;
+      let cosS = 0;
+      let cSum = 0;
+      let wSum = 0;
+      for (const idx of arcIndices) {
+        sinS += bins[idx].sinSum;
+        cosS += bins[idx].cosSum;
+        cSum += bins[idx].chromaSum;
+        wSum += bins[idx].weight;
+      }
+      let avgH = (Math.atan2(sinS, cosS) * 180) / Math.PI;
+      if (avgH < 0) avgH += 360;
+      const avgC = cSum / wSum;
+      const targetL = avgH >= 70 && avgH <= 175 ? 0.928 : 0.916;
+      const targetC = Math.max(0.042, Math.min(0.068, 0.036 + avgC * 0.22));
+      return oklchToHex(targetL, targetC, avgH);
     }
 
-    const avgLum = rawLumSum / rawLumCount;
-    const nr = neutralWeight > 0 ? neutralR / neutralWeight : avgLum;
-    const ng = neutralWeight > 0 ? neutralG / neutralWeight : avgLum;
-    const nb = neutralWeight > 0 ? neutralB / neutralWeight : avgLum;
-    const mix = avgLum >= 165 ? 0.8 : avgLum >= 95 ? 0.84 : 0.86;
+    // Ambiguous/heavily shaded pixels -> gentle tie-breaker from official RC color name if colored
+    const hintHue = hueHintFromColorName(fallbackColor);
+    if (hintHue !== null) {
+      const targetL = hintHue >= 70 && hintHue <= 175 ? 0.93 : 0.92;
+      return oklchToHex(targetL, 0.038, hintHue);
+    }
 
-    return `#${toHexByte(nr * (1 - mix) + 250 * mix, 216, 244)}${toHexByte(ng * (1 - mix) + 252 * mix, 219, 246)}${toHexByte(nb * (1 - mix) + 255 * mix, 224, 249)}`;
+    // True neutral pastel matching actual vehicle brightness (no fake baby-blue cast!)
+    const avgL = lumSum / lumWeight;
+    if (avgL >= 0.78) return "#EEF0F3"; // White / Pearl
+    if (avgL >= 0.56) return "#E9ECEF"; // Silver
+    if (avgL >= 0.36) return "#E4E7EB"; // Mid Grey
+    return "#DEE1E6"; // Black / Dark Charcoal
   } catch {
     return null;
   } finally {
