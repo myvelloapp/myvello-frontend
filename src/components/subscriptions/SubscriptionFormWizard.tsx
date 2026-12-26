@@ -5,7 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clock } from "lucide-react";
+import { Clock, Image as ImageIcon } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -949,15 +949,21 @@ export function SubscriptionFormWizard({
               className="lg:hidden bg-white rounded-2xl border border-violet-100/90 p-3 shadow-[0_2px_14px_-4px_rgba(46,16,101,0.07)] flex items-center justify-between gap-3 animate-emi-stat-in"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <SubscriptionLogo
-                  name={name || merchant || "Subscription"}
-                  merchant={merchant}
-                  websiteUrl={
-                    matchedCatalog ? `https://${matchedCatalog.domain}` : websiteUrl
-                  }
-                  categoryName={selectedCategoryObj?.name}
-                  size="md"
-                />
+                {name.trim() || merchant.trim() || matchedCatalog || websiteUrl.trim() ? (
+                  <SubscriptionLogo
+                    name={name || merchant}
+                    merchant={merchant}
+                    websiteUrl={
+                      matchedCatalog ? `https://${matchedCatalog.domain}` : websiteUrl
+                    }
+                    categoryName={selectedCategoryObj?.name}
+                    size="md"
+                  />
+                ) : (
+                  <div className="w-11 h-11 rounded-[13px] bg-violet-50 border border-violet-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                    <ImageIcon className="w-5 h-5 text-[#6D28D9]" strokeWidth={2} />
+                  </div>
+                )}
                 <div className="min-w-0">
                   <span className="text-xs font-bold text-slate-500 block truncate">
                     {name || merchant || "Subscription Name"}
@@ -2156,15 +2162,21 @@ export function SubscriptionFormWizard({
             <div className="bg-white rounded-[22px] border border-violet-100/90 p-5 shadow-[0_4px_24px_-4px_rgba(46,16,101,0.08)] space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <SubscriptionLogo
-                    name={name || merchant || "Subscription"}
-                    merchant={merchant}
-                    websiteUrl={
-                      matchedCatalog ? `https://${matchedCatalog.domain}` : websiteUrl
-                    }
-                    categoryName={selectedCategoryObj?.name}
-                    size="md"
-                  />
+                  {name.trim() || merchant.trim() || matchedCatalog || websiteUrl.trim() ? (
+                    <SubscriptionLogo
+                      name={name || merchant}
+                      merchant={merchant}
+                      websiteUrl={
+                        matchedCatalog ? `https://${matchedCatalog.domain}` : websiteUrl
+                      }
+                      categoryName={selectedCategoryObj?.name}
+                      size="md"
+                    />
+                  ) : (
+                    <div className="w-11 h-11 rounded-[13px] bg-violet-50 border border-violet-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                      <ImageIcon className="w-5 h-5 text-[#6D28D9]" strokeWidth={2} />
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
                       {merchant || "Subscription Preview"}
@@ -2200,15 +2212,21 @@ export function SubscriptionFormWizard({
               <div className="w-12 h-1.5 bg-slate-300 rounded-full mx-auto -mt-1 mb-1" />
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <SubscriptionLogo
-                    name={name || merchant || "Subscription"}
-                    merchant={merchant}
-                    websiteUrl={
-                      matchedCatalog ? `https://${matchedCatalog.domain}` : websiteUrl
-                    }
-                    categoryName={selectedCategoryObj?.name}
-                    size="sm"
-                  />
+                  {name.trim() || merchant.trim() || matchedCatalog || websiteUrl.trim() ? (
+                    <SubscriptionLogo
+                      name={name || merchant}
+                      merchant={merchant}
+                      websiteUrl={
+                        matchedCatalog ? `https://${matchedCatalog.domain}` : websiteUrl
+                      }
+                      categoryName={selectedCategoryObj?.name}
+                      size="sm"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-[11px] bg-violet-50 border border-violet-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                      <ImageIcon className="w-4.5 h-4.5 text-[#6D28D9]" strokeWidth={2} />
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
                       {merchant || "Subscription Preview"}
