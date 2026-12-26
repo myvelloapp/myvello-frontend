@@ -55,7 +55,6 @@ const MarkAsPaidModal = dynamic(
 import { emiService, EmiIndexResponse, EmiListItem, NextEmiHeroData } from "@/services/emiService";
 import { detectedEventService, type DetectedEventRecord } from "@/services/detectedEventService";
 import { buildDraftFromExtractedEvent, saveScannedEmiDraft } from "@/lib/omniParser";
-import { syncAndroidCapturedEvents } from "@/lib/androidCapture";
 import {
   SmartDiscoveriesSheet,
   SmartDiscoveriesQueryTrigger,
@@ -453,15 +452,6 @@ export default function EmiManagementPage() {
         try {
           const familyFilter =
             targetWorkspaceId === "all" ? undefined : targetWorkspaceId;
-
-          // Non-blocking Android capture sync: trigger refresh only if new events arrive
-          void syncAndroidCapturedEvents()
-            .then((count) => {
-              if (count > 0 && fetchSeq === latestFetchSeqRef.current) {
-                window.dispatchEvent(new CustomEvent("myvello:smart-discoveries-updated"));
-              }
-            })
-            .catch(() => 0);
 
           // Fetch pending EMI discoveries in background without blocking main EMI payload
           void detectedEventService

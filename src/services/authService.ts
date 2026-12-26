@@ -32,13 +32,15 @@ export function setAuthCookie(token: string) {
   if (typeof document !== "undefined" && token) {
     const maxAge = 315360000; // 10 years in seconds
     const expires = new Date(Date.now() + maxAge * 1000).toUTCString();
-    document.cookie = `myvello_token=${encodeURIComponent(token)}; path=/; max-age=${maxAge}; expires=${expires}; SameSite=Lax`;
+    const secure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `myvello_token=${encodeURIComponent(token)}; path=/; max-age=${maxAge}; expires=${expires}; SameSite=Lax${secure}`;
   }
 }
 
 export function clearAuthCookie() {
   if (typeof document !== "undefined") {
-    document.cookie = `myvello_token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    const secure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `myvello_token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${secure}`;
   }
 }
 

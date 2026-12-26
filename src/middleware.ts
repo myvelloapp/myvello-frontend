@@ -4,13 +4,17 @@ import type { NextRequest } from "next/server";
 // Routes that require an active authenticated session
 const PROTECTED_PREFIXES = [
   "/account",
+  "/admin",
   "/dashboard",
   "/documents",
   "/emis",
   "/family",
   "/notifications",
   "/payment-history",
+  "/reminders",
   "/settings",
+  "/subscriptions",
+  "/vehicles",
 ];
 
 // Routes reserved for unauthenticated users (redirect to dashboard/emis if already logged in)
@@ -18,6 +22,7 @@ const AUTH_PREFIXES = [
   "/login",
   "/register",
   "/forgot-password",
+  "/reset-password",
 ];
 
 export function middleware(request: NextRequest) {
@@ -56,6 +61,6 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico, images, icons
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|opengraph-image.png).*)",
+    "/((?!api|_next/static|_next/image|images|icons|favicon\\.ico|favicon\\.svg|favicon-16x16\\.png|favicon-32x32\\.png|icon\\.png|apple-icon\\.png|opengraph-image\\.png|sw\\.js|manifest\\.json|robots\\.txt|sitemap\\.xml|llms\\.txt|pdf\\.worker\\.min\\.mjs|myvello\\.mobileconfig).*)",
   ],
 };

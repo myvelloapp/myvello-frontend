@@ -50,15 +50,22 @@ apiClient.interceptors.response.use(
         "/login",
         "/register",
         "/forgot-password",
+        "/reset-password",
         "/verify-email",
         "/auth",
         "/shared-document",
+        "/shared-vehicle",
+        "/pricing",
+        "/privacy",
+        "/terms",
+        "/install",
       ].some(
         (p) => pathname === p || pathname.startsWith(`${p}/`)
       );
 
       if (!isPublicPath && pathname !== "/") {
-        window.location.href = `/login?redirect=${encodeURIComponent(pathname)}`;
+        const fullTarget = `${pathname}${window.location.search || ""}`;
+        window.location.href = `/login?redirect=${encodeURIComponent(fullTarget)}`;
       }
     }
 

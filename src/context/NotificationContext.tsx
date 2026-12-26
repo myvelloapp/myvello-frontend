@@ -395,6 +395,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       unreadCountRef.current = 0;
       lastFetchAtRef.current = 0;
       isInitialLoadRef.current = true;
+      setIncomingToast(null);
     });
   }, []);
 

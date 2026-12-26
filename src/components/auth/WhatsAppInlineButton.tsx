@@ -218,14 +218,20 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [isCountryOpen]);
 
-  // Countdown timer
+  // Countdown timer (single interval per waiting session instead of recreating every second)
   useEffect(() => {
-    if (step !== "waiting" || secondsLeft <= 0) return;
+    if (step !== "waiting") return;
     const t = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(t);
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
     return () => clearInterval(t);
-  }, [step, secondsLeft]);
+  }, [step]);
 
   // Poll GET /api/v1/auth/whatsapp/status/{id} every 3 seconds
   // Wait until user actually returns to this tab/window before playing the celebration overlay

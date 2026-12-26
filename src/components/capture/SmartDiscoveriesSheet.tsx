@@ -22,12 +22,6 @@ import {
   detectedEventService,
   type DetectedEventRecord,
 } from "@/services/detectedEventService";
-import {
-  getAndroidNotificationAccessStatus,
-  isAndroidNative,
-  openAndroidNotificationAccessSettings,
-  syncAndroidCapturedEvents,
-} from "@/lib/androidCapture";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { BankLogo } from "@/components/ui/BankLogo";
@@ -169,9 +163,6 @@ export function SmartDiscoveriesSheet({
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [syncingAndroid, setSyncingAndroid] = useState(false);
-  const [androidNative, setAndroidNative] = useState(false);
-  const [androidGranted, setAndroidGranted] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const onRefreshRef = useRef(onRefresh);
   useEffect(() => {
@@ -181,25 +172,11 @@ export function SmartDiscoveriesSheet({
   const styles = THEME_STYLES[theme];
   const copy = MODULE_COPY[module];
   const filteredEvents = events.filter((ev) => ev.suggested_module === module);
-  const showActionBar = androidNative || Boolean(onOpenScanModal);
+  const showActionBar = Boolean(onOpenScanModal);
 
-  // Sync Android captured notifications whenever the sheet opens
   useEffect(() => {
     if (!isOpen) return;
     setActionError(null);
-    const native = isAndroidNative();
-    setAndroidNative(native);
-
-    if (native) {
-      getAndroidNotificationAccessStatus()
-        .then(setAndroidGranted)
-        .catch(() => {});
-      syncAndroidCapturedEvents()
-        .then((count) => {
-          if (count > 0) onRefreshRef.current();
-        })
-        .catch(() => {});
-    }
   }, [isOpen]);
 
   useEffect(() => {
@@ -222,17 +199,6 @@ export function SmartDiscoveriesSheet({
       : {
           ownership_type: "personal" as const,
         };
-
-  const handleSyncAndroid = async () => {
-    setSyncingAndroid(true);
-    setActionError(null);
-    try {
-      await syncAndroidCapturedEvents();
-      onRefresh();
-    } finally {
-      setSyncingAndroid(false);
-    }
-  };
 
   const handleApproveOne = async (event: DetectedEventRecord) => {
     setBusyId(event.id);
@@ -346,36 +312,10 @@ export function SmartDiscoveriesSheet({
             </button>
           </div>
 
-          {/* Action Bar: Android Auto-Detect + Optional Scan Receipt/SMS */}
+          {/* Action Bar: Optional Scan Receipt/SMS */}
           {showActionBar && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                {androidNative && !androidGranted && (
-                  <button
-                    type="button"
-                    onClick={() => openAndroidNotificationAccessSettings()}
-                    className="inline-flex items-center gap-1.5 h-8.5 px-3 rounded-full text-[11.5px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-2xs transition-colors cursor-pointer active:scale-95"
-                  >
-                    <Smartphone className="w-3.5 h-3.5" />
-                    <span>Enable Auto-Detect</span>
-                  </button>
-                )}
-
-                {androidNative && androidGranted && (
-                  <button
-                    type="button"
-                    onClick={handleSyncAndroid}
-                    disabled={syncingAndroid}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 h-8.5 px-3 rounded-full text-[11.5px] font-bold bg-white border shadow-2xs transition-colors cursor-pointer disabled:opacity-60",
-                      styles.syncBtn
-                    )}
-                  >
-                    <RefreshCw className={cn("w-3.5 h-3.5", syncingAndroid && "animate-spin")} />
-                    <span>{syncingAndroid ? "Syncing..." : "Sync Phone"}</span>
-                  </button>
-                )}
-
                 {onOpenScanModal && (
                   <button
                     type="button"

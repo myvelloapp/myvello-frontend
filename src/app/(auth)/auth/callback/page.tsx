@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { setAuthCookie } from "@/services/authService";
+import { clearAllQuickCaches } from "@/lib/quickSync";
 import { AlertCircle } from "lucide-react";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { AppWaveBackground } from "@/components/layout/AppWaveBackground";
@@ -21,16 +22,24 @@ function CallbackHandler() {
   useEffect(() => {
     const token = searchParams.get("token");
     const errorParam = searchParams.get("error");
+    let timer: ReturnType<typeof setTimeout> | null = null;
 
     if (errorParam) {
       setError(decodeURIComponent(errorParam));
-      setTimeout(() => {
+      timer = setTimeout(() => {
         router.push("/login?error=" + encodeURIComponent(errorParam));
       }, 3000);
-      return;
+      return () => {
+        if (timer) clearTimeout(timer);
+      };
     }
 
     if (token) {
+      // Prevent previous account's cached user/email from flashing on account switch
+      clearAllQuickCaches();
+      try {
+        localStorage.removeItem("myvello_user");
+      } catch {}
       localStorage.setItem("myvello_token", token);
       setAuthCookie(token);
       setShowSuccess(true);
@@ -39,10 +48,14 @@ function CallbackHandler() {
       });
     } else {
       setError("No authentication token received. Redirecting to sign in...");
-      setTimeout(() => {
+      timer = setTimeout(() => {
         router.push("/login");
       }, 2500);
     }
+
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [searchParams, refreshUser, router]);
 
   if (showSuccess) {

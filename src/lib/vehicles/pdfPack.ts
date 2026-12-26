@@ -1,5 +1,3 @@
-import { PDFDocument } from "pdf-lib";
-
 export interface PdfPackItem {
   label: string;
   mimeType: string;
@@ -45,6 +43,7 @@ async function convertImageBytesToPng(bytes: ArrayBuffer, mimeType: string): Pro
  * purely client-side so decrypted bytes never touch unencrypted server storage.
  */
 export async function buildCombinedVehiclePapersPdf(items: PdfPackItem[]): Promise<Blob> {
+  const { PDFDocument } = await import("pdf-lib");
   const merged = await PDFDocument.create();
 
   for (const item of items) {

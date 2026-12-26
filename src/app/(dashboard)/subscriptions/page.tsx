@@ -66,7 +66,6 @@ import {
   detectedEventService,
   type DetectedEventRecord,
 } from "@/services/detectedEventService";
-import { syncAndroidCapturedEvents } from "@/lib/androidCapture";
 import {
   buildSubscriptionDraftFromEvent,
   saveScannedSubscriptionDraft,
@@ -627,15 +626,6 @@ export default function SubscriptionsPage() {
 
       const promise = (async () => {
         try {
-          // Non-blocking Android capture sync: trigger refresh only if new events arrive
-          void syncAndroidCapturedEvents()
-            .then((count) => {
-              if (count > 0 && fetchSeq === latestFetchSeqRef.current) {
-                window.dispatchEvent(new CustomEvent("myvello:smart-discoveries-updated"));
-              }
-            })
-            .catch(() => 0);
-
           void detectedEventService
             .getEvents({ status: "pending_review", suggested_module: "subscription" })
             .then((eventsRes) => {

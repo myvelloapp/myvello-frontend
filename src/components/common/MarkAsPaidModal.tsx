@@ -18,7 +18,6 @@ import {
   ChevronDown,
   AlertCircle,
 } from "@/components/icons/SolarIcons";
-import { MockEmi } from "@/lib/mockData";
 import { formatCurrency, formatDate, getCurrencySymbol } from "@/lib/formatters";
 import { getCategoryVisualTheme, PAYMENT_METHOD_OPTIONS } from "@/lib/categoryConfig";
 import { useAuth } from "@/modules/authentication/AuthContext";
@@ -44,7 +43,6 @@ export interface PayTarget {
 
 export type MarkAsPaidTarget =
   | PayTarget
-  | MockEmi
   | {
       id: number;
       loan_name: string;

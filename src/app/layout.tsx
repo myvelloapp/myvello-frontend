@@ -7,7 +7,6 @@ import { NotificationProvider } from "@/context/NotificationContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { NavigationProvider } from "@/context/NavigationContext";
 import { AppTitleManager } from "@/components/common/AppTitleManager";
-import { CapacitorBridge } from "@/components/common/CapacitorBridge";
 import { SiteScripts } from "@/components/seo/SiteScripts";
 import { UpgradePlanModal } from "@/components/common/UpgradePlanModal";
 import "./globals.css";
@@ -202,7 +201,6 @@ export default async function RootLayout({
               <NavigationProvider>
                 <NotificationProvider>
                   <AppTitleManager />
-                  <CapacitorBridge />
                   <SiteScripts />
                   <UpgradePlanModal />
                   {children}

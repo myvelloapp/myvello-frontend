@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@/types";
-import { authService, LoginPayload, RegisterPayload } from "@/services/authService";
+import { authService, clearAuthCookie, LoginPayload, RegisterPayload } from "@/services/authService";
 import { clearAllQuickCaches, setQuickCacheUser } from "@/lib/quickSync";
 
 interface AuthContextType {
@@ -34,6 +34,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const token = typeof window !== "undefined" ? localStorage.getItem("myvello_token") : null;
     if (!token) {
+      // Clear stale cookie so middleware never bounces /login <-> /dashboard in a loop
+      clearAuthCookie();
       setQuickCacheUser(null);
       setUser(null);
       setIsLoading(false);
