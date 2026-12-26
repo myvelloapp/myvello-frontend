@@ -546,8 +546,7 @@ export default function AdminVehicleCatalogPage() {
       if (missingOnly && item.file_exists) return false;
       if (sourceFilter !== "all" && item.source !== sourceFilter) return false;
       if (q) {
-        const yearHay = `${item.model_year ?? ""} ${(item.linked_years || []).join(" ")}`;
-        const hay = `${item.maker} ${item.model} ${item.slug} ${yearHay}`.toLowerCase();
+        const hay = `${item.maker} ${item.model} ${item.slug}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -739,7 +738,7 @@ export default function AdminVehicleCatalogPage() {
             {filteredUploads.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                 {filteredUploads.map((item) => {
-                  const title = [item.maker, item.model, item.year].filter(Boolean).join(" ") || `Vehicle #${item.id}`;
+                  const title = [item.maker, item.model].filter(Boolean).join(" ") || `Vehicle #${item.id}`;
                   return (
                     <div
                       key={item.id}
@@ -906,7 +905,7 @@ export default function AdminVehicleCatalogPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search maker, model, year, or slug (e.g. City, 2024, white)..."
+              placeholder="Search maker, model, or slug (e.g. City, Swift, white)..."
               className="w-full h-9.5 pl-9 pr-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-medium text-[#141210] placeholder:text-stone-400 focus:outline-none focus:border-[#B45309]"
             />
           </div>
@@ -989,8 +988,7 @@ export default function AdminVehicleCatalogPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
             {filteredItems.map((item) => {
               const badge = sourceBadgeMeta(item.source);
-              const displayYear = item.model_year ?? item.linked_years?.[0] ?? null;
-              const displayTitle = `${item.maker} ${item.model}${displayYear ? ` ${displayYear}` : ""}`;
+              const displayTitle = `${item.maker} ${item.model}`;
               const googleImagesUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
                 `${displayTitle} side view`
               )}`;
@@ -1058,11 +1056,6 @@ export default function AdminVehicleCatalogPage() {
                       <p className="text-[10.5px] font-mono text-stone-400 truncate mt-0.5">
                         {item.slug}
                       </p>
-                      {item.linked_years && item.linked_years.length > 1 && (
-                        <p className="text-[10px] font-semibold text-stone-500 mt-1 truncate tabular-nums">
-                          Shared across years: {item.linked_years.join(", ")}
-                        </p>
-                      )}
                     </div>
 
                     <div className="flex items-center justify-between text-[10.5px] font-semibold text-stone-500 pt-2 border-t border-stone-100 tabular-nums">
@@ -1141,7 +1134,7 @@ export default function AdminVehicleCatalogPage() {
             <div className="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-black text-[#141210] truncate">
-                  {[previewUpload.maker, previewUpload.model, previewUpload.year].filter(Boolean).join(" ") || `Vehicle #${previewUpload.id}`}
+                  {[previewUpload.maker, previewUpload.model].filter(Boolean).join(" ") || `Vehicle #${previewUpload.id}`}
                 </h3>
                 <p className="text-[11px] text-stone-500 truncate">
                   Uploaded by{" "}
@@ -1202,9 +1195,6 @@ export default function AdminVehicleCatalogPage() {
               <div className="min-w-0">
                 <h3 className="text-sm font-black text-[#141210] truncate">
                   {previewItem.maker} {previewItem.model}
-                  {(previewItem.model_year ?? previewItem.linked_years?.[0])
-                    ? ` ${previewItem.model_year ?? previewItem.linked_years?.[0]}`
-                    : ""}
                 </h3>
                 <p className="text-[11px] font-mono text-stone-400 truncate">
                   {previewItem.slug}
@@ -1279,10 +1269,7 @@ export default function AdminVehicleCatalogPage() {
                   Replace Catalog Image
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5 truncate">
-                  {replaceItem.maker} {replaceItem.model}
-                  {(replaceItem.model_year ?? replaceItem.linked_years?.[0])
-                    ? ` ${replaceItem.model_year ?? replaceItem.linked_years?.[0]}`
-                    : ""}{" "}
+                  {replaceItem.maker} {replaceItem.model}{" "}
                   <span className="font-mono text-stone-400">({replaceItem.slug})</span>
                 </p>
               </div>
