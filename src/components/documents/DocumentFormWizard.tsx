@@ -1915,12 +1915,6 @@ export function DocumentFormWizard() {
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span
-                            className="w-7 h-7 rounded-full border border-slate-200/90 text-slate-500 flex items-center justify-center"
-                            title="Detected document type"
-                          >
-                            <Sparkles className="w-3.5 h-3.5 text-[#EA580C]" />
-                          </span>
                           <ChevronDown
                             className={cn(
                               "w-4 h-4 text-slate-400 transition-transform",
