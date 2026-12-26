@@ -146,7 +146,7 @@ export default function AdminVehicleCatalogPage() {
   const [summary, setSummary] = useState<VehicleCatalogSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState("all");
@@ -193,6 +193,12 @@ export default function AdminVehicleCatalogPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   useEffect(() => {
     return () => {
@@ -355,13 +361,13 @@ export default function AdminVehicleCatalogPage() {
     }
     setSavingYear(true);
     setUploadError(null);
-    setNotice(null);
+    setToast(null);
     try {
       const updated = await adminService.updateVehicleCatalogYear(replaceItem.id, parsed.value);
       setItems((prev) => prev.map((it) => (it.id === updated.id ? updated : it)));
       setReplaceItem(updated);
       setEditYear(updated.model_year ? String(updated.model_year) : "");
-      setNotice(
+      setToast(
         updated.model_year
           ? `Set model year to ${updated.model_year} for "${updated.maker} ${updated.model}".`
           : `Cleared model year for "${updated.maker} ${updated.model}".`
@@ -424,7 +430,7 @@ export default function AdminVehicleCatalogPage() {
     }
     setUploading(true);
     setUploadError(null);
-    setNotice(null);
+    setToast(null);
     try {
       // Avoid double WebP compression on the server when the browser already produced the compact WebP.
       const serverOptimize = autoResizeWebp && !preparedFile.type.includes("webp");
@@ -459,7 +465,7 @@ export default function AdminVehicleCatalogPage() {
           sources: nextSources,
         };
       });
-      setNotice(
+      setToast(
         `Replaced "${updated.maker} ${updated.model}" — all ${updated.vehicles_count} linked vehicle(s) now show the new image.`
       );
       clearPreparedState();
@@ -548,23 +554,6 @@ export default function AdminVehicleCatalogPage() {
       }
     >
       <div className="space-y-4">
-        {notice && (
-          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{notice}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setNotice(null)}
-              className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
-              aria-label="Dismiss message"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
         {error && (
           <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -1260,6 +1249,18 @@ export default function AdminVehicleCatalogPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Floating Toast Notification (bottom-right on desktop, bottom-center on mobile) */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#141210] text-white border border-stone-800 shadow-[0_12px_32px_-8px_rgba(20,18,16,0.35)] text-xs font-semibold"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toast}</span>
         </div>
       )}
     </AdminShell>
