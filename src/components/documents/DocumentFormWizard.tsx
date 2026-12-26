@@ -2030,7 +2030,6 @@ export function DocumentFormWizard() {
                       const val = getFieldValue(field);
                       const autoVal = getAutoDetectedFieldValue(field);
                       const hasError = field.key === "holder_name" && Boolean(errors.holder_name);
-                      const isAutoMatched = Boolean(autoVal && val === autoVal);
 
                       return (
                         <div key={`${presetType}-${field.key}`}>
@@ -2041,13 +2040,6 @@ export function DocumentFormWizard() {
                               theme="amber"
                               alignIconToAction
                               label={field.label}
-                              labelBadge={
-                                isAutoMatched ? (
-                                  <span className="text-[9.5px] font-extrabold text-[#C2410C] bg-amber-50 px-1.5 py-0.2 rounded shrink-0">
-                                    Auto
-                                  </span>
-                                ) : undefined
-                              }
                               value={val}
                               onChange={(next) => setFieldValue(field, next)}
                               placeholder={field.placeholder || "Select date"}
@@ -2065,11 +2057,6 @@ export function DocumentFormWizard() {
                                   {field.label}
                                   {field.required && <span className="text-rose-500 ml-0.5">*</span>}
                                 </span>
-                                {isAutoMatched && (
-                                  <span className="text-[9.5px] font-extrabold text-[#C2410C] bg-amber-50 px-1.5 py-0.2 rounded">
-                                    Auto
-                                  </span>
-                                )}
                               </label>
                               <input
                                 id={`doc-field-${field.key}`}
