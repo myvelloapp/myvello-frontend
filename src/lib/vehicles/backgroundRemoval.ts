@@ -82,91 +82,152 @@ function cleanCutoutAlphaInPlace(ctx: CanvasRenderingContext2D, w: number, h: nu
   ctx.putImageData(imgData, 0, 0);
 }
 
-interface ContactCluster {
+interface TireContact {
   centerX: number;
   halfWidth: number;
   bottomY: number;
+  /** 0..1 proximity weight (1 = lowest/closest wheel in frame, 0 = higher/farther wheel) */
+  depthWeight: number;
 }
 
 /**
- * Detect left/right tire (or single bike/center) ground contact clusters from the bottom band
- * of the trimmed opaque vehicle silhouette.
+ * Compute per-column lowest opaque pixel (alpha > 110) with small gap bridging.
+ * Gives the true ground-contact silhouette for ANY camera angle (side, 3/4 left, 3/4 right, front, rear).
+ */
+function extractBottomProfile(data: Uint8ClampedArray, w: number, h: number): Int32Array {
+  const profile = new Int32Array(w).fill(-1);
+  for (let x = 0; x < w; x += 1) {
+    for (let y = h - 1; y >= 0; y -= 1) {
+      if (data[(y * w + x) * 4 + 3] > 110) {
+        profile[x] = y;
+        break;
+      }
+    }
+  }
+  return profile;
+}
+
+/**
+ * Detect every individual tire/wheel ground-contact point along the bottom silhouette
+ * (handles 2, 3, or 4 visible tires at different Y depths — e.g. 3/4 perspective SUVs/jeeps/cars/bikes).
  */
 function detectGroundContacts(
   data: Uint8ClampedArray,
   w: number,
   h: number
-): ContactCluster[] {
-  const bandHeight = Math.max(4, Math.round(h * 0.08));
-  const startY = Math.max(0, h - bandHeight);
+): TireContact[] {
+  const profile = extractBottomProfile(data, w, h);
 
-  const midX = w / 2;
-  let leftMin = w;
-  let leftMax = -1;
-  let leftCount = 0;
-  let leftMaxY = 0;
-
-  let rightMin = w;
-  let rightMax = -1;
-  let rightCount = 0;
-  let rightMaxY = 0;
-
-  let allMin = w;
-  let allMax = -1;
-
-  for (let y = startY; y < h; y += 1) {
-    const rowOff = y * w * 4;
-    for (let x = 0; x < w; x += 1) {
-      const a = data[rowOff + x * 4 + 3];
-      if (a > 90) {
-        if (x < allMin) allMin = x;
-        if (x > allMax) allMax = x;
-        if (x < midX) {
-          if (x < leftMin) leftMin = x;
-          if (x > leftMax) leftMax = x;
-          if (y > leftMaxY) leftMaxY = y;
-          leftCount += 1;
-        } else {
-          if (x < rightMin) rightMin = x;
-          if (x > rightMax) rightMax = x;
-          if (y > rightMaxY) rightMaxY = y;
-          rightCount += 1;
-        }
-      }
+  let maxY = -1;
+  let allMinX = w;
+  let allMaxX = -1;
+  for (let x = 0; x < w; x += 1) {
+    const py = profile[x];
+    if (py >= 0) {
+      if (py > maxY) maxY = py;
+      if (x < allMinX) allMinX = x;
+      if (x > allMaxX) allMaxX = x;
     }
   }
 
-  if (allMax < allMin) {
-    return [{ centerX: w / 2, halfWidth: Math.max(24, w * 0.3), bottomY: h - 1 }];
+  if (maxY < 0 || allMaxX <= allMinX) {
+    return [
+      {
+        centerX: w / 2,
+        halfWidth: Math.max(24, w * 0.32),
+        bottomY: h - 1,
+        depthWeight: 1,
+      },
+    ];
   }
 
-  const clusters: ContactCluster[] = [];
-  if (leftCount > 12 && rightCount > 12 && rightMin - leftMax > w * 0.06) {
-    // Two distinct wheel/tire contact zones (side / 3-quarter view of car, SUV, bike, truck)
-    clusters.push({
-      centerX: (leftMin + leftMax) / 2,
-      halfWidth: Math.max(18, (leftMax - leftMin) * 0.72),
-      bottomY: leftMaxY,
-    });
-    clusters.push({
-      centerX: (rightMin + rightMax) / 2,
-      halfWidth: Math.max(18, (rightMax - rightMin) * 0.72),
-      bottomY: rightMaxY,
-    });
-  } else {
-    // Single wide/center contact zone (front view, compact scooter, or tight wheelbase)
-    clusters.push({
-      centerX: (allMin + allMax) / 2,
-      halfWidth: Math.max(26, (allMax - allMin) * 0.52),
-      bottomY: h - 1,
-    });
+  // Only consider lower ~30% of the vehicle as potential ground-touching wheels
+  const minEligibleY = Math.round(maxY - h * 0.30);
+  const windowR = Math.max(8, Math.round(w * 0.06));
+  const rawPeaks: Array<{ x: number; y: number }> = [];
+
+  for (let x = allMinX; x <= allMaxX; x += 1) {
+    const py = profile[x];
+    if (py < minEligibleY) continue;
+
+    let isMax = true;
+    const x0 = Math.max(allMinX, x - windowR);
+    const x1 = Math.min(allMaxX, x + windowR);
+    for (let nx = x0; nx <= x1; nx += 1) {
+      if (profile[nx] > py) {
+        isMax = false;
+        break;
+      }
+    }
+    if (!isMax) continue;
+
+    // Group flat plateaus around the same peak Y
+    const last = rawPeaks[rawPeaks.length - 1];
+    if (last && x - last.x <= Math.max(6, Math.round(w * 0.04)) && Math.abs(py - last.y) <= 2) {
+      last.x = Math.round((last.x + x) / 2);
+      last.y = Math.max(last.y, py);
+    } else {
+      rawPeaks.push({ x, y: py });
+    }
   }
 
-  return clusters;
+  // Merge peaks that are too close horizontally (belongs to the same wide tire)
+  const minSep = Math.max(18, Math.round(w * 0.095));
+  const merged: Array<{ x: number; y: number }> = [];
+  for (const p of rawPeaks) {
+    const prev = merged[merged.length - 1];
+    if (prev && p.x - prev.x < minSep) {
+      if (p.y > prev.y) {
+        merged[merged.length - 1] = p;
+      }
+    } else {
+      merged.push(p);
+    }
+  }
+
+  // Keep up to 4 strongest wheel peaks sorted left-to-right
+  const topPeaks = merged
+    .sort((a, b) => b.y - a.y)
+    .slice(0, 4)
+    .sort((a, b) => a.x - b.x);
+
+  if (topPeaks.length === 0) {
+    return [
+      {
+        centerX: (allMinX + allMaxX) / 2,
+        halfWidth: Math.max(26, (allMaxX - allMinX) * 0.48),
+        bottomY: maxY,
+        depthWeight: 1,
+      },
+    ];
+  }
+
+  const minPeakY = Math.min(...topPeaks.map((p) => p.y));
+  const peakSpan = Math.max(1, maxY - minPeakY);
+  const footTol = Math.max(6, Math.round(h * 0.045));
+
+  return topPeaks.map((p) => {
+    let lx = p.x;
+    let rx = p.x;
+    while (lx > allMinX && profile[lx - 1] >= p.y - footTol) lx -= 1;
+    while (rx < allMaxX && profile[rx + 1] >= p.y - footTol) rx += 1;
+
+    const footW = Math.max(18, rx - lx);
+    const maxAllowedHalfW = w * 0.24;
+    const halfWidth = Math.min(maxAllowedHalfW, Math.max(14, footW * 0.72));
+    const depthWeight = peakSpan <= 2 ? 1 : 0.62 + 0.38 * ((p.y - minPeakY) / peakSpan);
+
+    return {
+      centerX: (lx + rx) / 2,
+      halfWidth,
+      bottomY: p.y,
+      depthWeight,
+    };
+  });
 }
 
 /**
- * Draw a soft, realistic studio elliptical gradient shadow.
+ * Draw a soft, realistic studio elliptical gradient shadow (supports perspective rotation angle).
  */
 function drawSoftEllipseShadow(
   ctx: CanvasRenderingContext2D,
@@ -174,21 +235,123 @@ function drawSoftEllipseShadow(
   cy: number,
   rx: number,
   ry: number,
-  peakAlpha: number
+  peakAlpha: number,
+  rotationRad = 0
 ): void {
   if (rx <= 0 || ry <= 0 || peakAlpha <= 0) return;
   ctx.save();
   ctx.translate(cx, cy);
+  if (rotationRad !== 0) {
+    ctx.rotate(rotationRad);
+  }
   ctx.scale(1, ry / rx);
-  const grad = ctx.createRadialGradient(0, 0, rx * 0.06, 0, 0, rx);
-  grad.addColorStop(0, `rgba(12, 14, 18, ${peakAlpha})`);
-  grad.addColorStop(0.55, `rgba(12, 14, 18, ${(peakAlpha * 0.48).toFixed(3)})`);
+  const grad = ctx.createRadialGradient(0, 0, rx * 0.04, 0, 0, rx);
+  grad.addColorStop(0, `rgba(10, 12, 16, ${peakAlpha.toFixed(3)})`);
+  grad.addColorStop(0.5, `rgba(12, 14, 18, ${(peakAlpha * 0.45).toFixed(3)})`);
   grad.addColorStop(1, "rgba(12, 14, 18, 0)");
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.arc(0, 0, rx, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+/**
+ * Draw a perspective-aligned, multi-tire studio ground shadow that hugs the vehicle's actual
+ * wheel contact points across ANY camera angle (side, 3/4 left, 3/4 right, front, rear).
+ */
+function drawPerspectiveGroundShadow(
+  ctx: CanvasRenderingContext2D,
+  contacts: TireContact[],
+  padX: number,
+  vehW: number,
+  vehH: number,
+  outH: number
+): void {
+  if (contacts.length === 0) return;
+
+  // 1. Perspective-aligned ambient underbody shadow connecting the outermost wheel bases
+  const first = contacts[0];
+  const last = contacts[contacts.length - 1];
+  const dx = last.centerX - first.centerX;
+  const dy = last.bottomY - first.bottomY;
+  // Clamp tilt to natural perspective range (±16°) so extreme outliers never skew wildly
+  const rawAngle = contacts.length >= 2 && Math.abs(dx) > vehW * 0.15 ? Math.atan2(dy, dx) : 0;
+  const angle = Math.max(-0.28, Math.min(0.28, rawAngle));
+
+  let sumX = 0;
+  let sumY = 0;
+  for (const c of contacts) {
+    sumX += c.centerX;
+    sumY += c.bottomY;
+  }
+  const avgX = padX + sumX / contacts.length;
+  const avgY = sumY / contacts.length;
+  const spanW =
+    contacts.length >= 2
+      ? Math.hypot(dx, dy) + (first.halfWidth + last.halfWidth) * 0.72
+      : Math.max(vehW * 0.62, first.halfWidth * 2.1);
+
+  const chassisRx = Math.min(vehW * 0.54, spanW * 0.56);
+  const chassisRy = Math.max(9, vehH * 0.052);
+
+  // Subtle wide ambient floor shadow aligned to the exact 3/4 perspective baseline
+  drawSoftEllipseShadow(
+    ctx,
+    avgX,
+    Math.min(outH - chassisRy * 0.5, avgY + 1),
+    chassisRx,
+    chassisRy,
+    0.20,
+    angle
+  );
+
+  // 2. Soft bridge shadow between consecutive tire pairs (fills under-chassis gap cleanly)
+  for (let i = 0; i < contacts.length - 1; i += 1) {
+    const a = contacts[i];
+    const b = contacts[i + 1];
+    const segDx = b.centerX - a.centerX;
+    const segDy = b.bottomY - a.bottomY;
+    const segAngle = Math.max(-0.32, Math.min(0.32, Math.atan2(segDy, segDx)));
+    const segDist = Math.hypot(segDx, segDy);
+    drawSoftEllipseShadow(
+      ctx,
+      padX + (a.centerX + b.centerX) / 2,
+      Math.min(outH - 5, (a.bottomY + b.bottomY) / 2),
+      Math.max(18, segDist * 0.55),
+      Math.max(6, vehH * 0.032),
+      0.16,
+      segAngle
+    );
+  }
+
+  // 3. Per-tire soft falloff + crisp tight contact AO tucked RIGHT at every visible rubber base (zero gap!)
+  for (const c of contacts) {
+    const cx = padX + c.centerX;
+    const contactY = Math.min(outH - 2, c.bottomY - 1);
+
+    // Outer soft tire shadow (slightly scaled by camera depth weight)
+    drawSoftEllipseShadow(
+      ctx,
+      cx,
+      contactY + 2,
+      c.halfWidth * (1.12 + 0.14 * c.depthWeight),
+      Math.max(6, vehH * (0.028 + 0.01 * c.depthWeight)),
+      0.24 + 0.10 * c.depthWeight,
+      angle * 0.45
+    );
+
+    // Tight dark contact ambient occlusion right where tire meets floor
+    drawSoftEllipseShadow(
+      ctx,
+      cx,
+      contactY,
+      c.halfWidth * 0.78,
+      Math.max(3, vehH * 0.014),
+      0.34 + 0.16 * c.depthWeight,
+      angle * 0.3
+    );
+  }
 }
 
 /**
@@ -270,8 +433,8 @@ export async function optimizeCutoutBlobToCompactWebp(
 
         // Reserve breathing room beneath & beside the vehicle when adding a soft ground shadow
         const shouldDrawShadow = addShadow && isTransparentCutout;
-        const padXRatio = shouldDrawShadow ? 0.04 : 0;
-        const padBottomRatio = shouldDrawShadow ? 0.08 : 0;
+        const padXRatio = shouldDrawShadow ? 0.045 : 0;
+        const padBottomRatio = shouldDrawShadow ? 0.065 : 0;
 
         const targetMaxW = MAX_CUTOUT_WIDTH;
         const targetMaxH = MAX_CUTOUT_HEIGHT;
@@ -318,29 +481,7 @@ export async function optimizeCutoutBlobToCompactWebp(
         if (shouldDrawShadow) {
           const vData = vctx.getImageData(0, 0, vehW, vehH).data;
           const contacts = detectGroundContacts(vData, vehW, vehH);
-          const floorY = vehH - Math.max(1, Math.round(padBottom * 0.18));
-
-          // Layer 1: Wide soft ambient chassis shadow
-          drawSoftEllipseShadow(
-            octx,
-            padX + vehW * 0.5,
-            floorY + padBottom * 0.14,
-            vehW * 0.48,
-            Math.max(7, padBottom * 0.56),
-            0.22
-          );
-
-          // Layer 2: Tight dark contact shadow beneath each detected tire/wheel cluster
-          for (const c of contacts) {
-            drawSoftEllipseShadow(
-              octx,
-              padX + c.centerX,
-              Math.min(outH - 3, c.bottomY + 1),
-              c.halfWidth,
-              Math.max(4, padBottom * 0.30),
-              0.38
-            );
-          }
+          drawPerspectiveGroundShadow(octx, contacts, padX, vehW, vehH, outH);
         }
 
         octx.drawImage(vehCanvas, padX, 0);
