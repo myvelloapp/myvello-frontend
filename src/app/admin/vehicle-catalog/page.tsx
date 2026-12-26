@@ -186,7 +186,13 @@ export default function AdminVehicleCatalogPage() {
     setError(null);
     Promise.all([
       adminService.getVehicleCatalog(),
-      adminService.getUserVehicleUploads().catch(() => null),
+      adminService.getUserVehicleUploads().catch((uploadErr) => {
+        setError(
+          (uploadErr as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+            "Could not load user-uploaded vehicle photos."
+        );
+        return null;
+      }),
     ])
       .then(([catalogRes, uploadsRes]) => {
         setItems(catalogRes.items);
