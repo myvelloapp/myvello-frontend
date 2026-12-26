@@ -654,14 +654,14 @@ export function NotificationFeedRow({
         <h3
           className={cn(
             "font-black mt-0.5 leading-snug tracking-tight",
-            isSubscription || isDiscoverySub || (!isEmiRelated && isSubscriptionTheme)
-              ? "text-[#1E1042]"
-              : !isEmiRelated && !visuals.isDocument && isDashboardTheme
+            isDashboardTheme
               ? "text-[#141210]"
-              : !isEmiRelated && !visuals.isDocument && isVehicleTheme
+              : isVehicleTheme
               ? "text-[#4A0D1D]"
-              : visuals.isDocument || (!isEmiRelated && isDocumentTheme)
+              : isDocumentTheme
               ? "text-[#451A03]"
+              : isSubscriptionTheme
+              ? "text-[#1E1042]"
               : "text-[#02361B]",
             isCompact ? "text-[13px] line-clamp-1" : "text-[13.5px] sm:text-[14.5px]"
           )}
@@ -686,7 +686,15 @@ export function NotificationFeedRow({
               <span
                 className={cn(
                   "h-7.5 px-3.5 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 select-none",
-                  isDocumentTheme ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]" : isSubscriptionTheme ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DDD6FE]" : "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
+                  isDashboardTheme
+                    ? "bg-[#F4F1EB] text-[#92400E] border-[#D8D1C4]"
+                    : isVehicleTheme
+                    ? "bg-[#FCEEF1] text-[#881337] border-[#ECCBD4]"
+                    : isDocumentTheme
+                    ? "bg-[#FFF3EB] text-[#9A3412] border-[#FED7AA]"
+                    : isSubscriptionTheme
+                    ? "bg-[#EFE7FE] text-[#5B21B6] border-[#DDD6FE]"
+                    : "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]"
                 )}
               >
                 <Check className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -780,14 +788,14 @@ export function NotificationFeedRow({
                 onClick={(e) => onMarkRead(e, item.id)}
                 className={cn(
                   "h-7.5 px-2 text-[11px] text-slate-500 font-bold cursor-pointer transition-colors",
-                  isSubscription || isDiscoverySub || (!isEmiRelated && isSubscriptionTheme)
-                    ? "hover:text-[#5B21B6]"
-                    : !isEmiRelated && !visuals.isDocument && isDashboardTheme
+                  isDashboardTheme
                     ? "hover:text-[#92400E]"
-                    : !isEmiRelated && !visuals.isDocument && isVehicleTheme
+                    : isVehicleTheme
                     ? "hover:text-[#881337]"
-                    : visuals.isDocument || (!isEmiRelated && isDocumentTheme)
+                    : isDocumentTheme
                     ? "hover:text-[#9A3412]"
+                    : isSubscriptionTheme
+                    ? "hover:text-[#5B21B6]"
                     : "hover:text-[#0E6A39]"
                 )}
               >
@@ -802,14 +810,14 @@ export function NotificationFeedRow({
               onClick={(e) => onMarkRead(e, item.id)}
               className={cn(
                 "h-6 text-[11px] text-slate-500 font-bold cursor-pointer transition-colors",
-                isSubscription || isDiscoverySub || (!isEmiRelated && isSubscriptionTheme)
-                  ? "hover:text-[#5B21B6]"
-                  : !isEmiRelated && !visuals.isDocument && isDashboardTheme
+                isDashboardTheme
                   ? "hover:text-[#92400E]"
-                  : !isEmiRelated && !visuals.isDocument && isVehicleTheme
+                  : isVehicleTheme
                   ? "hover:text-[#881337]"
-                  : visuals.isDocument || (!isEmiRelated && isDocumentTheme)
+                  : isDocumentTheme
                   ? "hover:text-[#9A3412]"
+                  : isSubscriptionTheme
+                  ? "hover:text-[#5B21B6]"
                   : "hover:text-[#0E6A39]"
               )}
             >
