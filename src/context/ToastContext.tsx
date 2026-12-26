@@ -144,7 +144,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <div
           aria-live="polite"
           aria-atomic="false"
-          className="fixed top-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] inset-x-3.5 max-w-[400px] mx-auto sm:top-auto sm:bottom-6 sm:left-6 sm:right-auto sm:mx-0 sm:w-full sm:max-w-sm z-[130] flex flex-col gap-2 pointer-events-none select-none"
+          className="fixed top-[max(0.875rem,calc(0.5rem+env(safe-area-inset-top)))] inset-x-3.5 max-w-[400px] mx-auto sm:top-auto sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto sm:mx-0 sm:w-full sm:max-w-sm z-[130] flex flex-col gap-2 pointer-events-none select-none"
         >
           {toasts.map((toast) => {
             const styles =
@@ -160,7 +160,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 key={toast.id}
                 role="status"
                 className={cn(
-                  "pointer-events-auto rounded-2xl bg-white/95 backdrop-blur-xl px-3.5 py-2.5 sm:px-4 sm:py-3 border flex items-center gap-3 animate-in fade-in slide-in-from-top-3 duration-200",
+                  "pointer-events-auto rounded-2xl bg-white/95 backdrop-blur-xl px-3.5 py-2.5 sm:px-4 sm:py-3 border flex items-center gap-3 animate-in fade-in slide-in-from-top-3 sm:slide-in-from-bottom-3 duration-200",
                   styles.container
                 )}
               >
