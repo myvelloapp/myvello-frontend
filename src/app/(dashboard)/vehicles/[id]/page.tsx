@@ -56,6 +56,7 @@ import {
 import { autoFetchAndCutoutVehicleImage } from "@/lib/vehicles/autoCarImage";
 import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";
 import { useToast } from "@/context/ToastContext";
+import { useAppNavigation } from "@/context/NavigationContext";
 import {
   DEFAULT_REMINDER_TIME,
   formatReminderDaysSummary,
@@ -256,6 +257,7 @@ export default function VehicleDetailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
+  const { goBack } = useAppNavigation();
   const vehicleId = Number(params.id);
 
   const initialTabParam = searchParams.get("tab");
@@ -367,9 +369,9 @@ export default function VehicleDetailPage() {
     if (isPopupExiting) return;
     setIsPopupExiting(true);
     setTimeout(() => {
-      router.push("/vehicles");
+      goBack({ fallback: "/vehicles" });
     }, 160);
-  }, [isPopupExiting, router]);
+  }, [isPopupExiting, goBack]);
 
   // Escape closes modals first, then the detail popup
   useEffect(() => {

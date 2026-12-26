@@ -48,8 +48,16 @@ export function isTransientFormOrAuthRoute(urlOrPath: string): boolean {
   if (AUTH_AND_TRANSIENT_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) {
     return true;
   }
-  if (path === "/emis/new" || path === "/family/new") return true;
-  if (/^\/emis\/[^/]+\/edit$/.test(path)) return true;
+  if (
+    path === "/emis/new" ||
+    path === "/vehicles/new" ||
+    path === "/subscriptions/new" ||
+    path === "/documents/new" ||
+    path === "/family/new"
+  ) {
+    return true;
+  }
+  if (/^\/(emis|vehicles|subscriptions|documents|family)\/[^/]+\/edit$/.test(path)) return true;
   return false;
 }
 
@@ -73,9 +81,26 @@ export function getLogicalParentRoute(
   if (editEmiMatch) return `/emis/${editEmiMatch[1]}`;
   if (/^\/emis\/[^/]+$/.test(path)) return "/emis";
 
+  if (path === "/vehicles/new") return "/vehicles";
+  const editVehicleMatch = path.match(/^\/vehicles\/([^/]+)\/edit$/);
+  if (editVehicleMatch) return `/vehicles/${editVehicleMatch[1]}`;
+  if (/^\/vehicles\/[^/]+$/.test(path)) return "/vehicles";
+
+  if (path === "/subscriptions/new") return "/subscriptions";
+  const editSubMatch = path.match(/^\/subscriptions\/([^/]+)\/edit$/);
+  if (editSubMatch) return `/subscriptions/${editSubMatch[1]}`;
+  if (/^\/subscriptions\/[^/]+$/.test(path)) return "/subscriptions";
+
+  if (path === "/documents/new") return "/documents";
+  const editDocMatch = path.match(/^\/documents\/([^/]+)\/edit$/);
+  if (editDocMatch) return `/documents/${editDocMatch[1]}`;
+  if (/^\/documents\/[^/]+$/.test(path)) return "/documents";
+
+  if (path === "/account/billing") return "/account";
+
   if (path === "/family/new") return "/family";
   if (/^\/family\/[^/]+$/.test(path)) return "/family";
-  if (path === "/family") return "/emis";
+  if (path === "/family") return "/dashboard";
 
   if (
     path === "/notifications" ||
@@ -84,9 +109,10 @@ export function getLogicalParentRoute(
     path === "/account" ||
     path === "/subscriptions" ||
     path === "/documents" ||
+    path === "/vehicles" ||
     path === "/dashboard"
   ) {
-    return "/emis";
+    return "/dashboard";
   }
 
   if (path === "/install") {

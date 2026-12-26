@@ -31,6 +31,7 @@ import {
   shouldRefetchOnFocus,
 } from "@/lib/quickSync";
 import { useToast } from "@/context/ToastContext";
+import { useAppNavigation } from "@/context/NavigationContext";
 import {
   generateDocumentThumbnail,
   validateDocumentFile,
@@ -46,6 +47,7 @@ export default function DocumentDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { showToast } = useToast();
+  const { goBack } = useAppNavigation();
   const docId = Number(params.id);
 
   const [doc, setDoc] = useState<VaultDocument | null>(() =>
@@ -409,8 +411,8 @@ export default function DocumentDetailPage() {
       <header className="hidden lg:flex w-full sticky top-0 z-30 min-h-20 px-8 items-center justify-end pointer-events-none select-none animate-popup-enter">
         <button
           type="button"
-          onClick={() => router.push("/documents")}
-          aria-label="Close popup and return to Documents"
+          onClick={() => goBack({ fallback: "/documents" })}
+          aria-label="Close popup and return to previous page"
           title="Close (Esc)"
           className="pointer-events-auto w-11 h-11 rounded-[16px] bg-white/90 hover:bg-white text-slate-500 hover:text-[#451A03] shadow-[0_4px_16px_-4px_rgba(120,53,15,0.08)] border border-white/60 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation hover:border-amber-200"
         >
@@ -431,7 +433,7 @@ export default function DocumentDetailPage() {
           linkCopied={linkCopied}
           isSharing={sharing}
           isArchiving={isArchiving}
-          onBack={() => router.push("/documents")}
+          onBack={() => goBack({ fallback: "/documents" })}
           onQuickView={() => setIsQuickViewOpen(true)}
           onEdit={() => router.push(`/documents/new?edit=${doc.id}`)}
           onDownload={handleDownload}

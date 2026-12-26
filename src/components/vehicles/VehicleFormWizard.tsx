@@ -46,6 +46,7 @@ import {
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { useAppNavigation } from "@/context/NavigationContext";
 import { vehicleService } from "@/services/vehicleService";
 import { documentService } from "@/services/documentService";
 import { familyService } from "@/services/familyService";
@@ -143,6 +144,7 @@ export function VehicleFormWizard() {
   const { user } = useAuth();
   const { families, activeWorkspace, refreshWorkspaces } = useWorkspace();
   const { showToast } = useToast();
+  const { goBack } = useAppNavigation();
 
   const userDefaultReminderTime =
     normalizeReminderTime(user?.notification_preferences?.default_reminder_time) ||
@@ -337,13 +339,13 @@ export function VehicleFormWizard() {
         }
         setIsPopupExiting(true);
         setTimeout(() => {
-          router.push(backHref);
+          goBack({ fallback: backHref });
         }, 180);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isReminderTimeOpen, backHref, router]);
+  }, [isReminderTimeOpen, backHref, goBack]);
 
   // Load existing vehicle in edit mode
   useEffect(() => {
@@ -523,7 +525,7 @@ export function VehicleFormWizard() {
   const handleClosePopup = () => {
     setIsPopupExiting(true);
     setTimeout(() => {
-      router.push(backHref);
+      goBack({ fallback: backHref });
     }, 180);
   };
 
