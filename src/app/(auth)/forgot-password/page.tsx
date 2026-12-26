@@ -27,7 +27,7 @@ export function ForgotPasswordSkeleton() {
     >
       {/* Logo skeleton */}
       <div className="mb-6 flex justify-center">
-        <div className="h-8 sm:h-9 w-32 rounded-xl bg-slate-200/80" />
+        <div className="h-11 sm:h-9 w-40 sm:w-32 rounded-xl bg-slate-200/80" />
       </div>
 
       {/* Heading skeleton */}
@@ -151,7 +151,7 @@ export default function ForgotPasswordPage() {
           <div className="relative z-10 w-full max-w-[340px] sm:max-w-[360px] mx-auto my-auto py-4">
             {/* Logo */}
             <div className="mb-6 flex justify-center">
-              <BrandLogo className="h-8 sm:h-9 w-auto" />
+              <BrandLogo className="h-11 sm:h-9 w-auto" />
             </div>
 
             {isSubmitted ? (
