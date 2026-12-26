@@ -526,7 +526,7 @@ export function GarageSwipeSection({
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="w-[43vw] max-w-[215px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 rounded-[20px] bg-white border border-[#F7E5E9] shadow-[0_2px_18px_-4px_rgba(74,13,29,0.06)] animate-pulse overflow-hidden flex flex-col"
+              className="w-[62vw] max-w-[270px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 rounded-[20px] bg-white border border-[#F7E5E9] shadow-[0_2px_18px_-4px_rgba(74,13,29,0.06)] animate-pulse overflow-hidden flex flex-col"
             >
               <div className="bg-gradient-to-b from-[#FCEEF1]/90 to-[#FDF6F7]/50 border-b border-[#F7E5E9] px-3 pt-3 pb-2.5 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -571,7 +571,7 @@ export function GarageSwipeSection({
           {activeVehicles.map((vehicle) => (
             <div
               key={vehicle.id}
-              className="w-[43vw] max-w-[215px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 snap-start"
+              className="w-[62vw] max-w-[270px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 snap-start"
             >
               <VehicleCard
                 vehicle={vehicle}
@@ -1037,7 +1037,7 @@ export function DocumentsSwipeSection({
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="w-[43vw] max-w-[215px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 h-[242px] rounded-[20px] bg-white border border-amber-100/90 shadow-[0_2px_18px_-4px_rgba(120,53,15,0.06)] animate-pulse overflow-hidden flex flex-col"
+              className="w-[62vw] max-w-[270px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 h-[242px] rounded-[20px] bg-white border border-amber-100/90 shadow-[0_2px_18px_-4px_rgba(120,53,15,0.06)] animate-pulse overflow-hidden flex flex-col"
             >
               <div className="h-24 w-full bg-gradient-to-b from-[#FFF3EB] to-[#FFFBF2] border-b border-amber-100/80" />
               <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
@@ -1065,7 +1065,7 @@ export function DocumentsSwipeSection({
           {activeDocs.map((doc) => (
             <div
               key={doc.id}
-              className="w-[43vw] max-w-[215px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 snap-start"
+              className="w-[62vw] max-w-[270px] sm:max-w-none sm:w-[235px] lg:w-[272px] shrink-0 snap-start"
             >
               <DocumentCard
                 doc={doc}
