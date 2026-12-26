@@ -1,16 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Car as LucideCar,
   Bike as LucideBike,
   Truck as LucideTruck,
   Fuel as LucideFuel,
+  AlertCircle as LucideAlertCircle,
+  CheckCircle2 as LucideCheckCircle2,
+  FileText as LucideFileText,
+  Plus as LucidePlus,
 } from "lucide-react";
 import {
-  FileText,
-  AlertCircle,
-  CheckCircle2,
   MoreHorizontal,
   Archive,
   RotateCcw,
@@ -22,7 +24,6 @@ import {
   Share2,
   Check,
   Loader2,
-  Plus,
 } from "@/components/icons/SolarIcons";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
 import { VehicleDaysRing } from "@/components/vehicles/VehicleDaysRing";
@@ -55,6 +56,158 @@ function VehicleClassIcon({ vehicleClass, className }: { vehicleClass: Vehicle["
   if (vehicleClass === "two_wheeler") return <LucideBike className={className} strokeWidth={2} />;
   if (vehicleClass === "commercial_goods") return <LucideTruck className={className} strokeWidth={2} />;
   return <LucideCar className={className} strokeWidth={2} />;
+}
+
+function VehicleDocsBadge({
+  vehicle,
+  onOpenDocs,
+}: {
+  vehicle: Vehicle;
+  onOpenDocs: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  const compliance = vehicle.compliance;
+  const isComplete = Boolean(compliance?.is_complete);
+  const missingLabels = (compliance?.missing_types || []).map((m) => m.toUpperCase());
+
+  const computePos = () => {
+    const el = triggerRef.current;
+    if (!el || typeof window === "undefined") return;
+    const rect = el.getBoundingClientRect();
+    const popW = 240;
+    const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left + rect.width / 2 - popW / 2));
+    const estimatedH = 104;
+    const showAbove = rect.bottom + estimatedH + 14 > window.innerHeight && rect.top > estimatedH + 20;
+    const top = showAbove ? rect.top - estimatedH - 8 : rect.bottom + 8;
+    setPos({ top, left });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    computePos();
+
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (triggerRef.current?.contains(target) || popoverRef.current?.contains(target)) {
+        return;
+      }
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onScroll = () => setOpen(false);
+
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown, { passive: true });
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [open]);
+
+  if (!compliance) {
+    return (
+      <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2 py-1 sm:py-0.5 rounded-full bg-[#FCEEF1] text-[#6B0F2B] border border-[#F7E5E9] shrink-0">
+        <LucideFileText className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" strokeWidth={2} />
+        <span>{vehicle.documents_count} Docs</span>
+      </span>
+    );
+  }
+
+  return (
+    <>
+      {isComplete ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((v) => !v);
+          }}
+          aria-expanded={open}
+          className="hidden sm:inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100/80 text-emerald-700 border border-emerald-200 shrink-0 cursor-pointer transition-colors"
+        >
+          <LucideCheckCircle2 className="w-3 h-3 shrink-0" strokeWidth={2} />
+          <span>
+            {compliance.uploaded_count}/{compliance.total_required} Docs
+          </span>
+        </button>
+      ) : (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((v) => !v);
+          }}
+          aria-expanded={open}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2 py-1 sm:py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/90 shrink-0 cursor-pointer transition-all active:scale-95"
+        >
+          <LucideAlertCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" strokeWidth={2} />
+          <span>
+            {compliance.uploaded_count}/{compliance.total_required} Docs
+          </span>
+          <LucidePlus className="w-2.5 h-2.5 text-amber-700 shrink-0" strokeWidth={2.4} />
+        </button>
+      )}
+
+      {open &&
+        pos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            role="tooltip"
+            style={{ top: pos.top, left: pos.left, width: 240 }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed z-[140] rounded-2xl bg-[#141210] text-white border border-stone-800 shadow-[0_14px_34px_-10px_rgba(20,18,16,0.45)] p-3 text-left space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={cn(
+                  "text-[11px] font-black truncate",
+                  isComplete ? "text-emerald-300" : "text-amber-300"
+                )}
+              >
+                {isComplete ? "All Papers Uploaded" : "Missing Compliance Papers"}
+              </span>
+              <span className="text-[10.5px] font-extrabold text-white/90 tabular-nums shrink-0">
+                {compliance.uploaded_count} / {compliance.total_required}
+              </span>
+            </div>
+
+            <p className="text-[11px] leading-snug text-stone-200 font-medium">
+              {isComplete
+                ? "All mandatory vehicle documents are saved and ready."
+                : `Missing: ${missingLabels.join(", ")}`}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onOpenDocs();
+              }}
+              className="inline-block text-[10.5px] font-bold text-amber-300 hover:text-amber-200 pt-0.5 cursor-pointer"
+            >
+              {isComplete ? "View papers →" : "Upload missing papers →"}
+            </button>
+          </div>,
+          document.body
+        )}
+    </>
+  );
 }
 
 function getValidityItem(
@@ -396,45 +549,10 @@ export function VehicleCard({
 
         {/* Footer Compact Chips: Hide complete Docs pill on mobile only, keep on desktop */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-[9.5px] sm:text-[10px] font-bold">
-          {vehicle.compliance ? (
-            vehicle.compliance.is_complete ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  (onOpenDocs ?? onOpen)(vehicle);
-                }}
-                title="All mandatory compliance papers uploaded — click to view"
-                className="hidden sm:inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100/80 text-emerald-700 border border-emerald-200 shrink-0 cursor-pointer transition-colors"
-              >
-                <CheckCircle2 className="w-3 h-3 shrink-0" />
-                <span>
-                  {vehicle.compliance.uploaded_count}/{vehicle.compliance.total_required} Docs
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  (onOpenDocs ?? onOpen)(vehicle);
-                }}
-                title={`Missing: ${vehicle.compliance.missing_types.join(", ").toUpperCase()} — click to upload`}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2 py-1 sm:py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/90 shrink-0 cursor-pointer transition-all active:scale-95"
-              >
-                <AlertCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-                <span>
-                  {vehicle.compliance.uploaded_count}/{vehicle.compliance.total_required} Docs
-                </span>
-                <Plus className="w-2.5 h-2.5 stroke-[2.6] text-amber-700 shrink-0" />
-              </button>
-            )
-          ) : (
-            <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2 py-1 sm:py-0.5 rounded-full bg-[#FCEEF1] text-[#6B0F2B] border border-[#F7E5E9] shrink-0">
-              <FileText className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-              <span>{vehicle.documents_count} Docs</span>
-            </span>
-          )}
+          <VehicleDocsBadge
+            vehicle={vehicle}
+            onOpenDocs={() => (onOpenDocs ?? onOpen)(vehicle)}
+          />
 
           {onShareAction ? (
             <div className="w-full sm:w-auto flex items-center sm:justify-end gap-1.5 shrink-0 min-w-0">
