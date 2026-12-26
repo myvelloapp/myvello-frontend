@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AdminShell } from "@/components/admin/AdminShell";
 import {
   adminService,
+  UserVehicleUploadItem,
+  UserVehicleUploadsResponse,
   VehicleCatalogItem,
   VehicleCatalogSummary,
 } from "@/services/adminService";
@@ -25,6 +27,7 @@ import {
   Search,
   Sparkles,
   Upload,
+  User as UserIcon,
   X,
   ZoomIn,
 } from "lucide-react";
@@ -142,18 +145,24 @@ async function readImageDimensions(blob: Blob): Promise<{ width: number; height:
 }
 
 export default function AdminVehicleCatalogPage() {
+  const [activeTab, setActiveTab] = useState<"catalog" | "uploads">("catalog");
+
   const [items, setItems] = useState<VehicleCatalogItem[]>([]);
   const [summary, setSummary] = useState<VehicleCatalogSummary | null>(null);
+  const [userUploads, setUserUploads] = useState<UserVehicleUploadItem[]>([]);
+  const [uploadsSummary, setUploadsSummary] = useState<UserVehicleUploadsResponse["summary"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
+  const [uploadSearch, setUploadSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState("all");
   const [missingOnly, setMissingOnly] = useState(false);
 
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [previewItem, setPreviewItem] = useState<VehicleCatalogItem | null>(null);
+  const [previewUpload, setPreviewUpload] = useState<UserVehicleUploadItem | null>(null);
 
   const [replaceItem, setReplaceItem] = useState<VehicleCatalogItem | null>(null);
   const [rawFile, setRawFile] = useState<File | null>(null);
@@ -175,11 +184,17 @@ export default function AdminVehicleCatalogPage() {
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    adminService
-      .getVehicleCatalog()
-      .then((res) => {
-        setItems(res.items);
-        setSummary(res.summary);
+    Promise.all([
+      adminService.getVehicleCatalog(),
+      adminService.getUserVehicleUploads().catch(() => null),
+    ])
+      .then(([catalogRes, uploadsRes]) => {
+        setItems(catalogRes.items);
+        setSummary(catalogRes.summary);
+        if (uploadsRes) {
+          setUserUploads(uploadsRes.items);
+          setUploadsSummary(uploadsRes.summary);
+        }
       })
       .catch((err) => {
         setError(err?.response?.data?.message || "Could not load vehicle catalog images.");
@@ -451,6 +466,15 @@ export default function AdminVehicleCatalogPage() {
     });
   }, [items, search, sourceFilter, missingOnly]);
 
+  const filteredUploads = useMemo(() => {
+    const q = uploadSearch.trim().toLowerCase();
+    if (!q) return userUploads;
+    return userUploads.filter((u) => {
+      const hay = `${u.maker || ""} ${u.model || ""} ${u.year || ""} ${u.color || ""} ${u.user?.name || ""} ${u.user?.email || ""} ${u.user?.phone || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [userUploads, uploadSearch]);
+
   const filterChips = [
     { key: "all", label: "All", count: summary?.total ?? items.length },
     { key: "serper", label: "Serper", count: summary?.sources?.serper ?? 0 },
@@ -482,6 +506,237 @@ export default function AdminVehicleCatalogPage() {
             <span>{error}</span>
           </div>
         )}
+
+        {/* Section Tabs */}
+        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white border border-[#E7E5E0] shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab("catalog")}
+            className={cn(
+              "px-3.5 h-9 rounded-xl text-xs font-extrabold transition-colors cursor-pointer inline-flex items-center gap-2",
+              activeTab === "catalog"
+                ? "bg-[#141210] text-amber-400"
+                : "text-stone-600 hover:bg-stone-100"
+            )}
+          >
+            <ImageIcon className="w-3.5 h-3.5" />
+            <span>Shared Catalog</span>
+            <span
+              className={cn(
+                "px-1.5 py-0.2 rounded-full text-[10px] tabular-nums",
+                activeTab === "catalog" ? "bg-amber-400/20 text-amber-300" : "bg-[#FAF8F4] text-stone-500"
+              )}
+            >
+              {summary?.total ?? items.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("uploads")}
+            className={cn(
+              "px-3.5 h-9 rounded-xl text-xs font-extrabold transition-colors cursor-pointer inline-flex items-center gap-2",
+              activeTab === "uploads"
+                ? "bg-[#141210] text-amber-400"
+                : "text-stone-600 hover:bg-stone-100"
+            )}
+          >
+            <UserIcon className="w-3.5 h-3.5" />
+            <span>User Uploads</span>
+            <span
+              className={cn(
+                "px-1.5 py-0.2 rounded-full text-[10px] tabular-nums",
+                activeTab === "uploads" ? "bg-amber-400/20 text-amber-300" : "bg-[#FAF8F4] text-stone-500"
+              )}
+            >
+              {uploadsSummary?.total ?? userUploads.length}
+            </span>
+          </button>
+        </div>
+
+        {activeTab === "uploads" ? (
+          <div className="space-y-4">
+            {/* User Uploads Summary KPIs */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+                    Uploaded Photos
+                  </p>
+                  <UserIcon className="w-4 h-4 text-[#B45309]" />
+                </div>
+                <p className="text-2xl font-black text-[#141210] mt-1 tabular-nums">
+                  {uploadsSummary?.total ?? userUploads.length}
+                </p>
+                <p className="text-[10.5px] text-stone-400 font-medium">Read-only preview</p>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-[#E7E5E0] p-4 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+                    Storage Used
+                  </p>
+                  <HardDrive className="w-4 h-4 text-stone-500" />
+                </div>
+                <p className="text-2xl font-black text-[#141210] mt-1 tabular-nums">
+                  {formatBytes(uploadsSummary?.total_bytes ?? 0)}
+                </p>
+                <p className="text-[10.5px] text-stone-400 font-medium">Private custom folder</p>
+              </div>
+
+              <div
+                className={cn(
+                  "bg-white rounded-2xl border p-4 shadow-2xs",
+                  (uploadsSummary?.missing_files ?? 0) > 0
+                    ? "border-rose-300 ring-1 ring-rose-500/10"
+                    : "border-[#E7E5E0]"
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">
+                    Missing Files
+                  </p>
+                  <AlertTriangle
+                    className={cn(
+                      "w-4 h-4",
+                      (uploadsSummary?.missing_files ?? 0) > 0 ? "text-rose-600" : "text-emerald-600"
+                    )}
+                  />
+                </div>
+                <p
+                  className={cn(
+                    "text-2xl font-black mt-1 tabular-nums",
+                    (uploadsSummary?.missing_files ?? 0) > 0 ? "text-rose-600" : "text-emerald-700"
+                  )}
+                >
+                  {uploadsSummary?.missing_files ?? 0}
+                </p>
+                <p className="text-[10.5px] text-stone-400 font-medium">Broken disk references</p>
+              </div>
+            </div>
+
+            {/* Search Bar */}
+            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-3.5 shadow-2xs flex items-center gap-3">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={uploadSearch}
+                  onChange={(e) => setUploadSearch(e.target.value)}
+                  placeholder="Search vehicle name, color, or user name/email/phone..."
+                  className="w-full h-9.5 pl-9 pr-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-medium text-[#141210] placeholder:text-stone-400 focus:outline-none focus:border-[#B45309]"
+                />
+              </div>
+              <span className="hidden sm:inline-flex items-center px-2.5 h-8 rounded-lg bg-stone-100 border border-stone-200 text-[10.5px] font-bold text-stone-600 shrink-0">
+                View Only
+              </span>
+            </div>
+
+            {!loading && filteredUploads.length === 0 && (
+              <div className="bg-white rounded-2xl border border-[#E7E5E0] p-12 text-center space-y-2">
+                <div className="w-12 h-12 rounded-2xl bg-[#FAF8F4] border border-[#E7E5E0] mx-auto flex items-center justify-center text-stone-400">
+                  <UserIcon className="w-5 h-5" />
+                </div>
+                <p className="text-sm font-black text-[#141210]">
+                  {userUploads.length === 0 ? "No user-uploaded photos yet" : "No matching uploads found"}
+                </p>
+                <p className="text-xs text-stone-500">
+                  {userUploads.length === 0
+                    ? "Custom photos uploaded privately by users for their vehicles will appear here for inspection."
+                    : "Try clearing your search query."}
+                </p>
+              </div>
+            )}
+
+            {filteredUploads.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                {filteredUploads.map((item) => {
+                  const title = [item.maker, item.model, item.year].filter(Boolean).join(" ") || `Vehicle #${item.id}`;
+                  return (
+                    <div
+                      key={item.id}
+                      className={cn(
+                        "bg-white rounded-2xl border overflow-hidden shadow-2xs flex flex-col",
+                        item.file_exists ? "border-[#E7E5E0]" : "border-rose-300 ring-1 ring-rose-500/10"
+                      )}
+                    >
+                      <div
+                        className="relative h-40 border-b border-[#EFEAE0] flex items-center justify-center p-3 group"
+                        style={CHECKER_STYLE}
+                      >
+                        {item.file_exists && item.image_url ? (
+                          <>
+                            <img
+                              src={item.image_url}
+                              alt={title}
+                              className="max-h-full max-w-full object-contain cursor-zoom-in"
+                              loading="lazy"
+                              onClick={() => setPreviewUpload(item)}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setPreviewUpload(item)}
+                              className="absolute bottom-2 right-2 w-7 h-7 rounded-lg bg-[#141210]/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                              title="Inspect full size"
+                            >
+                              <ZoomIn className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        ) : (
+                          <div className="text-center text-rose-600 space-y-1">
+                            <AlertTriangle className="w-6 h-6 mx-auto" />
+                            <p className="text-[11px] font-bold">File missing on disk</p>
+                          </div>
+                        )}
+
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full border border-stone-200 bg-white/95 text-stone-700 text-[10px] font-bold">
+                          User Upload
+                        </span>
+
+                        {item.color && (
+                          <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-white/95 border border-[#E7E5E0] text-[10px] font-bold text-stone-600 max-w-[110px] truncate">
+                            {item.color}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="p-3.5 flex-1 flex flex-col gap-2">
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-black text-[#141210] truncate" title={title}>
+                            {title}
+                          </h3>
+                          {item.user && (
+                            <p className="text-[11px] font-semibold text-[#B45309] truncate mt-0.5">
+                              {item.user.name}
+                              {item.user.email || item.user.phone
+                                ? ` · ${item.user.email || item.user.phone}`
+                                : ""}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between text-[10.5px] font-semibold text-stone-500 pt-2 mt-auto border-t border-stone-100 tabular-nums">
+                          <span>
+                            {item.width && item.height ? `${item.width}×${item.height}` : "—"}
+                            {item.extension ? ` · ${item.extension.toUpperCase()}` : ""}
+                          </span>
+                          <span>{item.file_exists ? formatBytes(item.file_size) : "0 B"}</span>
+                        </div>
+
+                        {item.updated_at && (
+                          <p className="text-[10px] text-stone-400 font-medium tabular-nums">
+                            Updated {new Date(item.updated_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+        <>
 
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -781,7 +1036,69 @@ export default function AdminVehicleCatalogPage() {
             })}
           </div>
         )}
+        </>
+        )}
       </div>
+
+      {/* Full-size User Upload Preview Modal (Read-only) */}
+      {previewUpload && previewUpload.image_url && (
+        <div
+          className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewUpload(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-[#E7E5E0] shadow-2xl max-w-2xl w-full overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-black text-[#141210] truncate">
+                  {[previewUpload.maker, previewUpload.model, previewUpload.year].filter(Boolean).join(" ") || `Vehicle #${previewUpload.id}`}
+                </h3>
+                <p className="text-[11px] text-stone-500 truncate">
+                  Uploaded by{" "}
+                  <span className="font-bold text-[#141210]">
+                    {previewUpload.user?.name || "Unknown user"}
+                  </span>
+                  {previewUpload.user?.email || previewUpload.user?.phone
+                    ? ` (${previewUpload.user.email || previewUpload.user.phone})`
+                    : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewUpload(null)}
+                className="w-8 h-8 rounded-lg hover:bg-stone-100 flex items-center justify-center text-stone-500 cursor-pointer"
+                aria-label="Close preview"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div
+              className="p-6 flex items-center justify-center min-h-[280px] max-h-[65vh]"
+              style={CHECKER_STYLE}
+            >
+              <img
+                src={previewUpload.image_url}
+                alt={[previewUpload.maker, previewUpload.model].filter(Boolean).join(" ") || "Vehicle photo"}
+                className="max-h-[55vh] max-w-full object-contain"
+              />
+            </div>
+            <div className="px-5 py-3 border-t border-stone-100 flex items-center justify-between gap-3 flex-wrap">
+              <p className="text-[11px] text-stone-500 font-medium tabular-nums">
+                {previewUpload.width && previewUpload.height
+                  ? `${previewUpload.width}×${previewUpload.height}px`
+                  : "Unknown size"}{" "}
+                · {formatBytes(previewUpload.file_size)}
+                {previewUpload.color ? ` · ${previewUpload.color}` : ""}
+              </p>
+              <span className="px-2.5 py-1 rounded-lg bg-stone-100 border border-stone-200 text-[10.5px] font-bold text-stone-600">
+                Read-only preview
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Full-size Preview Modal */}
       {previewItem && previewItem.image_url && (

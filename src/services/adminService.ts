@@ -233,6 +233,38 @@ export interface VehicleCatalogResponse {
   items: VehicleCatalogItem[];
 }
 
+export interface UserVehicleUploadItem {
+  id: number;
+  maker: string | null;
+  model: string | null;
+  year: number | null;
+  color: string | null;
+  vehicle_class: string | null;
+  image_url: string | null;
+  file_exists: boolean;
+  file_size: number;
+  extension: string | null;
+  width: number | null;
+  height: number | null;
+  user: {
+    id: number;
+    name: string;
+    email: string | null;
+    phone: string | null;
+  } | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface UserVehicleUploadsResponse {
+  summary: {
+    total: number;
+    missing_files: number;
+    total_bytes: number;
+  };
+  items: UserVehicleUploadItem[];
+}
+
 export const adminService = {
   async getOverview(): Promise<AdminOverviewData> {
     const res = await apiClient.get<ApiResponse<AdminOverviewData>>("/admin/overview");
@@ -381,11 +413,19 @@ export const adminService = {
       {
         params: {
           ...(params?.q ? { q: params.q } : {}),
-          ...(params?.source && params.source !== "all" ? { source: params.source } : {}),
-          ...(params?.year && params.year !== "all" ? { year: params.year } : {}),
+          ...(params?.source && params?.source !== "all" ? { source: params.source } : {}),
+          ...(params?.year && params?.year !== "all" ? { year: params.year } : {}),
           ...(params?.missing ? { missing: 1 } : {}),
         },
       }
+    );
+    return res.data.data;
+  },
+
+  async getUserVehicleUploads(q?: string): Promise<UserVehicleUploadsResponse> {
+    const res = await apiClient.get<ApiResponse<UserVehicleUploadsResponse>>(
+      "/admin/vehicle-catalog/user-uploads",
+      { params: q ? { q } : undefined }
     );
     return res.data.data;
   },
