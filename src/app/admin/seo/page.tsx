@@ -23,6 +23,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 const EMPTY_SEO: SeoScriptsConfig = {
@@ -170,7 +171,10 @@ export default function AdminSeoPage() {
       }
     >
       {/* Tabs */}
-      <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white border border-[#E7E5E0] shadow-2xs overflow-x-auto max-w-full">
+      <ScrollFadeRow
+        className="inline-flex rounded-2xl bg-white border border-[#E7E5E0] shadow-2xs max-w-full overflow-hidden"
+        scrollClassName="inline-flex items-center gap-1 p-1"
+      >
         {[
           { key: "global" as TabKey, label: "Global SEO", icon: Globe },
           { key: "pages" as TabKey, label: "Static Pages SEO", icon: FileText },
@@ -196,7 +200,7 @@ export default function AdminSeoPage() {
             </button>
           );
         })}
-      </div>
+      </ScrollFadeRow>
 
       {error && (
         <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">

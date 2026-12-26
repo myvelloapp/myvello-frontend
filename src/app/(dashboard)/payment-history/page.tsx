@@ -53,6 +53,7 @@ import { getSubscriptionVisualTheme } from "@/lib/subscriptionBrands";
 import { BankLogo } from "@/components/ui/BankLogo";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { PaymentHistoryTableSkeleton } from "@/components/account/PaymentHistorySkeleton";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
@@ -925,7 +926,10 @@ export default function PaymentHistoryPage({
           )}
 
           {/* Unified Module Filter Strip (All | EMI | Subscriptions + Future Modules) */}
-          <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white">
+          <ScrollFadeRow
+            className="border-b border-slate-100 bg-white"
+            scrollClassName="px-4 sm:px-5 pt-3 pb-2.5 flex items-center gap-1.5"
+          >
             {[
               { key: "all", label: "All Payments" },
               ...availableModules,
@@ -966,7 +970,7 @@ export default function PaymentHistoryPage({
                 </button>
               );
             })}
-          </div>
+          </ScrollFadeRow>
 
           {/* Desktop Unified Toolbar */}
           <div className="hidden sm:flex px-5 py-3.5 border-b border-slate-100 flex-wrap items-center justify-between gap-3 bg-white">

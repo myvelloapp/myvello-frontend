@@ -30,6 +30,7 @@ import {
   Menu,
   Receipt,
 } from "@/components/icons/SolarIcons";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 declare global {
@@ -357,7 +358,10 @@ function BillingContent() {
           {/* Unified Pure-White Tabbed Card (Adapts to active workspace module theme!) */}
           <div className={cn("bg-white rounded-[22px] border", theme.cardShell)}>
             {/* Signature Pill Tabs Header inside the White Card */}
-            <div className="px-4 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 overflow-x-auto no-scrollbar">
+            <ScrollFadeRow
+              className="border-b border-slate-100"
+              scrollClassName="px-4 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
+            >
               <div
                 role="tablist"
                 aria-label="Account sections"
@@ -395,7 +399,7 @@ function BillingContent() {
                   <span>Plan &amp; Billing</span>
                 </span>
               </div>
-            </div>
+            </ScrollFadeRow>
 
             {/* Tab Content Body */}
             <div className="p-4 sm:p-6 space-y-6">

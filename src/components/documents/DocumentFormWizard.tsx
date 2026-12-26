@@ -80,6 +80,7 @@ import type {
   DocumentPresetType,
   DocumentValidityMode,
 } from "@/types/document";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 const CameraScannerModal = dynamic(
@@ -2991,7 +2992,7 @@ export function DocumentFormWizard() {
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-[#FFFDF8]">
               {stagedFiles.length > 1 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                <ScrollFadeRow className="flex items-center gap-1.5 pb-1">
                   {stagedFiles.map((f, idx) => (
                     <button
                       key={f.id}
@@ -3007,7 +3008,7 @@ export function DocumentFormWizard() {
                       {f.role.toUpperCase()} ({idx + 1})
                     </button>
                   ))}
-                </div>
+                </ScrollFadeRow>
               )}
 
               {activePreviewStaged ? (

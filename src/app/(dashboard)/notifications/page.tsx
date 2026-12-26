@@ -28,6 +28,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/context/ToastContext";
 import { familyService } from "@/services/familyService";
 import { NotificationItem } from "@/services/notificationService";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 function ClearReadConfirmModal({
@@ -616,7 +617,10 @@ function NotificationsPageContent() {
             )}
           >
             {/* Filter Tabs Row (Exact 1:1 Pill Tabs matching EMI Detail & My Groups) */}
-            <div className="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 overflow-x-auto no-scrollbar">
+            <ScrollFadeRow
+              className="border-b border-slate-100"
+              scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
+            >
               <div
                 role="tablist"
                 aria-label="Filter reminders by category"
@@ -709,7 +713,7 @@ function NotificationsPageContent() {
                   );
                 })}
               </div>
-            </div>
+            </ScrollFadeRow>
 
             {/* Minimal Feed List */}
             {filteredNotifications.length === 0 ? (

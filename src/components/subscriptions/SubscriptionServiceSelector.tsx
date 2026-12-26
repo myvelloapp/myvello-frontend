@@ -10,6 +10,7 @@ import {
   type SubscriptionCatalogItem,
 } from "@/lib/subscriptionCatalog";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 interface SubscriptionServiceSelectorProps {
@@ -104,7 +105,7 @@ export function SubscriptionServiceSelector({
     active: SubscriptionCatalogGroup,
     onSelect: (g: SubscriptionCatalogGroup) => void
   ) => (
-    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+    <ScrollFadeRow className="flex items-center gap-1.5 pb-0.5">
       {SUBSCRIPTION_CATALOG_GROUPS.map((grp) => {
         const isActive = active === grp;
         return (
@@ -123,7 +124,7 @@ export function SubscriptionServiceSelector({
           </button>
         );
       })}
-    </div>
+    </ScrollFadeRow>
   );
 
   return (

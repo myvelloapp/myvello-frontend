@@ -74,6 +74,7 @@ import type {
   VehicleDocType,
   VehicleDocumentItem,
 } from "@/types/vehicle";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 type DetailTab = "documents" | "specs";
@@ -1143,7 +1144,10 @@ export default function VehicleDetailPage() {
         {/* Unified 2-Tab Card (Same max-w-[1240px] width on every tab — exact EMI continuity!) */}
         <div className="mt-3.5 sm:mt-5 bg-white rounded-[24px] border border-[#F7E5E9] shadow-[0_4px_24px_-6px_rgba(74,13,29,0.08)] overflow-hidden">
           {/* Tab Strip */}
-          <div className="px-4 sm:px-6 pt-3 border-b border-[#FCEEF1] flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <ScrollFadeRow
+            className="border-b border-[#FCEEF1]"
+            scrollClassName="px-4 sm:px-6 pt-3 flex items-center gap-2"
+          >
             <button
               type="button"
               onClick={() => setActiveTab("documents")}
@@ -1174,7 +1178,7 @@ export default function VehicleDetailPage() {
               <ShieldCheck className="w-4 h-4" />
               <span>Specs &amp; Alerts</span>
             </button>
-          </div>
+          </ScrollFadeRow>
 
           {/* Tab 1: Vehicle Papers Checklist */}
           {activeTab === "documents" && (

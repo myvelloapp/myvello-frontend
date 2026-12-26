@@ -23,6 +23,7 @@ import {
   getVehicleDisplayTitle,
 } from "@/lib/vehicles/presets";
 import type { Vehicle, VehicleDocType, VehicleDocumentItem } from "@/types/vehicle";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 interface InspectionSlide {
@@ -482,8 +483,9 @@ export function VehicleInspectionViewer({
       {/* Quick One-Tap Paper Tabs */}
       <nav
         aria-label="Vehicle papers"
-        className="px-3.5 sm:px-6 py-2.5 border-b border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0"
+        className="border-b border-white/10 shrink-0"
       >
+        <ScrollFadeRow scrollClassName="px-3.5 sm:px-6 py-2.5 flex items-center gap-2">
         {orderedDocs.map((doc, idx) => {
           const meta = VEHICLE_DOC_META[doc.doc_type];
           const expiry = getExpiryDateForDoc(vehicle, doc);
@@ -529,6 +531,7 @@ export function VehicleInspectionViewer({
             </button>
           );
         })}
+        </ScrollFadeRow>
       </nav>
 
       {/* Center One-by-One Slide Area (Supports Click-to-Zoom at Spot, Drag-to-Pan, Wheel Zoom & Pinch-to-Zoom) */}

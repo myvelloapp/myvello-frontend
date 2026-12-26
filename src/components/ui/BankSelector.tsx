@@ -18,6 +18,7 @@ import {
   findBank,
 } from "@/lib/banks";
 import { BankLogo } from "@/components/ui/BankLogo";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 const CATEGORY_SHORT_LABELS: Record<BankCategory, string> = {
@@ -150,7 +151,7 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
     activeCategory: BankCategory,
     onSelect: (category: BankCategory) => void
   ) => (
-    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+    <ScrollFadeRow className="flex items-center gap-1.5 pb-0.5">
       {BANK_CATEGORIES.map((cat) => {
         const isActive = activeCategory === cat;
         return (
@@ -169,7 +170,7 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
           </button>
         );
       })}
-    </div>
+    </ScrollFadeRow>
   );
 
   // If non-INR currency, provide a sleek direct manual input without Indian bank list

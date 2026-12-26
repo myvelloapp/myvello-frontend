@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 interface SubTransaction {
@@ -155,7 +156,7 @@ export default function AdminSubscriptionsPage() {
       </div>
 
       {/* Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <ScrollFadeRow className="flex items-center gap-1.5 pb-0.5">
         {STATUS_PILLS.map((pill) => {
           const active = statusFilter === pill.key;
           return (
@@ -174,7 +175,7 @@ export default function AdminSubscriptionsPage() {
             </button>
           );
         })}
-      </div>
+      </ScrollFadeRow>
 
       {error && (
         <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">

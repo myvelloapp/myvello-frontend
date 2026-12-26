@@ -10,6 +10,7 @@ import { ProfileHeroCard } from "@/components/account/ProfileHeroCard";
 import { AccountSkeleton } from "@/components/account/AccountSkeleton";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 import SettingsPage from "@/app/(dashboard)/settings/page";
 import PaymentHistoryPage from "@/app/(dashboard)/payment-history/page";
@@ -132,7 +133,10 @@ function AccountContent() {
           )}
         >
           {/* Signature Pill Tabs Header inside the White Card (Settings First, History Second) */}
-          <div className="px-4 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 overflow-x-auto no-scrollbar">
+          <ScrollFadeRow
+            className="border-b border-slate-100"
+            scrollClassName="px-4 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
+          >
             <div
               role="tablist"
               aria-label="Account sections"
@@ -201,7 +205,7 @@ function AccountContent() {
               </Link>
               )}
             </div>
-          </div>
+          </ScrollFadeRow>
 
           {/* Embedded Tab Views (Lazy-mounted on demand, instant 0ms switch once loaded) */}
           {isSettingsMounted && (

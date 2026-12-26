@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { ShieldCheck } from "@/components/icons/SolarIcons";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 const AUTH_PILLS = [
@@ -474,7 +475,7 @@ export default function AdminUsersPage() {
         )}
 
         {/* Auth Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <ScrollFadeRow className="flex items-center gap-1.5 pb-0.5">
           {AUTH_PILLS.map((pill) => {
             const active = authFilter === pill.key;
             return (
@@ -496,7 +497,7 @@ export default function AdminUsersPage() {
               </button>
             );
           })}
-        </div>
+        </ScrollFadeRow>
       </div>
 
       {error && (

@@ -65,6 +65,7 @@ import {
   type ScannedSubscriptionDraft,
 } from "@/lib/omniParser";
 import { formatCurrency } from "@/lib/formatters";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 import type { BillingCycle, Subscription } from "@/types/subscription";
 
@@ -1318,7 +1319,7 @@ export function SubscriptionFormWizard({
 
                     {/* Preset Official Plans Bar (only if matched service has plans) */}
                     {matchedCatalog?.plans && matchedCatalog.plans.length > 0 && (
-                      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                      <ScrollFadeRow className="flex items-center gap-1.5 pb-1">
                         {matchedCatalog.plans.map((plan) => {
                           const planCurr = plan.currency || "INR";
                           const sym = planCurr === "USD" ? "$" : "₹";
@@ -1356,7 +1357,7 @@ export function SubscriptionFormWizard({
                             </button>
                           );
                         })}
-                      </div>
+                      </ScrollFadeRow>
                     )}
 
                     <div className="bg-white rounded-[20px] border border-violet-100/80 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)] divide-y divide-slate-100">

@@ -49,6 +49,7 @@ import {
   normalizeGroupFeatures,
 } from "@/lib/groupFeatures";
 import { formatCurrency } from "@/lib/formatters";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 type GroupSortMode = "updated" | "name" | "members" | "amount";
@@ -558,7 +559,10 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
             )}
           >
             {/* Filter Tabs Row (Horizontally scrollable on mobile) */}
-            <div className="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 overflow-x-auto no-scrollbar">
+            <ScrollFadeRow
+              className="border-b border-slate-100"
+              scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
+            >
               <div
                 role="tablist"
                 aria-label="Filter groups by feature"
@@ -660,7 +664,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                   );
                 })}
               </div>
-            </div>
+            </ScrollFadeRow>
 
             {/* Section Sub-Header & Search / Sort Controls */}
             <div className="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-slate-100/80 space-y-2.5">

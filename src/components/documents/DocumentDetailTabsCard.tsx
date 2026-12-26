@@ -29,6 +29,7 @@ import {
 } from "@/lib/documents/presets";
 import { formatReminderTimeDisplay } from "@/lib/reminderTimes";
 import type { DocumentFileMeta, VaultDocument } from "@/types/document";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 type DocumentDetailTab = "preview" | "files" | "details";
@@ -206,7 +207,10 @@ export function DocumentDetailTabsCard({
   return (
     <div className="w-full bg-white rounded-[22px] border border-amber-100/90 shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)] overflow-hidden">
       {/* Unified Pill Tab Bar (exact match to EmiDetailTabsCard in amber theme) */}
-      <div className="px-3.5 sm:px-6 pt-3.5 pb-3 border-b border-slate-100 overflow-x-auto no-scrollbar">
+      <ScrollFadeRow
+        className="border-b border-slate-100"
+        scrollClassName="px-3.5 sm:px-6 pt-3.5 pb-3"
+      >
         <div role="tablist" aria-label="Document details tabs" className="inline-flex items-center gap-1.5">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
@@ -240,14 +244,14 @@ export function DocumentDetailTabsCard({
             );
           })}
         </div>
-      </div>
+      </ScrollFadeRow>
 
       {/* TAB 1: DOCUMENT PREVIEW */}
       {activeTab === "preview" && (
         <div className="w-full min-h-[480px] p-4 sm:p-6 space-y-3.5 animate-fade-in">
           {/* File Switcher Strip when multiple active files exist */}
           {currentFiles.length > 1 && (
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <ScrollFadeRow className="flex items-center gap-2 pb-1">
               {currentFiles.map((f) => {
                 const isSelected = activeFile?.id === f.id;
                 return (
@@ -267,7 +271,7 @@ export function DocumentDetailTabsCard({
                   </button>
                 );
               })}
-            </div>
+            </ScrollFadeRow>
           )}
 
           {/* Encrypted Viewer Frame */}

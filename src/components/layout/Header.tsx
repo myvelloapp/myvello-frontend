@@ -32,6 +32,7 @@ import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { WorkspaceSwitcherMenu } from "@/components/layout/WorkspaceSwitcherMenu";
 import { familyService } from "@/services/familyService";
 import { NotificationItem, type NotificationFilter } from "@/services/notificationService";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 interface HeaderProps {
@@ -585,7 +586,10 @@ export function Header({
               </div>
 
               {/* Filter Pill Tabs (Exact 1:1 continuity with /notifications) */}
-              <div className="px-4 py-2 border-b border-slate-100 bg-white overflow-x-auto no-scrollbar">
+              <ScrollFadeRow
+                className="border-b border-slate-100 bg-white"
+                scrollClassName="px-4 py-2"
+              >
                 <div role="tablist" aria-label="Filter reminders" className="flex items-center gap-1.5">
                   {popoverTabs.map((tab) => {
                     const isActive = notifTab === tab.key;
@@ -672,7 +676,7 @@ export function Header({
                     );
                   })}
                 </div>
-              </div>
+              </ScrollFadeRow>
 
               {/* Reminders Feed List */}
               <div className="divide-y divide-slate-100 max-h-[390px] overflow-y-auto overscroll-contain bg-white">

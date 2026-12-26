@@ -19,6 +19,7 @@ import {
   formatReminderTimeDisplay,
   normalizeReminderTime,
 } from "@/lib/reminderTimes";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 import { ordinalDay, ScheduleWithBreakdown } from "./EmiDetailSections";
 
@@ -295,7 +296,10 @@ export function EmiDetailTabsCard({
       className="bg-white rounded-[22px] border border-emerald-100/90 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] overflow-hidden animate-emi-calendar-in"
     >
       {/* Top Tab Bar: Clean Pill Tabs (Matches My Groups filter bar for visual continuity) */}
-      <div className="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 overflow-x-auto no-scrollbar">
+      <ScrollFadeRow
+        className="border-b border-slate-100"
+        scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
+      >
         <div
           role="tablist"
           aria-label="Loan detail sections"
@@ -358,7 +362,7 @@ export function EmiDetailTabsCard({
             );
           })}
         </div>
-      </div>
+      </ScrollFadeRow>
 
       {/* TAB 1: PAYMENT SCHEDULE */}
       {activeTab === "schedule" && (

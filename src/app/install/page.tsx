@@ -21,6 +21,7 @@ import {
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
 type DeviceType = "ios" | "android";
@@ -188,7 +189,10 @@ export default function InstallPage() {
 
               {/* OS Selector Tabs */}
               <div className="pt-4 flex justify-center">
-                <div className="p-1 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center gap-1 overflow-x-auto max-w-full">
+                <ScrollFadeRow
+                  className="rounded-2xl bg-white border border-slate-200/80 shadow-xs max-w-full overflow-hidden"
+                  scrollClassName="p-1 flex items-center gap-1"
+                >
                   {devices.map((d) => {
                     const isSelected = selectedDevice === d.id;
                     const isUserDevice = currentDevice === d.id;
@@ -219,7 +223,7 @@ export default function InstallPage() {
                       </button>
                     );
                   })}
-                </div>
+                </ScrollFadeRow>
               </div>
             </div>
           </div>
