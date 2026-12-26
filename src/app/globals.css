@@ -277,10 +277,10 @@ body {
   }
 }
 
-/* Fixed Brand Gradient (SVG artwork matching updated brand aesthetic) */
+/* Fixed Brand Gradient (WebP optimized from embedded PNG artwork) */
 .bg-theme-gradient {
   background-color: #120b05;
-  background-image: url('/images/auth-gradient.svg');
+  background-image: url('/images/auth-gradient.webp');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
