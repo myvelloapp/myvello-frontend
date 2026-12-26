@@ -11,7 +11,7 @@ import React, {
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Layers as LucideLayers } from "lucide-react";
+import { Layers as LucideLayers, AlertCircle, Clock } from "lucide-react";
 import {
   Plus,
   LayoutList,
@@ -22,13 +22,11 @@ import {
   Search,
   X,
   Calendar,
-  Clock,
   ArrowUpRight,
   RotateCcw,
   Archive,
   ArchiveRestore,
   Trash2,
-  AlertCircle,
   Layers,
   SlidersHorizontal,
   CheckCircle2,

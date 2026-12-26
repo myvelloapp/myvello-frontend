@@ -4,14 +4,12 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import { Trash2, AlertCircle, Clock } from "lucide-react";
 import {
   Plus,
   ChevronLeft,
   ChevronRight,
   Calendar,
-  Clock,
-  AlertCircle,
   Check,
   RotateCcw,
   MoreHorizontal,

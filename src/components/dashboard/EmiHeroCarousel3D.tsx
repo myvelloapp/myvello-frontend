@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { Check, Clock, Plus, Calendar, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
+import { Clock } from "lucide-react";
+import { Check, Plus, Calendar, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
 import { NavEmiIcon } from "@/components/icons/NavIcons";
 import { NextEmiHeroData } from "@/services/emiService";
 import { formatCurrency } from "@/lib/formatters";
