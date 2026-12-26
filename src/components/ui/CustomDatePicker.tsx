@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -68,8 +69,9 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   const isAmber = theme === "amber";
   const isMaroon = theme === "maroon";
   const [isOpen, setIsOpen] = useState(false);
-  const [openUpwards, setOpenUpwards] = useState(false);
+  const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   // Initialize view month/year from current value or today
   const initialDate = useMemo(() => {
@@ -96,12 +98,14 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     }
   }, [value]);
 
-  // Handle outside click
+  // Handle outside click (including portal popover)
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
+      const target = e.target as Node;
+      if (containerRef.current?.contains(target) || popoverRef.current?.contains(target)) {
+        return;
       }
+      setIsOpen(false);
     };
     if (isOpen) {
       document.addEventListener("mousedown", handleOutsideClick);
@@ -109,18 +113,49 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     }
   }, [isOpen]);
 
-  // Auto-detect if floating popover should open upwards (only needed for default non-grouped popover)
+  // Compute floating portal position relative to trigger button (always on top, never clipped)
+  const updatePopoverPosition = useCallback(() => {
+    if (isGrouped || !containerRef.current || typeof window === "undefined") return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const menuW = Math.min(window.innerWidth - 24, 288);
+    const estH = 310;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const openUp = spaceBelow < estH && spaceAbove > spaceBelow;
+
+    const rawLeft = align === "right" ? rect.right - menuW : rect.left;
+    const left = Math.max(12, Math.min(window.innerWidth - menuW - 12, rawLeft));
+
+    setPopoverStyle(
+      openUp
+        ? {
+            position: "fixed",
+            width: menuW,
+            left,
+            bottom: Math.max(12, window.innerHeight - rect.top + 6),
+          }
+        : {
+            position: "fixed",
+            width: menuW,
+            left,
+            top: Math.max(12, rect.bottom + 6),
+          }
+    );
+  }, [isGrouped, align]);
+
   useEffect(() => {
-    if (!isGrouped && isOpen && containerRef.current && typeof window !== "undefined") {
-      const rect = containerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      if (spaceBelow < 320 && rect.top > spaceBelow) {
-        setOpenUpwards(true);
-      } else {
-        setOpenUpwards(false);
-      }
+    if (!isOpen || isGrouped) {
+      setPopoverStyle(null);
+      return;
     }
-  }, [isGrouped, isOpen]);
+    updatePopoverPosition();
+    window.addEventListener("scroll", updatePopoverPosition, true);
+    window.addEventListener("resize", updatePopoverPosition);
+    return () => {
+      window.removeEventListener("scroll", updatePopoverPosition, true);
+      window.removeEventListener("resize", updatePopoverPosition);
+    };
+  }, [isOpen, isGrouped, updatePopoverPosition]);
 
   // Navigate months
   const handlePrevMonth = () => {
@@ -690,7 +725,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
         </button>
       )}
 
-      {/* Calendar Drawer: Inline inside grouped card (matches Due Day / Tenure / Reminder drawers), or floating in default modal inputs */}
+      {/* Calendar Drawer: Inline inside grouped card (matches Due Day / Tenure / Reminder drawers), or floating portal always on top */}
       {isOpen &&
         (isGrouped ? (
           <div
@@ -698,27 +733,37 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               "px-4 pb-3.5 pt-2.5 border-t space-y-2.5 animate-dropdown-down",
               isMaroon
                 ? "border-[#F5D5DC] bg-[#FDF6F7]"
-                : "border-slate-100 bg-slate-50/60"
+                : isAmber
+                ? "border-amber-200/75 bg-[#FFFDF8]"
+                : isViolet
+                ? "border-violet-200/75 bg-[#FAF8FF]"
+                : "border-emerald-100/80 bg-[#F7FCF9]"
             )}
           >
             {renderCalendarContent()}
           </div>
         ) : (
-          <div
-            className={cn(
-              "absolute z-50 w-[min(calc(100vw-2.5rem),19rem)] sm:w-72 bg-slate-50/95 backdrop-blur-xs rounded-2xl border",
-              isMaroon
-                ? "border-[#F5D5DC] shadow-[0_12px_28px_-6px_rgba(74,13,29,0.16)]"
-                : "border-emerald-100/90 shadow-[0_12px_28px_-6px_rgba(2,54,27,0.14)]",
-              "p-3.5 space-y-2.5 animate-dropdown-down",
-              align === "right"
-                ? "right-0 left-auto"
-                : "right-0 sm:right-auto left-auto sm:left-0",
-              openUpwards ? "bottom-full mb-1.5" : "top-full mt-1.5"
-            )}
-          >
-            {renderCalendarContent()}
-          </div>
+          popoverStyle &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              ref={popoverRef}
+              style={popoverStyle}
+              className={cn(
+                "z-[9999] rounded-2xl border p-3.5 space-y-2.5 animate-in fade-in zoom-in-95 duration-150",
+                isMaroon
+                  ? "bg-[#FDF6F7] border-[#F5D5DC] shadow-[0_14px_34px_-8px_rgba(74,13,29,0.22)]"
+                  : isAmber
+                  ? "bg-[#FFFDF8] border-amber-200/90 shadow-[0_14px_34px_-8px_rgba(120,53,15,0.22)]"
+                  : isViolet
+                  ? "bg-[#FAF8FF] border-violet-200/90 shadow-[0_14px_34px_-8px_rgba(46,16,101,0.22)]"
+                  : "bg-[#F7FCF9] border-emerald-200/90 shadow-[0_14px_34px_-8px_rgba(2,54,27,0.18)]"
+              )}
+            >
+              {renderCalendarContent()}
+            </div>,
+            document.body
+          )
         ))}
     </div>
   );
