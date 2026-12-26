@@ -1,31 +1,41 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { setVapidDetails, sendNotification } from "web-push";
 
-const VAPID_PUBLIC_KEY =
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
-  "BFgkbj5k7-sHNUp5bxltVu6ishLE2Ui99kJJ-r8wB-fqNhdJeBbI_yrTfVNyBqcP9AmUrAoDv0VuccXTl-IZjTQ";
-
-const VAPID_PRIVATE_KEY =
-  process.env.VAPID_PRIVATE_KEY || "VsAytfTayC2Rqxr9L8_rn6BEAM3VwWEiYAvC54yJ8Vw";
-
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:support@myvello.app";
-
-const RELAY_SECRET = process.env.PUSH_RELAY_SECRET || "myvello_push_secret_2026_secure";
-
-setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+function safeSecretEquals(provided: unknown, expected: string): boolean {
+  if (typeof provided !== "string" || !provided || !expected) return false;
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export async function POST(req: Request) {
   try {
+    const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
+    const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "";
+    const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:support@myvello.app";
+    const RELAY_SECRET = process.env.PUSH_RELAY_SECRET || "";
+
+    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !RELAY_SECRET) {
+      return NextResponse.json(
+        { success: false, error: "Push relay is not configured" },
+        { status: 503 }
+      );
+    }
+
     const body = await req.json();
     const { secret, subscriptions, subscription, payload } = body;
 
-    // Secure handshake between Hostinger backend and Vercel Next.js
-    if (secret !== RELAY_SECRET) {
+    // Constant-time secure handshake between Hostinger backend and Vercel Next.js
+    if (!safeSecretEquals(secret, RELAY_SECRET)) {
       return NextResponse.json(
         { success: false, error: "Unauthorized push relay request" },
         { status: 401 }
       );
     }
+
+    setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
     const subsList: any[] = [];
     if (Array.isArray(subscriptions)) {
