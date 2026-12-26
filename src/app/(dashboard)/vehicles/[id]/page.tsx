@@ -843,10 +843,10 @@ export default function VehicleDetailPage() {
             <button
               type="button"
               onClick={handleClosePopup}
-              aria-label="Back to Garage"
-              className="lg:hidden w-9 h-9 rounded-full bg-white border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center shrink-0 cursor-pointer shadow-2xs active:scale-95"
+              aria-label="Back to previous page"
+              className="lg:hidden w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 text-[#4A0D1D] shadow-[0_4px_14px_-4px_rgba(74,13,29,0.14)] flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 touch-manipulation"
             >
-              <ChevronLeft className="w-4.5 h-4.5" />
+              <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
             </button>
 
             <div className="flex items-center gap-2.5 min-w-0">
