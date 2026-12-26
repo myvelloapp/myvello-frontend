@@ -8,13 +8,13 @@ import {
   HeartPulseIcon as HeartPulse,
   Home2Icon as Home,
   SquareAcademicCapIcon as GraduationCap,
-  HandHeartIcon as HeartHandshake,
+  ShieldIcon as Shield,
   SmileCircleIcon as Baby,
   Book2Icon as BookOpen,
   LockKeyholeIcon as Lock,
   BillListIcon as ReceiptText,
 } from "@solar-icons/react/linear";
-import { Shield } from "@/components/icons/SolarIcons";
+import { HeartHandshake } from "lucide-react";
 import { documentService } from "@/services/documentService";
 import { getPresetMeta } from "@/lib/documents/presets";
 import type { DocumentFileMeta } from "@/types/document";
