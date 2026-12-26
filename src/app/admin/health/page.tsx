@@ -5,9 +5,11 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { adminService, AdminHealthData } from "@/services/adminService";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   ExternalLink,
+  Globe,
   HardDrive,
   RefreshCw,
   Search,
@@ -66,14 +68,12 @@ export default function AdminHealthPage() {
     load();
   }, []);
 
-  const cseLimit = data?.integrations.google_cse_daily_limit || 95;
-  const cseUsed = data?.integrations.google_cse_used_today || 0;
-  const cseRemaining =
-    data?.integrations.google_cse_remaining_today ?? Math.max(0, cseLimit - cseUsed);
-  const csePct = Math.min(100, Math.round((cseUsed / Math.max(1, cseLimit)) * 100));
-
   const serperBalance = data?.integrations.serper_balance ?? null;
   const serperDashboardUrl = data?.integrations.serper_dashboard_url || "https://serper.dev/dashboard";
+  const serperLowThreshold = data?.integrations.serper_low_credit_threshold ?? 200;
+  const serperLow = serperBalance !== null && serperBalance < serperLowThreshold;
+  const serperDepleted = serperBalance !== null && serperBalance <= 0;
+  const wikimediaFallbackEnabled = Boolean(data?.integrations.wikimedia_fallback_enabled);
 
   const diskTotal = data?.storage.disk_total_bytes ?? null;
   const diskUsed = data?.storage.disk_used_bytes ?? 0;
@@ -222,84 +222,50 @@ export default function AdminHealthPage() {
             </div>
           </div>
 
-          {/* 3. Image Search Fallback Pipeline (1. Google CSE -> 2. Serper.dev) */}
+          {/* 3. Image Search Pipeline (1. Serper.dev -> 2. Wikimedia Commons Fallback) */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-stretch gap-3">
-            {/* Google CSE Detailed Card */}
-            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200/80 text-[#4285F4] flex items-center justify-center shrink-0">
-                    <Sparkles className="w-4.5 h-4.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-black text-[#141210] truncate">1. Google Custom Search (CSE)</h2>
-                    <p className="text-[11px] text-stone-500 font-medium">Primary image search (95/day free reset)</p>
-                  </div>
-                </div>
-                <StatusBadge ok={Boolean(data.integrations.google_cse_configured)} okLabel="Active" badLabel="Optional / Off" />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-end justify-between">
-                  <div>
-                    <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Remaining Today</p>
-                    <p className="text-2xl font-black text-[#141210] tabular-nums leading-tight">
-                      {cseRemaining} <span className="text-xs font-bold text-stone-400">of {cseLimit} left</span>
-                    </p>
-                  </div>
-                  <span className="text-xs font-extrabold text-[#4285F4] tabular-nums">{cseUsed} used ({csePct}%)</span>
-                </div>
-                <div className="h-2.5 rounded-full bg-stone-100 overflow-hidden">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all",
-                      csePct >= 85 ? "bg-rose-500" : csePct >= 60 ? "bg-amber-500" : "bg-[#4285F4]"
-                    )}
-                    style={{ width: `${csePct}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100">
-                <span className="text-stone-500 font-medium">Resets daily at midnight (safe buffer under 100/day)</span>
-                <a
-                  href="https://console.cloud.google.com/apis/dashboard"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-extrabold text-[#4285F4] hover:underline"
-                >
-                  <span>GCP Console</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
-
-            <div className="hidden lg:flex items-center justify-center text-stone-300">
-              <div className="flex flex-col items-center gap-1">
-                <ArrowRight className="w-5 h-5" />
-                <span className="text-[9.5px] font-bold uppercase tracking-wider">Fallback</span>
-              </div>
-            </div>
-
-            {/* Serper.dev Detailed Card */}
-            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs space-y-3.5">
+            {/* Serper.dev Primary Card */}
+            <div
+              className={cn(
+                "bg-white rounded-2xl border p-5 shadow-2xs space-y-3.5",
+                serperDepleted
+                  ? "border-rose-300 ring-1 ring-rose-500/15"
+                  : serperLow
+                  ? "border-amber-300 ring-1 ring-amber-500/15"
+                  : "border-[#E7E5E0]"
+              )}
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-[#B45309] flex items-center justify-center shrink-0">
                     <Search className="w-4.5 h-4.5" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-black text-[#141210] truncate">2. Serper.dev (Google Images)</h2>
-                    <p className="text-[11px] text-stone-500 font-medium">Fallback after Google CSE 95/day free limit</p>
+                    <h2 className="text-sm font-black text-[#141210] truncate">1. Serper.dev (Google Images)</h2>
+                    <p className="text-[11px] text-stone-500 font-medium">Primary image search (cached globally after first fetch)</p>
                   </div>
                 </div>
                 <StatusBadge ok={Boolean(data.integrations.serper_configured)} okLabel="Active" badLabel="Missing Key" />
               </div>
 
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0]">
+                <div
+                  className={cn(
+                    "p-3 rounded-xl border",
+                    serperDepleted
+                      ? "bg-rose-50 border-rose-200"
+                      : serperLow
+                      ? "bg-amber-50 border-amber-200"
+                      : "bg-[#FAF8F4] border-[#E7E5E0]"
+                  )}
+                >
                   <p className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider">Remaining</p>
-                  <p className="text-xl font-black text-[#141210] mt-0.5 tabular-nums">
+                  <p
+                    className={cn(
+                      "text-xl font-black mt-0.5 tabular-nums",
+                      serperDepleted ? "text-rose-700" : serperLow ? "text-amber-800" : "text-[#141210]"
+                    )}
+                  >
                     {serperBalance !== null ? serperBalance.toLocaleString("en-IN") : "—"}
                   </p>
                   <p className="text-[10px] text-stone-400">Live credits</p>
@@ -320,10 +286,28 @@ export default function AdminHealthPage() {
                 </div>
               </div>
 
+              {serperLow && (
+                <div
+                  className={cn(
+                    "p-2.5 rounded-xl border text-[11px] font-semibold flex items-center gap-2",
+                    serperDepleted
+                      ? "bg-rose-50 border-rose-200 text-rose-700"
+                      : "bg-amber-50 border-amber-200 text-amber-800"
+                  )}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {serperDepleted
+                      ? "Serper credits exhausted. Top up credits or enable VEHICLE_ALLOW_WIKIMEDIA_FALLBACK=true."
+                      : `Low Serper balance (below ${serperLowThreshold} credits). Top up soon or keep Wikimedia fallback ready.`}
+                  </span>
+                </div>
+              )}
+
               <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100">
                 <span className="text-stone-500 font-medium">
                   {data.integrations.serper_rate_limit
-                    ? `Rate limit: ${data.integrations.serper_rate_limit} req/sec`
+                    ? `Rate limit: ${data.integrations.serper_rate_limit} req/sec · Cached 5 min`
                     : "Cached for 5 min to save calls"}
                 </span>
                 <a
@@ -333,6 +317,56 @@ export default function AdminHealthPage() {
                   className="inline-flex items-center gap-1 font-extrabold text-[#B45309] hover:text-[#92400E]"
                 >
                   <span>Open Dashboard</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+
+            <div className="hidden lg:flex items-center justify-center text-stone-300">
+              <div className="flex flex-col items-center gap-1">
+                <ArrowRight className="w-5 h-5" />
+                <span className="text-[9.5px] font-bold uppercase tracking-wider">Fallback</span>
+              </div>
+            </div>
+
+            {/* Wikimedia Commons Optional Fallback Card */}
+            <div className="bg-white rounded-2xl border border-[#E7E5E0] p-5 shadow-2xs flex flex-col justify-between space-y-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-stone-50 border border-stone-200 text-stone-600 flex items-center justify-center shrink-0">
+                    <Globe className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-black text-[#141210] truncate">2. Wikimedia Commons</h2>
+                    <p className="text-[11px] text-stone-500 font-medium">Optional free fallback when Serper has no results</p>
+                  </div>
+                </div>
+                <StatusBadge ok={wikimediaFallbackEnabled} okLabel="Enabled" badLabel="Off (Standby)" />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] space-y-1.5">
+                <p className="text-[11px] font-bold text-[#141210]">
+                  {wikimediaFallbackEnabled
+                    ? "Fallback active for unseen vehicles if Serper fails or returns empty."
+                    : "Standby mode to prioritize higher-quality studio photos from Serper.dev."}
+                </p>
+                <p className="text-[10.5px] text-stone-500">
+                  Controlled via <span className="font-mono font-bold text-stone-700">VEHICLE_ALLOW_WIKIMEDIA_FALLBACK</span> in backend{" "}
+                  <span className="font-mono">.env</span>.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100">
+                <span className="text-stone-500 font-medium">
+                  Repeat models use 0 API calls (Global Cache: {data.storage.vehicle_catalog_count ?? 0})
+                </span>
+                <a
+                  href="https://commons.wikimedia.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-extrabold text-stone-600 hover:text-[#141210]"
+                >
+                  <span>Commons</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
