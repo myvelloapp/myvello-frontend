@@ -4,15 +4,13 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { Crown, Shield, User } from "lucide-react";
 import {
   X,
   LogOut,
   Smartphone,
-  User,
   ChevronDown,
   Download,
-  Crown,
-  Shield,
 } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/context/NotificationContext";

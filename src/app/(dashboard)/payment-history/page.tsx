@@ -12,23 +12,25 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  Clock,
+  Landmark,
+  ShieldCheck,
+  Zap,
+  Building2,
+  CreditCard,
+  Coins,
+} from "lucide-react";
+import {
   Download,
   CheckCircle2,
-  Clock,
   Search,
   X,
   Copy,
   Check,
   Printer,
   Receipt,
-  Landmark,
-  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
-  Zap,
-  Building2,
-  CreditCard,
-  Coins,
   Menu,
   ChevronRight,
   ArrowUpRight,

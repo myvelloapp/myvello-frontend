@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Calendar, Camera, ShieldCheck, Trash2, X } from "@/components/icons/SolarIcons";
+import { ShieldCheck } from "lucide-react";
+import { Calendar, Camera, Trash2, X } from "@/components/icons/SolarIcons";
 import {
   CrownIcon as Crown,
   LetterIcon as Mail,

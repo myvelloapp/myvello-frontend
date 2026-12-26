@@ -4,13 +4,12 @@ import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { Shield, Crown } from "lucide-react";
 import {
   Smartphone,
   Download,
   ChevronDown,
   LogOut,
-  Shield,
-  Crown,
   X,
 } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";

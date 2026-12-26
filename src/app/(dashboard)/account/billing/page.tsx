@@ -18,15 +18,17 @@ import { useToast } from "@/context/ToastContext";
 import { clearPostAuthRedirect } from "@/lib/postAuthRedirect";
 import {
   AlertCircle,
-  ArrowRight,
-  Check,
   CreditCard,
   Crown,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  ArrowRight,
+  Check,
   Infinity as InfinityIcon,
   Loader2,
   Menu,
   Receipt,
-  ShieldCheck,
 } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 

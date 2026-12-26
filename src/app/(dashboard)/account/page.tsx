@@ -3,7 +3,8 @@
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Crown, LogOut, Menu } from "@/components/icons/SolarIcons";
+import { Crown } from "lucide-react";
+import { LogOut, Menu } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BackButton } from "@/components/common/BackButton";
 import { ProfileHeroCard } from "@/components/account/ProfileHeroCard";
