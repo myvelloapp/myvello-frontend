@@ -37,12 +37,12 @@ export function LoginFormSkeleton() {
       aria-label="Loading login form"
     >
       {/* Logo skeleton */}
-      <div className="mb-6 flex justify-center">
+      <div className="mb-6">
         <div className="h-8 sm:h-9 w-32 rounded-xl bg-slate-200/80" />
       </div>
 
       {/* Heading skeleton */}
-      <div className="space-y-2 mb-6 flex flex-col items-center">
+      <div className="space-y-2 mb-6">
         <div className="h-7 sm:h-8 w-48 rounded-lg bg-slate-200/85" />
         <div className="h-7 sm:h-8 w-36 rounded-lg bg-slate-200/85" />
       </div>
@@ -273,12 +273,12 @@ export default function LoginPage() {
         ) : (
           <div className="relative z-10 w-full max-w-[340px] sm:max-w-[360px] mx-auto my-auto py-4">
             {/* Logo */}
-            <div className="mb-6 flex justify-center">
+            <div className="mb-6">
               <BrandLogo className="h-8 sm:h-9 w-auto" />
             </div>
 
             {/* Heading */}
-            <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-6 text-center">
+            <h1 className="text-2xl sm:text-[28px] font-black text-[#141210] tracking-tight leading-[1.2] mb-6">
               Welcome back to
               <br />
               your account
