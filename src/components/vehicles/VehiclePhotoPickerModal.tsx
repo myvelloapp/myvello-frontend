@@ -51,6 +51,7 @@ export function VehiclePhotoPickerModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [removeBgEnabled, setRemoveBgEnabled] = useState(true);
+  const [groundShadowEnabled, setGroundShadowEnabled] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progressStage, setProgressStage] = useState("");
   const [progressPct, setProgressPct] = useState(0);
@@ -122,10 +123,15 @@ export function VehiclePhotoPickerModal({
       const slug = `${queryMaker}-${queryModel}`.trim() || "vehicle";
       let outputFile: File;
       if (removeBgEnabled) {
-        outputFile = await removeVehicleBackground(blob, slug, (p) => {
-          setProgressStage(p.stage);
-          setProgressPct(p.percent);
-        });
+        outputFile = await removeVehicleBackground(
+          blob,
+          slug,
+          (p) => {
+            setProgressStage(p.stage);
+            setProgressPct(p.percent);
+          },
+          { addGroundShadow: groundShadowEnabled, cleanEdges: true }
+        );
       } else {
         setProgressPct(90);
         setProgressStage("Preparing original photo...");
@@ -286,18 +292,32 @@ export function VehiclePhotoPickerModal({
             </button>
           </div>
 
-          {/* Toggle AI BG Removal + Upload Own Photo */}
+          {/* Toggle AI BG Removal + Ground Shadow + Upload Own Photo */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white border border-[#F7E5E9] px-3.5 py-2.5">
-            <label className="inline-flex items-center gap-2 text-xs font-bold text-[#4A0D1D] cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={removeBgEnabled}
-                onChange={(e) => setRemoveBgEnabled(e.target.checked)}
-                className="rounded border-[#F7E5E9] text-[#881337] focus:ring-[#881337]"
-              />
-              <Sparkles className="w-3.5 h-3.5 text-[#881337]" />
-              <span>Auto-remove background (Transparent PNG)</span>
-            </label>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#4A0D1D] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={removeBgEnabled}
+                  onChange={(e) => setRemoveBgEnabled(e.target.checked)}
+                  className="rounded border-[#F7E5E9] text-[#881337] focus:ring-[#881337]"
+                />
+                <Sparkles className="w-3.5 h-3.5 text-[#881337]" />
+                <span>Auto-remove background</span>
+              </label>
+
+              {removeBgEnabled && (
+                <label className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#6B0F2B] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={groundShadowEnabled}
+                    onChange={(e) => setGroundShadowEnabled(e.target.checked)}
+                    className="rounded border-[#F7E5E9] text-[#881337] focus:ring-[#881337]"
+                  />
+                  <span>Natural ground shadow</span>
+                </label>
+              )}
+            </div>
 
             <input
               ref={fileInputRef}

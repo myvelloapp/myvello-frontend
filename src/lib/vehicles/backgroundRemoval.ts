@@ -1,27 +1,212 @@
 /**
- * Browser-side AI Background Removal powered by `@imgly/background-removal` (₹0 cost forever),
- * followed by automatic transparent-border trimming, crisp 520px max-width downscaling (2x-3x Retina
- * for card/hero display), and transparent WebP compression (~20–60 KB with zero visible quality loss).
+ * Browser-side AI Background Removal powered by `@imgly/background-removal` (₹0 cost forever, 0% server load),
+ * followed by:
+ *  1. Alpha edge cleanup (removes dust pixels & reduces bright white cutout halos),
+ *  2. Automatic tight transparent-border trimming,
+ *  3. Optional 2-layer natural ground shadow (wide ambient chassis shadow + tight tire contact shadows),
+ *  4. Crisp 520×360 transparent WebP compression (~20–65 KB).
  */
 export interface BgRemovalProgress {
   stage: string;
   percent: number;
 }
 
+export interface CutoutOptions {
+  /** "balanced" = isnet_fp16 (~80 MB, fast), "hq" = isnet fp32 (~170 MB, finest edges) */
+  quality?: "balanced" | "hq";
+  /** Draw a realistic 2-layer studio ground shadow under detected tire contact points. Default: true */
+  addGroundShadow?: boolean;
+  /** Remove faint dust pixels & tone down bright edge halos on transparent cutouts. Default: true */
+  cleanEdges?: boolean;
+}
+
 const MAX_CUTOUT_WIDTH = 520;
 const MAX_CUTOUT_HEIGHT = 360;
 
+function supportsWebGpu(): boolean {
+  return typeof navigator !== "undefined" && "gpu" in navigator;
+}
+
 /**
- * Trim empty transparent margins, downscale crisply to max 520×360, and export as transparent WebP.
+ * Check if an RGBA ImageData canvas actually has transparent corners/margins.
+ */
+function hasTransparentMargins(data: Uint8ClampedArray, w: number, h: number): boolean {
+  const sample = [
+    data[3],
+    data[(w - 1) * 4 + 3],
+    data[((h - 1) * w) * 4 + 3],
+    data[((h - 1) * w + (w - 1)) * 4 + 3],
+  ];
+  return sample.filter((a) => a < 30).length >= 2;
+}
+
+/**
+ * Clean up faint dust pixels and soften bright white halo fringing along semi-transparent edges.
+ */
+function cleanCutoutAlphaInPlace(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+
+  if (!hasTransparentMargins(d, w, h)) {
+    return;
+  }
+
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (a === 0) continue;
+
+    // Strip invisible/dust AI spillover pixels
+    if (a < 18) {
+      d[i + 3] = 0;
+      continue;
+    }
+
+    // Softly de-fringe bright semi-transparent halo pixels around edges (tires, mirrors, roof)
+    if (a < 210) {
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (luma > 205) {
+        // Fade bright white background bleed significantly
+        d[i + 3] = Math.round(a * 0.58);
+        d[i] = Math.round(r * 0.86);
+        d[i + 1] = Math.round(g * 0.86);
+        d[i + 2] = Math.round(b * 0.86);
+      } else if (a < 90) {
+        d[i + 3] = Math.round(a * 0.78);
+      }
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+}
+
+interface ContactCluster {
+  centerX: number;
+  halfWidth: number;
+  bottomY: number;
+}
+
+/**
+ * Detect left/right tire (or single bike/center) ground contact clusters from the bottom band
+ * of the trimmed opaque vehicle silhouette.
+ */
+function detectGroundContacts(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number
+): ContactCluster[] {
+  const bandHeight = Math.max(4, Math.round(h * 0.08));
+  const startY = Math.max(0, h - bandHeight);
+
+  const midX = w / 2;
+  let leftMin = w;
+  let leftMax = -1;
+  let leftCount = 0;
+  let leftMaxY = 0;
+
+  let rightMin = w;
+  let rightMax = -1;
+  let rightCount = 0;
+  let rightMaxY = 0;
+
+  let allMin = w;
+  let allMax = -1;
+
+  for (let y = startY; y < h; y += 1) {
+    const rowOff = y * w * 4;
+    for (let x = 0; x < w; x += 1) {
+      const a = data[rowOff + x * 4 + 3];
+      if (a > 90) {
+        if (x < allMin) allMin = x;
+        if (x > allMax) allMax = x;
+        if (x < midX) {
+          if (x < leftMin) leftMin = x;
+          if (x > leftMax) leftMax = x;
+          if (y > leftMaxY) leftMaxY = y;
+          leftCount += 1;
+        } else {
+          if (x < rightMin) rightMin = x;
+          if (x > rightMax) rightMax = x;
+          if (y > rightMaxY) rightMaxY = y;
+          rightCount += 1;
+        }
+      }
+    }
+  }
+
+  if (allMax < allMin) {
+    return [{ centerX: w / 2, halfWidth: Math.max(24, w * 0.3), bottomY: h - 1 }];
+  }
+
+  const clusters: ContactCluster[] = [];
+  if (leftCount > 12 && rightCount > 12 && rightMin - leftMax > w * 0.06) {
+    // Two distinct wheel/tire contact zones (side / 3-quarter view of car, SUV, bike, truck)
+    clusters.push({
+      centerX: (leftMin + leftMax) / 2,
+      halfWidth: Math.max(18, (leftMax - leftMin) * 0.72),
+      bottomY: leftMaxY,
+    });
+    clusters.push({
+      centerX: (rightMin + rightMax) / 2,
+      halfWidth: Math.max(18, (rightMax - rightMin) * 0.72),
+      bottomY: rightMaxY,
+    });
+  } else {
+    // Single wide/center contact zone (front view, compact scooter, or tight wheelbase)
+    clusters.push({
+      centerX: (allMin + allMax) / 2,
+      halfWidth: Math.max(26, (allMax - allMin) * 0.52),
+      bottomY: h - 1,
+    });
+  }
+
+  return clusters;
+}
+
+/**
+ * Draw a soft, realistic studio elliptical gradient shadow.
+ */
+function drawSoftEllipseShadow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  peakAlpha: number
+): void {
+  if (rx <= 0 || ry <= 0 || peakAlpha <= 0) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1, ry / rx);
+  const grad = ctx.createRadialGradient(0, 0, rx * 0.06, 0, 0, rx);
+  grad.addColorStop(0, `rgba(12, 14, 18, ${peakAlpha})`);
+  grad.addColorStop(0.55, `rgba(12, 14, 18, ${(peakAlpha * 0.48).toFixed(3)})`);
+  grad.addColorStop(1, "rgba(12, 14, 18, 0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Trim empty transparent margins, optionally clean edge halos & draw a natural 2-layer ground shadow,
+ * downscale crisply to max 520×360, and export as transparent WebP.
  */
 export async function optimizeCutoutBlobToCompactWebp(
   input: Blob,
-  filenameSlug = "vehicle"
+  filenameSlug = "vehicle",
+  options?: Pick<CutoutOptions, "addGroundShadow" | "cleanEdges">
 ): Promise<File> {
   const safeName = filenameSlug.toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "vehicle";
   if (typeof window === "undefined") {
     return new File([input], `${safeName}.png`, { type: input.type || "image/png" });
   }
+
+  const addShadow = options?.addGroundShadow ?? false;
+  const cleanEdges = options?.cleanEdges ?? false;
 
   return new Promise((resolve) => {
     const img = new Image();
@@ -45,10 +230,13 @@ export async function optimizeCutoutBlobToCompactWebp(
         let minY = 0;
         let maxX = sw - 1;
         let maxY = sh - 1;
+        let isTransparentCutout = false;
 
         if (sctx) {
           sctx.drawImage(img, 0, 0, cw, ch);
           const data = sctx.getImageData(0, 0, cw, ch).data;
+          isTransparentCutout = hasTransparentMargins(data, cw, ch);
+
           let tx0 = cw;
           let ty0 = ch;
           let tx1 = 0;
@@ -58,7 +246,7 @@ export async function optimizeCutoutBlobToCompactWebp(
           for (let y = 0; y < ch; y += 1) {
             for (let x = 0; x < cw; x += 1) {
               const alpha = data[(y * cw + x) * 4 + 3];
-              if (alpha > 16) {
+              if (alpha > 18) {
                 if (x < tx0) tx0 = x;
                 if (y < ty0) ty0 = y;
                 if (x > tx1) tx1 = x;
@@ -79,10 +267,45 @@ export async function optimizeCutoutBlobToCompactWebp(
 
         const cropW = Math.max(1, maxX - minX + 1);
         const cropH = Math.max(1, maxY - minY + 1);
-        const outScale = Math.min(1, MAX_CUTOUT_WIDTH / cropW, MAX_CUTOUT_HEIGHT / cropH);
-        const outW = Math.max(1, Math.round(cropW * outScale));
-        const outH = Math.max(1, Math.round(cropH * outScale));
 
+        // Reserve breathing room beneath & beside the vehicle when adding a soft ground shadow
+        const shouldDrawShadow = addShadow && isTransparentCutout;
+        const padXRatio = shouldDrawShadow ? 0.04 : 0;
+        const padBottomRatio = shouldDrawShadow ? 0.08 : 0;
+
+        const targetMaxW = MAX_CUTOUT_WIDTH;
+        const targetMaxH = MAX_CUTOUT_HEIGHT;
+        const effectiveMaxW = targetMaxW / (1 + padXRatio * 2);
+        const effectiveMaxH = targetMaxH / (1 + padBottomRatio);
+
+        const outScale = Math.min(1, effectiveMaxW / cropW, effectiveMaxH / cropH);
+        const vehW = Math.max(1, Math.round(cropW * outScale));
+        const vehH = Math.max(1, Math.round(cropH * outScale));
+
+        const padX = shouldDrawShadow ? Math.round(vehW * padXRatio) : 0;
+        const padBottom = shouldDrawShadow ? Math.max(12, Math.round(vehH * padBottomRatio)) : 0;
+
+        const outW = vehW + padX * 2;
+        const outH = vehH + padBottom;
+
+        // First render the trimmed vehicle into its own crisp buffer
+        const vehCanvas = document.createElement("canvas");
+        vehCanvas.width = vehW;
+        vehCanvas.height = vehH;
+        const vctx = vehCanvas.getContext("2d");
+        if (!vctx) {
+          resolve(new File([input], `${safeName}.png`, { type: "image/png" }));
+          return;
+        }
+        vctx.imageSmoothingEnabled = true;
+        vctx.imageSmoothingQuality = "high";
+        vctx.drawImage(img, minX, minY, cropW, cropH, 0, 0, vehW, vehH);
+
+        if (cleanEdges && isTransparentCutout) {
+          cleanCutoutAlphaInPlace(vctx, vehW, vehH);
+        }
+
+        // Compose final canvas: Layer 1 ambient shadow -> Layer 2 tire contact shadows -> Vehicle cutout
         const outCanvas = document.createElement("canvas");
         outCanvas.width = outW;
         outCanvas.height = outH;
@@ -91,9 +314,36 @@ export async function optimizeCutoutBlobToCompactWebp(
           resolve(new File([input], `${safeName}.png`, { type: "image/png" }));
           return;
         }
-        octx.imageSmoothingEnabled = true;
-        octx.imageSmoothingQuality = "high";
-        octx.drawImage(img, minX, minY, cropW, cropH, 0, 0, outW, outH);
+
+        if (shouldDrawShadow) {
+          const vData = vctx.getImageData(0, 0, vehW, vehH).data;
+          const contacts = detectGroundContacts(vData, vehW, vehH);
+          const floorY = vehH - Math.max(1, Math.round(padBottom * 0.18));
+
+          // Layer 1: Wide soft ambient chassis shadow
+          drawSoftEllipseShadow(
+            octx,
+            padX + vehW * 0.5,
+            floorY + padBottom * 0.14,
+            vehW * 0.48,
+            Math.max(7, padBottom * 0.56),
+            0.22
+          );
+
+          // Layer 2: Tight dark contact shadow beneath each detected tire/wheel cluster
+          for (const c of contacts) {
+            drawSoftEllipseShadow(
+              octx,
+              padX + c.centerX,
+              Math.min(outH - 3, c.bottomY + 1),
+              c.halfWidth,
+              Math.max(4, padBottom * 0.30),
+              0.38
+            );
+          }
+        }
+
+        octx.drawImage(vehCanvas, padX, 0);
 
         outCanvas.toBlob(
           (webpBlob) => {
@@ -111,7 +361,7 @@ export async function optimizeCutoutBlobToCompactWebp(
             }
           },
           "image/webp",
-          0.88
+          0.9
         );
       } catch {
         resolve(new File([input], `${safeName}.png`, { type: "image/png" }));
@@ -129,36 +379,82 @@ export async function optimizeCutoutBlobToCompactWebp(
   });
 }
 
+/**
+ * Run raw AI background removal (returns the raw transparent PNG blob before trimming/shadowing),
+ * using WebGPU automatically when available on the user's device (0% server load!) with safe CPU fallback.
+ */
+export async function runRawAiBackgroundRemoval(
+  input: Blob | File,
+  onProgress?: (progress: BgRemovalProgress) => void,
+  quality: "balanced" | "hq" = "balanced"
+): Promise<Blob> {
+  onProgress?.({
+    stage: quality === "hq" ? "Loading HQ AI cutout model..." : "Loading AI cutout model...",
+    percent: 8,
+  });
+  const { removeBackground } = await import("@imgly/background-removal");
+
+  const modelName = quality === "hq" ? "isnet" : "isnet_fp16";
+  const preferredDevice: "gpu" | "cpu" = supportsWebGpu() ? "gpu" : "cpu";
+
+  const progressCb = (key: string, current: number, total: number) => {
+    if (!total) return;
+    const ratio = Math.min(1, Math.max(0, current / total));
+    if (key.includes("fetch")) {
+      onProgress?.({
+        stage:
+          quality === "hq"
+            ? "Downloading HQ AI model (one-time)..."
+            : "Downloading AI model (one-time)...",
+        percent: Math.round(10 + ratio * 45),
+      });
+    } else {
+      onProgress?.({
+        stage:
+          preferredDevice === "gpu"
+            ? "Removing background (GPU)..."
+            : "Removing background with AI...",
+        percent: Math.round(55 + ratio * 38),
+      });
+    }
+  };
+
+  try {
+    return await removeBackground(input, {
+      model: modelName,
+      device: preferredDevice,
+      output: { format: "image/png", quality: 0.95 },
+      progress: progressCb,
+    });
+  } catch (gpuErr) {
+    if (preferredDevice === "gpu") {
+      console.warn("WebGPU bg-removal failed, falling back to CPU WASM:", gpuErr);
+      return await removeBackground(input, {
+        model: modelName,
+        device: "cpu",
+        output: { format: "image/png", quality: 0.95 },
+        progress: progressCb,
+      });
+    }
+    throw gpuErr;
+  }
+}
+
 export async function removeVehicleBackground(
   input: Blob | File,
   filenameSlug = "vehicle",
-  onProgress?: (progress: BgRemovalProgress) => void
+  onProgress?: (progress: BgRemovalProgress) => void,
+  options?: CutoutOptions
 ): Promise<File> {
-  onProgress?.({ stage: "Loading AI cutout model...", percent: 8 });
-  const { removeBackground } = await import("@imgly/background-removal");
+  const pngBlob = await runRawAiBackgroundRemoval(
+    input,
+    onProgress,
+    options?.quality ?? "balanced"
+  );
 
-  const pngBlob = await removeBackground(input, {
-    output: {
-      format: "image/png",
-      quality: 0.9,
-    },
-    progress: (key: string, current: number, total: number) => {
-      if (!total) return;
-      const ratio = Math.min(1, Math.max(0, current / total));
-      if (key.includes("fetch")) {
-        onProgress?.({
-          stage: "Downloading AI model (one-time)...",
-          percent: Math.round(10 + ratio * 45),
-        });
-      } else {
-        onProgress?.({
-          stage: "Removing background with AI...",
-          percent: Math.round(55 + ratio * 38),
-        });
-      }
-    },
+  onProgress?.({ stage: "Cleaning edges & adding shadow...", percent: 96 });
+  return optimizeCutoutBlobToCompactWebp(pngBlob, filenameSlug, {
+    addGroundShadow: options?.addGroundShadow ?? true,
+    cleanEdges: options?.cleanEdges ?? true,
   });
-
-  onProgress?.({ stage: "Optimizing compact WebP...", percent: 96 });
-  return optimizeCutoutBlobToCompactWebp(pngBlob, filenameSlug);
 }

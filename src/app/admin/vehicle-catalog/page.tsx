@@ -11,7 +11,7 @@ import {
 } from "@/services/adminService";
 import {
   optimizeCutoutBlobToCompactWebp,
-  removeVehicleBackground,
+  runRawAiBackgroundRemoval,
 } from "@/lib/vehicles/backgroundRemoval";
 import {
   AlertCircle,
@@ -171,6 +171,8 @@ export default function AdminVehicleCatalogPage() {
   const [preparedDims, setPreparedDims] = useState<{ width: number; height: number } | null>(null);
   const [preparedNote, setPreparedNote] = useState<string | null>(null);
   const [autoRemoveBg, setAutoRemoveBg] = useState(true);
+  const [addGroundShadow, setAddGroundShadow] = useState(true);
+  const [hqCutout, setHqCutout] = useState(false);
   const [autoResizeWebp, setAutoResizeWebp] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [processStage, setProcessStage] = useState<string>("");
@@ -180,6 +182,7 @@ export default function AdminVehicleCatalogPage() {
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const processRunRef = useRef(0);
+  const cachedCutoutRef = useRef<{ sourceFile: File; quality: "balanced" | "hq"; blob: Blob } | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -242,7 +245,13 @@ export default function AdminVehicleCatalogPage() {
     async (
       file: File,
       slug: string,
-      opts: { removeBg: boolean; resizeWebp: boolean; forceBgRemoval?: boolean }
+      opts: {
+        removeBg: boolean;
+        resizeWebp: boolean;
+        shadow: boolean;
+        hq: boolean;
+        forceBgRemoval?: boolean;
+      }
     ) => {
       const runId = processRunRef.current + 1;
       processRunRef.current = runId;
@@ -250,6 +259,8 @@ export default function AdminVehicleCatalogPage() {
       setProcessing(true);
       setProcessStage("Inspecting image...");
       setProcessPercent(5);
+
+      const quality: "balanced" | "hq" = opts.hq ? "hq" : "balanced";
 
       try {
         let outputFile: File = file;
@@ -263,26 +274,62 @@ export default function AdminVehicleCatalogPage() {
           if (runId !== processRunRef.current) return;
 
           if (alreadyTransparent) {
-            if (opts.resizeWebp) {
-              setProcessStage("Already transparent — trimming & resizing...");
+            if (opts.resizeWebp || opts.shadow) {
+              setProcessStage(
+                opts.shadow ? "Already transparent — adding shadow & resizing..." : "Already transparent — trimming & resizing..."
+              );
               setProcessPercent(80);
-              outputFile = await optimizeCutoutBlobToCompactWebp(file, slug);
-              note = "Already transparent · trimmed & resized to 520×360 WebP";
+              outputFile = await optimizeCutoutBlobToCompactWebp(file, slug, {
+                addGroundShadow: opts.shadow,
+                cleanEdges: true,
+              });
+              note = opts.shadow
+                ? "Already transparent · natural shadow + 520×360 WebP"
+                : "Already transparent · trimmed & resized to 520×360 WebP";
             } else {
               note = "Already transparent · original size kept";
             }
           } else {
-            outputFile = await removeVehicleBackground(file, slug, (p) => {
+            let rawCutoutBlob: Blob;
+            const cached = cachedCutoutRef.current;
+            if (
+              !opts.forceBgRemoval &&
+              cached &&
+              cached.sourceFile === file &&
+              cached.quality === quality
+            ) {
+              rawCutoutBlob = cached.blob;
+              setProcessStage("Updating shadow & edges...");
+              setProcessPercent(90);
+            } else {
+              rawCutoutBlob = await runRawAiBackgroundRemoval(
+                file,
+                (p) => {
+                  if (runId !== processRunRef.current) return;
+                  setProcessStage(p.stage);
+                  setProcessPercent(p.percent);
+                },
+                quality
+              );
               if (runId !== processRunRef.current) return;
-              setProcessStage(p.stage);
-              setProcessPercent(p.percent);
+              cachedCutoutRef.current = { sourceFile: file, quality, blob: rawCutoutBlob };
+            }
+
+            setProcessStage(opts.shadow ? "Cleaning edges & adding shadow..." : "Cleaning edges & resizing...");
+            setProcessPercent(96);
+            outputFile = await optimizeCutoutBlobToCompactWebp(rawCutoutBlob, slug, {
+              addGroundShadow: opts.shadow,
+              cleanEdges: true,
             });
-            note = "AI background removed · trimmed & resized to 520×360 WebP";
+            note = `${opts.hq ? "HQ AI" : "AI"} cutout${opts.shadow ? " + natural ground shadow" : ""} · 520×360 WebP`;
           }
         } else if (opts.resizeWebp) {
           setProcessStage("Trimming & resizing to compact WebP...");
           setProcessPercent(65);
-          outputFile = await optimizeCutoutBlobToCompactWebp(file, slug);
+          outputFile = await optimizeCutoutBlobToCompactWebp(file, slug, {
+            addGroundShadow: false,
+            cleanEdges: false,
+          });
           note = "Trimmed & resized to 520×360 WebP (BG kept)";
         }
 
@@ -337,9 +384,12 @@ export default function AdminVehicleCatalogPage() {
 
   const openReplaceModal = (item: VehicleCatalogItem) => {
     clearPreparedState();
+    cachedCutoutRef.current = null;
     setReplaceItem(item);
     setRawFile(null);
     setAutoRemoveBg(true);
+    setAddGroundShadow(true);
+    setHqCutout(false);
     setAutoResizeWebp(true);
     setUploadError(null);
     setDragActive(false);
@@ -348,6 +398,7 @@ export default function AdminVehicleCatalogPage() {
   const closeReplaceModal = () => {
     if (uploading) return;
     clearPreparedState();
+    cachedCutoutRef.current = null;
     setReplaceItem(null);
     setRawFile(null);
     setUploadError(null);
@@ -365,10 +416,13 @@ export default function AdminVehicleCatalogPage() {
       setUploadError("File is too large. Maximum allowed size is 8 MB.");
       return;
     }
+    cachedCutoutRef.current = null;
     setRawFile(file);
     void runImagePreparation(file, replaceItem.slug, {
       removeBg: autoRemoveBg,
       resizeWebp: autoResizeWebp,
+      shadow: addGroundShadow,
+      hq: hqCutout,
     });
   };
 
@@ -378,6 +432,32 @@ export default function AdminVehicleCatalogPage() {
       void runImagePreparation(rawFile, replaceItem.slug, {
         removeBg: checked,
         resizeWebp: autoResizeWebp,
+        shadow: addGroundShadow,
+        hq: hqCutout,
+      });
+    }
+  };
+
+  const handleToggleGroundShadow = (checked: boolean) => {
+    setAddGroundShadow(checked);
+    if (rawFile && replaceItem) {
+      void runImagePreparation(rawFile, replaceItem.slug, {
+        removeBg: autoRemoveBg,
+        resizeWebp: autoResizeWebp,
+        shadow: checked,
+        hq: hqCutout,
+      });
+    }
+  };
+
+  const handleToggleHqCutout = (checked: boolean) => {
+    setHqCutout(checked);
+    if (rawFile && replaceItem && autoRemoveBg) {
+      void runImagePreparation(rawFile, replaceItem.slug, {
+        removeBg: true,
+        resizeWebp: autoResizeWebp,
+        shadow: addGroundShadow,
+        hq: checked,
       });
     }
   };
@@ -388,6 +468,8 @@ export default function AdminVehicleCatalogPage() {
       void runImagePreparation(rawFile, replaceItem.slug, {
         removeBg: autoRemoveBg,
         resizeWebp: checked,
+        shadow: addGroundShadow,
+        hq: hqCutout,
       });
     }
   };
@@ -1258,6 +1340,8 @@ export default function AdminVehicleCatalogPage() {
                           void runImagePreparation(rawFile, replaceItem.slug, {
                             removeBg: true,
                             resizeWebp: autoResizeWebp,
+                            shadow: addGroundShadow,
+                            hq: hqCutout,
                             forceBgRemoval: true,
                           })
                         }
@@ -1372,10 +1456,46 @@ export default function AdminVehicleCatalogPage() {
                       <span>Auto-remove background (AI cutout · Free)</span>
                     </p>
                     <p className="text-stone-500 text-[10.5px]">
-                      Runs right in your browser (₹0 cost). Automatically skips if the PNG/WebP is already transparent.
+                      Runs in your browser using WebGPU when available (0% server load, ₹0 cost).
                     </p>
                   </div>
                 </label>
+
+                {autoRemoveBg && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <label className="flex items-start gap-2 p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={addGroundShadow}
+                        onChange={(e) => handleToggleGroundShadow(e.target.checked)}
+                        disabled={uploading}
+                        className="mt-0.5 accent-[#B45309]"
+                      />
+                      <div className="text-[11px]">
+                        <p className="font-bold text-[#141210]">Natural ground shadow</p>
+                        <p className="text-stone-500 text-[10px]">
+                          Instant 2-layer tire contact shadow
+                        </p>
+                      </div>
+                    </label>
+
+                    <label className="flex items-start gap-2 p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={hqCutout}
+                        onChange={(e) => handleToggleHqCutout(e.target.checked)}
+                        disabled={uploading}
+                        className="mt-0.5 accent-[#B45309]"
+                      />
+                      <div className="text-[11px]">
+                        <p className="font-bold text-[#141210]">HQ edges (fp32)</p>
+                        <p className="text-stone-500 text-[10px]">
+                          Finer mirrors &amp; spokes (slower 1st load)
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+                )}
 
                 <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] cursor-pointer">
                   <input
