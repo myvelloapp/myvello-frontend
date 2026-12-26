@@ -33,7 +33,7 @@ export function QuotaRemainingBadge({
   if (info.isUnlimited) {
     return (
       <span
-        title={`Unlimited ${module} on ${info.planName}`}
+        title={`Unlimited ${module} on ${info.planName} · Shared items never count`}
         className={cn(
           "inline-flex items-center gap-1 px-2 h-5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-extrabold leading-none whitespace-nowrap shrink-0",
           className
@@ -76,10 +76,10 @@ export function QuotaRemainingBadge({
   );
 
   const tooltip = isMonthly
-    ? `${info.used}/${info.limit} added this month on ${info.planName}${
+    ? `${info.used}/${info.limit} of yours added this month on ${info.planName}${
         resetShort ? ` · Resets ${resetShort} (no rollover)` : ""
-      }`
-    : `${info.used}/${info.limit} active used on ${info.planName}`;
+      } · Shared items don't count`
+    : `${info.used}/${info.limit} of yours used on ${info.planName} · Shared items don't count`;
 
   const pillClasses = cn(
     "inline-flex items-center px-2 h-5 rounded-full border text-[10px] font-extrabold leading-none tabular-nums whitespace-nowrap shrink-0 transition-colors",

@@ -815,7 +815,7 @@ function BillingContent() {
                     </div>
 
                     <p className="text-center text-[11.5px] font-medium text-stone-500 pt-1">
-                      Deleting completed items frees your slot. Existing records can always be viewed &amp; edited &mdash; never deleted on plan expiry.
+                      Deleting completed items frees your slot. Existing records can always be viewed &amp; edited &mdash; never deleted on plan expiry. Shared items from family members never count toward your limit.
                     </p>
                   </div>
 
