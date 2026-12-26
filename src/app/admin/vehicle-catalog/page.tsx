@@ -150,15 +150,12 @@ export default function AdminVehicleCatalogPage() {
 
   const [search, setSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState("all");
-  const [yearFilter, setYearFilter] = useState("all");
   const [missingOnly, setMissingOnly] = useState(false);
 
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [previewItem, setPreviewItem] = useState<VehicleCatalogItem | null>(null);
 
   const [replaceItem, setReplaceItem] = useState<VehicleCatalogItem | null>(null);
-  const [editYear, setEditYear] = useState<string>("");
-  const [savingYear, setSavingYear] = useState(false);
   const [rawFile, setRawFile] = useState<File | null>(null);
   const [preparedFile, setPreparedFile] = useState<File | null>(null);
   const [preparedPreviewUrl, setPreparedPreviewUrl] = useState<string | null>(null);
@@ -320,8 +317,6 @@ export default function AdminVehicleCatalogPage() {
   const openReplaceModal = (item: VehicleCatalogItem) => {
     clearPreparedState();
     setReplaceItem(item);
-    setEditYear(item.model_year ? String(item.model_year) : "");
-    setSavingYear(false);
     setRawFile(null);
     setAutoRemoveBg(true);
     setAutoResizeWebp(true);
@@ -330,56 +325,11 @@ export default function AdminVehicleCatalogPage() {
   };
 
   const closeReplaceModal = () => {
-    if (uploading || savingYear) return;
+    if (uploading) return;
     clearPreparedState();
     setReplaceItem(null);
-    setEditYear("");
     setRawFile(null);
     setUploadError(null);
-  };
-
-  const parseModelYearInput = (val: string): { valid: boolean; value: number | null; error?: string } => {
-    const trimmed = val.trim();
-    if (!trimmed) return { valid: true, value: null };
-    if (!/^\d{4}$/.test(trimmed)) {
-      return { valid: false, value: null, error: "Enter a valid 4-digit year (e.g. 2024) or leave empty." };
-    }
-    const yr = Number(trimmed);
-    const maxYear = new Date().getFullYear() + 2;
-    if (yr < 1950 || yr > maxYear) {
-      return { valid: false, value: null, error: `Year must be between 1950 and ${maxYear}.` };
-    }
-    return { valid: true, value: yr };
-  };
-
-  const handleSaveYearOnly = async () => {
-    if (!replaceItem || savingYear || uploading) return;
-    const parsed = parseModelYearInput(editYear);
-    if (!parsed.valid) {
-      setUploadError(parsed.error || "Invalid model year.");
-      return;
-    }
-    setSavingYear(true);
-    setUploadError(null);
-    setToast(null);
-    try {
-      const updated = await adminService.updateVehicleCatalogYear(replaceItem.id, parsed.value);
-      setItems((prev) => prev.map((it) => (it.id === updated.id ? updated : it)));
-      setReplaceItem(updated);
-      setEditYear(updated.model_year ? String(updated.model_year) : "");
-      setToast(
-        updated.model_year
-          ? `Set model year to ${updated.model_year} for "${updated.maker} ${updated.model}".`
-          : `Cleared model year for "${updated.maker} ${updated.model}".`
-      );
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Could not update model year.";
-      setUploadError(msg);
-    } finally {
-      setSavingYear(false);
-    }
   };
 
   const handleFilePick = (file: File | null) => {
@@ -423,23 +373,16 @@ export default function AdminVehicleCatalogPage() {
 
   const handleReplaceSubmit = async () => {
     if (!replaceItem || !preparedFile || processing) return;
-    const parsedYear = parseModelYearInput(editYear);
-    if (!parsedYear.valid) {
-      setUploadError(parsedYear.error || "Invalid model year.");
-      return;
-    }
     setUploading(true);
     setUploadError(null);
     setToast(null);
     try {
       // Avoid double WebP compression on the server when the browser already produced the compact WebP.
       const serverOptimize = autoResizeWebp && !preparedFile.type.includes("webp");
-      const yearChanged = parsedYear.value !== (replaceItem.model_year ?? null);
       const updated = await adminService.replaceVehicleCatalogImage(
         replaceItem.id,
         preparedFile,
-        serverOptimize,
-        yearChanged ? parsedYear.value : undefined
+        serverOptimize
       );
       setItems((prev) => prev.map((it) => (it.id === updated.id ? updated : it)));
       setSummary((prev) => {
@@ -494,32 +437,11 @@ export default function AdminVehicleCatalogPage() {
     }
   };
 
-  const availableYears = useMemo(() => {
-    const set = new Set<number>();
-    for (const item of items) {
-      if (item.model_year) set.add(item.model_year);
-    }
-    return Array.from(set).sort((a, b) => b - a);
-  }, [items]);
-
-  const unspecifiedYearCount = useMemo(
-    () => items.filter((item) => !item.model_year).length,
-    [items]
-  );
-
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
       if (missingOnly && item.file_exists) return false;
       if (sourceFilter !== "all" && item.source !== sourceFilter) return false;
-      if (yearFilter === "unspecified" && item.model_year !== null) return false;
-      if (
-        yearFilter !== "all" &&
-        yearFilter !== "unspecified" &&
-        String(item.model_year ?? "") !== yearFilter
-      ) {
-        return false;
-      }
       if (q) {
         const yearHay = `${item.model_year ?? ""} ${(item.linked_years || []).join(" ")}`;
         const hay = `${item.maker} ${item.model} ${item.slug} ${yearHay}`.toLowerCase();
@@ -527,7 +449,7 @@ export default function AdminVehicleCatalogPage() {
       }
       return true;
     });
-  }, [items, search, sourceFilter, yearFilter, missingOnly]);
+  }, [items, search, sourceFilter, missingOnly]);
 
   const filterChips = [
     { key: "all", label: "All", count: summary?.total ?? items.length },
@@ -645,23 +567,6 @@ export default function AdminVehicleCatalogPage() {
               className="w-full h-9.5 pl-9 pr-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-medium text-[#141210] placeholder:text-stone-400 focus:outline-none focus:border-[#B45309]"
             />
           </div>
-
-          <select
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-            aria-label="Filter by model year"
-            className="h-9.5 px-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] text-xs font-bold text-[#141210] focus:outline-none focus:border-[#B45309] cursor-pointer shrink-0"
-          >
-            <option value="all">All Years</option>
-            {availableYears.map((yr) => (
-              <option key={yr} value={String(yr)}>
-                {yr}
-              </option>
-            ))}
-            {unspecifiedYearCount > 0 && (
-              <option value="unspecified">Year Unset ({unspecifiedYearCount})</option>
-            )}
-          </select>
 
           <div className="flex items-center gap-1.5 flex-wrap">
             {filterChips.map((chip) => {
@@ -801,29 +706,18 @@ export default function AdminVehicleCatalogPage() {
                   {/* Metadata */}
                   <div className="p-3.5 flex-1 flex flex-col gap-2.5">
                     <div className="min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3
-                          className="text-sm font-black text-[#141210] truncate"
-                          title={displayTitle}
-                        >
-                          {displayTitle}
-                        </h3>
-                        {item.model_year ? (
-                          <span className="px-2 py-0.5 rounded-md bg-[#141210] text-amber-400 text-[10px] font-black tabular-nums shrink-0">
-                            {item.model_year}
-                          </span>
-                        ) : (
-                          <span className="px-1.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-stone-500 text-[9.5px] font-bold shrink-0">
-                            Year unset
-                          </span>
-                        )}
-                      </div>
+                      <h3
+                        className="text-sm font-black text-[#141210] truncate"
+                        title={displayTitle}
+                      >
+                        {displayTitle}
+                      </h3>
                       <p className="text-[10.5px] font-mono text-stone-400 truncate mt-0.5">
                         {item.slug}
                       </p>
-                      {!item.model_year && item.linked_years && item.linked_years.length > 0 && (
-                        <p className="text-[10px] font-semibold text-[#B45309] mt-1 truncate tabular-nums">
-                          Linked vehicle year: {item.linked_years.join(", ")}
+                      {item.linked_years && item.linked_years.length > 1 && (
+                        <p className="text-[10px] font-semibold text-stone-500 mt-1 truncate tabular-nums">
+                          Shared across years: {item.linked_years.join(", ")}
                         </p>
                       )}
                     </div>
@@ -999,57 +893,6 @@ export default function AdminVehicleCatalogPage() {
             </div>
 
             <div className="p-5 space-y-4 overflow-y-auto">
-              {/* Model Year Tagging / Disambiguation */}
-              <div className="p-3 rounded-xl bg-[#FAF8F4] border border-[#E7E5E0] space-y-2">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <label
-                    htmlFor="catalog-model-year"
-                    className="text-[10.5px] font-bold uppercase tracking-wider text-stone-600"
-                  >
-                    Model Year / Generation
-                  </label>
-                  {replaceItem.linked_years && replaceItem.linked_years.length > 0 && (
-                    <div className="flex items-center gap-1 flex-wrap">
-                      <span className="text-[10px] text-stone-400 font-medium">From linked:</span>
-                      {replaceItem.linked_years.map((yr) => (
-                        <button
-                          key={yr}
-                          type="button"
-                          onClick={() => setEditYear(String(yr))}
-                          className="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[#92400E] text-[10px] font-bold tabular-nums cursor-pointer"
-                        >
-                          Use {yr}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="catalog-model-year"
-                    type="number"
-                    min={1950}
-                    max={new Date().getFullYear() + 2}
-                    placeholder="e.g. 2018 or 2024"
-                    value={editYear}
-                    onChange={(e) => setEditYear(e.target.value)}
-                    disabled={uploading || savingYear}
-                    className="flex-1 h-9 px-3 rounded-lg bg-white border border-[#E7E5E0] text-xs font-bold text-[#141210] tabular-nums focus:outline-none focus:border-[#B45309]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveYearOnly}
-                    disabled={uploading || savingYear}
-                    className="px-3 h-9 rounded-lg bg-white hover:bg-stone-100 border border-[#E7E5E0] text-[11.5px] font-bold text-[#141210] cursor-pointer disabled:opacity-50 shrink-0"
-                  >
-                    {savingYear ? "Saving..." : "Save Year"}
-                  </button>
-                </div>
-                <p className="text-[10px] text-stone-500">
-                  Prevents different model years (e.g. 2015 vs 2024 Honda City) from reusing the wrong photo.
-                </p>
-              </div>
-
               {/* Side-by-side preview */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
