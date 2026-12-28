@@ -182,7 +182,7 @@ export function VehicleHeroCarousel3D({
         </div>
       )}
 
-      <div className="relative z-10 flex flex-col items-center">
+      <div className="relative z-10 flex flex-col items-center min-h-[246px]">
         {isLoading ? (
           <div className="w-full flex flex-col items-center">
             <div className="relative w-full flex items-center justify-center h-[228px]">
@@ -218,19 +218,21 @@ export function VehicleHeroCarousel3D({
             </div>
           </div>
         ) : total === 0 ? (
-          <div className="w-full flex flex-col items-center justify-center text-center px-4 h-[205px]">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 border border-rose-300/35 flex items-center justify-center text-rose-200 mb-2.5">
-              <NavGarageIcon.Outline className="w-6 h-6" />
+          <div className="w-full flex flex-col items-center justify-end gap-3 text-center px-4 h-[246px] pb-[50px]">
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 rounded-2xl bg-white/10 border border-rose-300/35 flex items-center justify-center text-rose-200 mb-2.5">
+                <NavGarageIcon.Outline className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-black text-white">No Vehicle Reminders Yet</p>
+              <p className="text-[11px] text-rose-100/80 mt-1 max-w-[260px] leading-snug">
+                Add a vehicle to track RC, Insurance, PUC &amp; FC renewals automatically.
+              </p>
             </div>
-            <p className="text-sm font-black text-white">No Vehicle Reminders Yet</p>
-            <p className="text-[11px] text-rose-100/80 mt-1 max-w-[260px] leading-snug">
-              Add a vehicle to track RC, Insurance, PUC &amp; FC renewals automatically.
-            </p>
             <Link
               href="/vehicles/new"
-              className="mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#E11D48] hover:bg-[#F43F5E] text-white text-xs font-bold shadow-md"
+              className="h-9 px-4 rounded-full btn-gradient-maroon text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation active:scale-95 transition-all"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               Add Vehicle
             </Link>
           </div>
@@ -444,20 +446,20 @@ export function VehicleHeroCarousel3D({
                     {/* Reminder Label + Due Date + Vehicle Name */}
                     <div className="w-full min-w-0 px-0.5">
                       <p
-                        className="font-extrabold text-[#4A0D1D] truncate leading-tight text-[12px]"
+                        className="font-extrabold text-[#4A0D1D] truncate leading-tight text-[13px]"
                         title={getVehicleDisplayTitle(vehicle)}
                       >
                         {vehicle.lifecycle.target_date_label || "Renewal"}
                       </p>
                       <p
                         suppressHydrationWarning
-                        className="font-black text-[#2A0510] tracking-tight truncate mt-0.5 text-[18px] leading-tight"
+                        className="font-black text-[#2A0510] tracking-tight truncate mt-0.5 text-[19px] leading-tight"
                       >
                         {vehicle.lifecycle.target_date
                           ? formatVehicleDate(vehicle.lifecycle.target_date)
                           : vehicle.formatted_plate}
                       </p>
-                      <p className="text-[10px] font-semibold text-[#6B0F2B]/75 truncate mt-0.5">
+                      <p className="text-[9.5px] font-semibold text-[#6B0F2B]/75 truncate mt-0.5">
                         {getVehicleDisplayTitle(vehicle)}
                       </p>
                     </div>
@@ -471,7 +473,8 @@ export function VehicleHeroCarousel3D({
           </div>
         )}
 
-        {/* Pagination Indicators */}
+        {/* Pagination Indicators (reserve slot when total === 1 so card stays seated identically on stage ring) */}
+        {total === 1 && <div aria-hidden="true" className="mt-3 h-1.5" />}
         {total > 1 && (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 max-w-[280px] mx-auto px-2">
             {sortedCards.map((_, idx) => {

@@ -431,22 +431,25 @@ body {
 /* Premium Emerald-to-Spruce Button (Normal: Image 1, Hover: Image 2) */
 .btn-gradient-glow,
 .bg-btn-gradient {
-  background-image: linear-gradient(98deg, #1C9E30 0%, #119230 20%, #0A8537 45%, #02703D 70%, #005E35 100%) !important;
-  background-size: 200% auto;
+  background-image: linear-gradient(102deg, #16A34A 0%, #059669 52%, #047857 100%) !important;
   color: #FFFFFF !important;
   font-weight: 800;
-  box-shadow: 0 4px 14px -2px rgba(0, 94, 53, 0.38), 0 2px 6px -1px rgba(0, 0, 0, 0.12) !important;
+  border: 1px solid rgba(4, 120, 87, 0.45);
+  box-shadow:
+    0 6px 18px -4px rgba(0, 94, 53, 0.42),
+    inset 0 1px 0 rgba(209, 250, 229, 0.36) !important;
   text-shadow: 0 1px 2px rgba(0, 30, 15, 0.35);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
   position: relative;
   overflow: hidden;
 }
 
 .btn-gradient-glow:hover,
 .bg-btn-gradient:hover {
-  background-image: linear-gradient(98deg, #4CBF2B 0%, #3EB42A 25%, #2DA529 55%, #1F9628 80%, #168D27 100%) !important;
-  background-position: right center;
-  box-shadow: 0 6px 22px -2px rgba(45, 165, 41, 0.5), 0 3px 8px -1px rgba(22, 141, 39, 0.25) !important;
+  background-image: linear-gradient(102deg, #22C55E 0%, #10B981 52%, #059669 100%) !important;
+  box-shadow:
+    0 8px 22px -4px rgba(16, 185, 129, 0.48),
+    inset 0 1px 0 rgba(209, 250, 229, 0.44) !important;
   transform: translateY(-1px);
 }
 
@@ -619,21 +622,24 @@ body {
 
 /* Cosmic Violet-Blue Gradient Button matching Subscription Management Theme */
 .btn-gradient-violet {
-  background-image: linear-gradient(98deg, #8B5CF6 0%, #7C3AED 24%, #6D28D9 52%, #5B21B6 78%, #4C1D95 100%) !important;
-  background-size: 200% auto;
+  background-image: linear-gradient(102deg, #7C3AED 0%, #6D28D9 52%, #4C1D95 100%) !important;
   color: #FFFFFF !important;
   font-weight: 800;
-  box-shadow: 0 4px 14px -2px rgba(91, 33, 182, 0.42), 0 2px 6px -1px rgba(15, 23, 42, 0.12) !important;
+  border: 1px solid rgba(91, 33, 182, 0.48);
+  box-shadow:
+    0 6px 18px -4px rgba(91, 33, 182, 0.48),
+    inset 0 1px 0 rgba(237, 233, 254, 0.36) !important;
   text-shadow: 0 1px 2px rgba(24, 8, 56, 0.35);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
   position: relative;
   overflow: hidden;
 }
 
 .btn-gradient-violet:hover {
-  background-image: linear-gradient(98deg, #A78BFA 0%, #8B5CF6 28%, #7C3AED 58%, #6D28D9 84%, #5B21B6 100%) !important;
-  background-position: right center;
-  box-shadow: 0 6px 22px -2px rgba(124, 58, 237, 0.52), 0 3px 8px -1px rgba(91, 33, 182, 0.28) !important;
+  background-image: linear-gradient(102deg, #8B5CF6 0%, #7C3AED 52%, #5B21B6 100%) !important;
+  box-shadow:
+    0 8px 22px -4px rgba(124, 58, 237, 0.54),
+    inset 0 1px 0 rgba(237, 233, 254, 0.44) !important;
   transform: translateY(-1px);
 }
 
@@ -796,21 +802,24 @@ body {
 
 /* Premium Orange-to-Ember Button matching EMI .btn-gradient-glow hover & sheen */
 .btn-gradient-amber {
-  background-image: linear-gradient(98deg, #EE5A06 0%, #E55205 20%, #DC4B04 45%, #C94003 70%, #B23502 100%) !important;
-  background-size: 200% auto;
+  background-image: linear-gradient(102deg, #EA580C 0%, #DC4B04 52%, #9A3412 100%) !important;
   color: #FFFFFF !important;
   font-weight: 800;
-  box-shadow: 0 4px 14px -2px rgba(194, 65, 12, 0.38), 0 2px 6px -1px rgba(0, 0, 0, 0.12) !important;
+  border: 1px solid rgba(154, 52, 18, 0.45);
+  box-shadow:
+    0 6px 18px -4px rgba(194, 65, 12, 0.44),
+    inset 0 1px 0 rgba(255, 237, 213, 0.34) !important;
   text-shadow: 0 1px 2px rgba(67, 20, 7, 0.35);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
   position: relative;
   overflow: hidden;
 }
 
 .btn-gradient-amber:hover {
-  background-image: linear-gradient(98deg, #FF8C24 0%, #FF7A14 25%, #FB6B08 55%, #F25B05 80%, #E54E04 100%) !important;
-  background-position: right center;
-  box-shadow: 0 6px 22px -2px rgba(249, 115, 22, 0.5), 0 3px 8px -1px rgba(229, 78, 4, 0.25) !important;
+  background-image: linear-gradient(102deg, #F97316 0%, #EA580C 52%, #C2410C 100%) !important;
+  box-shadow:
+    0 8px 22px -4px rgba(249, 115, 22, 0.52),
+    inset 0 1px 0 rgba(255, 237, 213, 0.42) !important;
   transform: translateY(-1px);
 }
 
@@ -858,21 +867,24 @@ body {
 
 /* Rich Maroon / Burgundy Gradient Button (Vehicles / Garage Theme) */
 .btn-gradient-maroon {
-  background-image: linear-gradient(98deg, #C81E4C 0%, #A9153E 30%, #881337 68%, #650D27 100%) !important;
-  background-size: 200% auto;
+  background-image: linear-gradient(102deg, #BE123C 0%, #9F1239 52%, #650D27 100%) !important;
   color: #FFFFFF !important;
   font-weight: 800;
-  box-shadow: 0 4px 14px -2px rgba(136, 19, 55, 0.38), 0 2px 6px -1px rgba(0, 0, 0, 0.12) !important;
+  border: 1px solid rgba(136, 19, 55, 0.48);
+  box-shadow:
+    0 6px 18px -4px rgba(136, 19, 55, 0.45),
+    inset 0 1px 0 rgba(255, 228, 230, 0.32) !important;
   text-shadow: 0 1px 2px rgba(74, 13, 29, 0.35);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
   position: relative;
   overflow: hidden;
 }
 
 .btn-gradient-maroon:hover {
-  background-image: linear-gradient(98deg, #E11D48 0%, #BE123C 32%, #9F1239 68%, #7F1D3A 100%) !important;
-  background-position: right center;
-  box-shadow: 0 6px 22px -2px rgba(190, 18, 60, 0.48), 0 3px 8px -1px rgba(74, 13, 29, 0.24) !important;
+  background-image: linear-gradient(102deg, #E11D48 0%, #BE123C 52%, #881337 100%) !important;
+  box-shadow:
+    0 8px 22px -4px rgba(190, 18, 60, 0.52),
+    inset 0 1px 0 rgba(255, 228, 230, 0.4) !important;
   transform: translateY(-1px);
 }
 

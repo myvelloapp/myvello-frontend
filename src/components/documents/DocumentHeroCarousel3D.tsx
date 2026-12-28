@@ -125,7 +125,7 @@ export function DocumentHeroCarousel3D({
         </div>
       )}
 
-      <div className="relative z-10 flex flex-col items-center">
+      <div className="relative z-10 flex flex-col items-center min-h-[246px]">
         {isLoading ? (
           <div className="w-full flex flex-col items-center">
             <div className="relative w-full flex items-center justify-center h-[228px]">
@@ -162,21 +162,23 @@ export function DocumentHeroCarousel3D({
             </div>
           </div>
         ) : total === 0 ? (
-          <div className="w-full flex flex-col items-center justify-center text-center px-4 h-[205px]">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 border border-orange-400/30 flex items-center justify-center text-orange-200 mb-2.5">
-              <NavDocumentsIcon.Outline className="w-6 h-6" />
+          <div className="w-full flex flex-col items-center justify-end gap-3 text-center px-4 h-[246px] pb-[50px]">
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 rounded-2xl bg-white/10 border border-orange-400/30 flex items-center justify-center text-orange-200 mb-2.5">
+                <NavDocumentsIcon.Outline className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-black text-white">No Documents Added Yet</p>
+              <p className="text-[11px] text-amber-100/80 mt-1 max-w-[230px] leading-snug">
+                Upload Aadhaar, Driving Licence, Passport, or Certificates — encrypted &amp; tracked.
+              </p>
             </div>
-            <p className="text-sm font-black text-white">No Documents Added Yet</p>
-            <p className="text-[11px] text-amber-100/80 mt-1 max-w-[230px]">
-              Upload Aadhaar, Driving Licence, Passport, or Certificates — encrypted &amp; tracked.
-            </p>
             {onAddNew && (
               <button
                 type="button"
                 onClick={onAddNew}
-                className="mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold shadow-md cursor-pointer transition-colors"
+                className="h-9 px-4 rounded-full btn-gradient-amber text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation active:scale-95 transition-all"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 Add Document
               </button>
             )}
@@ -398,7 +400,8 @@ export function DocumentHeroCarousel3D({
           </div>
         )}
 
-        {/* Pagination Indicators matching EMI Hero Carousel */}
+        {/* Pagination Indicators (reserve slot when total === 1 so stage ring stays aligned) */}
+        {total === 1 && <div aria-hidden="true" className="mt-3 h-1.5" />}
         {total > 1 && (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 max-w-[280px] mx-auto px-2">
             {sortedCards.map((_, idx) => {

@@ -119,6 +119,7 @@ function DashboardContent() {
 
   // Interactive modals
   const [isMobileCalendarOpen, setIsMobileCalendarOpen] = useState(false);
+  const [isAddRecordOpen, setIsAddRecordOpen] = useState(false);
   const [selectedEmiForPay, setSelectedEmiForPay] = useState<MarkAsPaidTarget | null>(null);
   const [selectedSubForPay, setSelectedSubForPay] = useState<Subscription | null>(null);
   const [inspectTarget, setInspectTarget] = useState<{
@@ -683,6 +684,7 @@ function DashboardContent() {
             items={unifiedDueItems}
             isLoading={isLoading}
             userName={user?.name}
+            onAddNew={() => setIsAddRecordOpen(true)}
           />
         </div>
 
@@ -865,6 +867,7 @@ function DashboardContent() {
                     items={unifiedDueItems}
                     isLoading={isLoading}
                     userName={user?.name}
+                    onAddNew={() => setIsAddRecordOpen(true)}
                   />
                   <UnifiedDashboardCalendar
                     items={unifiedDueItems}
@@ -922,6 +925,112 @@ function DashboardContent() {
               isLoading={isLoading}
               onSelectItem={() => setIsMobileCalendarOpen(false)}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Add Record Popup / Bottom Sheet (matches existing Unified Calendar sheet style) */}
+      {isAddRecordOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-scroll-lock="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
+        >
+          <div
+            className="fixed inset-0 bg-[#0A0908]/60 backdrop-blur-xs touch-none"
+            onClick={() => setIsAddRecordOpen(false)}
+          />
+          <div className="relative z-10 w-full sm:max-w-[400px] bg-[#FDFBF7] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-[#ECE3CC] shadow-2xl p-4 sm:p-5 animate-sheet-up max-h-[88dvh] overflow-y-auto overscroll-contain">
+            <div className="w-10 h-1 rounded-full bg-stone-300 mx-auto mb-3 sm:hidden" />
+            <div className="flex items-center justify-between mb-3.5 px-0.5">
+              <div>
+                <h3 className="text-[15px] font-black text-[#141210] leading-tight">
+                  Add Record
+                </h3>
+                <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                  Choose a module to add to{" "}
+                  {activeWorkspaceObj?.type === "family"
+                    ? activeWorkspaceObj.name
+                    : "your workspace"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddRecordOpen(false)}
+                aria-label="Close add record"
+                className="w-8 h-8 rounded-full bg-[#ECEAE4] hover:bg-[#DFDBD1] text-[#1C1917] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {(
+                [
+                  {
+                    mod: "vehicle" as const,
+                    title: "Add Vehicle",
+                    subtitle: "RC, insurance & PUC",
+                    href: "/vehicles/new",
+                    iconSrc: "/images/menu-categories/garage-groups.svg",
+                    accent: "border-rose-200/80 bg-[#FDF6F7] hover:bg-[#FCEEF1]",
+                  },
+                  {
+                    mod: "emi" as const,
+                    title: "Add EMI",
+                    subtitle: "Loans & reminders",
+                    href: "/emis/new",
+                    iconSrc: "/images/menu-categories/emi-groups.svg",
+                    accent: "border-emerald-200/80 bg-[#EDF8F2] hover:bg-[#E1F4EA]",
+                  },
+                  {
+                    mod: "subscription" as const,
+                    title: "Add Subscription",
+                    subtitle: "OTT, apps & bills",
+                    href: "/subscriptions/new",
+                    iconSrc: "/images/menu-categories/sub-groups.svg",
+                    accent: "border-violet-200/80 bg-[#F5F3FF] hover:bg-[#EDE9FE]",
+                  },
+                  {
+                    mod: "document" as const,
+                    title: "Add Document",
+                    subtitle: "IDs, cards & vault",
+                    href: "/documents/new",
+                    iconSrc: "/images/menu-categories/doc-groups.svg",
+                    accent: "border-amber-200/80 bg-[#FFFCF5] hover:bg-[#FEF3C7]/60",
+                  },
+                ] as const
+              )
+                .filter(
+                  (item) => activeWorkspaceObj?.type !== "family" || isModuleEnabled(item.mod)
+                )
+                .map((item) => (
+                  <Link
+                    key={item.mod}
+                    href={item.href}
+                    onClick={() => setIsAddRecordOpen(false)}
+                    className={cn(
+                      "flex flex-col items-start gap-2 rounded-2xl border p-3.5 transition-all active:scale-[0.97] touch-manipulation",
+                      item.accent
+                    )}
+                  >
+                    <img
+                      src={item.iconSrc}
+                      alt={item.title}
+                      className="w-11 h-11 object-contain pointer-events-none select-none"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-black text-[#141210] leading-tight truncate">
+                        {item.title}
+                      </p>
+                      <p className="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+            </div>
           </div>
         </div>
       )}

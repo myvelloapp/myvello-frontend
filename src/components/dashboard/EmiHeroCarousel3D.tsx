@@ -176,7 +176,7 @@ export function EmiHeroCarousel3D({
         )}
 
         {/* Subtle glowing radial light under active center card */}
-        <div className="relative z-10 flex flex-col items-center">
+        <div className="relative z-10 flex flex-col items-center min-h-[246px]">
           {isLoading ? (
             <div className="w-full flex flex-col items-center">
               {/* 3D Fanned Deck Skeleton matching exact h-[228px] stage + pagination dots */}
@@ -212,19 +212,21 @@ export function EmiHeroCarousel3D({
               </div>
             </div>
           ) : total === 0 ? (
-            <div className="w-full flex flex-col items-center justify-center text-center px-4 h-[205px]">
-              <div className="w-12 h-12 rounded-2xl bg-white/10 border border-emerald-400/30 flex items-center justify-center text-emerald-300 mb-2.5">
-                <NavEmiIcon.Outline className="w-6 h-6" />
+            <div className="w-full flex flex-col items-center justify-end gap-3 text-center px-4 h-[246px] pb-[50px]">
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 rounded-2xl bg-white/10 border border-emerald-400/30 flex items-center justify-center text-emerald-300 mb-2.5">
+                  <NavEmiIcon.Outline className="w-6 h-6" />
+                </div>
+                <p className="text-sm font-black text-white">No Upcoming EMIs Due</p>
+                <p className="text-[11px] text-emerald-100/75 mt-1 max-w-[260px] leading-snug">
+                  All caught up! Add a loan to track monthly schedules automatically.
+                </p>
               </div>
-              <p className="text-sm font-black text-white">No Upcoming EMIs Due</p>
-              <p className="text-[11px] text-emerald-100/75 mt-1 max-w-[260px] leading-snug">
-                All caught up! Add a loan to track monthly schedules automatically.
-              </p>
               <Link
                 href="/emis/new"
-                className="mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold shadow-md"
+                className="h-9 px-4 rounded-full btn-gradient-glow text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation active:scale-95 transition-all"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 Add New EMI
               </Link>
             </div>
@@ -450,7 +452,8 @@ export function EmiHeroCarousel3D({
             </div>
           )}
 
-          {/* Pagination Indicators */}
+          {/* Pagination Indicators (reserve slot when total === 1 so stage ring stays aligned) */}
+          {total === 1 && <div aria-hidden="true" className="mt-3 h-1.5" />}
           {total > 1 && (
             <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 max-w-[280px] mx-auto px-2">
               {sortedCards.map((_, idx) => {

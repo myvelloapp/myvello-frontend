@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Car,
   CreditCard,
+  Plus,
   Repeat,
   FileText,
   Sparkles,
@@ -31,6 +32,7 @@ export interface DashboardHeroCarousel3DProps {
   variant?: "mobile-hero" | "desktop-widget";
   topBar?: React.ReactNode;
   userName?: string | null;
+  onAddNew?: () => void;
 }
 
 export function getDashboardHeroWindowCount(items: DashboardDueItem[]): number {
@@ -76,6 +78,7 @@ export function DashboardHeroCarousel3D({
   variant = "mobile-hero",
   topBar,
   userName,
+  onAddNew,
 }: DashboardHeroCarousel3DProps) {
   const router = useRouter();
   const { isBlurred: isDocPrivacyBlurred } = useDocumentPrivacyBlur();
@@ -335,7 +338,7 @@ export function DashboardHeroCarousel3D({
         </div>
       )}
 
-      <div className="relative z-10 w-full">
+      <div className="relative z-10 w-full min-h-[246px]">
 
         {isLoading ? (
           <div className="w-full flex flex-col items-center justify-center pt-1 pb-1">
@@ -366,16 +369,28 @@ export function DashboardHeroCarousel3D({
             </div>
           </div>
         ) : total === 0 ? (
-          <div className="w-full flex flex-col items-center justify-center text-center px-6 h-[228px]">
-            <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-300/30 flex items-center justify-center text-amber-300 mb-3 shadow-[0_0_24px_rgba(245,158,11,0.2)]">
-              <CalendarCheckLinear className="w-6 h-6" strokeWidth={1.65} />
+          <div className="w-full flex flex-col items-center justify-end gap-3 text-center px-6 h-[246px] pb-[54px] sm:pb-[58px]">
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-300/30 flex items-center justify-center text-amber-300 mb-2.5 shadow-[0_0_24px_rgba(245,158,11,0.2)]">
+                <CalendarCheckLinear className="w-6 h-6" strokeWidth={1.65} />
+              </div>
+              <p className="text-sm font-black text-white tracking-tight">
+                All Clear for the Next 30 Days
+              </p>
+              <p className="text-[11px] text-amber-100/75 mt-1 max-w-[260px] leading-snug">
+                No dues in the next 30 days. New upcoming items will appear here automatically.
+              </p>
             </div>
-            <p className="text-sm font-black text-white tracking-tight">
-              All Clear for the Next 30 Days
-            </p>
-            <p className="text-[11px] text-amber-100/75 mt-1 max-w-[260px] leading-snug">
-              No dues in the next 30 days. New upcoming items will appear here automatically.
-            </p>
+            {onAddNew && (
+              <button
+                type="button"
+                onClick={onAddNew}
+                className="h-9 px-4 rounded-full btn-gradient-obsidian text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation active:scale-95 transition-all"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                Add Record
+              </button>
+            )}
           </div>
         ) : (
           <div className="relative w-full flex items-center justify-center h-[228px]">
@@ -602,12 +617,12 @@ export function DashboardHeroCarousel3D({
 
                     {/* Title + Amount / Date */}
                     <div className="w-full min-w-0 px-0.5">
-                      <p className="text-[11px] font-extrabold text-[#1C1917] truncate leading-tight">
+                      <p className="text-[12.5px] font-extrabold text-[#1C1917] truncate leading-tight">
                         {item.secondaryLabel}
                       </p>
                       <p
                         suppressHydrationWarning
-                        className="text-[17px] font-black text-[#141210] tracking-tight truncate leading-tight mt-0.5"
+                        className="text-[19px] font-black text-[#141210] tracking-tight truncate leading-tight mt-0.5"
                       >
                         {item.primaryText}
                       </p>
@@ -642,7 +657,8 @@ export function DashboardHeroCarousel3D({
           </div>
         )}
 
-        {/* Gold Pagination Dots */}
+        {/* Gold Pagination Dots (reserve slot when total === 1 so stage ring stays aligned) */}
+        {total === 1 && <div aria-hidden="true" className="mt-3 h-1.5" />}
         {total > 1 && (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 max-w-[280px] mx-auto px-2">
             {filteredCards.slice(0, 12).map((card, idx) => {
