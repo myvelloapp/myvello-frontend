@@ -1111,7 +1111,7 @@ body {
 }
 
 .animate-hero-spotlight {
-  transform-origin: 732px 18px;
+  transform-origin: 720px 18px;
   animation: hero-spotlight-breathe 6.8s ease-in-out infinite;
 }
 

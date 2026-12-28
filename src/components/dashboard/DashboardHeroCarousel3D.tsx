@@ -83,11 +83,11 @@ export function DashboardHeroCarousel3D({
   const idSpot = `heroLiveSpot-${uid}`;
   const idCometGrad = `heroCometGrad-${uid}`;
   const idCometGlow = `heroCometGlow-${uid}`;
+  const idSweep = `heroSweepPath-${uid}`;
   const idRightArc = `heroRightArcPath-${uid}`;
-  const idLeftArc = `heroLeftArcPath-${uid}`;
   const idRing = `heroRingPath-${uid}`;
+  const idMaskSweep = `heroMaskSweep-${uid}`;
   const idMaskRight = `heroMaskRightArc-${uid}`;
-  const idMaskLeft = `heroMaskLeftArc-${uid}`;
   const idMaskRing = `heroMaskRing-${uid}`;
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -230,29 +230,35 @@ export function DashboardHeroCarousel3D({
               </feMerge>
             </filter>
 
-            {/* Exact pixel-locked arc paths (1452x1083) — bottom ring uses perspective cubic Bezier matching actual left/right tips (±1px) */}
-            <path id={idRightArc} d="M 1452 150 C 1275 224 1085 332 820 526" />
-            <path id={idLeftArc} d="M 0 546 C 120 638 280 718 590 772" />
+            {/* Exact pixel-locked paths fitted to edited dashboard/hero-carousel-bg.webp (1452x1083) */}
+            <path
+              id={idSweep}
+              d="M 0 556 C 483.7 912.1 967.3 899.8 1451 574"
+            />
+            <path
+              id={idRightArc}
+              d="M 1451 154 C 1149.7 289.4 800.6 480.1 658 805"
+            />
             <path
               id={idRing}
-              d="M 8 853 C 160 912 410 933 724 933 C 1040 933 1285 910 1439 850 C 1290 798 1040 784 724 784 C 410 784 160 800 8 853 Z"
+              d="M 0 851 C 479.8 787.5 970.1 787.8 1450 850 Q 1580 871 1451 892 C 972.2 965.2 481 960.3 1 901 Q -130 876 0 851 Z"
             />
 
-            {/* Masks lock the smooth comet strictly onto the exact golden lines */}
+            {/* Masks lock each smooth comet strictly onto the exact golden curves */}
+            <mask id={idMaskSweep}>
+              <use href={`#${idSweep}`} fill="none" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round" />
+            </mask>
             <mask id={idMaskRight}>
               <use href={`#${idRightArc}`} fill="none" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round" />
-            </mask>
-            <mask id={idMaskLeft}>
-              <use href={`#${idLeftArc}`} fill="none" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round" />
             </mask>
             <mask id={idMaskRing}>
               <use href={`#${idRing}`} fill="none" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round" />
             </mask>
           </defs>
 
-          {/* Top center breathing metallic spotlight (exact center x=732) */}
+          {/* Top center breathing metallic spotlight (exact center x=720) */}
           <ellipse
-            cx="732"
+            cx="720"
             cy="18"
             rx="360"
             ry="180"
@@ -260,27 +266,27 @@ export function DashboardHeroCarousel3D({
             className="animate-hero-spotlight"
           />
 
-          {/* Right golden arc — smooth blazing metallic comet */}
-          <g mask={`url(#${idMaskRight})`} filter={`url(#${idCometGlow})`}>
+          {/* Pure round Left -> Right sweeping comet (zero flat center line) */}
+          <g mask={`url(#${idMaskSweep})`} filter={`url(#${idCometGlow})`}>
             <g>
-              <rect x="-240" y="-9" width="265" height="18" rx="9" fill={`url(#${idCometGrad})`} />
-              <ellipse cx="4" cy="0" rx="14" ry="5" fill="#FFFDF2" opacity="0.95" />
-              <animateMotion dur="5.8s" repeatCount="indefinite" rotate="auto" calcMode="spline" keyTimes="0;1" keySplines="0.32 0.02 0.45 0.98">
-                <mpath href={`#${idRightArc}`} />
+              <rect x="-260" y="-9" width="285" height="18" rx="9" fill={`url(#${idCometGrad})`} />
+              <ellipse cx="4" cy="0" rx="14" ry="5" fill="#FFFDF2" opacity="0.96" />
+              <animateMotion dur="6.2s" repeatCount="indefinite" rotate="auto" calcMode="spline" keyTimes="0;1" keySplines="0.32 0.02 0.45 0.98">
+                <mpath href={`#${idSweep}`} />
               </animateMotion>
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.82;1" dur="5.8s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0;1;0.95;0.38;0.95;1;0" keyTimes="0;0.08;0.34;0.5;0.66;0.92;1" dur="6.2s" repeatCount="indefinite" />
             </g>
           </g>
 
-          {/* Left golden arc — smooth blazing metallic comet (staggered) */}
-          <g mask={`url(#${idMaskLeft})`} filter={`url(#${idCometGlow})`}>
+          {/* Tall upper-right sweeping golden arc comet (restored) */}
+          <g mask={`url(#${idMaskRight})`} filter={`url(#${idCometGlow})`}>
             <g opacity="0">
               <rect x="-240" y="-9" width="265" height="18" rx="9" fill={`url(#${idCometGrad})`} />
               <ellipse cx="4" cy="0" rx="14" ry="5" fill="#FFFDF2" opacity="0.95" />
-              <animateMotion dur="6.8s" begin="1.8s" repeatCount="indefinite" rotate="auto" calcMode="spline" keyTimes="0;1" keySplines="0.32 0.02 0.45 0.98">
-                <mpath href={`#${idLeftArc}`} />
+              <animateMotion dur="5.6s" begin="1.4s" repeatCount="indefinite" rotate="auto" calcMode="spline" keyTimes="0;1" keySplines="0.32 0.02 0.45 0.98">
+                <mpath href={`#${idRightArc}`} />
               </animateMotion>
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.8;1" dur="6.8s" begin="1.8s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.84;1" dur="5.6s" begin="1.4s" repeatCount="indefinite" />
             </g>
           </g>
 
