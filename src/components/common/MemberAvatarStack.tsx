@@ -16,13 +16,45 @@ interface MemberAvatarStackProps {
   theme?: "emerald" | "violet" | "amber" | "maroon" | "obsidian";
 }
 
-const GRADIENT_PALETTE = [
-  "from-[#1C9E30] to-[#005E35]",
-  "from-emerald-600 to-teal-800",
-  "from-teal-500 to-emerald-700",
-  "from-amber-500 to-orange-600",
-  "from-rose-500 to-pink-600",
-];
+type MemberAvatarTheme = "emerald" | "violet" | "amber" | "maroon" | "obsidian";
+
+const THEME_GRADIENT_PALETTES: Record<MemberAvatarTheme, string[]> = {
+  obsidian: [
+    "from-[#44403C] to-[#1C1917] text-amber-300",
+    "from-[#78350F] to-[#292524] text-amber-200",
+    "from-[#57534E] to-[#1C1917] text-amber-300",
+    "from-[#B45309] to-[#78350F] text-amber-100",
+    "from-[#292524] to-[#0A0908] text-amber-300",
+  ],
+  maroon: [
+    "from-[#9F1239] to-[#6B0F2B] text-white",
+    "from-[#BE123C] to-[#881337] text-white",
+    "from-[#E11D48] to-[#881337] text-white",
+    "from-[#881337] to-[#4A0D1D] text-white",
+    "from-[#B91C1C] to-[#7F1D1D] text-white",
+  ],
+  emerald: [
+    "from-[#1C9E30] to-[#005E35] text-white",
+    "from-emerald-600 to-teal-800 text-white",
+    "from-teal-500 to-emerald-700 text-white",
+    "from-green-600 to-emerald-800 text-white",
+    "from-teal-600 to-teal-900 text-white",
+  ],
+  violet: [
+    "from-[#8B5CF6] to-[#5B21B6] text-white",
+    "from-[#7C3AED] to-[#4C1D95] text-white",
+    "from-[#6366F1] to-[#4338CA] text-white",
+    "from-[#A855F7] to-[#6B21A8] text-white",
+    "from-[#6D28D9] to-[#2E1065] text-white",
+  ],
+  amber: [
+    "from-[#FB923C] to-[#EA580C] text-white",
+    "from-[#F59E0B] to-[#B45309] text-white",
+    "from-[#EA580C] to-[#9A3412] text-white",
+    "from-[#D97706] to-[#78350F] text-white",
+    "from-[#F97316] to-[#C2410C] text-white",
+  ],
+};
 
 function SingleAvatarItem({
   member,
@@ -30,16 +62,19 @@ function SingleAvatarItem({
   sizeClass,
   textSizeClass,
   ringClass,
+  theme = "emerald",
 }: {
   member: FamilyMemberPreview;
   index: number;
   sizeClass: string;
   textSizeClass: string;
   ringClass?: string;
+  theme?: MemberAvatarTheme;
 }) {
   const [imageError, setImageError] = useState(false);
   const initial = (member.name || "M").trim().charAt(0).toUpperCase();
-  const gradient = GRADIENT_PALETTE[index % GRADIENT_PALETTE.length];
+  const palette = THEME_GRADIENT_PALETTES[theme] || THEME_GRADIENT_PALETTES.emerald;
+  const gradient = palette[index % palette.length];
   const hasPhoto = Boolean(member.profile_photo && !imageError);
 
   return (
@@ -64,7 +99,7 @@ function SingleAvatarItem({
       ) : (
         <div
           className={cn(
-            "w-full h-full flex items-center justify-center font-black text-white select-none bg-gradient-to-tr leading-none",
+            "w-full h-full flex items-center justify-center font-black select-none bg-gradient-to-tr leading-none",
             gradient,
             textSizeClass
           )}
@@ -189,6 +224,7 @@ export function MemberAvatarStack({
           sizeClass={config.avatar}
           textSizeClass={config.text}
           ringClass={ringClass || config.ring}
+          theme={theme}
         />
       ))}
 
