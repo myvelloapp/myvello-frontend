@@ -167,6 +167,7 @@ function MarkAsPaidSheetBody({
   const [paymentAmount, setPaymentAmount] = useState(() =>
     String(target.emiAmount || 0)
   );
+  const [isAmountFocused, setIsAmountFocused] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState(target.defaultPaymentMethod);
   const [isPaymentMenuOpen, setIsPaymentMenuOpen] = useState(false);
   const paymentMenuRef = useRef<HTMLDivElement>(null);
@@ -391,8 +392,8 @@ function MarkAsPaidSheetBody({
     >
       <div className="relative w-full max-w-lg bg-[#EDF8F2] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-emerald-100/90 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh] animate-sheet-up">
         {/* Header Matching Add New EMI Aesthetic */}
-        <div className="px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0">
-          <div className="w-10 h-1 bg-emerald-950/15 rounded-full mx-auto mb-3 sm:hidden" />
+        <div className="px-4 sm:px-6 pt-3.5 sm:pt-7 pb-3.5 shrink-0">
+          <div className="w-10 h-1 bg-emerald-950/15 rounded-full mx-auto mb-5 sm:hidden" />
 
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -590,22 +591,34 @@ function MarkAsPaidSheetBody({
                     </div>
 
                     <div className="flex items-center justify-end gap-0.5 flex-1 min-w-0">
-                      {paymentAmount && (
-                        <span className="text-sm font-black text-[#0E6A39] select-none">
+                      {!isAmountFocused && paymentAmount.trim() !== "" && (
+                        <span className="text-[15px] sm:text-sm font-black text-[#0E6A39] select-none leading-none">
                           {currencySymbol}
                         </span>
                       )}
-                      <input
-                        id="mark-paid-amount"
-                        type="number"
-                        inputMode="decimal"
-                        step="any"
-                        min="1"
-                        required
-                        value={paymentAmount}
-                        onChange={(e) => setPaymentAmount(e.target.value)}
-                        className="w-28 sm:w-32 h-10 bg-transparent border-0 text-right text-[15px] sm:text-sm font-black text-[#02361B] tabular-nums focus:outline-none touch-manipulation"
-                      />
+                      <div className="inline-grid items-center">
+                        <span
+                          aria-hidden="true"
+                          className="col-start-1 row-start-1 invisible whitespace-pre text-[15px] sm:text-sm font-black tabular-nums px-0.5 min-w-[2ch]"
+                        >
+                          {isAmountFocused
+                            ? (paymentAmount || "0").padStart(8, " ")
+                            : paymentAmount || "0"}
+                        </span>
+                        <input
+                          id="mark-paid-amount"
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          min="1"
+                          required
+                          value={paymentAmount}
+                          onFocus={() => setIsAmountFocused(true)}
+                          onBlur={() => setIsAmountFocused(false)}
+                          onChange={(e) => setPaymentAmount(e.target.value)}
+                          className="col-start-1 row-start-1 w-full h-10 bg-transparent border-0 text-right text-[15px] sm:text-sm font-black text-[#02361B] tabular-nums focus:outline-none touch-manipulation [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                      </div>
                     </div>
                   </label>
                 </div>
