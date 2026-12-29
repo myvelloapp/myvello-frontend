@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { HeroAmbientCometOverlay } from "@/components/dashboard/HeroAmbientCometOverlay";
 import { getCategoryVisualTheme } from "@/lib/categoryConfig";
 import { MarkAsPaidModal } from "@/components/common/MarkAsPaidModal";
+import { compareHeroDays } from "@/lib/heroSort";
 
 export interface EmiHeroCarousel3DProps {
   cards?: NextEmiHeroData[];
@@ -36,10 +37,13 @@ export function EmiHeroCarousel3D({
   const [hasFannedOut, setHasFannedOut] = useState(false);
   const [isIntroComplete, setIsIntroComplete] = useState(false);
 
-  // Sort upcoming EMIs so nearest due / overdue appears centered first
+  // Method B: Upcoming/Today soonest-first -> Overdue behind -> Missing dates last
   const sortedCards = useMemo(() => {
     const raw = cards && cards.length > 0 ? cards : heroData ? [heroData] : [];
-    return [...raw].sort((a, b) => (a.days_remaining ?? 999) - (b.days_remaining ?? 999));
+    return [...raw].sort((a, b) => {
+      const cmp = compareHeroDays(a.days_remaining, b.days_remaining);
+      return cmp !== 0 ? cmp : a.emi_id - b.emi_id;
+    });
   }, [cards, heroData]);
 
   const total = sortedCards.length;

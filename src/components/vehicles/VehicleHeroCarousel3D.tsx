@@ -20,6 +20,7 @@ import { HeroAmbientCometOverlay } from "@/components/dashboard/HeroAmbientComet
 import type { Vehicle } from "@/types/vehicle";
 import { formatVehicleDate, getVehicleDisplayTitle } from "@/lib/vehicles/presets";
 import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";
+import { compareHeroDays } from "@/lib/heroSort";
 
 export interface VehicleHeroCarousel3DProps {
   vehicles: Vehicle[];
@@ -47,13 +48,12 @@ export function VehicleHeroCarousel3D({
   const [hasFannedOut, setHasFannedOut] = useState(false);
   const [isIntroComplete, setIsIntroComplete] = useState(false);
 
-  // Sort active vehicles so nearest due / overdue reminder appears centered first
+  // Method B: Upcoming/Today soonest-first -> Expired behind -> Missing dates last
   const sortedCards = useMemo(() => {
     const active = vehicles.filter((v) => v.status !== "archived");
     return [...active].sort((a, b) => {
-      const da = a.lifecycle.days_until_due ?? 99999;
-      const db = b.lifecycle.days_until_due ?? 99999;
-      return da - db;
+      const cmp = compareHeroDays(a.lifecycle.days_until_due, b.lifecycle.days_until_due);
+      return cmp !== 0 ? cmp : a.id - b.id;
     });
   }, [vehicles]);
 

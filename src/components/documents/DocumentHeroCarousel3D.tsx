@@ -11,6 +11,7 @@ import { DocumentStatusBadge } from "@/components/documents/DocumentStatusBadge"
 import { formatDocumentDate, getPresetMeta } from "@/lib/documents/presets";
 import { cn } from "@/lib/utils";
 import { HeroAmbientCometOverlay } from "@/components/dashboard/HeroAmbientCometOverlay";
+import { compareHeroDays } from "@/lib/heroSort";
 
 export interface DocumentHeroCarousel3DProps {
   documents?: VaultDocument[];
@@ -32,14 +33,14 @@ export function DocumentHeroCarousel3D({
   const [hasFannedOut, setHasFannedOut] = useState(false);
   const [isIntroComplete, setIsIntroComplete] = useState(false);
 
-  // Prioritize active documents with upcoming or expired deadlines first, then pinned/recent
+  // Method B: Upcoming/Today soonest-first -> Expired behind -> Lifetime/no-expiry last (pinned tie-break)
   const sortedCards = useMemo(() => {
     const active = documents.filter((d) => d.status === "active");
     return [...active].sort((a, b) => {
-      const da = a.lifecycle.days_until_due ?? 99999;
-      const db = b.lifecycle.days_until_due ?? 99999;
-      if (da !== db) return da - db;
-      return (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
+      const cmp = compareHeroDays(a.lifecycle.days_until_due, b.lifecycle.days_until_due);
+      if (cmp !== 0) return cmp;
+      const pinCmp = (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
+      return pinCmp !== 0 ? pinCmp : a.id - b.id;
     });
   }, [documents]);
 

@@ -15,6 +15,7 @@ import {
   getSubscriptionVisualTheme,
 } from "@/lib/subscriptionBrands";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
+import { compareHeroDays } from "@/lib/heroSort";
 
 export interface SubscriptionHeroCarousel3DProps {
   subscriptions?: Subscription[];
@@ -37,14 +38,15 @@ export function SubscriptionHeroCarousel3D({
   const [hasFannedOut, setHasFannedOut] = useState(false);
   const [isIntroComplete, setIsIntroComplete] = useState(false);
 
-  // Show active (or fallback paused) subscriptions sorted ascending by upcoming renewal date
+  // Method B: Active (fallback paused), Upcoming/Today soonest-first -> Expired behind -> No date last
   const sortedCards = useMemo(() => {
     const active = subscriptions.filter((s) => s.status === "active");
     const source = active.length > 0 ? active : subscriptions.filter((s) => s.status === "paused");
     return [...source].sort((a, b) => {
-      const da = computeSubscriptionDaysUntil(a.next_payment_date, a.days_until_due) ?? 999;
-      const db = computeSubscriptionDaysUntil(b.next_payment_date, b.days_until_due) ?? 999;
-      return da - db;
+      const da = computeSubscriptionDaysUntil(a.next_payment_date, a.days_until_due);
+      const db = computeSubscriptionDaysUntil(b.next_payment_date, b.days_until_due);
+      const cmp = compareHeroDays(da, db);
+      return cmp !== 0 ? cmp : a.id - b.id;
     });
   }, [subscriptions]);
 
