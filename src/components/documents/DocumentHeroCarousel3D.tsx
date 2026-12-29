@@ -3,11 +3,11 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useCarouselSwipe } from "@/hooks/useCarouselSwipe";
+import { ClockCircleIcon } from "@solar-icons/react/linear";
 import { ChevronLeft, ChevronRight, Plus } from "@/components/icons/SolarIcons";
 import { NavDocumentsIcon } from "@/components/icons/NavIcons";
 import type { VaultDocument } from "@/types/document";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
-import { DocumentStatusBadge } from "@/components/documents/DocumentStatusBadge";
 import { formatDocumentDate, getPresetMeta } from "@/lib/documents/presets";
 import { cn } from "@/lib/utils";
 import { HeroAmbientCometOverlay } from "@/components/dashboard/HeroAmbientCometOverlay";
@@ -93,6 +93,49 @@ export function DocumentHeroCarousel3D({
       if (diff < -total / 2) diff += total;
     }
     return diff;
+  };
+
+  const formatCountdownText = (days: number | null | undefined, urgency: string): string => {
+    if (urgency === "lifetime" || days === null || days === undefined) {
+      return urgency === "lifetime" ? "Lifetime" : "Active";
+    }
+    if (days < 0) {
+      const abs = Math.abs(days);
+      if (abs >= 365) return `${Math.floor(abs / 365)}y overdue`;
+      if (abs >= 30) return `${Math.floor(abs / 30)}mo overdue`;
+      return `${abs}d overdue`;
+    }
+    if (days === 0) return "Due today";
+    if (days === 1) return "1 day left";
+    if (days >= 365) return `${Math.floor(days / 365)}y left`;
+    if (days >= 60) return `${Math.floor(days / 30)}mo left`;
+    return `${days} days left`;
+  };
+
+  const renderStatusPill = (doc: VaultDocument) => {
+    const days = doc.lifecycle.days_until_due;
+    const urgency = doc.lifecycle.urgency_status;
+    const isOverdue = typeof days === "number" && days < 0;
+    const isDueSoon = typeof days === "number" && days >= 0 && days <= 30;
+    const isLifetime = urgency === "lifetime" || days === null || days === undefined;
+
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1 rounded-full font-bold border px-3 py-1 text-[10.5px] leading-none",
+          isOverdue
+            ? "bg-rose-100 text-rose-800 border-rose-200"
+            : isDueSoon
+            ? "bg-amber-100/95 text-amber-900 border-amber-200"
+            : isLifetime
+            ? "bg-amber-50 text-[#9A3412] border-amber-200"
+            : "bg-emerald-50 text-emerald-800 border-emerald-200"
+        )}
+      >
+        <ClockCircleIcon className="w-3 h-3 shrink-0" strokeWidth={2.1} aria-hidden="true" />
+        <span>{formatCountdownText(days, urgency)}</span>
+      </span>
+    );
   };
 
   return (
@@ -373,27 +416,29 @@ export function DocumentHeroCarousel3D({
                       </span>
                     </div>
 
-                    {/* Title & Date Info */}
+                    {/* Reminder Label + Target Date + Document Title (matching Garage 1:1) */}
                     <div className="w-full min-w-0 px-0.5">
-                      <p className="font-extrabold text-[#451A03] truncate leading-tight text-[13px]">
-                        {doc.title}
+                      <p
+                        className="font-extrabold text-[#451A03] truncate leading-tight text-[13px]"
+                        title={doc.title}
+                      >
+                        {doc.lifecycle.target_date_label || preset.shortLabel}
                       </p>
-                      <p className="text-[10px] font-bold text-[#9A3412] truncate mt-0.5">
+                      <p
+                        suppressHydrationWarning
+                        className="font-black text-[#451A03] tracking-tight truncate mt-0.5 text-[19px] leading-tight"
+                      >
                         {doc.lifecycle.target_date
                           ? formatDocumentDate(doc.lifecycle.target_date)
-                          : doc.holder_name || "Personal Vault"}
+                          : doc.holder_name || preset.shortLabel}
                       </p>
-                      <p className="text-[9.5px] font-semibold text-slate-500/90 truncate mt-0.5">
-                        {doc.lifecycle.target_date
-                          ? `${doc.lifecycle.target_date_label}${doc.holder_name ? ` • ${doc.holder_name}` : ""}`
-                          : preset.label}
+                      <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
+                        {doc.title}
                       </p>
                     </div>
 
                     {/* Bottom Status Pill */}
-                    <div className="pt-0.5">
-                      <DocumentStatusBadge lifecycle={doc.lifecycle} compact />
-                    </div>
+                    <div className="pt-0.5">{renderStatusPill(doc)}</div>
                   </div>
                 </React.Fragment>
               );

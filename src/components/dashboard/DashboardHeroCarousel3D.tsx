@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect, useId } from "react";
 import { useRouter } from "next/navigation";
 import { useCarouselSwipe } from "@/hooks/useCarouselSwipe";
-import { Clock } from "lucide-react";
+import { ClockCircleIcon } from "@solar-icons/react/linear";
 import {
   ChevronLeft,
   ChevronRight,
@@ -22,7 +22,6 @@ import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import {
   DASHBOARD_MODULE_META,
   formatCountdownPill,
-  formatShortDueDate,
   type DashboardDueItem,
 } from "@/components/dashboard/dashboardTypes";
 
@@ -615,41 +614,42 @@ export function DashboardHeroCarousel3D({
                       )}
                     </div>
 
-                    {/* Title + Amount / Date */}
+                    {/* Reminder Label + Primary Value + Item Title (matching Garage 1:1) */}
                     <div className="w-full min-w-0 px-0.5">
-                      <p className="text-[12.5px] font-extrabold text-[#1C1917] truncate leading-tight">
+                      <p className="font-extrabold text-[#1C1917] truncate leading-tight text-[13px]">
                         {item.secondaryLabel}
                       </p>
                       <p
                         suppressHydrationWarning
-                        className="text-[19px] font-black text-[#141210] tracking-tight truncate leading-tight mt-0.5"
+                        className="font-black text-[#141210] tracking-tight truncate mt-0.5 text-[19px] leading-tight"
                       >
                         {item.primaryText}
                       </p>
-                      <p className="text-[9.5px] font-semibold text-slate-600 truncate mt-0.5">
+                      <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
                         {item.title}
                       </p>
-                      {item.dueDateIso && (
-                        <p className="text-[9px] font-medium text-slate-500 truncate">
-                          {formatShortDueDate(item.dueDateIso)}
-                        </p>
-                      )}
                     </div>
 
                     {/* Status Pill */}
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full font-bold border px-2.5 py-0.5 text-[10px] leading-none shrink-0",
-                        isOverdue
-                          ? "bg-rose-100 text-rose-800 border-rose-200"
-                          : (item.daysUntilDue ?? 99) <= 7
-                          ? "bg-amber-100 text-amber-900 border-amber-200"
-                          : "bg-stone-100 text-stone-800 border-stone-200"
-                      )}
-                    >
-                      <Clock className="w-2.5 h-2.5 shrink-0" />
-                      <span>{formatCountdownPill(item.daysUntilDue)}</span>
-                    </span>
+                    <div className="pt-0.5">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full font-bold border px-3 py-1 text-[10.5px] leading-none shrink-0",
+                          isOverdue
+                            ? "bg-rose-100 text-rose-800 border-rose-200"
+                            : (item.daysUntilDue ?? 99) <= 7
+                            ? "bg-amber-100 text-amber-900 border-amber-200"
+                            : "bg-stone-100 text-stone-800 border-stone-200"
+                        )}
+                      >
+                        <ClockCircleIcon
+                          className="w-3 h-3 shrink-0"
+                          strokeWidth={2.1}
+                          aria-hidden="true"
+                        />
+                        <span>{formatCountdownPill(item.daysUntilDue)}</span>
+                      </span>
+                    </div>
                   </div>
                 </React.Fragment>
               );

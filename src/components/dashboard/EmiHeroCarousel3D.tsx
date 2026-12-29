@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { Clock } from "lucide-react";
+import { ClockCircleIcon } from "@solar-icons/react/linear";
 import { Check, Plus, Calendar, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
 import { NavEmiIcon } from "@/components/icons/NavIcons";
 import { NextEmiHeroData } from "@/services/emiService";
@@ -132,17 +132,23 @@ export function EmiHeroCarousel3D({
             : isDueSoon
             ? "bg-amber-100/90 text-amber-900 border-amber-200"
             : "bg-slate-100 text-slate-700 border-slate-200",
-          compact ? "px-2 py-0.5 text-[9px]" : "px-3 py-1 text-[11px]"
+          compact ? "px-2 py-0.5 text-[9px]" : "px-3 py-1 text-[10.5px] leading-none"
         )}
       >
-        <Clock className={cn(compact ? "w-2.5 h-2.5" : "w-3 h-3")} />
-        {isOverdue
-          ? `${Math.abs(days)}d overdue`
-          : days === 0
-          ? "Due today"
-          : days === 1
-          ? "1 day left"
-          : `${days} days left`}
+        <ClockCircleIcon
+          className={cn(compact ? "w-2.5 h-2.5 shrink-0" : "w-3 h-3 shrink-0")}
+          strokeWidth={2.1}
+          aria-hidden="true"
+        />
+        <span>
+          {isOverdue
+            ? `${Math.abs(days)}d overdue`
+            : days === 0
+            ? "Due today"
+            : days === 1
+            ? "1 day left"
+            : `${days} days left`}
+        </span>
       </span>
     );
   };
@@ -438,11 +444,11 @@ export function EmiHeroCarousel3D({
                         </p>
                         <p
                           suppressHydrationWarning
-                          className="font-black text-[#0B1B13] tracking-tight truncate mt-0.5 text-[22px] leading-tight"
+                          className="font-black text-[#0B1B13] tracking-tight truncate mt-0.5 text-[19px] leading-tight"
                         >
                           {formatCurrency(card.amount, currency)}
                         </p>
-                        <p className="text-[9.5px] font-semibold text-slate-500/90 truncate mt-0.5">
+                        <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
                           {card.loan_name}
                         </p>
                       </div>

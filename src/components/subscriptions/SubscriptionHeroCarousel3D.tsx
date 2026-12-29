@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { Check, Clock, Plus, Calendar, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
+import { ClockCircleIcon } from "@solar-icons/react/linear";
+import { Check, Plus, Calendar, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
 import { NavSubscriptionsIcon } from "@/components/icons/NavIcons";
 import type { Subscription } from "@/types/subscription";
 import { formatCurrency } from "@/lib/formatters";
@@ -107,9 +108,9 @@ export function SubscriptionHeroCarousel3D({
   const renderStatusPill = (sub: Subscription) => {
     if (sub.status === "paused") {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full font-bold border bg-amber-50 text-amber-800 border-amber-200 px-3 py-1 text-[11px]">
-          <Clock className="w-3 h-3" />
-          Paused
+        <span className="inline-flex items-center gap-1 rounded-full font-bold border bg-amber-50 text-amber-800 border-amber-200 px-3 py-1 text-[10.5px] leading-none">
+          <ClockCircleIcon className="w-3 h-3 shrink-0" strokeWidth={2.1} aria-hidden="true" />
+          <span>Paused</span>
         </span>
       );
     }
@@ -117,9 +118,9 @@ export function SubscriptionHeroCarousel3D({
     const days = computeSubscriptionDaysUntil(sub.next_payment_date, sub.days_until_due);
     if (days === null) {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full font-bold border bg-violet-50 text-[#5B21B6] border-violet-200 px-3 py-1 text-[11px]">
-          <Check className="w-3 h-3" />
-          Active
+        <span className="inline-flex items-center gap-1 rounded-full font-bold border bg-violet-50 text-[#5B21B6] border-violet-200 px-3 py-1 text-[10.5px] leading-none">
+          <Check className="w-3 h-3 shrink-0" />
+          <span>Active</span>
         </span>
       );
     }
@@ -130,7 +131,7 @@ export function SubscriptionHeroCarousel3D({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full font-bold border px-3 py-1 text-[11px]",
+          "inline-flex items-center gap-1 rounded-full font-bold border px-3 py-1 text-[10.5px] leading-none",
           isOverdue
             ? "bg-rose-100 text-rose-800 border-rose-200"
             : isDueSoon
@@ -138,14 +139,16 @@ export function SubscriptionHeroCarousel3D({
             : "bg-violet-50 text-[#5B21B6] border-violet-200/80"
         )}
       >
-        <Clock className="w-3 h-3" />
-        {isOverdue
-          ? `${Math.abs(days)}d overdue`
-          : days === 0
-          ? "Due today"
-          : days === 1
-          ? "1 day left"
-          : `${days} days left`}
+        <ClockCircleIcon className="w-3 h-3 shrink-0" strokeWidth={2.1} aria-hidden="true" />
+        <span>
+          {isOverdue
+            ? `${Math.abs(days)}d overdue`
+            : days === 0
+            ? "Due today"
+            : days === 1
+            ? "1 day left"
+            : `${days} days left`}
+        </span>
       </span>
     );
   };
@@ -406,7 +409,7 @@ export function SubscriptionHeroCarousel3D({
                         : "0 14px 22px -8px rgba(0,0,0,0.52)",
                     }}
                     className={cn(
-                      "absolute cursor-pointer flex flex-col items-center justify-between text-center w-[158px] h-[206px] rounded-[24px] px-2.5 pt-3 pb-3",
+                      "absolute cursor-pointer flex flex-col items-center justify-between text-center w-[158px] h-[206px] rounded-[24px] px-2.5 pt-2.5 pb-3",
                       isCenter
                         ? "border-2 border-b-[4px]"
                         : "border-[1.5px] border-b-[3px]"
@@ -422,7 +425,7 @@ export function SubscriptionHeroCarousel3D({
                     )}
 
                     {/* Original Brand Logo */}
-                    <div className="w-full flex items-center justify-center shrink-0 h-[70px]">
+                    <div className="w-full flex items-center justify-center shrink-0 h-[78px]">
                       <SubscriptionLogo
                         name={card.name}
                         merchant={card.merchant}
@@ -439,16 +442,16 @@ export function SubscriptionHeroCarousel3D({
                         className="font-extrabold text-[#1E1042] truncate leading-tight text-[13px]"
                         title={card.name}
                       >
-                        {card.name}
+                        {getBillingCycleLabel(card.billing_cycle)}
                       </p>
                       <p
                         suppressHydrationWarning
-                        className="font-black text-[#1E1042] tracking-tight truncate mt-0.5 text-[21px] leading-tight"
+                        className="font-black text-[#1E1042] tracking-tight truncate mt-0.5 text-[19px] leading-tight"
                       >
                         {formatCurrency(card.amount, card.currency || currency)}
                       </p>
-                      <p className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">
-                        {getBillingCycleLabel(card.billing_cycle)}
+                      <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
+                        {card.name}
                       </p>
                     </div>
 
