@@ -49,13 +49,7 @@ export function DocumentListSkeleton({
           {/* Full-bleed edge-to-edge thumbnail skeleton */}
           <div className="h-24 sm:h-30 w-full bg-gradient-to-br from-[#FFFBF2] via-[#FFF1D6] to-[#FFE7C2] border-b border-amber-100/60" />
 
-          <div className="p-2 sm:p-3 space-y-2">
-            {/* Label pill + More dot */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="h-4.5 w-14 rounded-full bg-amber-100/75" />
-              <div className="w-6.5 h-6.5 rounded-full bg-slate-100 shrink-0" />
-            </div>
-
+          <div className="p-2.5 sm:p-3 space-y-2">
             {/* Title + Date/ID + Days Ring */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex-1 min-w-0 space-y-1.5">
@@ -72,7 +66,7 @@ export function DocumentListSkeleton({
             </div>
 
             {/* Footer actions */}
-            <div className="flex items-center justify-center sm:justify-between pt-1.5 border-t border-slate-100 sm:pt-0 sm:border-t-0">
+            <div className="flex items-center justify-center sm:justify-between">
               <div className="hidden sm:block h-6 w-20 rounded-full bg-amber-50" />
               <div className="flex items-center justify-center sm:justify-end gap-2 sm:gap-1.5 w-full sm:w-auto">
                 <div className="w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-full bg-amber-50" />

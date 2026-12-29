@@ -237,47 +237,40 @@ export function DocumentCard({
           animate && "animate-emi-loan-in"
         )}
       >
-        {/* Full-Bleed Edge-to-Edge Thumbnail Preview (Zero clutter overlay) */}
-        <div
-          className={cn(
-            "relative w-full rounded-t-[15px] sm:rounded-t-[19px] overflow-hidden border-b border-amber-100/70",
-            thumbnailHeightClassName
-          )}
-        >
-          <EncryptedThumbnail
-            documentId={doc.id}
-            file={doc.primary_file}
-            presetType={doc.preset_type}
-            title={doc.title}
-            isBlurred={isBlurred}
-            className="w-full h-full"
-          />
-        </div>
+        {/* Full-Bleed Edge-to-Edge Thumbnail Preview with Floating Preset Pill & More Menu */}
+        <div className={cn("relative w-full", thumbnailHeightClassName)}>
+          <div className="w-full h-full rounded-t-[15px] sm:rounded-t-[19px] overflow-hidden border-b border-amber-100/70">
+            <EncryptedThumbnail
+              documentId={doc.id}
+              file={doc.primary_file}
+              presetType={doc.preset_type}
+              title={doc.title}
+              isBlurred={isBlurred}
+              className="w-full h-full"
+            />
+          </div>
 
-        {/* Card Body Content */}
-        <div className="p-2 sm:p-3 flex flex-col justify-between gap-1.5 sm:gap-2 flex-1 min-w-0">
-          {/* Top Meta Row inside Card: Preset Pill + File Count + More Menu */}
-          <div className="flex items-center justify-between gap-1.5 min-w-0">
-            <div className="flex items-center gap-1 min-w-0">
-              <span className="h-5 inline-flex items-center px-2 rounded-full bg-amber-50 text-[#9A3412] text-[8.5px] sm:text-[9.5px] font-black border border-amber-200/70 truncate leading-none">
+          <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5 z-20 pointer-events-none">
+            <div className="flex items-center gap-1 min-w-0 pointer-events-auto">
+              <span className="h-5 inline-flex items-center px-2 rounded-full bg-[#FFFBEB]/92 backdrop-blur-xs text-[#9A3412] text-[8.5px] sm:text-[9.5px] font-black border border-amber-200/80 shadow-xs truncate leading-none">
                 {preset.shortLabel}
               </span>
               {doc.files_count > 1 && (
-                <span className="h-5 inline-flex items-center gap-0.5 px-1.5 rounded-full bg-slate-100 text-slate-600 text-[8.5px] sm:text-[9px] font-bold shrink-0 leading-none">
+                <span className="h-5 inline-flex items-center gap-0.5 px-1.5 rounded-full bg-white/92 backdrop-blur-xs text-slate-600 text-[8.5px] sm:text-[9px] font-bold border border-white/80 shadow-xs shrink-0 leading-none">
                   <Paperclip className="w-2 h-2 sm:w-2.5 sm:h-2.5" />
                   {doc.files_count}
                 </span>
               )}
             </div>
 
-            <div className="relative w-7.5 sm:w-8.5 flex items-center justify-center shrink-0">
+            <div className="relative flex items-center justify-center shrink-0 pointer-events-auto">
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onToggleMenu(doc.id);
                 }}
-                className="tap-target w-8.5 h-8.5 sm:w-7 sm:h-7 rounded-full bg-slate-50 hover:bg-amber-50 text-slate-500 hover:text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors"
+                className="tap-target w-7 h-7 rounded-full bg-white/92 hover:bg-white backdrop-blur-xs text-slate-600 hover:text-[#9A3412] border border-white/80 shadow-xs flex items-center justify-center cursor-pointer transition-colors"
                 aria-label="Document actions"
               >
                 <MoreHorizontal className="w-3.5 h-3.5" />
@@ -285,8 +278,11 @@ export function DocumentCard({
               {renderMenu()}
             </div>
           </div>
+        </div>
 
-          {/* Title, Mobile Date / Desktop Masked ID & Circular Days Ring (right-aligned with More menu) */}
+        {/* Card Body Content */}
+        <div className="p-2.5 sm:p-3 flex flex-col justify-between gap-2 sm:gap-2 flex-1 min-w-0">
+          {/* Title, Mobile Date / Desktop Masked ID & Circular Days Ring */}
           <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
             <div className="min-w-0 flex-1 flex flex-col justify-center gap-0.5">
               <h3 className="text-[12px] sm:text-[14px] font-extrabold text-[#451A03] group-hover:text-[#C2410C] transition-colors truncate leading-tight">
@@ -361,7 +357,7 @@ export function DocumentCard({
           </div>
 
           {/* Bottom Footer Row: Desktop Status Pill + Centered Mobile / Right Desktop Action Trio */}
-          <div className="flex items-center justify-center sm:justify-between gap-1.5 sm:gap-2 pt-1.5 border-t border-slate-100/90 sm:pt-0 sm:border-t-0">
+          <div className="flex items-center justify-center sm:justify-between gap-1.5 sm:gap-2">
             <span
               className={cn(
                 "hidden sm:inline-flex h-6.5 items-center gap-1 px-2.5 rounded-full border text-[10px] font-semibold truncate max-w-[44%] shrink-0",
