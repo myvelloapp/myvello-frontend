@@ -903,6 +903,7 @@ export default function DocumentsPage() {
                             onChange={setCategoryFilter}
                             options={categoryFilterOptions}
                             theme="amber"
+                            portal
                             className="flex-1 min-w-0 sm:flex-none"
                             triggerClassName="rounded-full border-[#F8DFB1] bg-[#FFFBF2] hover:bg-[#FFF3DC] text-[#451A03] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs"
                           />
@@ -911,6 +912,7 @@ export default function DocumentsPage() {
                             onChange={setUrgencyFilter}
                             options={statusFilterOptions}
                             theme="amber"
+                            portal
                             className="flex-1 min-w-0 sm:flex-none"
                             triggerClassName="rounded-full border-[#F8DFB1] bg-[#FFFBF2] hover:bg-[#FFF3DC] text-[#451A03] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs"
                           />

@@ -690,6 +690,7 @@ export default function VehiclesPage() {
                                 options={classOptions}
                                 placeholder="All Classes"
                                 theme="maroon"
+                                portal
                                 className="flex-1 min-w-0 sm:flex-none"
                                 triggerClassName="rounded-full border-[#F2CBD5] bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#4A0D1D] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs"
                               />
@@ -699,6 +700,7 @@ export default function VehiclesPage() {
                                 options={statusOptions}
                                 placeholder="All Statuses"
                                 theme="maroon"
+                                portal
                                 className="flex-1 min-w-0 sm:flex-none"
                                 triggerClassName="rounded-full border-[#F2CBD5] bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#4A0D1D] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs"
                               />

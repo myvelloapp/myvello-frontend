@@ -243,15 +243,22 @@ export function DashboardWorkspaceSwitcher({
         menuPos &&
         typeof document !== "undefined" &&
         createPortal(
-          <DashboardWorkspaceMenu
-            menuRef={menuRef}
-            workspaces={workspaces}
-            activeWorkspaceId={activeWorkspaceId}
-            onSelect={onSelect}
-            onClose={() => setIsOpen(false)}
-            className="fixed"
-            style={{ top: menuPos.top, right: menuPos.right, width: menuPos.width }}
-          />,
+          <>
+            <div
+              aria-hidden="true"
+              onClick={() => setIsOpen(false)}
+              className="fixed inset-0 z-[85] bg-[#141210]/45 backdrop-blur-xs animate-popup-backdrop"
+            />
+            <DashboardWorkspaceMenu
+              menuRef={menuRef}
+              workspaces={workspaces}
+              activeWorkspaceId={activeWorkspaceId}
+              onSelect={onSelect}
+              onClose={() => setIsOpen(false)}
+              className="fixed"
+              style={{ top: menuPos.top, right: menuPos.right, width: menuPos.width, zIndex: 90 }}
+            />
+          </>,
           document.body
         )}
     </div>

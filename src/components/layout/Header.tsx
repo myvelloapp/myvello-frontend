@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
@@ -87,6 +88,7 @@ export function Header({
   const showWorkspaceSelector = !isPopupMode && activeFeature !== null;
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
+  const [workspaceMenuPos, setWorkspaceMenuPos] = useState<{ top: number; right: number } | null>(null);
   const [acceptingInviteId, setAcceptingInviteId] = useState<number | null>(null);
   const [decliningInviteId, setDecliningInviteId] = useState<number | null>(null);
   const [acceptedInviteIds, setAcceptedInviteIds] = useState<Set<number>>(() => new Set<number>());
@@ -94,6 +96,7 @@ export function Header({
   const [isPopupExiting, setIsPopupExiting] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const workspaceDropdownRef = useRef<HTMLDivElement>(null);
+  const workspaceMenuRef = useRef<HTMLDivElement>(null);
 
   // Sync with popup closing event (e.g. if Esc pressed or triggered from page)
   useEffect(() => {
@@ -169,12 +172,29 @@ export function Header({
 
   // Close workspace dropdown when clicking outside or pressing Escape
   useEffect(() => {
-    if (!isWorkspaceOpen) return;
+    if (!isWorkspaceOpen) {
+      setWorkspaceMenuPos(null);
+      return;
+    }
+
+    const syncPos = () => {
+      if (!workspaceDropdownRef.current) return;
+      const rect = workspaceDropdownRef.current.getBoundingClientRect();
+      setWorkspaceMenuPos({
+        top: rect.bottom + 8,
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
+    };
 
     const handleClickOutside = (e: MouseEvent) => {
-      if (workspaceDropdownRef.current && !workspaceDropdownRef.current.contains(e.target as Node)) {
-        setIsWorkspaceOpen(false);
+      const target = e.target as Node;
+      if (
+        workspaceDropdownRef.current?.contains(target) ||
+        workspaceMenuRef.current?.contains(target)
+      ) {
+        return;
       }
+      setIsWorkspaceOpen(false);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -183,11 +203,14 @@ export function Header({
       }
     };
 
+    syncPos();
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", syncPos);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", syncPos);
     };
   }, [isWorkspaceOpen]);
 
@@ -459,19 +482,43 @@ export function Header({
             />
           </button>
 
-          {/* Workspace Switcher Popover */}
-          {isWorkspaceOpen && (
-            <WorkspaceSwitcherMenu
-              activeFeature={activeFeature}
-              activeWorkspaceId={activeWorkspace.id}
-              workspaces={workspaces}
-              pathname={pathname}
-              theme={activeUiTheme}
-              onSelectWorkspace={(id) => switchWorkspace(id)}
-              onClose={() => setIsWorkspaceOpen(false)}
-              className="absolute right-0 top-[calc(100%+0.5rem)] w-[300px] sm:w-[325px] max-w-[calc(100vw-24px)]"
-            />
-          )}
+          {/* Workspace Switcher Popover (Portaled with themed blur backdrop) */}
+          {isWorkspaceOpen &&
+            workspaceMenuPos &&
+            typeof document !== "undefined" &&
+            createPortal(
+              <>
+                <div
+                  aria-hidden="true"
+                  onClick={() => setIsWorkspaceOpen(false)}
+                  className={cn(
+                    "fixed inset-0 z-[85] backdrop-blur-xs animate-popup-backdrop",
+                    isDashboardTheme
+                      ? "bg-[#141210]/45"
+                      : isSubscriptionTheme
+                      ? "bg-[#1E1042]/45"
+                      : isDocumentTheme
+                      ? "bg-[#451A03]/45"
+                      : isVehicleTheme
+                      ? "bg-[#4A0D1D]/45"
+                      : "bg-[#02361B]/45"
+                  )}
+                />
+                <WorkspaceSwitcherMenu
+                  menuRef={workspaceMenuRef}
+                  activeFeature={activeFeature}
+                  activeWorkspaceId={activeWorkspace.id}
+                  workspaces={workspaces}
+                  pathname={pathname}
+                  theme={activeUiTheme}
+                  onSelectWorkspace={(id) => switchWorkspace(id)}
+                  onClose={() => setIsWorkspaceOpen(false)}
+                  className="fixed w-[300px] sm:w-[325px] max-w-[calc(100vw-24px)]"
+                  style={{ top: workspaceMenuPos.top, right: workspaceMenuPos.right, zIndex: 90 }}
+                />
+              </>,
+              document.body
+            )}
         </div>
         )}
 

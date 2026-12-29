@@ -430,9 +430,34 @@ export function CustomDropdown({
           </div>
           </div>
         );
-        return portal && typeof document !== "undefined"
-          ? createPortal(menuNode, document.body)
-          : menuNode;
+        if (portal && typeof document !== "undefined") {
+          return createPortal(
+            <>
+              <div
+                aria-hidden="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsOpen(false);
+                }}
+                className={cn(
+                  "fixed inset-0 z-[85] backdrop-blur-xs animate-popup-backdrop",
+                  isObsidian
+                    ? "bg-[#141210]/45"
+                    : isViolet
+                    ? "bg-[#1E1042]/45"
+                    : isAmber
+                    ? "bg-[#451A03]/45"
+                    : isMaroon
+                    ? "bg-[#4A0D1D]/45"
+                    : "bg-[#02361B]/45"
+                )}
+              />
+              {menuNode}
+            </>,
+            document.body
+          );
+        }
+        return menuNode;
       })()}
     </div>
   );

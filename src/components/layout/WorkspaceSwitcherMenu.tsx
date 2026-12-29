@@ -17,6 +17,8 @@ interface WorkspaceSwitcherMenuProps {
   onClose: () => void;
   compact?: boolean;
   className?: string;
+  style?: React.CSSProperties;
+  menuRef?: React.RefObject<HTMLDivElement | null>;
   theme?: "emerald" | "violet" | "amber" | "maroon" | "obsidian";
 }
 
@@ -32,6 +34,8 @@ export function WorkspaceSwitcherMenu({
   onClose,
   compact = false,
   className,
+  style,
+  menuRef,
   theme = "emerald",
 }: WorkspaceSwitcherMenuProps) {
   const isViolet = theme === "violet";
@@ -46,6 +50,8 @@ export function WorkspaceSwitcherMenu({
 
   return (
     <div
+      ref={menuRef}
+      style={style}
       className={cn(
         "rounded-[22px] border overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200 select-none",
         isObsidian
