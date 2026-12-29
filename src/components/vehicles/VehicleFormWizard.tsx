@@ -3070,7 +3070,7 @@ export function VehicleFormWizard() {
           vehicleName={successCelebration.vehicleName}
           plateNumber={successCelebration.plateNumber}
           isEdit={successCelebration.isEdit}
-          onComplete={() => router.push("/vehicles")}
+          onComplete={() => router.replace("/vehicles")}
         />
       )}
     </DashboardLayout>
