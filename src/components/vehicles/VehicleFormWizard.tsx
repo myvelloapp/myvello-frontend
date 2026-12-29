@@ -2329,7 +2329,7 @@ export function VehicleFormWizard() {
                                 );
                               }}
                               placeholder="Milestone (e.g. Next Service Due / Oil Change)"
-                              className="flex-1 h-9 px-3 rounded-lg border border-[#F7E5E9] bg-white text-xs font-semibold text-[#4A0D1D] placeholder:text-[#8F5A66]/60 focus:outline-none focus:border-[#881337] select-text"
+                              className="w-full sm:flex-1 h-9 min-h-[36px] px-3 rounded-lg border border-[#F7E5E9] bg-white text-[13px] sm:text-xs font-semibold text-[#4A0D1D] placeholder:text-[#8F5A66]/60 focus:outline-none focus:border-[#881337] focus:ring-2 focus:ring-[#881337]/15 transition-all select-text"
                             />
                             <div className="flex items-center gap-2">
                               <CustomDatePicker

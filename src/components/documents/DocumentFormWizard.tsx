@@ -2279,7 +2279,7 @@ export function DocumentFormWizard() {
                                 );
                               }}
                               placeholder="Milestone (e.g. Biometric Update / Renewal Check)"
-                              className="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#451A03] select-text"
+                              className="w-full sm:flex-1 h-9 min-h-[36px] px-3 rounded-lg border border-amber-200/90 bg-white text-[13px] sm:text-xs font-semibold text-[#451A03] placeholder:text-slate-400 focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/15 transition-all select-text"
                             />
                             <div className="flex items-center gap-2">
                               <CustomDatePicker
