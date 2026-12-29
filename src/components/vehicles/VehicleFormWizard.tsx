@@ -2095,52 +2095,69 @@ export function VehicleFormWizard() {
                       ));
                     })()}
 
-                    {/* User-added Custom Fields (Exact DocumentFormWizard style in Maroon theme) */}
-                    {extraFields.map((extra, idx) => (
-                      <div
-                        key={extra.id}
-                        className="px-4 py-2.5 flex items-center gap-2 bg-[#FDF6F7]/50"
-                      >
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-w-0">
-                          <input
-                            type="text"
-                            value={extra.label}
-                            onChange={(e) => {
-                              const nextLabel = e.target.value;
-                              setExtraFields((prev) =>
-                                prev.map((f, i) => (i === idx ? { ...f, label: nextLabel } : f))
-                              );
-                            }}
-                            placeholder="Field name (e.g. Body Type, Seat Cap.)"
-                            className="h-8 px-2.5 rounded-lg border border-[#F7E5E9] bg-white text-xs font-bold text-[#6B0F2B] focus:outline-none focus:border-[#881337] select-text"
-                          />
-                          <input
-                            type="text"
-                            value={extra.value}
-                            onChange={(e) => {
-                              const nextVal = e.target.value;
-                              setExtraFields((prev) =>
-                                prev.map((f, i) => (i === idx ? { ...f, value: nextVal } : f))
-                              );
-                            }}
-                            placeholder="Field value"
-                            className="h-8 px-2.5 rounded-lg border border-[#F7E5E9] bg-white text-xs font-bold text-[#4A0D1D] focus:outline-none focus:border-[#881337] select-text"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExtraFields((prev) => prev.filter((_, i) => i !== idx))
-                          }
-                          className="w-8 h-8 rounded-lg hover:bg-rose-50 text-[#8F5A66] hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
-                          aria-label="Remove custom field"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
+                    {/* User-added Custom Fields (Seamless 2-row grouped cards matching Extra Milestone Dates) */}
+                    {extraFields.length > 0 && (
+                      <div className="px-4 py-3 space-y-2.5">
+                        {extraFields.map((extra, idx) => (
+                          <div
+                            key={extra.id}
+                            className="rounded-2xl border border-[#F7E5E9] bg-[#FDF6F7]/55 divide-y divide-[#F7E5E9] transition-colors focus-within:border-[#E5A4B4]"
+                          >
+                            {/* Row 1: Borderless Field Name + Framed Trash Action */}
+                            <div className="px-3.5 py-2 flex items-center gap-2">
+                              <div className="flex-1 min-w-0">
+                                <span className="text-[10px] font-bold text-[#8F5A66] block leading-none mb-1">
+                                  Field Name
+                                </span>
+                                <input
+                                  type="text"
+                                  value={extra.label}
+                                  onChange={(e) => {
+                                    const nextLabel = e.target.value;
+                                    setExtraFields((prev) =>
+                                      prev.map((f, i) => (i === idx ? { ...f, label: nextLabel } : f))
+                                    );
+                                  }}
+                                  placeholder="e.g. Body Type, Seat Cap."
+                                  className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#4A0D1D] placeholder:font-medium placeholder:text-[#8F5A66]/55 focus:outline-none select-text"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExtraFields((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="h-8 w-8 rounded-xl bg-white/90 hover:bg-rose-50 border border-[#F7E5E9] hover:border-rose-200 text-[#8F5A66] hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                                aria-label="Remove custom field"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
 
-                    {/* Footer: Toggle Empty Optional Fields & Add Custom Field (Exact DocumentFormWizard layout!) */}
+                            {/* Row 2: Borderless Field Value */}
+                            <div className="px-3.5 py-2">
+                              <span className="text-[10px] font-bold text-[#8F5A66] block leading-none mb-1">
+                                Field Value
+                              </span>
+                              <input
+                                type="text"
+                                value={extra.value}
+                                onChange={(e) => {
+                                  const nextVal = e.target.value;
+                                  setExtraFields((prev) =>
+                                    prev.map((f, i) => (i === idx ? { ...f, value: nextVal } : f))
+                                  );
+                                }}
+                                placeholder="e.g. Hatchback, 5 Seater"
+                                className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#4A0D1D] placeholder:font-medium placeholder:text-[#8F5A66]/55 focus:outline-none select-text"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Footer: Toggle Empty Optional Fields & Add Custom Field */}
                     {(() => {
                       const emptyCount = [
                         color,
@@ -2152,22 +2169,28 @@ export function VehicleFormWizard() {
                       ].filter((val) => String(val).trim() === "").length;
 
                       return (
-                        <div className="px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-[11px] font-medium text-[#8F5A66]/85">
+                        <div className="px-4 py-3 bg-[#FDF6F7]/45 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                          <span className="text-[11px] font-semibold text-[#8F5A66]">
                             {emptyCount > 0 && !showOptionalSpecs
                               ? `${emptyCount} empty optional ${emptyCount === 1 ? "field" : "fields"} hidden`
                               : "Need another detail from this certificate?"}
                           </span>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2">
                             {emptyCount > 0 && (
                               <button
                                 type="button"
                                 onClick={() => setShowOptionalSpecs((prev) => !prev)}
-                                className="h-7 px-2.5 rounded-xl bg-white hover:bg-[#FCEEF1]/70 border border-[#F7E5E9] text-[#6B0F2B] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-colors"
+                                className="h-8 px-3 rounded-xl bg-white hover:bg-[#FCEEF1]/60 border border-[#ECCBD4] text-[#6B0F2B] text-xs font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-colors"
                               >
                                 <span>
                                   {showOptionalSpecs ? "Hide empty" : `Show ${emptyCount} more`}
                                 </span>
+                                <ChevronDown
+                                  className={cn(
+                                    "w-3 h-3 transition-transform",
+                                    showOptionalSpecs && "rotate-180"
+                                  )}
+                                />
                               </button>
                             )}
                             <button
@@ -2182,9 +2205,9 @@ export function VehicleFormWizard() {
                                   },
                                 ])
                               }
-                              className="h-7 px-3 rounded-xl bg-[#FCEEF1] hover:bg-[#F7DCE2] border border-[#F7E5E9] text-[#881337] text-[11px] font-black inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-colors"
+                              className="h-8 px-3 rounded-xl bg-[#FCEEF1] hover:bg-[#F7DCE2] border border-[#ECCBD4] text-[#881337] text-xs font-black inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-colors"
                             >
-                              <Plus className="w-3 h-3" />
+                              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                               <span>Add Field</span>
                             </button>
                           </div>
