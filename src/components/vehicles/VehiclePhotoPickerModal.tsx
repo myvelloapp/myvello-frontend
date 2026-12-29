@@ -222,48 +222,59 @@ export function VehiclePhotoPickerModal({
       role="dialog"
       aria-modal="true"
       data-scroll-lock="true"
-      className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#4A0D1D]/50 backdrop-blur-xs overscroll-none"
+      className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs overscroll-none"
       onClick={() => !isProcessing && !isSaving && onClose()}
     >
       <div
-        className="w-full max-w-2xl max-h-[92dvh] sm:max-h-[90vh] bg-[#FDF6F7] rounded-t-[28px] sm:rounded-[24px] border-t sm:border border-[#F7E5E9] shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
+        className="w-full sm:max-w-xl max-h-[92dvh] sm:max-h-[88vh] bg-white rounded-t-[26px] sm:rounded-[24px] border border-b-0 sm:border-b border-[#F7E5E9] shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-5 py-4 bg-white border-b border-[#F7E5E9] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0">
-              <Wand2 className="w-4.5 h-4.5 stroke-[2]" />
-            </div>
-            <h3 className="text-[15px] sm:text-base font-black text-[#4A0D1D] truncate">
-              AI Vehicle Photo Cutout
-            </h3>
+        {/* Header — exact match to VehicleShareDownloadModal & CustomTimeBottomSheet */}
+        <div className="px-4 pt-2.5 sm:pt-3.5 pb-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9]">
+          {/* Mobile top drag handle (no X close button on mobile!) */}
+          <div className="sm:hidden flex justify-center mb-3">
+            <span className="w-10 h-1 rounded-full bg-[#DFC8CE]" />
           </div>
-          <button
-            type="button"
-            disabled={isProcessing || isSaving}
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] flex items-center justify-center cursor-pointer shrink-0 transition-colors active:scale-95"
-            aria-label="Close photo picker"
-          >
-            <X className="w-4 h-4 stroke-[2.2]" />
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0">
+                <Wand2 className="w-4.5 h-4.5 stroke-[2]" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-black text-[#4A0D1D] truncate leading-tight">
+                  AI Vehicle Photo Cutout
+                </h3>
+                <p className="text-[11px] font-semibold text-[#8F5A66] truncate mt-0.5">
+                  Auto background removal &amp; studio shadow
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={isProcessing || isSaving}
+              onClick={onClose}
+              className="hidden sm:flex w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] items-center justify-center cursor-pointer shrink-0 transition-colors disabled:opacity-50"
+              aria-label="Close popup"
+            >
+              <X className="w-4 h-4 stroke-[2.2]" />
+            </button>
+          </div>
         </div>
 
-        {/* Body */}
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
-          {/* Search Bar */}
+        {/* Body — Crisp white surface matching standard app popups */}
+        <div className="p-4 overflow-y-auto space-y-3.5 bg-white">
+          {/* Search Bar (Grouped compact maroon inputs + gradient Search CTA) */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               if (!isSearching && !isProcessing) runSearch(queryMaker, queryModel);
             }}
-            className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto] gap-2.5 items-end"
+            className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end"
           >
-            <div className="space-y-1">
+            <div className="rounded-xl bg-[#FDF6F7]/70 border border-[#F7E5E9] px-3 py-1.5 focus-within:border-[#881337]/60 focus-within:bg-white transition-colors">
               <label
                 htmlFor="vpp-maker"
-                className="block text-[10.5px] font-bold uppercase tracking-wider text-[#8F5A66] pl-1"
+                className="block text-[9.5px] font-bold uppercase tracking-wider text-[#8F5A66] leading-none mb-0.5"
               >
                 Maker
               </label>
@@ -273,13 +284,13 @@ export function VehiclePhotoPickerModal({
                 value={queryMaker}
                 onChange={(e) => setQueryMaker(e.target.value)}
                 placeholder="e.g. Maruti Suzuki"
-                className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#EED6DC] text-[13px] font-bold text-[#4A0D1D] placeholder:text-[#B58993] placeholder:font-medium shadow-2xs focus:outline-none focus:border-[#881337] focus:ring-2 focus:ring-[#881337]/15 transition-all"
+                className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#4A0D1D] placeholder:text-[#B58993] placeholder:font-medium focus:outline-none"
               />
             </div>
-            <div className="space-y-1">
+            <div className="rounded-xl bg-[#FDF6F7]/70 border border-[#F7E5E9] px-3 py-1.5 focus-within:border-[#881337]/60 focus-within:bg-white transition-colors">
               <label
                 htmlFor="vpp-model"
-                className="block text-[10.5px] font-bold uppercase tracking-wider text-[#8F5A66] pl-1"
+                className="block text-[9.5px] font-bold uppercase tracking-wider text-[#8F5A66] leading-none mb-0.5"
               >
                 Model
               </label>
@@ -289,27 +300,27 @@ export function VehiclePhotoPickerModal({
                 value={queryModel}
                 onChange={(e) => setQueryModel(e.target.value)}
                 placeholder="e.g. Swift"
-                className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#EED6DC] text-[13px] font-bold text-[#4A0D1D] placeholder:text-[#B58993] placeholder:font-medium shadow-2xs focus:outline-none focus:border-[#881337] focus:ring-2 focus:ring-[#881337]/15 transition-all"
+                className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#4A0D1D] placeholder:text-[#B58993] placeholder:font-medium focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={isSearching || isProcessing}
-              className="col-span-2 sm:col-span-1 h-11 px-5 rounded-xl btn-gradient-maroon text-white text-[13px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 disabled:opacity-50 active:scale-[0.98] transition-transform"
+              className="col-span-2 sm:col-span-1 h-10 sm:h-[46px] px-5 rounded-xl btn-gradient-maroon text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50 active:scale-[0.98] transition-transform"
             >
               {isSearching ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Search className="w-4 h-4 stroke-[2.2]" />
+                <Search className="w-3.5 h-3.5 stroke-[2.2]" />
               )}
               <span>Search</span>
             </button>
           </form>
 
           {/* Toggle AI BG Removal + Ground Shadow + Upload Own Photo */}
-          <div className="rounded-2xl bg-white border border-[#F7E5E9] divide-y divide-[#F7E5E9] overflow-hidden">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3">
-              <label className="inline-flex items-center gap-2.5 text-[12.5px] font-bold text-[#4A0D1D] cursor-pointer select-none min-h-[32px]">
+          <div className="rounded-2xl bg-[#FDF6F7]/55 border border-[#F7E5E9] divide-y divide-[#F7E5E9] overflow-hidden">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 py-2.5">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#4A0D1D] cursor-pointer select-none min-h-[28px]">
                 <input
                   type="checkbox"
                   checked={removeBgEnabled}
@@ -319,20 +330,20 @@ export function VehiclePhotoPickerModal({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "w-4.5 h-4.5 rounded-[6px] border flex items-center justify-center shrink-0 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-[#881337]/25",
+                    "w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-[#881337]/25",
                     removeBgEnabled
                       ? "bg-[#881337] border-[#881337] text-white shadow-[0_2px_6px_-2px_rgba(136,19,55,0.45)]"
                       : "bg-white border-[#D9B4BE]"
                   )}
                 >
-                  {removeBgEnabled && <Check className="w-3 h-3 stroke-[3]" />}
+                  {removeBgEnabled && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                 </span>
                 <Sparkles className="w-3.5 h-3.5 text-[#881337] stroke-[2]" />
                 <span>Auto-remove background</span>
               </label>
 
               {removeBgEnabled && (
-                <label className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-[#6B0F2B] cursor-pointer select-none min-h-[32px]">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#6B0F2B] cursor-pointer select-none min-h-[28px]">
                   <input
                     type="checkbox"
                     checked={groundShadowEnabled}
@@ -342,22 +353,22 @@ export function VehiclePhotoPickerModal({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "w-4.5 h-4.5 rounded-[6px] border flex items-center justify-center shrink-0 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-[#881337]/25",
+                      "w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-[#881337]/25",
                       groundShadowEnabled
                         ? "bg-[#881337] border-[#881337] text-white shadow-[0_2px_6px_-2px_rgba(136,19,55,0.45)]"
                         : "bg-white border-[#D9B4BE]"
                     )}
                   >
-                    {groundShadowEnabled && <Check className="w-3 h-3 stroke-[3]" />}
+                    {groundShadowEnabled && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                   </span>
                   <span>Natural ground shadow</span>
                 </label>
               )}
             </div>
 
-            <div className="px-4 py-3 bg-[#FDF9FA] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#8F5A66]">
-                <Lock className="w-3.5 h-3.5 text-[#881337]/70 shrink-0 stroke-[2]" />
+            <div className="px-3.5 py-2.5 bg-white/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#8F5A66]">
+                <Lock className="w-3 h-3 text-[#881337]/75 shrink-0 stroke-[2]" />
                 <span>Any photo you pick or upload stays private to your vehicle only.</span>
               </div>
               <input
