@@ -360,16 +360,16 @@ function MarkAsPaidSheetBody({
             </div>
           </div>
 
-          <div className="animate-pay-rise space-y-1.5">
-            <p className="text-[42px] font-black tabular-nums tracking-tight leading-none">
+          <div className="animate-pay-rise space-y-1">
+            <p className="text-[32px] font-black tabular-nums tracking-tight leading-tight">
               {formatCurrency(Number(paymentAmount) || 0, target.currency)}
             </p>
-            <h3 className="text-[22px] font-extrabold tracking-tight pt-1">
+            <h3 className="text-[18px] font-extrabold tracking-tight pt-0.5">
               Payment Recorded!
             </h3>
           </div>
 
-          <p className="animate-pay-meta text-sm font-semibold text-white/85 max-w-xs mx-auto pt-2 leading-snug">
+          <p className="animate-pay-meta text-[12.5px] font-semibold text-white/85 max-w-xs mx-auto pt-1.5 leading-snug">
             {target.loanName}
           </p>
         </div>
