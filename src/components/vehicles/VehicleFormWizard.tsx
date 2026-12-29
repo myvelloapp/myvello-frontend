@@ -237,6 +237,7 @@ export function VehicleFormWizard() {
   // Form Fields
   const [registrationNumber, setRegistrationNumber] = useState("");
   const [vehicleClass, setVehicleClass] = useState<VehicleClass>("private_car");
+  const [hasSelectedVehicleClass, setHasSelectedVehicleClass] = useState(isEditMode);
   const [rtoOffice, setRtoOffice] = useState("");
   const [nickname, setNickname] = useState("");
   const [maker, setMaker] = useState("");
@@ -357,6 +358,7 @@ export function VehicleFormWizard() {
         if (cancelled) return;
         setRegistrationNumber(v.formatted_plate || v.registration_number);
         setVehicleClass(v.vehicle_class);
+        setHasSelectedVehicleClass(true);
         setRtoOffice(v.rto_office || "");
         setNickname(v.nickname || "");
         setMaker(v.maker || "");
@@ -545,6 +547,7 @@ export function VehicleFormWizard() {
     if (ext.vehicle_class && VEHICLE_CLASSES.includes(ext.vehicle_class as VehicleClass)) {
       if (!onlyFillEmpty || !maker.trim()) {
         setVehicleClass(ext.vehicle_class as VehicleClass);
+        setHasSelectedVehicleClass(true);
         matched += 1;
       }
     }
@@ -730,6 +733,8 @@ export function VehicleFormWizard() {
     });
 
     setIsScanning(true);
+    setIsLinkDrawerOpen(false);
+    setLinkFetchError(null);
     setScanError(null);
     setFormError(null);
     setDetectionStatus("Scanning with Gemini Vision AI...");
@@ -1148,16 +1153,18 @@ export function VehicleFormWizard() {
                     <span className="text-xs font-bold tracking-wider font-mono text-[#6B0F2B] truncate">
                       {registrationNumber.trim() ? plateDisplay : "XX 00 XX 0000"}
                     </span>
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border text-[9.5px] font-extrabold shrink-0",
-                        isCommercial
-                          ? "bg-amber-50 border-amber-200 text-amber-800"
-                          : "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]"
-                      )}
-                    >
-                      {isCommercial ? "Yellow Board" : classMeta.shortLabel}
-                    </span>
+                    {hasSelectedVehicleClass && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border text-[9.5px] font-extrabold shrink-0",
+                          isCommercial
+                            ? "bg-amber-50 border-amber-200 text-amber-800"
+                            : "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]"
+                        )}
+                      >
+                        {isCommercial ? "Yellow Board" : classMeta.shortLabel}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1355,6 +1362,8 @@ export function VehicleFormWizard() {
                         type="button"
                         disabled={isBusyMedia}
                         onClick={() => {
+                          setIsLinkDrawerOpen(false);
+                          setLinkFetchError(null);
                           setScanError(null);
                           setIsCameraScannerOpen(true);
                         }}
@@ -1369,7 +1378,11 @@ export function VehicleFormWizard() {
                       <button
                         type="button"
                         disabled={isBusyMedia}
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={() => {
+                          setIsLinkDrawerOpen(false);
+                          setLinkFetchError(null);
+                          fileInputRef.current?.click();
+                        }}
                         className="rounded-2xl border border-[#F7E5E9] bg-gradient-to-b from-[#FFFDFD] via-[#FCEEF1] to-[#F7DCE2] hover:to-[#F2CBD5] shadow-[0_4px_14px_-4px_rgba(136,19,55,0.14)] py-5 px-2 flex flex-col items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
                       >
                         <Upload className="w-6 h-6 text-[#881337] stroke-[1.9]" />
@@ -1817,6 +1830,7 @@ export function VehicleFormWizard() {
                                 type="button"
                                 onClick={() => {
                                   setVehicleClass(cls);
+                                  setHasSelectedVehicleClass(true);
                                   setIsClassMenuOpen(false);
                                 }}
                                 className={cn(
