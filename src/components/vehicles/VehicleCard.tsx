@@ -61,9 +61,11 @@ function VehicleClassIcon({ vehicleClass, className }: { vehicleClass: Vehicle["
 function VehicleDocsBadge({
   vehicle,
   onOpenDocs,
+  compact = false,
 }: {
   vehicle: Vehicle;
   onOpenDocs: () => void;
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -118,8 +120,15 @@ function VehicleDocsBadge({
 
   if (!compliance) {
     return (
-      <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2 py-1 sm:py-0.5 rounded-full bg-[#FCEEF1] text-[#6B0F2B] border border-[#F7E5E9] shrink-0">
-        <LucideFileText className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" strokeWidth={2} />
+      <span
+        className={cn(
+          "inline-flex items-center justify-center gap-1 rounded-full bg-[#FCEEF1] text-[#6B0F2B] border border-[#F7E5E9] shrink-0",
+          compact
+            ? "h-[18px] px-1.5 text-[8.5px] font-extrabold leading-none"
+            : "w-full sm:w-auto px-2 py-1 sm:py-0.5"
+        )}
+      >
+        <LucideFileText className={cn(compact ? "w-2.5 h-2.5" : "w-2.5 h-2.5 sm:w-3 sm:h-3", "shrink-0")} strokeWidth={2} />
         <span>{vehicle.documents_count} Docs</span>
       </span>
     );
@@ -128,21 +137,23 @@ function VehicleDocsBadge({
   return (
     <>
       {isComplete ? (
-        <button
-          ref={triggerRef}
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpen((v) => !v);
-          }}
-          aria-expanded={open}
-          className="hidden sm:inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100/80 text-emerald-700 border border-emerald-200 shrink-0 cursor-pointer transition-colors"
-        >
-          <LucideCheckCircle2 className="w-3 h-3 shrink-0" strokeWidth={2} />
-          <span>
-            {compliance.uploaded_count}/{compliance.total_required} Docs
-          </span>
-        </button>
+        !compact && (
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen((v) => !v);
+            }}
+            aria-expanded={open}
+            className="hidden sm:inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100/80 text-emerald-700 border border-emerald-200 shrink-0 cursor-pointer transition-colors"
+          >
+            <LucideCheckCircle2 className="w-3 h-3 shrink-0" strokeWidth={2} />
+            <span>
+              {compliance.uploaded_count}/{compliance.total_required} Docs
+            </span>
+          </button>
+        )
       ) : (
         <button
           ref={triggerRef}
@@ -152,13 +163,24 @@ function VehicleDocsBadge({
             setOpen((v) => !v);
           }}
           aria-expanded={open}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-2 py-1 sm:py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/90 shrink-0 cursor-pointer transition-all active:scale-95"
+          className={cn(
+            "inline-flex items-center justify-center rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/90 shrink-0 cursor-pointer transition-all active:scale-95",
+            compact
+              ? "h-[18px] px-1.5 gap-0.5 text-[8.6px] font-extrabold leading-none tabular-nums"
+              : "w-full sm:w-auto gap-1 px-2 py-1 sm:py-0.5"
+          )}
         >
-          <LucideAlertCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" strokeWidth={2} />
-          <span>
+          <LucideAlertCircle
+            className={cn(compact ? "w-2.5 h-2.5" : "w-2.5 h-2.5 sm:w-3 sm:h-3", "shrink-0")}
+            strokeWidth={2}
+          />
+          <span className="truncate">
             {compliance.uploaded_count}/{compliance.total_required} Docs
           </span>
-          <LucidePlus className="w-2.5 h-2.5 text-amber-700 shrink-0" strokeWidth={2.4} />
+          <LucidePlus
+            className={cn(compact ? "w-2 h-2" : "w-2.5 h-2.5", "text-amber-700 shrink-0")}
+            strokeWidth={2.4}
+          />
         </button>
       )}
 
@@ -448,9 +470,16 @@ export function VehicleCard({
             <h3 className="text-[12.5px] sm:text-[14.5px] font-extrabold text-[#4A0D1D] group-hover:text-[#881337] transition-colors truncate leading-tight">
               {displayTitle}
             </h3>
-            <div className="flex items-center gap-1 text-[9.5px] sm:text-[10.5px] font-semibold text-[#8F5A66] truncate">
+            <div className="flex items-center gap-1.5 sm:gap-1 text-[9.5px] sm:text-[10.5px] font-semibold text-[#8F5A66] min-w-0">
               <VehicleClassIcon vehicleClass={vehicle.vehicle_class} className="w-3 h-3 shrink-0" />
-              <span className="truncate">{classMeta.shortLabel}</span>
+              <span className="sm:hidden inline-flex min-w-0">
+                <VehicleDocsBadge
+                  vehicle={vehicle}
+                  compact
+                  onOpenDocs={() => (onOpenDocs ?? onOpen)(vehicle)}
+                />
+              </span>
+              <span className="hidden sm:inline truncate">{classMeta.shortLabel}</span>
               {vehicle.fuel_type && (
                 <>
                   <span className="hidden sm:inline opacity-50">•</span>
@@ -471,8 +500,8 @@ export function VehicleCard({
           />
         </div>
 
-        {/* 3 Core Validity Progress Indicators: Clean stacked rows on mobile, 3-col cards on sm+ */}
-        <div className="pt-1.5 border-t border-[#FCEEF1]">
+        {/* 3 Core Validity Progress Indicators: Clean stacked rows on mobile (no divider line), 3-col cards on sm+ */}
+        <div className="pt-0.5 sm:pt-1.5 sm:border-t sm:border-[#FCEEF1]">
           {/* Mobile: Full-width compact rows for crystal-clear readability */}
           <div className="flex flex-col gap-1.5 sm:hidden">
             {validityItems.map((item) => (
@@ -547,12 +576,14 @@ export function VehicleCard({
           </div>
         </div>
 
-        {/* Footer Compact Chips: Hide complete Docs pill on mobile only, keep on desktop */}
+        {/* Footer Compact Chips: Docs pill lives beside class icon on mobile; kept in footer on desktop */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-[9.5px] sm:text-[10px] font-bold">
-          <VehicleDocsBadge
-            vehicle={vehicle}
-            onOpenDocs={() => (onOpenDocs ?? onOpen)(vehicle)}
-          />
+          <div className="hidden sm:block shrink-0">
+            <VehicleDocsBadge
+              vehicle={vehicle}
+              onOpenDocs={() => (onOpenDocs ?? onOpen)(vehicle)}
+            />
+          </div>
 
           {onShareAction ? (
             <div className="w-full sm:w-auto flex items-center sm:justify-end gap-1.5 shrink-0 min-w-0">
