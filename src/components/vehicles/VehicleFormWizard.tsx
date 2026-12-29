@@ -30,6 +30,7 @@ import {
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
+import { VehicleSuccessOverlay } from "@/components/vehicles/VehicleSuccessOverlay";
 import { ReminderTimePickerPanel } from "@/components/common/ReminderTimePickerPanel";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
@@ -304,6 +305,11 @@ export function VehicleFormWizard() {
   const [isScanning, setIsScanning] = useState(false);
   const [isFetchingLink, setIsFetchingLink] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successCelebration, setSuccessCelebration] = useState<{
+    vehicleName: string;
+    plateNumber: string;
+    isEdit: boolean;
+  } | null>(null);
 
   // Step 1 Upload / Camera / Add from a link States
   const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
@@ -1060,8 +1066,14 @@ export function VehicleFormWizard() {
             });
           }
         }
-        showToast("Vehicle details updated");
-        router.push("/vehicles");
+        setSuccessCelebration({
+          vehicleName:
+            nickname.trim() ||
+            [maker.trim(), model.trim()].filter(Boolean).join(" ") ||
+            "Your Vehicle",
+          plateNumber: registrationNumber.trim().toUpperCase(),
+          isEdit: true,
+        });
       } else {
         if (stagedDocs.length > 0 || customPhotoFile) {
           const form = new FormData();
@@ -1089,8 +1101,14 @@ export function VehicleFormWizard() {
         } else {
           await vehicleService.createVehicle(payload);
         }
-        showToast("Vehicle added to your Garage!");
-        router.push("/vehicles");
+        setSuccessCelebration({
+          vehicleName:
+            nickname.trim() ||
+            [maker.trim(), model.trim()].filter(Boolean).join(" ") ||
+            "Your Vehicle",
+          plateNumber: registrationNumber.trim().toUpperCase(),
+          isEdit: false,
+        });
       }
     } catch (err: unknown) {
       const msg =
@@ -2973,6 +2991,15 @@ export function VehicleFormWizard() {
           </div>
         </div>
       </div>
+
+      {successCelebration && (
+        <VehicleSuccessOverlay
+          vehicleName={successCelebration.vehicleName}
+          plateNumber={successCelebration.plateNumber}
+          isEdit={successCelebration.isEdit}
+          onComplete={() => router.push("/vehicles")}
+        />
+      )}
     </DashboardLayout>
   );
 }
