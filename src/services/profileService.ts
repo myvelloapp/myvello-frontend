@@ -16,6 +16,10 @@ export interface NotificationPreferences {
   default_reminder_time?: string;
 }
 
+export interface AppPreferences {
+  document_privacy_blur?: boolean;
+}
+
 export interface ProfileDetails {
   id: number;
   name: string;
@@ -33,6 +37,7 @@ export interface ProfileDetails {
   is_currency_locked?: boolean;
   active_emis_count?: number;
   notification_preferences: NotificationPreferences;
+  app_preferences?: AppPreferences | null;
   created_at: string;
   owned_families?: Array<{ id: number; name: string }>;
   families?: Array<{ id: number; name: string }>;
@@ -110,6 +115,17 @@ export const profileService = {
       preferences
     );
     return response.data.data.notification_preferences;
+  },
+
+  /**
+   * Update synced app UI preferences (partial merge, e.g. document_privacy_blur)
+   */
+  async updatePreferences(preferences: Partial<AppPreferences>): Promise<AppPreferences> {
+    const response = await apiClient.put<ApiResponse<{ app_preferences: AppPreferences }>>(
+      "/profile/preferences",
+      preferences
+    );
+    return response.data.data.app_preferences;
   },
 
   /**

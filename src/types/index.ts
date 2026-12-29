@@ -20,6 +20,9 @@ export interface User {
   notification_preferences?: {
     default_reminder_time?: string;
   };
+  app_preferences?: {
+    document_privacy_blur?: boolean;
+  } | null;
   status: "active" | "suspended" | "pending";
   created_at: string;
   updated_at: string;

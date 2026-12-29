@@ -26,6 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
+  const lastRefreshAtRef = useRef<number>(0);
 
   const refreshUser = useCallback(async () => {
     if (refreshInFlightRef.current) {
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } finally {
         clearTimeout(abortTimer);
+        lastRefreshAtRef.current = Date.now();
         refreshInFlightRef.current = null;
         setIsLoading(false);
       }
@@ -97,6 +99,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore invalid cache and fall back to refreshUser
     }
     refreshUser();
+  }, [refreshUser]);
+
+  // Silently re-sync user preferences when returning to the tab (debounced, zero UI blocking)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleFocusSync = () => {
+      if (document.visibilityState !== "visible") return;
+      if (!localStorage.getItem("myvello_token")) return;
+      if (Date.now() - lastRefreshAtRef.current < 4000) return;
+      refreshUser();
+    };
+    window.addEventListener("focus", handleFocusSync);
+    document.addEventListener("visibilitychange", handleFocusSync);
+    return () => {
+      window.removeEventListener("focus", handleFocusSync);
+      document.removeEventListener("visibilitychange", handleFocusSync);
+    };
   }, [refreshUser]);
 
   const login = useCallback(async (payload: LoginPayload) => {
