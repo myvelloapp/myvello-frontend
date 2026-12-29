@@ -920,18 +920,18 @@ export default function EmiManagementPage() {
 
         {/* Scrolling EMI Management Sheet: overlaps and hides the fixed banner while scrolling */}
         <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
-          {/* Overlapping Action Orbs: Calendar (Left) | Discoveries & + Add (Right) */}
+          {/* Overlapping Action Orbs: Calendar & Discoveries (Left) | + Add (Right) */}
           <div className="lg:hidden absolute -top-7 left-0 right-0 z-30 px-4 flex items-center justify-between gap-2.5 pointer-events-none">
-            <button
-              type="button"
-              onClick={() => setIsMobileCalendarOpen(true)}
-              aria-label="Open EMI Due Calendar"
-              className="pointer-events-auto w-11 h-11 rounded-full btn-liquid-glass-teal text-white flex items-center justify-center cursor-pointer touch-manipulation"
-            >
-              <Calendar className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(0,30,26,0.45)]" />
-            </button>
-
             <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsMobileCalendarOpen(true)}
+                aria-label="Open EMI Due Calendar"
+                className="pointer-events-auto w-11 h-11 rounded-full btn-liquid-glass-teal text-white flex items-center justify-center cursor-pointer touch-manipulation"
+              >
+                <Calendar className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(0,30,26,0.45)]" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => setIsDiscoveriesOpen(true)}
@@ -945,15 +945,15 @@ export default function EmiManagementPage() {
                   </span>
                 )}
               </button>
-
-              <Link
-                href="/emis/new"
-                aria-label="Add New EMI"
-                className="pointer-events-auto w-14 h-14 rounded-full btn-liquid-glass-emerald text-white flex items-center justify-center cursor-pointer touch-manipulation"
-              >
-                <Plus className="relative z-10 w-7 h-7 stroke-[2.65] drop-shadow-[0_1.5px_2.5px_rgba(0,38,16,0.45)]" />
-              </Link>
             </div>
+
+            <Link
+              href="/emis/new"
+              aria-label="Add New EMI"
+              className="pointer-events-auto w-14 h-14 rounded-full btn-liquid-glass-emerald text-white flex items-center justify-center cursor-pointer touch-manipulation"
+            >
+              <Plus className="relative z-10 w-7 h-7 stroke-[2.65] drop-shadow-[0_1.5px_2.5px_rgba(0,38,16,0.45)]" />
+            </Link>
           </div>
 
           {/* Unified Main Viewport */}
