@@ -6,7 +6,6 @@ import {
   Bike as LucideBike,
   Truck as LucideTruck,
   Fuel as LucideFuel,
-  Plus as LucidePlus,
 } from "lucide-react";
 import {
   MoreHorizontal,
@@ -63,12 +62,11 @@ function getValidityItem(
     return {
       shortLabel,
       statusText: "Missing",
-      isMissing: true,
       pct: 0,
       barClass: "bg-slate-200",
       dotClass: "bg-slate-300",
       textClass: "text-slate-400",
-      pillBg: "bg-slate-50/90 border-slate-200/70 hover:bg-slate-100/90 hover:border-slate-300/90",
+      pillBg: "bg-slate-50/90 border-slate-200/70",
     };
   }
 
@@ -77,7 +75,6 @@ function getValidityItem(
     return {
       shortLabel,
       statusText: "Invalid",
-      isMissing: false,
       pct: 0,
       barClass: "bg-slate-200",
       dotClass: "bg-slate-300",
@@ -102,7 +99,6 @@ function getValidityItem(
     return {
       shortLabel,
       statusText: "Expired",
-      isMissing: false,
       pct: 100,
       barClass: "bg-rose-500",
       dotClass: "bg-rose-500",
@@ -116,7 +112,6 @@ function getValidityItem(
     return {
       shortLabel,
       statusText: formatShort(),
-      isMissing: false,
       pct,
       barClass: "bg-amber-500",
       dotClass: "bg-amber-500",
@@ -128,7 +123,6 @@ function getValidityItem(
   return {
     shortLabel,
     statusText: formatShort(),
-    isMissing: false,
     pct,
     barClass: "bg-emerald-500",
     dotClass: "bg-emerald-500",
@@ -324,153 +318,75 @@ export function VehicleCard({
         <div className="pt-0.5 sm:pt-1.5 sm:border-t sm:border-[#FCEEF1]">
           {/* Mobile: Full-width compact rows for crystal-clear readability */}
           <div className="flex flex-col gap-1.5 sm:hidden">
-            {validityItems.map((item) =>
-              item.isMissing ? (
-                <button
-                  key={`m-${item.shortLabel}`}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    (onOpenDocs ?? onOpen)(vehicle);
-                  }}
-                  aria-label={`Upload missing ${item.shortLabel} paper`}
-                  title={`Upload missing ${item.shortLabel} paper`}
-                  className={cn(
-                    "w-full rounded-lg border px-2 py-1 flex items-center gap-2 min-w-0 text-left cursor-pointer transition-all active:scale-[0.98]",
-                    item.pillBg
-                  )}
-                >
-                  <span className="text-[10px] font-black tracking-wide text-[#4A0D1D] w-7 shrink-0 leading-none">
-                    {item.shortLabel}
-                  </span>
-                  <div className="flex-1 h-1.5 rounded-full bg-white/90 overflow-hidden shadow-[inset_0_1px_1px_rgba(0,0,0,0.06)]">
-                    <div
-                      className={cn("h-full rounded-full transition-all duration-700 ease-out", item.barClass)}
-                      style={{ width: `${barsReady ? item.pct : 0}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className={cn("text-[9.5px] font-extrabold leading-none tabular-nums", item.textClass)}>
-                      {item.statusText}
-                    </span>
-                    <span className="w-3.5 h-3.5 rounded-full bg-slate-200/85 text-slate-600 flex items-center justify-center shrink-0">
-                      <LucidePlus className="w-2.5 h-2.5" strokeWidth={2.6} />
-                    </span>
-                  </div>
-                </button>
-              ) : (
-                <div
-                  key={`m-${item.shortLabel}`}
-                  className={cn(
-                    "rounded-lg border px-2 py-1 flex items-center gap-2 min-w-0",
-                    item.pillBg
-                  )}
-                  title={`${item.shortLabel}: ${item.statusText}`}
-                >
-                  <span className="text-[10px] font-black tracking-wide text-[#4A0D1D] w-7 shrink-0 leading-none">
-                    {item.shortLabel}
-                  </span>
-                  <div className="flex-1 h-1.5 rounded-full bg-white/90 overflow-hidden shadow-[inset_0_1px_1px_rgba(0,0,0,0.06)]">
-                    <div
-                      className={cn("h-full rounded-full transition-all duration-700 ease-out", item.barClass)}
-                      style={{ width: `${barsReady ? item.pct : 0}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className={cn("text-[9.5px] font-extrabold leading-none tabular-nums", item.textClass)}>
-                      {item.statusText}
-                    </span>
-                    <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", item.dotClass)} />
-                  </div>
+            {validityItems.map((item) => (
+              <div
+                key={`m-${item.shortLabel}`}
+                className={cn(
+                  "rounded-lg border px-2 py-1 flex items-center gap-2 min-w-0",
+                  item.pillBg
+                )}
+                title={`${item.shortLabel}: ${item.statusText}`}
+              >
+                <span className="text-[10px] font-black tracking-wide text-[#4A0D1D] w-7 shrink-0 leading-none">
+                  {item.shortLabel}
+                </span>
+                <div className="flex-1 h-1.5 rounded-full bg-white/90 overflow-hidden shadow-[inset_0_1px_1px_rgba(0,0,0,0.06)]">
+                  <div
+                    className={cn("h-full rounded-full transition-all duration-700 ease-out", item.barClass)}
+                    style={{ width: `${barsReady ? item.pct : 0}%` }}
+                  />
                 </div>
-              )
-            )}
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className={cn("text-[9.5px] font-extrabold leading-none tabular-nums", item.textClass)}>
+                    {item.statusText}
+                  </span>
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", item.dotClass)} />
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Desktop / Tablet: 3-column rounded progress pills */}
           <div className="hidden sm:grid sm:grid-cols-3 gap-1.5">
-            {validityItems.map((item) =>
-              item.isMissing ? (
-                <button
-                  key={item.shortLabel}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    (onOpenDocs ?? onOpen)(vehicle);
-                  }}
-                  aria-label={`Upload missing ${item.shortLabel} paper`}
-                  title={`Upload missing ${item.shortLabel} paper`}
-                  className={cn(
-                    "rounded-[10px] border px-1.5 py-1.5 flex flex-col gap-1 min-w-0 text-left cursor-pointer transition-all active:scale-95 group/missing",
-                    item.pillBg
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-1 w-full">
-                    <span className="text-[9px] font-black tracking-wide text-[#4A0D1D] leading-none">
-                      {item.shortLabel}
-                    </span>
-                    <span className="w-3.5 h-3.5 rounded-full bg-slate-200/85 group-hover/missing:bg-[#FCEEF1] text-slate-600 group-hover/missing:text-[#881337] flex items-center justify-center shrink-0 transition-colors">
-                      <LucidePlus className="w-2.5 h-2.5" strokeWidth={2.6} />
-                    </span>
-                  </div>
-
-                  {/* Rounded Mini Progress Bar */}
-                  <div className="w-full h-1.5 rounded-full bg-white/90 overflow-hidden shadow-[inset_0_1px_1px_rgba(0,0,0,0.06)]">
-                    <div
-                      className={cn("h-full rounded-full transition-all duration-700 ease-out", item.barClass)}
-                      style={{ width: `${barsReady ? item.pct : 0}%` }}
-                    />
-                  </div>
-
+            {validityItems.map((item) => (
+              <div
+                key={item.shortLabel}
+                className={cn(
+                  "rounded-[10px] border px-1.5 py-1.5 flex flex-col gap-1 min-w-0",
+                  item.pillBg
+                )}
+                title={`${item.shortLabel}: ${item.statusText}`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[9px] font-black tracking-wide text-[#4A0D1D] leading-none">
+                    {item.shortLabel}
+                  </span>
                   <span
                     className={cn(
-                      "text-[9px] font-extrabold leading-none truncate",
-                      item.textClass
+                      "w-1.5 h-1.5 rounded-full shrink-0",
+                      item.dotClass
                     )}
-                  >
-                    {item.statusText}
-                  </span>
-                </button>
-              ) : (
-                <div
-                  key={item.shortLabel}
-                  className={cn(
-                    "rounded-[10px] border px-1.5 py-1.5 flex flex-col gap-1 min-w-0",
-                    item.pillBg
-                  )}
-                  title={`${item.shortLabel}: ${item.statusText}`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[9px] font-black tracking-wide text-[#4A0D1D] leading-none">
-                      {item.shortLabel}
-                    </span>
-                    <span
-                      className={cn(
-                        "w-1.5 h-1.5 rounded-full shrink-0",
-                        item.dotClass
-                      )}
-                    />
-                  </div>
-
-                  {/* Rounded Mini Progress Bar */}
-                  <div className="w-full h-1.5 rounded-full bg-white/90 overflow-hidden shadow-[inset_0_1px_1px_rgba(0,0,0,0.06)]">
-                    <div
-                      className={cn("h-full rounded-full transition-all duration-700 ease-out", item.barClass)}
-                      style={{ width: `${barsReady ? item.pct : 0}%` }}
-                    />
-                  </div>
-
-                  <span
-                    className={cn(
-                      "text-[9px] font-extrabold leading-none truncate",
-                      item.textClass
-                    )}
-                  >
-                    {item.statusText}
-                  </span>
+                  />
                 </div>
-              )
-            )}
+
+                {/* Rounded Mini Progress Bar */}
+                <div className="w-full h-1.5 rounded-full bg-white/90 overflow-hidden shadow-[inset_0_1px_1px_rgba(0,0,0,0.06)]">
+                  <div
+                    className={cn("h-full rounded-full transition-all duration-700 ease-out", item.barClass)}
+                    style={{ width: `${barsReady ? item.pct : 0}%` }}
+                  />
+                </div>
+
+                <span
+                  className={cn(
+                    "text-[9px] font-extrabold leading-none truncate",
+                    item.textClass
+                  )}
+                >
+                  {item.statusText}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 
