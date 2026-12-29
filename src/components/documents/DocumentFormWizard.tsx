@@ -1603,7 +1603,7 @@ export function DocumentFormWizard() {
                             }
                           }}
                           placeholder="https://drive.google.com/... or direct PDF / image URL"
-                          className="flex-1 h-10 px-3.5 rounded-xl border border-amber-200/90 bg-[#FFFDF8] text-xs font-semibold text-[#451A03] placeholder:text-slate-400 focus:border-[#EA580C] select-text"
+                          className="w-full sm:flex-1 h-10 min-h-[40px] px-3.5 rounded-xl border border-amber-200/90 bg-[#FFFDF8] text-[13px] sm:text-xs font-semibold text-[#451A03] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/15 transition-all select-text"
                         />
                         <button
                           type="button"

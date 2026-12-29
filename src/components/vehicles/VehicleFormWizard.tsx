@@ -1449,7 +1449,7 @@ export function VehicleFormWizard() {
                             }
                           }}
                           placeholder="https://drive.google.com/... or direct PDF / image URL"
-                          className="flex-1 h-10 px-3.5 rounded-xl border border-[#F7E5E9] bg-[#FDF6F7] text-xs font-semibold text-[#4A0D1D] placeholder:text-[#8F5A66]/60 focus:border-[#881337] select-text"
+                          className="w-full sm:flex-1 h-10 min-h-[40px] px-3.5 rounded-xl border border-[#F7E5E9] bg-[#FDF6F7] text-[13px] sm:text-xs font-semibold text-[#4A0D1D] placeholder:text-[#8F5A66]/60 focus:outline-none focus:bg-white focus:border-[#881337] focus:ring-2 focus:ring-[#881337]/15 transition-all select-text"
                         />
                         <button
                           type="button"
