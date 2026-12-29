@@ -2265,49 +2265,56 @@ export function DocumentFormWizard() {
                         {customDates.map((cd, idx) => (
                           <div
                             key={cd.id}
-                            className="flex flex-col sm:flex-row sm:items-center gap-2 bg-[#FFFBF2] p-2.5 rounded-xl border border-amber-200/75"
+                            className="rounded-2xl border border-amber-200/80 bg-[#FFFDF8] divide-y divide-amber-100 transition-colors focus-within:border-[#EA580C]/50"
                           >
-                            <input
-                              type="text"
-                              value={cd.label}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setCustomDates((prev) =>
-                                  prev.map((item, i) =>
-                                    i === idx ? { ...item, label: val } : item
-                                  )
-                                );
-                              }}
-                              placeholder="Milestone (e.g. Biometric Update / Renewal Check)"
-                              className="w-full sm:flex-1 h-9 min-h-[36px] px-3 rounded-lg border border-amber-200/90 bg-white text-[13px] sm:text-xs font-semibold text-[#451A03] placeholder:text-slate-400 focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/15 transition-all select-text"
-                            />
-                            <div className="flex items-center gap-2">
-                              <CustomDatePicker
-                                theme="amber"
-                                align="right"
-                                value={cd.date}
-                                onChange={(val) => {
-                                  setCustomDates((prev) =>
-                                    prev.map((item, i) =>
-                                      i === idx ? { ...item, date: val } : item
-                                    )
-                                  );
-                                }}
-                                placeholder="Select date"
-                                className="flex-1 sm:w-[162px] sm:flex-none"
-                                triggerClassName="h-9 sm:h-9 min-h-[36px] sm:min-h-[36px] px-3 rounded-lg border-slate-200 text-xs sm:text-xs font-semibold shadow-none"
-                              />
+                            {/* Row 1: Borderless Milestone Label + Trash Action */}
+                            <div className="px-3.5 py-2 flex items-center gap-2">
+                              <div className="flex-1 min-w-0">
+                                <span className="text-[10px] font-bold text-[#9A3412]/75 block leading-none mb-1">
+                                  Milestone Name
+                                </span>
+                                <input
+                                  type="text"
+                                  value={cd.label}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setCustomDates((prev) =>
+                                      prev.map((item, i) =>
+                                        i === idx ? { ...item, label: val } : item
+                                      )
+                                    );
+                                  }}
+                                  placeholder="e.g. Biometric Update, Renewal Check"
+                                  className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#451A03] placeholder:font-medium placeholder:text-slate-400 focus:outline-none select-text"
+                                />
+                              </div>
                               <button
                                 type="button"
                                 onClick={() =>
                                   setCustomDates((prev) => prev.filter((_, i) => i !== idx))
                                 }
-                                className="h-9 w-9 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0"
+                                className="h-8 w-8 rounded-xl bg-white/90 hover:bg-rose-50 border border-amber-200/70 hover:border-rose-200 text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                                 aria-label="Remove milestone date"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
+
+                            {/* Row 2: Seamless Grouped Date Picker */}
+                            <CustomDatePicker
+                              variant="grouped"
+                              theme="amber"
+                              label="Target Date"
+                              value={cd.date}
+                              onChange={(val) => {
+                                setCustomDates((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, date: val } : item
+                                  )
+                                );
+                              }}
+                              placeholder="Select date"
+                            />
                           </div>
                         ))}
                       </div>
