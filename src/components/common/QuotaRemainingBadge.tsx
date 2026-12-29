@@ -104,10 +104,7 @@ export function QuotaRemainingBadge({
       : null;
 
   const badgeLabel = isUnlimited ? (
-    <>
-      <span>∞</span>
-      <span>Unlimited</span>
-    </>
+    <span>Unlimited</span>
   ) : isFull ? (
     isMonthly && resetShort ? (
       <>

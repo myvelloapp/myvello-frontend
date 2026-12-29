@@ -35,6 +35,7 @@ import {
   X,
   Calendar,
   RotateCcw,
+  RefreshCw,
   Archive,
   Trash2,
   SlidersHorizontal,
@@ -490,6 +491,14 @@ export default function SubscriptionsPage() {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tabMenuRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  const scrollToolbarToTopOnMobile = () => {
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+    requestAnimationFrame(() => {
+      toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   // Modals State
   const [selectedSubForPayment, setSelectedSubForPayment] = useState<Subscription | null>(null);
@@ -1181,8 +1190,9 @@ export default function SubscriptionsPage() {
                       </div>
                     ) : (
                       <div
+                        ref={toolbarRef}
                         style={{ animationDelay: "55ms" }}
-                        className="relative z-30 flex items-center justify-between gap-2 animate-emi-stat-in"
+                        className="relative z-30 flex items-center justify-between gap-2 animate-emi-stat-in scroll-mt-3"
                       >
                         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                           <h2 className="text-[19px] sm:text-xl font-black text-[#1E1042] tracking-tight truncate">
@@ -1225,7 +1235,10 @@ export default function SubscriptionsPage() {
                                 setIsSearchOpen((prev) => {
                                   const next = !prev;
                                   if (next) {
-                                    setTimeout(() => searchInputRef.current?.focus(), 40);
+                                    setIsDesktopFilterOpen(false);
+                                    setIsTabMenuOpen(false);
+                                    scrollToolbarToTopOnMobile();
+                                    setTimeout(() => searchInputRef.current?.focus(), 140);
                                   }
                                   return next;
                                 });
@@ -1233,9 +1246,9 @@ export default function SubscriptionsPage() {
                               aria-label="Search subscriptions"
                               aria-expanded={isSearchOpen}
                               className={cn(
-                                "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                                "w-9 h-9 rounded-full border border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#5B21B6] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                                 (isSearchOpen || searchQuery.trim() !== "") &&
-                                  "bg-violet-50 text-[#5B21B6] border-violet-200"
+                                  "bg-[#EAE2FB] text-[#3B0764] border-[#C4B5FD]"
                               )}
                             >
                               <Search className="w-4 h-4" />
@@ -1245,17 +1258,21 @@ export default function SubscriptionsPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                if (typeof window !== "undefined" && window.innerWidth < 640) {
-                                  setIsMobileFilterOpen(true);
-                                } else {
-                                  setIsDesktopFilterOpen((prev) => !prev);
-                                }
+                                setIsDesktopFilterOpen((prev) => {
+                                  const next = !prev;
+                                  if (next) {
+                                    setIsSearchOpen(false);
+                                    setIsTabMenuOpen(false);
+                                    scrollToolbarToTopOnMobile();
+                                  }
+                                  return next;
+                                });
                               }}
                               aria-label="Filter subscriptions"
                               className={cn(
-                                "relative w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                                "relative w-9 h-9 rounded-full border border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#5B21B6] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                                 (isDesktopFilterOpen || activeFiltersCount > 0) &&
-                                  "bg-violet-50 text-[#5B21B6] border-violet-200"
+                                  "bg-[#EAE2FB] text-[#3B0764] border-[#C4B5FD]"
                               )}
                             >
                               <SlidersHorizontal className="w-4 h-4" />
@@ -1270,23 +1287,33 @@ export default function SubscriptionsPage() {
                             <div className="relative shrink-0" ref={tabMenuRef}>
                               <button
                                 type="button"
-                                onClick={() => setIsTabMenuOpen((prev) => !prev)}
+                                onClick={() =>
+                                  setIsTabMenuOpen((prev) => {
+                                    const next = !prev;
+                                    if (next) {
+                                      setIsSearchOpen(false);
+                                      setIsDesktopFilterOpen(false);
+                                      scrollToolbarToTopOnMobile();
+                                    }
+                                    return next;
+                                  })
+                                }
                                 aria-label="Subscription tabs and view options"
                                 aria-expanded={isTabMenuOpen}
                                 className={cn(
-                                  "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                                  "w-9 h-9 rounded-full border border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#5B21B6] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                                   isTabMenuOpen &&
-                                    "bg-violet-50 text-[#5B21B6] border-violet-200 ring-2 ring-violet-500/20"
+                                    "bg-[#EAE2FB] text-[#3B0764] border-[#C4B5FD] ring-2 ring-[#7C3AED]/20"
                                 )}
                               >
                                 <MoreHorizontal className="w-4 h-4" />
                               </button>
 
                               {isTabMenuOpen && (
-                                <div className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-xl border border-violet-100 p-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right">
-                                  <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-white border-t border-l border-violet-100 rotate-45 z-10" />
+                                <div className="absolute right-0 top-full mt-2 w-60 bg-[#F9F6FE] rounded-2xl shadow-[0_16px_38px_-10px_rgba(46,16,101,0.24)] border border-[#DDD0F8] p-1.5 z-40 animate-dropdown-reveal">
+                                  <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-[#F9F6FE] border-t border-l border-[#DDD0F8] rotate-45 z-10" />
                                   <div className="relative z-20 space-y-0.5">
-                                    <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                    <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#6D5C99]">
                                       Subscription Status
                                     </div>
 
@@ -1403,132 +1430,122 @@ export default function SubscriptionsPage() {
                       </div>
                     )}
 
-                    {/* Collapsible Pill Search Bar & Desktop Filters */}
-                    {(isSearchOpen ||
-                      searchQuery.trim() !== "" ||
-                      isDesktopFilterOpen ||
-                      activeFiltersCount > 0) && (
+                    {/* Collapsible Pill Search Bar & Inline Filters (Strict mutual exclusivity) */}
+                    {(isSearchOpen || isDesktopFilterOpen) && (
                       <div className="relative z-20 space-y-2.5 animate-emi-loan-in">
                         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
-                          {(isSearchOpen || searchQuery.trim() !== "") && (
-                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
-                              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                              <input
-                                ref={searchInputRef}
-                                type="text"
-                                inputMode="search"
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                spellCheck="false"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search subscriptions, merchants, or categories..."
-                                className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#1E1042] bg-white border border-violet-200 rounded-full focus:outline-none focus:border-[#7C3AED] shadow-2xs transition-colors placeholder:text-slate-400"
-                              />
+                          {isSearchOpen && (
+                            <div className="flex items-center gap-2 flex-1 min-w-0 sm:min-w-[220px]">
+                              <div className="relative flex-1 min-w-0">
+                                <Search className="w-4 h-4 text-[#5B21B6] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  ref={searchInputRef}
+                                  type="text"
+                                  inputMode="search"
+                                  autoCapitalize="none"
+                                  autoCorrect="off"
+                                  spellCheck="false"
+                                  value={searchQuery}
+                                  onChange={(e) => setSearchQuery(e.target.value)}
+                                  placeholder="Search subscriptions, merchants, or categories..."
+                                  className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#1E1042] bg-[#FDFAFF] border border-[#DDD0F8] rounded-full focus:outline-none focus:border-[#6D28D9] shadow-2xs transition-colors placeholder:text-[#6D5C99]"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (searchQuery) {
+                                      setSearchQuery("");
+                                      searchInputRef.current?.focus();
+                                    } else {
+                                      setIsSearchOpen(false);
+                                    }
+                                  }}
+                                  className={cn(
+                                    "absolute right-2 top-1/2 -translate-y-1/2 text-[#6D5C99] hover:text-[#1E1042] w-7 h-7 items-center justify-center rounded-full cursor-pointer touch-manipulation",
+                                    searchQuery ? "flex" : "hidden sm:flex"
+                                  )}
+                                  aria-label={searchQuery ? "Clear search" : "Close search"}
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (searchQuery) {
-                                    setSearchQuery("");
-                                    searchInputRef.current?.focus();
-                                  } else {
-                                    setIsSearchOpen(false);
-                                  }
+                                  setSearchQuery("");
+                                  setIsSearchOpen(false);
                                 }}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 w-7 h-7 flex items-center justify-center rounded-full cursor-pointer touch-manipulation"
-                                aria-label={searchQuery ? "Clear search" : "Close search"}
+                                aria-label="Close search"
+                                className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#F9F6FE] border border-[#DDD0F8] text-[#5B21B6] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           )}
 
-                          {(isDesktopFilterOpen || activeFiltersCount > 0) && (
-                            <div className="hidden sm:flex items-center gap-1.5 flex-wrap">
-                              <CustomDropdown
-                                value={categoryFilter}
-                                onChange={setCategoryFilter}
-                                options={categoryFilterOptions}
-                                triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
-                              />
-                              <CustomDropdown
-                                value={cycleFilter}
-                                onChange={setCycleFilter}
-                                options={cycleFilterOptions}
-                                triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
-                              />
-                              <CustomDropdown
-                                value={statusFilter}
-                                onChange={setStatusFilter}
-                                options={statusFilterOptions}
-                                triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
-                              />
-                              {activeFiltersCount > 0 && (
+                          {isDesktopFilterOpen && (
+                            <div className="flex items-center gap-1.5 sm:flex-wrap w-full sm:w-auto">
+                              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0 sm:overflow-visible sm:flex-none sm:flex-wrap">
+                                <CustomDropdown
+                                  value={categoryFilter}
+                                  onChange={setCategoryFilter}
+                                  options={categoryFilterOptions}
+                                  theme="violet"
+                                  portal
+                                  className="shrink-0"
+                                  triggerClassName="rounded-full border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#1E1042] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
+                                />
+                                <CustomDropdown
+                                  value={cycleFilter}
+                                  onChange={setCycleFilter}
+                                  options={cycleFilterOptions}
+                                  theme="violet"
+                                  portal
+                                  className="shrink-0"
+                                  triggerClassName="rounded-full border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#1E1042] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
+                                />
+                                <CustomDropdown
+                                  value={statusFilter}
+                                  onChange={setStatusFilter}
+                                  options={statusFilterOptions}
+                                  theme="violet"
+                                  portal
+                                  className="shrink-0"
+                                  triggerClassName="rounded-full border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#1E1042] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
+                                />
+                              </div>
+                              {activeFiltersCount > 0 ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={resetAllFilters}
+                                    aria-label="Reset filters"
+                                    className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#EAE2FB] border border-[#C4B5FD] text-[#6D28D9] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
+                                  >
+                                    <RefreshCw className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={resetAllFilters}
+                                    className="hidden sm:inline-flex h-10 items-center gap-1 px-3 rounded-full text-xs font-bold text-[#6D28D9] bg-[#EAE2FB] hover:bg-[#E6DCFA] border border-[#C4B5FD] shadow-2xs transition-colors cursor-pointer"
+                                  >
+                                    <RefreshCw className="w-3 h-3" />
+                                    <span>Reset</span>
+                                  </button>
+                                </>
+                              ) : (
                                 <button
                                   type="button"
-                                  onClick={resetAllFilters}
-                                  className="h-10 inline-flex items-center gap-1 px-3 rounded-full text-xs font-bold text-rose-600 bg-white hover:bg-rose-50 border border-rose-200/70 shadow-2xs transition-colors cursor-pointer"
+                                  onClick={() => setIsDesktopFilterOpen(false)}
+                                  aria-label="Close filters"
+                                  className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#F9F6FE] border border-[#DDD0F8] text-[#5B21B6] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
                                 >
-                                  <RotateCcw className="w-3 h-3" />
-                                  <span>Reset</span>
+                                  <X className="w-3.5 h-3.5" />
                                 </button>
                               )}
                             </div>
                           )}
                         </div>
-
-                        {/* Mobile Active Filter Chips */}
-                        {activeFiltersCount > 0 && (
-                          <div className="flex sm:hidden items-center justify-between gap-2 text-xs">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {[
-                                {
-                                  key: "category",
-                                  val: categoryFilter,
-                                  label: categoryFilter,
-                                  clear: () => setCategoryFilter("All"),
-                                },
-                                {
-                                  key: "cycle",
-                                  val: cycleFilter,
-                                  label: getBillingCycleLabel(cycleFilter),
-                                  clear: () => setCycleFilter("All"),
-                                },
-                                {
-                                  key: "status",
-                                  val: statusFilter,
-                                  label: statusFilter,
-                                  clear: () => setStatusFilter("All"),
-                                },
-                              ]
-                                .filter((item) => item.val !== "All")
-                                .map((chip) => (
-                                  <span
-                                    key={chip.key}
-                                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#EFEAFE] text-[#4C1D95] border border-[#C4B5FD]"
-                                  >
-                                    <span>{chip.label}</span>
-                                    <button
-                                      type="button"
-                                      onClick={chip.clear}
-                                      className="p-0.5 cursor-pointer"
-                                      aria-label={`Remove ${chip.key} filter`}
-                                    >
-                                      <X className="w-2.5 h-2.5" />
-                                    </button>
-                                  </span>
-                                ))}
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={resetAllFilters}
-                              className="text-[11px] font-bold text-rose-600 hover:text-rose-700 shrink-0 cursor-pointer"
-                            >
-                              Reset
-                            </button>
-                          </div>
-                        )}
                       </div>
                     )}
 

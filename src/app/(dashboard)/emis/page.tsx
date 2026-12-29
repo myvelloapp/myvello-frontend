@@ -30,6 +30,7 @@ import {
   Calendar,
   ArrowUpRight,
   RotateCcw,
+  RefreshCw,
   Archive,
   ArchiveRestore,
   Trash2,
@@ -342,6 +343,14 @@ export default function EmiManagementPage() {
   // Mobile Tab Dropdown Popover (3-dot menu beside Active Loans title)
   const [isTabMenuOpen, setIsTabMenuOpen] = useState(false);
   const tabMenuRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  const scrollToolbarToTopOnMobile = () => {
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+    requestAnimationFrame(() => {
+      toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent | TouchEvent) {
@@ -1053,8 +1062,9 @@ export default function EmiManagementPage() {
                   </div>
                 ) : (
                 <div
+                  ref={toolbarRef}
                   style={{ animationDelay: "55ms" }}
-                  className="relative z-30 flex items-center justify-between gap-2 animate-emi-stat-in"
+                  className="relative z-30 flex items-center justify-between gap-2 animate-emi-stat-in scroll-mt-3"
                 >
                   <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <h2 className="text-[19px] sm:text-xl font-black text-[#02361B] tracking-tight truncate">
@@ -1102,7 +1112,9 @@ export default function EmiManagementPage() {
                             const next = !prev;
                             if (next) {
                               setIsDesktopFilterOpen(false);
-                              setTimeout(() => searchInputRef.current?.focus(), 40);
+                              setIsTabMenuOpen(false);
+                              scrollToolbarToTopOnMobile();
+                              setTimeout(() => searchInputRef.current?.focus(), 140);
                             }
                             return next;
                           });
@@ -1110,33 +1122,33 @@ export default function EmiManagementPage() {
                         aria-label="Search loans"
                         aria-expanded={isSearchOpen}
                         className={cn(
-                          "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                          "w-9 h-9 rounded-full border border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#047857] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                           (isSearchOpen || searchQuery.trim() !== "") &&
-                            "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            "bg-[#E2F5EB] text-[#02361B] border-[#9ADBB8]"
                         )}
                       >
                         <Search className="w-4 h-4" />
                       </button>
 
-                      {/* Filter Toggle: Bottom Sheet on Mobile, Inline Filters on Desktop */}
+                      {/* Filter Toggle: inline single-row on Mobile & inline dropdowns on Desktop */}
                       <button
                         type="button"
                         onClick={() => {
-                          if (typeof window !== "undefined" && window.innerWidth < 640) {
-                            setIsMobileFilterOpen(true);
-                          } else {
-                            setIsDesktopFilterOpen((prev) => {
-                              const next = !prev;
-                              if (next) setIsSearchOpen(false);
-                              return next;
-                            });
-                          }
+                          setIsDesktopFilterOpen((prev) => {
+                            const next = !prev;
+                            if (next) {
+                              setIsSearchOpen(false);
+                              setIsTabMenuOpen(false);
+                              scrollToolbarToTopOnMobile();
+                            }
+                            return next;
+                          });
                         }}
                         aria-label="Filter loans"
                         className={cn(
-                          "relative w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                          "relative w-9 h-9 rounded-full border border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#047857] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                           (isDesktopFilterOpen || activeFiltersCount > 0) &&
-                            "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            "bg-[#E2F5EB] text-[#02361B] border-[#9ADBB8]"
                         )}
                       >
                         <SlidersHorizontal className="w-4 h-4" />
@@ -1151,22 +1163,33 @@ export default function EmiManagementPage() {
                       <div className="relative shrink-0" ref={tabMenuRef}>
                         <button
                           type="button"
-                          onClick={() => setIsTabMenuOpen((prev) => !prev)}
+                          onClick={() =>
+                            setIsTabMenuOpen((prev) => {
+                              const next = !prev;
+                              if (next) {
+                                setIsSearchOpen(false);
+                                setIsDesktopFilterOpen(false);
+                                scrollToolbarToTopOnMobile();
+                              }
+                              return next;
+                            })
+                          }
                           aria-label="Loan tabs and view options"
                           aria-expanded={isTabMenuOpen}
                           className={cn(
-                            "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                            isTabMenuOpen && "bg-emerald-50 text-emerald-700 border-emerald-200 ring-2 ring-emerald-500/20"
+                            "w-9 h-9 rounded-full border border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#047857] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                            isTabMenuOpen &&
+                              "bg-[#E2F5EB] text-[#02361B] border-[#9ADBB8] ring-2 ring-[#1C9E30]/20"
                           )}
                         >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
 
                         {isTabMenuOpen && (
-                          <div className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right">
-                            <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-white border-t border-l border-slate-200/90 rotate-45 z-10" />
+                          <div className="absolute right-0 top-full mt-2 w-60 bg-[#F5FCF8] rounded-2xl shadow-[0_16px_38px_-10px_rgba(2,54,27,0.22)] border border-[#CBEBD9] p-1.5 z-40 animate-dropdown-reveal">
+                            <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-[#F5FCF8] border-t border-l border-[#CBEBD9] rotate-45 z-10" />
                             <div className="relative z-20 space-y-0.5">
-                              <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                              <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#4A7860]">
                                 Loan Status
                               </div>
                               <button
@@ -1316,126 +1339,122 @@ export default function EmiManagementPage() {
                 </div>
                 )}
 
-                {/* Collapsible Pill Search Bar & Filters (Matches Payment History Pill Standard) */}
-                {(isSearchOpen || searchQuery.trim() !== "" || isDesktopFilterOpen || activeFiltersCount > 0) && (
+                {/* Collapsible Pill Search Bar & Filters (Strict mutual exclusivity) */}
+                {(isSearchOpen || isDesktopFilterOpen) && (
                   <div className="relative z-20 space-y-2.5 animate-emi-loan-in">
                     <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
-                      {(isSearchOpen || (!isDesktopFilterOpen && searchQuery.trim() !== "")) && (
-                        <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
-                          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <input
-                            ref={searchInputRef}
-                            type="text"
-                            inputMode="search"
-                            autoCapitalize="none"
-                            autoCorrect="off"
-                            spellCheck="false"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search loans, banks, or account..."
-                            className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#02361B] bg-white border border-emerald-200 rounded-full focus:outline-none focus:border-[#009345] shadow-2xs transition-colors placeholder:text-slate-400"
-                          />
+                      {isSearchOpen && (
+                        <div className="flex items-center gap-2 flex-1 min-w-0 sm:min-w-[220px]">
+                          <div className="relative flex-1 min-w-0">
+                            <Search className="w-4 h-4 text-[#047857] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              ref={searchInputRef}
+                              type="text"
+                              inputMode="search"
+                              autoCapitalize="none"
+                              autoCorrect="off"
+                              spellCheck="false"
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              placeholder="Search loans, banks, or account..."
+                              className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#02361B] bg-[#FBFEFC] border border-[#CBEBD9] rounded-full focus:outline-none focus:border-[#047857] shadow-2xs transition-colors placeholder:text-[#4A7860]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (searchQuery) {
+                                  setSearchQuery("");
+                                  searchInputRef.current?.focus();
+                                } else {
+                                  setIsSearchOpen(false);
+                                }
+                              }}
+                              className={cn(
+                                "absolute right-2 top-1/2 -translate-y-1/2 text-[#4A7860] hover:text-[#02361B] w-7 h-7 items-center justify-center rounded-full cursor-pointer touch-manipulation",
+                                searchQuery ? "flex" : "hidden sm:flex"
+                              )}
+                              aria-label={searchQuery ? "Clear search" : "Close search"}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                           <button
                             type="button"
                             onClick={() => {
-                              if (searchQuery) {
-                                setSearchQuery("");
-                                searchInputRef.current?.focus();
-                              } else {
-                                setIsSearchOpen(false);
-                              }
+                              setSearchQuery("");
+                              setIsSearchOpen(false);
                             }}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 w-7 h-7 flex items-center justify-center rounded-full cursor-pointer touch-manipulation"
-                            aria-label={searchQuery ? "Clear search" : "Close search"}
+                            aria-label="Close search"
+                            className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#F5FCF8] border border-[#CBEBD9] text-[#047857] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       )}
 
-                      {!isSearchOpen && (isDesktopFilterOpen || activeFiltersCount > 0) && (
-                        <div className="hidden sm:flex items-center gap-1.5 flex-wrap">
-                          <CustomDropdown
-                            value={categoryFilter}
-                            onChange={setCategoryFilter}
-                            options={categoryFilterOptions}
-                            triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
-                          />
-                          <CustomDropdown
-                            value={bankFilter}
-                            onChange={setBankFilter}
-                            options={bankFilterOptions}
-                            triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
-                          />
-                          <CustomDropdown
-                            value={statusFilter}
-                            onChange={setStatusFilter}
-                            options={statusFilterOptions}
-                            triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
-                          />
-                          {activeFiltersCount > 0 && (
+                      {isDesktopFilterOpen && (
+                        <div className="flex items-center gap-1.5 sm:flex-wrap w-full sm:w-auto">
+                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0 sm:overflow-visible sm:flex-none sm:flex-wrap">
+                            <CustomDropdown
+                              value={categoryFilter}
+                              onChange={setCategoryFilter}
+                              options={categoryFilterOptions}
+                              theme="emerald"
+                              portal
+                              className="shrink-0"
+                              triggerClassName="rounded-full border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#02361B] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
+                            />
+                            <CustomDropdown
+                              value={bankFilter}
+                              onChange={setBankFilter}
+                              options={bankFilterOptions}
+                              theme="emerald"
+                              portal
+                              className="shrink-0"
+                              triggerClassName="rounded-full border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#02361B] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
+                            />
+                            <CustomDropdown
+                              value={statusFilter}
+                              onChange={setStatusFilter}
+                              options={statusFilterOptions}
+                              theme="emerald"
+                              portal
+                              className="shrink-0"
+                              triggerClassName="rounded-full border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#02361B] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
+                            />
+                          </div>
+                          {activeFiltersCount > 0 ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={resetAllFilters}
+                                aria-label="Reset filters"
+                                className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#E2F5EB] border border-[#9ADBB8] text-[#047857] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={resetAllFilters}
+                                className="hidden sm:inline-flex h-10 items-center gap-1 px-3 rounded-full text-xs font-bold text-[#047857] bg-[#E2F5EB] hover:bg-[#DDF3E7] border border-[#9ADBB8] shadow-2xs transition-colors cursor-pointer"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                                <span>Reset</span>
+                              </button>
+                            </>
+                          ) : (
                             <button
                               type="button"
-                              onClick={resetAllFilters}
-                              className="h-10 inline-flex items-center gap-1 px-3 rounded-full text-xs font-bold text-rose-600 bg-white hover:bg-rose-50 border border-rose-200/70 shadow-2xs transition-colors cursor-pointer"
+                              onClick={() => setIsDesktopFilterOpen(false)}
+                              aria-label="Close filters"
+                              className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#F5FCF8] border border-[#CBEBD9] text-[#047857] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
                             >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>Reset</span>
+                              <X className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
                       )}
                     </div>
-
-                    {/* Mobile Active Filter Chips */}
-                    {activeFiltersCount > 0 && (
-                      <div className="flex sm:hidden items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {[
-                            {
-                              key: "category",
-                              val: categoryFilter,
-                              clear: () => setCategoryFilter("All"),
-                            },
-                            {
-                              key: "bank",
-                              val: bankFilter,
-                              clear: () => setBankFilter("All"),
-                            },
-                            {
-                              key: "status",
-                              val: statusFilter,
-                              clear: () => setStatusFilter("All"),
-                            },
-                          ]
-                            .filter((item) => item.val !== "All")
-                            .map((chip) => (
-                              <span
-                                key={chip.key}
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#E9F9EF] text-[#02361B] border border-[#9ADBB8]"
-                              >
-                                <span>{chip.val}</span>
-                                <button
-                                  type="button"
-                                  onClick={chip.clear}
-                                  className="p-0.5 cursor-pointer"
-                                  aria-label={`Remove ${chip.key} filter`}
-                                >
-                                  <X className="w-2.5 h-2.5" />
-                                </button>
-                              </span>
-                            ))}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={resetAllFilters}
-                          className="text-[11px] font-bold text-rose-600 hover:text-rose-700 shrink-0 cursor-pointer"
-                        >
-                          Reset
-                        </button>
-                      </div>
-                    )}
                   </div>
                 )}
 

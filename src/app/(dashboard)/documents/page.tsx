@@ -24,6 +24,7 @@ import {
   LayoutList,
   Archive,
   RotateCcw,
+  RefreshCw,
   Trash2,
 } from "@/components/icons/SolarIcons";
 import { NavDocumentsIcon } from "@/components/icons/NavIcons";
@@ -111,6 +112,14 @@ export default function DocumentsPage() {
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tabMenuRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  const scrollToolbarToTopOnMobile = () => {
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+    requestAnimationFrame(() => {
+      toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   const cacheKey = `${user?.id ?? "anon"}:${activeWorkspace.id}`;
   const cachedInit = docWorkspaceCache.get(cacheKey) ?? null;
@@ -635,7 +644,7 @@ export default function DocumentsPage() {
                   <DocumentStatCardRow stats={stats} isLoading={isInitialLoading} />
 
                   {/* Section Header & Controls */}
-                  <div className="relative z-30 flex items-center justify-between gap-2 pt-0.5">
+                  <div ref={toolbarRef} className="relative z-30 flex items-center justify-between gap-2 pt-0.5 scroll-mt-3">
                     <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                       <h2 className="text-[19px] sm:text-xl font-black text-[#451A03] tracking-tight truncate">
                         {activeTab === "active" ? "Active Records" : "Archived Records"}
@@ -674,16 +683,18 @@ export default function DocumentsPage() {
                             const next = !prev;
                             if (next) {
                               setIsDesktopFilterOpen(false);
-                              setTimeout(() => searchInputRef.current?.focus(), 40);
+                              setIsTabMenuOpen(false);
+                              scrollToolbarToTopOnMobile();
+                              setTimeout(() => searchInputRef.current?.focus(), 140);
                             }
                             return next;
                           });
                         }}
                         aria-label="Search documents"
                         className={cn(
-                          "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-amber-50 text-slate-600 shadow-2xs flex items-center justify-center cursor-pointer",
+                          "w-9 h-9 rounded-full border border-[#F8DFB1] bg-[#FFFBF2] hover:bg-[#FFF3DC] text-[#C2410C] shadow-2xs flex items-center justify-center cursor-pointer transition-all active:scale-95 touch-manipulation",
                           (isSearchOpen || searchQuery.trim() !== "") &&
-                            "bg-amber-50 text-[#C2410C] border-amber-300"
+                            "bg-[#FFF3DC] text-[#451A03] border-[#F6D794]"
                         )}
                       >
                         <Search className="w-4 h-4" />
@@ -693,21 +704,21 @@ export default function DocumentsPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (typeof window !== "undefined" && window.innerWidth < 640) {
-                            setIsMobileFilterOpen(true);
-                          } else {
-                            setIsDesktopFilterOpen((p) => {
-                              const next = !p;
-                              if (next) setIsSearchOpen(false);
-                              return next;
-                            });
-                          }
+                          setIsDesktopFilterOpen((p) => {
+                            const next = !p;
+                            if (next) {
+                              setIsSearchOpen(false);
+                              setIsTabMenuOpen(false);
+                              scrollToolbarToTopOnMobile();
+                            }
+                            return next;
+                          });
                         }}
                         aria-label="Filter documents"
                         className={cn(
-                          "relative w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-amber-50 text-slate-600 shadow-2xs flex items-center justify-center cursor-pointer",
+                          "relative w-9 h-9 rounded-full border border-[#F8DFB1] bg-[#FFFBF2] hover:bg-[#FFF3DC] text-[#C2410C] shadow-2xs flex items-center justify-center cursor-pointer transition-all active:scale-95 touch-manipulation",
                           (isDesktopFilterOpen || activeFiltersCount > 0) &&
-                            "bg-amber-50 text-[#C2410C] border-amber-300"
+                            "bg-[#FFF3DC] text-[#451A03] border-[#F6D794]"
                         )}
                       >
                         <SlidersHorizontal className="w-4 h-4" />
@@ -722,19 +733,32 @@ export default function DocumentsPage() {
                       <div className="relative" ref={tabMenuRef}>
                         <button
                           type="button"
-                          onClick={() => setIsTabMenuOpen((p) => !p)}
+                          onClick={() =>
+                            setIsTabMenuOpen((p) => {
+                              const next = !p;
+                              if (next) {
+                                setIsSearchOpen(false);
+                                setIsDesktopFilterOpen(false);
+                                scrollToolbarToTopOnMobile();
+                              }
+                              return next;
+                            })
+                          }
                           aria-label="Tabs and layout"
                           className={cn(
-                            "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-amber-50 text-slate-600 shadow-2xs flex items-center justify-center cursor-pointer",
-                            isTabMenuOpen && "bg-amber-50 text-[#C2410C] border-amber-300"
+                            "w-9 h-9 rounded-full border border-[#F8DFB1] bg-[#FFFBF2] hover:bg-[#FFF3DC] text-[#C2410C] shadow-2xs flex items-center justify-center cursor-pointer transition-all active:scale-95 touch-manipulation",
+                            isTabMenuOpen &&
+                              "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] ring-2 ring-[#EA580C]/20"
                           )}
                         >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
 
                         {isTabMenuOpen && (
-                          <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-amber-200/80 p-1.5 z-40">
-                            <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          <div className="absolute right-0 top-full mt-2 w-56 bg-[#FFFBF2] rounded-2xl shadow-[0_16px_38px_-10px_rgba(120,53,15,0.22)] border border-[#F8DFB1] p-1.5 z-40 animate-dropdown-reveal">
+                            <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-[#FFFBF2] border-t border-l border-[#F8DFB1] rotate-45 z-10" />
+                            <div className="relative z-20 space-y-0.5">
+                            <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#92623D]">
                               Vault Status
                             </div>
                             {[
@@ -812,6 +836,7 @@ export default function DocumentsPage() {
                                 </button>
                               </div>
                             </div>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -827,55 +852,95 @@ export default function DocumentsPage() {
                     </div>
                   </div>
 
-                  {/* Collapsible Search & Urgency Filters */}
-                  {(isSearchOpen || searchQuery.trim() !== "" || isDesktopFilterOpen || activeFiltersCount > 0) && (
-                    <div className="space-y-2.5">
-                      {(isSearchOpen || (!isDesktopFilterOpen && searchQuery.trim() !== "")) && (
-                        <div className="relative">
-                          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <input
-                            ref={searchInputRef}
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search Aadhaar, Licence, Passport, holder name, or ID..."
-                            className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#451A03] bg-white border border-amber-200 rounded-full focus:outline-none focus:border-orange-500 shadow-2xs transition-colors placeholder:text-slate-400"
-                          />
+                  {/* Collapsible Search & Urgency Filters (Strict mutual exclusivity) */}
+                  {(isSearchOpen || isDesktopFilterOpen) && (
+                    <div className="space-y-2.5 animate-emi-loan-in">
+                      {isSearchOpen && (
+                        <div className="flex items-center gap-2">
+                          <div className="relative flex-1 min-w-0">
+                            <Search className="w-4 h-4 text-[#C2410C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              ref={searchInputRef}
+                              type="text"
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              placeholder="Search Aadhaar, Licence, Passport, holder name, or ID..."
+                              className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#451A03] bg-[#FFFFFA] border border-[#F8DFB1] rounded-full focus:outline-none focus:border-[#EA580C] shadow-2xs transition-colors placeholder:text-[#92623D]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (searchQuery) setSearchQuery("");
+                                else setIsSearchOpen(false);
+                              }}
+                              className={cn(
+                                "absolute right-2.5 top-1/2 -translate-y-1/2 text-[#92623D] hover:text-[#451A03] p-1 cursor-pointer items-center justify-center",
+                                searchQuery ? "flex" : "hidden sm:flex"
+                              )}
+                              aria-label={searchQuery ? "Clear search" : "Close search"}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                           <button
                             type="button"
                             onClick={() => {
-                              if (searchQuery) setSearchQuery("");
-                              else setIsSearchOpen(false);
+                              setSearchQuery("");
+                              setIsSearchOpen(false);
                             }}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                            aria-label="Close search"
+                            className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#FFFBF2] border border-[#F8DFB1] text-[#C2410C] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       )}
 
-                      {!isSearchOpen && (isDesktopFilterOpen || activeFiltersCount > 0) && (
-                        <div className="hidden sm:flex items-center gap-1.5 flex-wrap">
+                      {isDesktopFilterOpen && (
+                        <div className="flex items-center gap-1.5 sm:flex-wrap w-full sm:w-auto">
                           <CustomDropdown
                             value={categoryFilter}
                             onChange={setCategoryFilter}
                             options={categoryFilterOptions}
-                            triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
+                            theme="amber"
+                            className="flex-1 min-w-0 sm:flex-none"
+                            triggerClassName="rounded-full border-[#F8DFB1] bg-[#FFFBF2] hover:bg-[#FFF3DC] text-[#451A03] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs"
                           />
                           <CustomDropdown
                             value={urgencyFilter}
                             onChange={setUrgencyFilter}
                             options={statusFilterOptions}
-                            triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
+                            theme="amber"
+                            className="flex-1 min-w-0 sm:flex-none"
+                            triggerClassName="rounded-full border-[#F8DFB1] bg-[#FFFBF2] hover:bg-[#FFF3DC] text-[#451A03] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs"
                           />
-                          {activeFiltersCount > 0 && (
+                          {activeFiltersCount > 0 ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={resetFilters}
+                                aria-label="Reset filters"
+                                className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#FFF3DC] border border-[#F6D794] text-[#C2410C] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="hidden sm:inline-flex h-10 items-center gap-1 px-3 rounded-full text-xs font-bold text-[#C2410C] bg-[#FFF3DC] hover:bg-[#FFECC7] border border-[#F6D794] shadow-2xs transition-colors cursor-pointer"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                                <span>Reset</span>
+                              </button>
+                            </>
+                          ) : (
                             <button
                               type="button"
-                              onClick={resetFilters}
-                              className="h-10 inline-flex items-center gap-1 px-3 rounded-full text-xs font-bold text-rose-600 bg-white hover:bg-rose-50 border border-rose-200/70 shadow-2xs transition-colors cursor-pointer"
+                              onClick={() => setIsDesktopFilterOpen(false)}
+                              aria-label="Close filters"
+                              className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#FFFBF2] border border-[#F8DFB1] text-[#C2410C] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
                             >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>Reset</span>
+                              <X className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>

@@ -20,6 +20,7 @@ import {
   Trash2,
   Loader2,
   RotateCcw,
+  RefreshCw,
 } from "@/components/icons/SolarIcons";
 import { NavGarageIcon } from "@/components/icons/NavIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
@@ -102,6 +103,14 @@ export default function VehiclesPage() {
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tabMenuRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  const scrollToolbarToTopOnMobile = () => {
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+    requestAnimationFrame(() => {
+      toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   const cacheKey = `${user?.id ?? "anon"}:${activeWorkspace.id}`;
   const cachedInit = vehicleWorkspaceCache.get(cacheKey) ?? null;
@@ -299,7 +308,9 @@ export default function VehiclesPage() {
       const next = !prev;
       if (next) {
         setIsFilterOpen(false);
-        setTimeout(() => searchInputRef.current?.focus(), 60);
+        setIsTabMenuOpen(false);
+        scrollToolbarToTopOnMobile();
+        setTimeout(() => searchInputRef.current?.focus(), 140);
       } else {
         setSearchQuery("");
       }
@@ -312,7 +323,8 @@ export default function VehiclesPage() {
       const next = !prev;
       if (next) {
         setIsSearchOpen(false);
-        setSearchQuery("");
+        setIsTabMenuOpen(false);
+        scrollToolbarToTopOnMobile();
       }
       return next;
     });
@@ -452,8 +464,8 @@ export default function VehiclesPage() {
                   {/* 4 Stat Cards Row */}
                   <VehicleStatCardRow stats={stats} currency={currency} isLoading={isLoading} />
 
-                  {/* Row 2 & 3: Standalone Active Vehicles Section (Matched 1:1 with EMI Management) */}
-                  <div className="pt-1 space-y-3">
+                  {/* Row 2 & 3: Standalone Active Vehicles Section (Matched 1:1 with mobile & EMI) */}
+                  <div ref={toolbarRef} className="pt-1 space-y-3 scroll-mt-3">
                     {/* Unified Header Row: Section Title (Count) on Left + Search / Filter / ••• / Add Vehicle on Right */}
                     <div
                       style={{ animationDelay: "55ms" }}
@@ -479,9 +491,9 @@ export default function VehiclesPage() {
                             aria-label="Search vehicles"
                             aria-expanded={isSearchOpen}
                             className={cn(
-                              "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                              "w-9 h-9 rounded-full border border-[#F2CBD5] bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#881337] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                               (isSearchOpen || searchQuery.trim() !== "") &&
-                                "bg-[#FCEEF1] text-[#881337] border-[#F7E5E9]"
+                                "bg-[#FAE6EB] text-[#6B0F2B] border-[#EDB7C4]"
                             )}
                           >
                             <Search className="w-4 h-4" />
@@ -494,9 +506,9 @@ export default function VehiclesPage() {
                             title="Filter vehicles"
                             aria-label="Filter vehicles"
                             className={cn(
-                              "relative w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                              "relative w-9 h-9 rounded-full border border-[#F2CBD5] bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#881337] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                               (isFilterOpen || activeFiltersCount > 0) &&
-                                "bg-[#FCEEF1] text-[#881337] border-[#F7E5E9]"
+                                "bg-[#FAE6EB] text-[#6B0F2B] border-[#EDB7C4]"
                             )}
                           >
                             <SlidersHorizontal className="w-4 h-4" />
@@ -507,30 +519,38 @@ export default function VehiclesPage() {
                             )}
                           </button>
 
-                          {/* 3-Dot Tabs Popover (Exact match to EMI Management) */}
+                          {/* 3-Dot Tabs Popover */}
                           <div className="relative shrink-0" ref={tabMenuRef}>
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setIsTabMenuOpen((prev) => !prev);
+                                setIsTabMenuOpen((prev) => {
+                                  const next = !prev;
+                                  if (next) {
+                                    setIsSearchOpen(false);
+                                    setIsFilterOpen(false);
+                                    scrollToolbarToTopOnMobile();
+                                  }
+                                  return next;
+                                });
                               }}
                               aria-label="Vehicle status options"
                               aria-expanded={isTabMenuOpen}
                               className={cn(
-                                "w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                                "w-9 h-9 rounded-full border border-[#F2CBD5] bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#881337] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                                 isTabMenuOpen &&
-                                  "bg-[#FCEEF1] text-[#881337] border-[#F7E5E9] ring-2 ring-[#881337]/15"
+                                  "bg-[#FAE6EB] text-[#6B0F2B] border-[#EDB7C4] ring-2 ring-[#881337]/15"
                               )}
                             >
                               <MoreHorizontal className="w-4 h-4" />
                             </button>
 
                             {isTabMenuOpen && (
-                              <div className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right">
-                                <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-white border-t border-l border-slate-200/90 rotate-45 z-10" />
+                              <div className="absolute right-0 top-full mt-2 w-60 bg-[#FDF6F7] rounded-2xl shadow-[0_16px_38px_-10px_rgba(74,13,29,0.24)] border border-[#F2CBD5] p-1.5 z-40 animate-dropdown-reveal">
+                                <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-[#FDF6F7] border-t border-l border-[#F2CBD5] rotate-45 z-10" />
                                 <div className="relative z-20 space-y-0.5">
-                                  <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                  <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#9F6B78]">
                                     Vehicle Status
                                   </div>
                                   <button
@@ -542,8 +562,8 @@ export default function VehiclesPage() {
                                     className={cn(
                                       "w-full px-3 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation",
                                       activeTab === "active"
-                                        ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold"
-                                        : "text-slate-800 hover:text-[#881337] hover:bg-slate-50"
+                                        ? "bg-[#F8DFE5] text-[#4A0D1D] font-bold"
+                                        : "text-[#6B0F2B] hover:bg-[#FAE6EB]/70"
                                     )}
                                   >
                                     <div className="flex items-center gap-2">
@@ -555,7 +575,7 @@ export default function VehiclesPage() {
                                         "px-2 py-0.5 rounded-full text-[10px] font-bold",
                                         activeTab === "active"
                                           ? "bg-[#881337] text-white"
-                                          : "bg-slate-100 text-slate-600"
+                                          : "bg-[#FAE6EB] text-[#881337]"
                                       )}
                                     >
                                       {activeVehiclesCount}
@@ -571,8 +591,8 @@ export default function VehiclesPage() {
                                     className={cn(
                                       "w-full px-3 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation",
                                       activeTab === "archived"
-                                        ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold"
-                                        : "text-slate-800 hover:text-[#881337] hover:bg-slate-50"
+                                        ? "bg-[#F8DFE5] text-[#4A0D1D] font-bold"
+                                        : "text-[#6B0F2B] hover:bg-[#FAE6EB]/70"
                                     )}
                                   >
                                     <div className="flex items-center gap-2">
@@ -584,7 +604,7 @@ export default function VehiclesPage() {
                                         "px-2 py-0.5 rounded-full text-[10px] font-bold",
                                         activeTab === "archived"
                                           ? "bg-[#881337] text-white"
-                                          : "bg-slate-100 text-slate-600"
+                                          : "bg-[#FAE6EB] text-[#881337]"
                                       )}
                                     >
                                       {archivedVehiclesCount}
@@ -596,7 +616,7 @@ export default function VehiclesPage() {
                           </div>
                         </div>
 
-                        {/* Desktop / Tablet + Add Vehicle Button (Exact match to EMI Management) */}
+                        {/* Desktop / Tablet + Add Vehicle Button */}
                         <Link href="/vehicles/new" className="hidden sm:inline-block shrink-0">
                           <button
                             type="button"
@@ -609,67 +629,106 @@ export default function VehiclesPage() {
                       </div>
                     </div>
 
-                    {/* Collapsible Pill Search Bar & Inline Pill Filters (Exact match to EMI Management) */}
-                    {(isSearchOpen || searchQuery.trim() !== "" || isFilterOpen || activeFiltersCount > 0) && (
+                    {/* Collapsible Pill Search Bar & Inline Pill Filters (Strict mutual exclusivity) */}
+                    {(isSearchOpen || isFilterOpen) && (
                       <div className="relative z-20 space-y-2.5 animate-emi-loan-in">
                         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
-                          {(isSearchOpen || (!isFilterOpen && searchQuery.trim() !== "")) && (
-                            <div className="relative flex-1 min-w-0 sm:min-w-[220px]">
-                              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                              <input
-                                ref={searchInputRef}
-                                type="text"
-                                inputMode="search"
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                spellCheck="false"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search registration number, model, RTO, or owner..."
-                                className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#4A0D1D] bg-white border border-[#F7E5E9] rounded-full focus:outline-none focus:border-[#881337] shadow-2xs transition-colors placeholder:text-slate-400"
-                              />
+                          {isSearchOpen && (
+                            <div className="flex items-center gap-2 flex-1 min-w-0 sm:min-w-[220px]">
+                              <div className="relative flex-1 min-w-0">
+                                <Search className="w-4 h-4 text-[#881337] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  ref={searchInputRef}
+                                  type="text"
+                                  inputMode="search"
+                                  autoCapitalize="none"
+                                  autoCorrect="off"
+                                  spellCheck="false"
+                                  value={searchQuery}
+                                  onChange={(e) => setSearchQuery(e.target.value)}
+                                  placeholder="Search plate, model, RTO, or owner..."
+                                  className="w-full h-10 pl-9.5 pr-9 text-sm sm:text-xs font-medium text-[#4A0D1D] bg-[#FFFBFB] border border-[#F2CBD5] rounded-full focus:outline-none focus:border-[#881337] shadow-2xs transition-colors placeholder:text-[#9F6B78]"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (searchQuery) {
+                                      setSearchQuery("");
+                                      searchInputRef.current?.focus();
+                                    } else {
+                                      setIsSearchOpen(false);
+                                    }
+                                  }}
+                                  className={cn(
+                                    "absolute right-2 top-1/2 -translate-y-1/2 text-[#9F6B78] hover:text-[#4A0D1D] w-7 h-7 items-center justify-center rounded-full cursor-pointer touch-manipulation",
+                                    searchQuery ? "flex" : "hidden sm:flex"
+                                  )}
+                                  aria-label={searchQuery ? "Clear search" : "Close search"}
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (searchQuery) {
-                                    setSearchQuery("");
-                                    searchInputRef.current?.focus();
-                                  } else {
-                                    setIsSearchOpen(false);
-                                  }
+                                  setSearchQuery("");
+                                  setIsSearchOpen(false);
                                 }}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#4A0D1D] w-7 h-7 flex items-center justify-center rounded-full cursor-pointer touch-manipulation"
-                                aria-label={searchQuery ? "Clear search" : "Close search"}
+                                aria-label="Close search"
+                                className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#FDF6F7] border border-[#F2CBD5] text-[#881337] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           )}
 
-                          {!isSearchOpen && (isFilterOpen || activeFiltersCount > 0) && (
-                            <div className="flex items-center gap-1.5 flex-wrap">
+                          {isFilterOpen && (
+                            <div className="flex items-center gap-1.5 sm:flex-wrap w-full sm:w-auto">
                               <CustomDropdown
                                 value={classFilter}
                                 onChange={setClassFilter}
                                 options={classOptions}
                                 placeholder="All Classes"
-                                triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
+                                theme="maroon"
+                                className="flex-1 min-w-0 sm:flex-none"
+                                triggerClassName="rounded-full border-[#F2CBD5] bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#4A0D1D] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs"
                               />
                               <CustomDropdown
                                 value={statusFilter}
                                 onChange={setStatusFilter}
                                 options={statusOptions}
                                 placeholder="All Statuses"
-                                triggerClassName="rounded-full border-slate-200/85 bg-white hover:bg-slate-50 h-10 px-3 text-xs font-semibold shadow-2xs"
+                                theme="maroon"
+                                className="flex-1 min-w-0 sm:flex-none"
+                                triggerClassName="rounded-full border-[#F2CBD5] bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#4A0D1D] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs"
                               />
-                              {activeFiltersCount > 0 && (
+                              {activeFiltersCount > 0 ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={resetFilters}
+                                    aria-label="Reset filters"
+                                    className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#FAE6EB] border border-[#EDB7C4] text-[#E11D48] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
+                                  >
+                                    <RefreshCw className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={resetFilters}
+                                    className="hidden sm:inline-flex h-10 items-center gap-1 px-3 rounded-full text-xs font-bold text-[#E11D48] bg-[#FAE6EB] hover:bg-[#F8DFE5] border border-[#EDB7C4] shadow-2xs transition-colors cursor-pointer"
+                                  >
+                                    <RefreshCw className="w-3 h-3" />
+                                    <span>Reset</span>
+                                  </button>
+                                </>
+                              ) : (
                                 <button
                                   type="button"
-                                  onClick={resetFilters}
-                                  className="h-10 inline-flex items-center gap-1 px-3 rounded-full text-xs font-bold text-rose-600 bg-white hover:bg-rose-50 border border-rose-200/70 shadow-2xs transition-colors cursor-pointer"
+                                  onClick={() => setIsFilterOpen(false)}
+                                  aria-label="Close filters"
+                                  className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-[#FDF6F7] border border-[#F2CBD5] text-[#881337] flex items-center justify-center active:scale-95 transition-all cursor-pointer touch-manipulation"
                                 >
-                                  <RotateCcw className="w-3 h-3" />
-                                  <span>Reset</span>
+                                  <X className="w-3.5 h-3.5" />
                                 </button>
                               )}
                             </div>

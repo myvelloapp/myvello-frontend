@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, Check, Search, X } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -27,6 +28,8 @@ export interface CustomDropdownProps {
   searchable?: boolean;
   searchPlaceholder?: string;
   theme?: "emerald" | "violet" | "amber" | "maroon" | "obsidian";
+  /** Render the dropdown popover in a fixed portal (prevents clipping inside horizontal scroll rows). */
+  portal?: boolean;
 }
 
 export function CustomDropdown({
@@ -44,6 +47,7 @@ export function CustomDropdown({
   searchable = false,
   searchPlaceholder = "Search...",
   theme,
+  portal = false,
 }: CustomDropdownProps) {
   const { isDashboardTheme, isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
   const resolvedTheme =
@@ -63,29 +67,75 @@ export function CustomDropdown({
   const isMaroon = resolvedTheme === "maroon";
   const [isOpen, setIsOpen] = useState(false);
   const [openUpwards, setOpenUpwards] = useState(false);
+  const [portalStyle, setPortalStyle] = useState<React.CSSProperties | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const computePortalPosition = () => {
+    if (!containerRef.current || typeof window === "undefined") return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const menuW = Math.max(rect.width, 196);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const upwards = spaceBelow < 240 && rect.top > spaceBelow;
+    const rawLeft = align === "right" ? rect.right - menuW : rect.left;
+    const left = Math.max(12, Math.min(window.innerWidth - menuW - 12, rawLeft));
+    setOpenUpwards(upwards);
+    setPortalStyle(
+      upwards
+        ? {
+            position: "fixed",
+            left,
+            width: menuW,
+            bottom: window.innerHeight - rect.top + 6,
+            zIndex: 90,
+          }
+        : {
+            position: "fixed",
+            left,
+            width: menuW,
+            top: rect.bottom + 6,
+            zIndex: 90,
+          }
+    );
+  };
 
   // Auto-detect if menu should open upwards to prevent viewport overflow
   useEffect(() => {
     if (isOpen && containerRef.current && typeof window !== "undefined") {
-      const rect = containerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      if (spaceBelow < 280 && rect.top > spaceBelow) {
-        setOpenUpwards(true);
+      if (portal) {
+        computePortalPosition();
       } else {
-        setOpenUpwards(false);
+        const rect = containerRef.current.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        setOpenUpwards(spaceBelow < 280 && rect.top > spaceBelow);
       }
     }
     if (!isOpen) {
       setSearchQuery("");
+      setPortalStyle(null);
     } else if (searchable) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
     }
-  }, [isOpen, searchable]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, searchable, portal]);
+
+  useEffect(() => {
+    if (!isOpen || !portal) return;
+    const closeOnMove = (e: Event) => {
+      if (menuRef.current && menuRef.current.contains(e.target as Node)) return;
+      setIsOpen(false);
+    };
+    window.addEventListener("scroll", closeOnMove, true);
+    window.addEventListener("resize", closeOnMove);
+    return () => {
+      window.removeEventListener("scroll", closeOnMove, true);
+      window.removeEventListener("resize", closeOnMove);
+    };
+  }, [isOpen, portal]);
 
   // Normalize options to DropdownOption shape
   const normalizedOptions: DropdownOption[] = useMemo(
@@ -118,9 +168,11 @@ export function CustomDropdown({
   // Handle outside click to close
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node;
       if (
         containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
+        !containerRef.current.contains(target) &&
+        !(menuRef.current && menuRef.current.contains(target))
       ) {
         setIsOpen(false);
       }
@@ -220,19 +272,29 @@ export function CustomDropdown({
       </button>
 
       {/* Dropdown Menu Popover */}
-      {isOpen && (
-        <div
-          className={cn(
-            "absolute z-50 min-w-full sm:min-w-[220px] max-h-72 flex flex-col",
-            openUpwards ? "bottom-full mb-1.5" : "top-full mt-1.5",
-            "bg-white/98 backdrop-blur-md rounded-[14px] border border-slate-200/90",
-            "shadow-[0_12px_36px_-6px_rgba(15,23,42,0.14),0_4px_12px_-2px_rgba(15,23,42,0.06)]",
-            "p-1.5 animate-dropdown-down",
-            align === "right" ? "right-0" : "left-0",
-            menuClassName
-          )}
-          role="listbox"
-        >
+      {isOpen && (() => {
+        const menuNode = (
+          <div
+            ref={menuRef}
+            style={portal ? portalStyle ?? undefined : undefined}
+            className={cn(
+              portal ? "fixed z-[90]" : "absolute z-50 min-w-full sm:min-w-[220px]",
+              !portal && (openUpwards ? "bottom-full mb-1.5" : "top-full mt-1.5"),
+              !portal && (align === "right" ? "right-0" : "left-0"),
+              "max-h-72 flex flex-col rounded-[16px] border p-1.5 animate-dropdown-reveal backdrop-blur-md",
+              isObsidian
+                ? "bg-[#FDFBF7]/98 border-[#E7DEC8] shadow-[0_14px_36px_-8px_rgba(20,18,16,0.22)]"
+                : isViolet
+                ? "bg-[#F9F6FE]/98 border-[#DDD0F8] shadow-[0_14px_36px_-8px_rgba(46,16,101,0.22)]"
+                : isAmber
+                ? "bg-[#FFFBF2]/98 border-[#F8DFB1] shadow-[0_14px_36px_-8px_rgba(120,53,15,0.20)]"
+                : isMaroon
+                ? "bg-[#FDF6F7]/98 border-[#F2CBD5] shadow-[0_14px_36px_-8px_rgba(74,13,29,0.22)]"
+                : "bg-[#F5FCF8]/98 border-[#CBEBD9] shadow-[0_14px_36px_-8px_rgba(2,54,27,0.20)]",
+              menuClassName
+            )}
+            role="listbox"
+          >
           {searchable && (
             <div className="p-1 pb-1.5 border-b border-slate-100 bg-white/95 shrink-0">
               <div className="relative">
@@ -293,18 +355,26 @@ export function CustomDropdown({
                     type="button"
                     onClick={() => handleSelect(option.value)}
                     className={cn(
-                      "w-full px-3 sm:px-2.5 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-[32px] rounded-xl sm:rounded-[8px] text-xs font-semibold flex items-center justify-between text-left transition-colors cursor-pointer group touch-manipulation active:scale-[0.99]",
+                      "w-full px-3 sm:px-2.5 py-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-xl sm:rounded-[10px] text-xs font-semibold flex items-center justify-between text-left transition-colors cursor-pointer group touch-manipulation active:scale-[0.99]",
                       isSelected
                         ? isObsidian
-                          ? "bg-[#F4F1EB] text-[#141210] font-bold"
+                          ? "bg-[#EFE8D6] text-[#141210] font-bold"
                           : isViolet
-                          ? "bg-violet-50 text-[#5B21B6] font-bold"
+                          ? "bg-[#E6DCFA] text-[#1E1042] font-bold"
                           : isAmber
-                          ? "bg-amber-50 text-[#9A3412] font-bold"
+                          ? "bg-[#FFECC7] text-[#451A03] font-bold"
                           : isMaroon
-                          ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold"
-                          : "bg-emerald-50 text-emerald-800 font-bold"
-                        : "text-slate-700 hover:bg-slate-100/70 hover:text-slate-900"
+                          ? "bg-[#F8DFE5] text-[#4A0D1D] font-bold"
+                          : "bg-[#DDF3E7] text-[#02361B] font-bold"
+                        : isObsidian
+                        ? "text-[#44403C] hover:bg-[#F4F1EB]"
+                        : isViolet
+                        ? "text-[#4C1D95] hover:bg-[#EAE2FB]/70"
+                        : isAmber
+                        ? "text-[#9A3412] hover:bg-[#FFF3DC]/80"
+                        : isMaroon
+                        ? "text-[#6B0F2B] hover:bg-[#FAE6EB]/80"
+                        : "text-[#065F46] hover:bg-[#E2F5EB]/80"
                     )}
                     role="option"
                     aria-selected={isSelected}
@@ -358,8 +428,12 @@ export function CustomDropdown({
               })
             )}
           </div>
-        </div>
-      )}
+          </div>
+        );
+        return portal && typeof document !== "undefined"
+          ? createPortal(menuNode, document.body)
+          : menuNode;
+      })()}
     </div>
   );
 }

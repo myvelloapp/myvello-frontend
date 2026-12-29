@@ -1344,6 +1344,24 @@ body {
   animation: dropdownSlideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes dropdownRevealDown {
+  0% {
+    opacity: 0.25;
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0 round 16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0 round 16px);
+  }
+}
+
+.animate-dropdown-reveal {
+  transform-origin: top center;
+  animation: dropdownRevealDown 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .animate-emi-stat-in {
   animation: emiStatPopIn 0.52s cubic-bezier(0.22, 1.24, 0.36, 1) both;
 }
@@ -1367,6 +1385,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-emi-stat-in,
   .animate-dropdown-down,
+  .animate-dropdown-reveal,
   .animate-emi-loan-in,
   .animate-emi-thumb-pop,
   .animate-emi-calendar-in,
