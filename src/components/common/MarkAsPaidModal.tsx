@@ -249,7 +249,7 @@ function MarkAsPaidSheetBody({
           paidByUserId: paidByUserId || undefined,
         });
         onClose();
-      }, 950);
+      }, 1850);
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { message?: string } } };
       setErrorMessage(
@@ -261,9 +261,97 @@ function MarkAsPaidSheetBody({
     }
   };
 
+  if (isDone) {
+    const paidDateFormatted = formatDate(paymentDate || getLocalTodayIso());
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        onClick={() => {
+          onSuccess({
+            emiId: target.loanId,
+            amount: Number(paymentAmount),
+            date: paymentDate || getLocalTodayIso(),
+            method: paymentMethod,
+            reference: reference.trim(),
+            paidByUserId: paidByUserId || undefined,
+          });
+          onClose();
+        }}
+        className="fixed inset-0 z-[140] flex flex-col items-center justify-between px-7 py-10 text-center text-white select-none cursor-pointer animate-in fade-in duration-200"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 42%, #16A34A 0%, #059669 52%, #024B27 100%)",
+        }}
+      >
+        <div className="flex-1 flex flex-col items-center justify-center w-full max-w-sm">
+          {/* PhonePe-style rippling white check circle */}
+          <div className="relative w-44 h-44 flex items-center justify-center mb-3">
+            <span
+              aria-hidden="true"
+              className="absolute w-36 h-36 rounded-full border-2 border-white/40 animate-pay-ripple"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute w-36 h-36 rounded-full bg-white/15 animate-pay-ripple-delayed"
+            />
+            <div className="relative w-24 h-24 rounded-full bg-white shadow-[0_18px_40px_-8px_rgba(2,54,27,0.45)] flex items-center justify-center animate-pay-pop">
+              <svg
+                viewBox="0 0 64 64"
+                className="w-12 h-12"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M17 33L27.5 43.5L47.5 22.5"
+                  stroke="#059669"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="animate-pay-check"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div className="animate-pay-rise space-y-2">
+            <h3 className="text-2xl sm:text-[26px] font-black tracking-tight">
+              Payment Recorded!
+            </h3>
+            <p className="text-4xl sm:text-[42px] font-black tabular-nums tracking-tight leading-none">
+              {formatCurrency(
+                Number(paymentAmount) || 0,
+                target.currency
+              )}
+            </p>
+            <p className="text-sm font-semibold text-white/90 truncate max-w-xs mx-auto pt-1">
+              {target.loanName}
+            </p>
+          </div>
+
+          <div className="animate-pay-meta mt-5 space-y-2">
+            <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-white">
+              {paidDateFormatted === "—" ? paymentDate : paidDateFormatted} •{" "}
+              {currentPaymentOption?.label || paymentMethod}
+            </div>
+            {reference.trim() && (
+              <p className="text-[11px] font-semibold text-white/75">
+                Ref: {reference.trim()}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <p className="animate-pay-meta text-[11.5px] font-semibold text-white/75 pb-[env(safe-area-inset-bottom)]">
+          Schedule updated &amp; saved to Payment History
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-popup-backdrop select-none"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#02361B]/45 backdrop-blur-xs transition-opacity animate-popup-backdrop select-none"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) {
           onClose();

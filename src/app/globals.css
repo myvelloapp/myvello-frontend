@@ -1444,3 +1444,42 @@ body {
     pointer-events: auto;
   }
 }
+
+/* PhonePe-style full-screen payment recorded celebration */
+@keyframes payCirclePop {
+  0% { transform: scale(0.35); opacity: 0; }
+  65% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes payRipple {
+  0% { transform: scale(0.55); opacity: 0.6; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+@keyframes payCheckDraw {
+  from { stroke-dashoffset: 54; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes payRiseIn {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-pay-pop {
+  animation: payCirclePop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.animate-pay-ripple {
+  animation: payRipple 0.9s ease-out 0.12s both;
+}
+.animate-pay-ripple-delayed {
+  animation: payRipple 0.95s ease-out 0.26s both;
+}
+.animate-pay-check {
+  stroke-dasharray: 54;
+  stroke-dashoffset: 54;
+  animation: payCheckDraw 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards;
+}
+.animate-pay-rise {
+  animation: payRiseIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+.animate-pay-meta {
+  animation: payRiseIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.48s both;
+}
