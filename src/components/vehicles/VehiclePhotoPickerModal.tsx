@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Sparkles,
@@ -108,7 +109,13 @@ export function VehiclePhotoPickerModal({
     };
   }, [resultFile]);
 
-  if (!isOpen) return null;
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  if (!isOpen || !isMounted) return null;
 
   const processBlobToResult = async (blob: Blob) => {
     setIsProcessing(true);
@@ -204,12 +211,12 @@ export function VehiclePhotoPickerModal({
     onClose();
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       data-scroll-lock="true"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#4A0D1D]/50 backdrop-blur-xs overscroll-none"
+      className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#4A0D1D]/50 backdrop-blur-xs overscroll-none"
       onClick={() => !isProcessing && !isSaving && onClose()}
     >
       <div
@@ -534,6 +541,7 @@ export function VehiclePhotoPickerModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

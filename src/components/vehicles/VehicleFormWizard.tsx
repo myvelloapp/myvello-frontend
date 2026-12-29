@@ -30,6 +30,7 @@ import {
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
+import { VehiclePhotoPickerModal } from "@/components/vehicles/VehiclePhotoPickerModal";
 import { VehicleSuccessOverlay } from "@/components/vehicles/VehicleSuccessOverlay";
 import { ReminderTimePickerPanel } from "@/components/common/ReminderTimePickerPanel";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
@@ -369,6 +370,7 @@ export function VehicleFormWizard() {
 
   // Step 1 Upload / Camera / Add from a link States
   const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
+  const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
   const [isLinkDrawerOpen, setIsLinkDrawerOpen] = useState(false);
   const [linkInput, setLinkInput] = useState("");
   const [linkFetchError, setLinkFetchError] = useState<string | null>(null);
@@ -1345,14 +1347,14 @@ export function VehicleFormWizard() {
                     )}
                   </div>
 
-                  {/* Mobile-only overhanging corner Camera button — shown only after vehicle image is detected/loaded */}
-                  {Boolean(vehicleImageUrl) && (
+                  {/* Mobile-only overhanging corner Camera button — opens AI Vehicle Photo Cutout modal */}
+                  {(Boolean(vehicleImageUrl) || isEditMode) && (
                     <button
                       type="button"
                       disabled={isBusyMedia}
-                      onClick={() => customPhotoInputRef.current?.click()}
-                      title="Upload your own vehicle photo (private)"
-                      aria-label="Upload your own vehicle photo"
+                      onClick={() => setIsPhotoPickerOpen(true)}
+                      title="Change vehicle photo (AI Cutout & Gradient)"
+                      aria-label="Change vehicle photo"
                       className="lg:hidden absolute -top-1.5 -right-1.5 w-6.5 h-6.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] shadow-[0_3px_10px_-2px_rgba(74,13,29,0.28)] flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
                     >
                       {isUploadingCustomPhoto ? (
@@ -2938,9 +2940,9 @@ export function VehicleFormWizard() {
                 <button
                   type="button"
                   disabled={isBusyMedia}
-                  onClick={() => customPhotoInputRef.current?.click()}
-                  title="Upload your own vehicle photo (private — never shared)"
-                  aria-label="Upload your own vehicle photo"
+                  onClick={() => setIsPhotoPickerOpen(true)}
+                  title="Change vehicle photo (AI Cutout & Gradient)"
+                  aria-label="Change vehicle photo"
                   className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-[#F7E5E9] text-[#881337] shadow-sm flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isUploadingCustomPhoto ? (
@@ -3037,6 +3039,30 @@ export function VehicleFormWizard() {
           </div>
         </div>
       </div>
+
+      <VehiclePhotoPickerModal
+        isOpen={isPhotoPickerOpen}
+        onClose={() => setIsPhotoPickerOpen(false)}
+        maker={maker}
+        model={model}
+        year={manufactureYear}
+        vehicleId={isEditMode && editId ? editId : undefined}
+        currentImageUrl={vehicleImageUrl}
+        onSaved={(imgUrl, slug, tint) => {
+          setVehicleImageUrl(imgUrl);
+          setCatalogImageSlug(slug ?? null);
+          if (tint !== undefined) setVehicleDominantTint(tint);
+          setCustomPhotoFile(null);
+          showToast("Vehicle photo updated!");
+        }}
+        onPrivatePhotoSelected={(file, previewUrl, tint) => {
+          setCustomPhotoFile(file);
+          setCatalogImageSlug(null);
+          setVehicleImageUrl(previewUrl);
+          setVehicleDominantTint(tint ?? null);
+          showToast("Your photo is set privately for this vehicle only!");
+        }}
+      />
 
       {successCelebration && (
         <VehicleSuccessOverlay
