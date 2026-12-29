@@ -1576,6 +1576,7 @@ export default function VehicleDetailPage() {
           isOpen={isPhotoPickerOpen}
           maker={vehicle.maker || ""}
           model={vehicle.model || ""}
+          color={vehicle.color}
           year={vehicle.manufacture_year}
           vehicleId={vehicle.id}
           onClose={() => setIsPhotoPickerOpen(false)}

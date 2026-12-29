@@ -3045,6 +3045,7 @@ export function VehicleFormWizard() {
         onClose={() => setIsPhotoPickerOpen(false)}
         maker={maker}
         model={model}
+        color={color}
         year={manufactureYear}
         vehicleId={isEditMode && editId ? editId : undefined}
         currentImageUrl={vehicleImageUrl}

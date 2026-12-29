@@ -15,7 +15,11 @@ import {
   Check,
   Lock,
 } from "lucide-react";
-import { extractPastelTintHexFromBlob } from "@/lib/vehicles/tintGradient";
+import {
+  detectVehicleBaseColorFromBlob,
+  doesDetectedColorMatchTarget,
+  extractPastelTintHexFromBlob,
+} from "@/lib/vehicles/tintGradient";
 import { vehicleService } from "@/services/vehicleService";
 import { removeVehicleBackground } from "@/lib/vehicles/backgroundRemoval";
 import type { VehicleImageCandidate } from "@/types/vehicle";
@@ -26,6 +30,7 @@ interface VehiclePhotoPickerModalProps {
   onClose: () => void;
   maker: string;
   model: string;
+  color?: string | null;
   year?: number | string | null;
   vehicleId?: number;
   currentImageUrl?: string | null;
@@ -38,6 +43,7 @@ export function VehiclePhotoPickerModal({
   onClose,
   maker,
   model,
+  color,
   year,
   vehicleId,
   currentImageUrl,
@@ -48,7 +54,10 @@ export function VehiclePhotoPickerModal({
 
   const [queryMaker, setQueryMaker] = useState(maker);
   const [queryModel, setQueryModel] = useState(model);
+  const [queryColor, setQueryColor] = useState(color || "");
   const [cachedUrl, setCachedUrl] = useState<string | null>(null);
+  const [cachedSlug, setCachedSlug] = useState<string | null>(null);
+  const [cachedIsExactColor, setCachedIsExactColor] = useState(false);
   const [cachedTint, setCachedTint] = useState<string | null>(null);
   const [searchProvider, setSearchProvider] = useState<"serper" | "google_cse" | "wikimedia">("serper");
   const [candidates, setCandidates] = useState<VehicleImageCandidate[]>([]);
@@ -67,17 +76,30 @@ export function VehiclePhotoPickerModal({
   const [resultPreviewUrl, setResultPreviewUrl] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const runSearch = async (m: string, mod: string) => {
+  const runSearch = async (m: string, mod: string, col?: string) => {
     const cleanM = m.trim();
     const cleanMod = mod.trim();
+    const cleanCol = (col ?? queryColor).trim();
     if (!cleanM && !cleanMod) return;
     setIsSearching(true);
     setErrorMsg(null);
     try {
-      const res = await vehicleService.getImageCandidates(cleanM, cleanMod, year);
+      const res = await vehicleService.getImageCandidates(cleanM, cleanMod, year, cleanCol || null);
+      const extRes = res as {
+        cached_dominant_tint?: string | null;
+        cached_slug?: string | null;
+        cached_is_exact_color?: boolean;
+        provider?: string;
+      };
       setCachedUrl(res.cached_url);
-      setCachedTint((res as { cached_dominant_tint?: string | null }).cached_dominant_tint ?? null);
-      const prov = (res as { provider?: string }).provider;
+      setCachedSlug(extRes.cached_slug ?? res.slug ?? null);
+      setCachedIsExactColor(
+        typeof extRes.cached_is_exact_color === "boolean"
+          ? extRes.cached_is_exact_color
+          : Boolean(res.cached_url)
+      );
+      setCachedTint(extRes.cached_dominant_tint ?? null);
+      const prov = extRes.provider;
       setSearchProvider(
         prov === "google_cse" ? "google_cse" : prov === "wikimedia" ? "wikimedia" : "serper"
       );
@@ -96,14 +118,15 @@ export function VehiclePhotoPickerModal({
     if (!isOpen) return;
     setQueryMaker(maker);
     setQueryModel(model);
+    setQueryColor(color || "");
     setResultFile(null);
     setResultPreviewUrl(null);
     setErrorMsg(null);
     if (maker.trim() || model.trim()) {
-      runSearch(maker, model);
+      runSearch(maker, model, color || "");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, maker, model]);
+  }, [isOpen, maker, model, color]);
 
   useEffect(() => {
     if (!resultFile) {
@@ -195,20 +218,30 @@ export function VehiclePhotoPickerModal({
     setIsSaving(true);
     setErrorMsg(null);
     try {
-      // RULE:
-      // 1) Suggested Google/Wikimedia cutouts -> share to public catalog when no cached
-      //    catalog cutout exists yet (never clobbers existing/admin catalog images).
-      // 2) User's OWN uploaded photos -> ALWAYS strictly private (NEVER enters public catalog!).
-      const canPublishSuggestion =
+      // STRICT COLOR-SAFE RULE (Option 2):
+      // 1) Suggested Google/Wikimedia cutout -> publish to shared public catalog ONLY when:
+      //    - Exact color slot (`maker-model-color`) is NOT cached yet
+      //    - RC/selected color is present
+      //    - Cutout's actual OKLCH pixel color STRICTLY MATCHES the RC color!
+      // 2) Own uploaded photos OR color mismatches -> ALWAYS strictly private!
+      const cleanColor = queryColor.trim();
+      let canPublishSuggestion = false;
+      if (
         resultOrigin === "suggestion" &&
-        !cachedUrl &&
+        !cachedIsExactColor &&
         queryMaker.trim().length > 0 &&
-        queryModel.trim().length > 0;
+        queryModel.trim().length > 0 &&
+        cleanColor.length > 0
+      ) {
+        const detectedColor = await detectVehicleBaseColorFromBlob(resultFile);
+        canPublishSuggestion = doesDetectedColorMatchTarget(detectedColor, cleanColor);
+      }
 
       if (canPublishSuggestion) {
         const saved = await vehicleService.saveCatalogImage({
           maker: queryMaker.trim(),
           model: queryModel.trim(),
+          color: cleanColor,
           year,
           image: resultFile,
           source: searchProvider,
@@ -247,7 +280,7 @@ export function VehiclePhotoPickerModal({
     if (!cachedUrl) return;
     onSaved(
       cachedUrl,
-      `${queryMaker}-${queryModel}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      cachedSlug || `${queryMaker}-${queryModel}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       cachedTint
     );
     onClose();
@@ -293,13 +326,13 @@ export function VehiclePhotoPickerModal({
 
         {/* Body — Crisp white surface matching standard app popups */}
         <div className="p-4 overflow-y-auto space-y-3.5 bg-white">
-          {/* Search Bar (Grouped compact maroon inputs + gradient Search CTA) */}
+          {/* Search Bar (Grouped compact maroon Maker / Model / RC Color + gradient Search CTA) */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!isSearching && !isProcessing) runSearch(queryMaker, queryModel);
+              if (!isSearching && !isProcessing) runSearch(queryMaker, queryModel, queryColor);
             }}
-            className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end"
+            className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_0.85fr_auto] gap-2 items-end"
           >
             <div className="rounded-xl bg-[#FDF6F7]/70 border border-[#F7E5E9] px-3 py-1.5 focus-within:border-[#881337]/60 focus-within:bg-white transition-colors">
               <label
@@ -330,6 +363,22 @@ export function VehiclePhotoPickerModal({
                 value={queryModel}
                 onChange={(e) => setQueryModel(e.target.value)}
                 placeholder="e.g. Swift"
+                className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#4A0D1D] placeholder:text-[#B58993] placeholder:font-medium focus:outline-none"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-1 rounded-xl bg-[#FDF6F7]/70 border border-[#F7E5E9] px-3 py-1.5 focus-within:border-[#881337]/60 focus-within:bg-white transition-colors">
+              <label
+                htmlFor="vpp-color"
+                className="block text-[9.5px] font-bold uppercase tracking-wider text-[#8F5A66] leading-none mb-0.5"
+              >
+                RC Color
+              </label>
+              <input
+                id="vpp-color"
+                type="text"
+                value={queryColor}
+                onChange={(e) => setQueryColor(e.target.value)}
+                placeholder="e.g. Red, White"
                 className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#4A0D1D] placeholder:text-[#B58993] placeholder:font-medium focus:outline-none"
               />
             </div>

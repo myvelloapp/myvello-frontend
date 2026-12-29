@@ -282,3 +282,220 @@ export async function extractPastelTintHexFromBlob(
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+export type DetectedBaseColor =
+  | "red"
+  | "maroon"
+  | "orange"
+  | "yellow"
+  | "green"
+  | "teal"
+  | "blue"
+  | "purple"
+  | "brown"
+  | "white"
+  | "silver"
+  | "grey"
+  | "black";
+
+function normalizeRcColorFamily(raw?: string | null): DetectedBaseColor | null {
+  const c = (raw || "").toLowerCase().trim();
+  if (!c) return null;
+  if (/\b(maroon|burgundy|garnet|wine)\b/.test(c)) return "maroon";
+  if (/\b(red|crimson|scarlet|ruby|cherry|fiery|flame|blazing|vermilion)\b/.test(c)) return "red";
+  if (/\b(orange|tangerine|coral|saffron|papaya|terracotta)\b/.test(c)) return "orange";
+  if (/\b(brown|bronze|copper|mocha|espresso|chocolate|magma|cocoa|coffee)\b/.test(c)) return "brown";
+  if (/\b(yellow|gold|golden|mustard|amber|lemon|sunburst|champagne|beige|cream|sand)\b/.test(c)) return "yellow";
+  if (/\b(teal|aqua|cyan|turquoise)\b/.test(c)) return "teal";
+  if (/\b(green|olive|emerald|forest|mint|sage|lime|foliage)\b/.test(c)) return "green";
+  if (/\b(blue|navy|cobalt|sapphire|indigo|azure|nexa|starry|ocean)\b/.test(c)) return "blue";
+  if (/\b(purple|violet|plum|lavender|magenta|pink)\b/.test(c)) return "purple";
+  if (/\b(white|pearl|ivory|glacier|arctic|polar|frost|snow|alabaster)\b/.test(c)) return "white";
+  if (/\b(silver|metallic silver|sleek silver|splendid silver|moonlight|platinum|alloy)\b/.test(c)) return "silver";
+  if (/\b(grey|gray|graphite|titanium|gunmetal|granite|ash|slate|meteor|steel|charcoal)\b/.test(c)) return "grey";
+  if (/\b(black|ebony|obsidian|midnight|jet|stealth|phantom|matte black|panther)\b/.test(c)) return "black";
+  return null;
+}
+
+const COMPATIBLE_COLOR_FAMILIES: Record<DetectedBaseColor, ReadonlyArray<DetectedBaseColor>> = {
+  red: ["red", "maroon", "orange"],
+  maroon: ["maroon", "red", "brown", "purple"],
+  orange: ["orange", "red", "brown", "yellow"],
+  brown: ["brown", "orange", "maroon", "yellow"],
+  yellow: ["yellow", "orange", "brown"],
+  green: ["green", "teal"],
+  teal: ["teal", "blue", "green"],
+  blue: ["blue", "teal"],
+  purple: ["purple", "maroon", "blue"],
+  white: ["white", "silver"],
+  silver: ["silver", "white", "grey"],
+  grey: ["grey", "silver", "black"],
+  black: ["black", "grey"],
+};
+
+/**
+ * Strict color match check: returns true ONLY when the cutout's real pixel color
+ * genuinely matches the vehicle's RC color family (prevents public catalog poisoning).
+ */
+export function doesDetectedColorMatchTarget(
+  detected: DetectedBaseColor | null,
+  targetColor?: string | null
+): boolean {
+  if (!detected) return false;
+  const target = normalizeRcColorFamily(targetColor);
+  if (!target) return false;
+  return COMPATIBLE_COLOR_FAMILIES[detected].includes(target);
+}
+
+/**
+ * Detect the real painted-body base color family directly from a cutout image Blob
+ * using interior OKLCH pixel clustering (₹0, 0ms, offline).
+ */
+export async function detectVehicleBaseColorFromBlob(
+  blob: Blob
+): Promise<DetectedBaseColor | null> {
+  if (typeof document === "undefined") return null;
+
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Image load failed"));
+      el.src = objectUrl;
+    });
+
+    const grid = 80;
+    const canvas = document.createElement("canvas");
+    canvas.width = grid;
+    canvas.height = grid;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, grid, grid);
+    ctx.drawImage(img, 0, 0, grid, grid);
+    const data = ctx.getImageData(0, 0, grid, grid).data;
+
+    const corners = [
+      data[3],
+      data[(grid - 1) * 4 + 3],
+      data[((grid - 1) * grid) * 4 + 3],
+      data[((grid - 1) * grid + (grid - 1)) * 4 + 3],
+    ];
+    const hasAlpha = corners.filter((a) => a < 40).length >= 2;
+
+    const BINS = 36;
+    const bins = Array.from({ length: BINS }, () => ({
+      weight: 0,
+      sinSum: 0,
+      cosSum: 0,
+      lSum: 0,
+    }));
+
+    let totalBodyWeight = 0;
+    let totalColoredWeight = 0;
+    let lumSum = 0;
+    let lumWeight = 0;
+
+    for (let y = 2; y < grid - 2; y += 1) {
+      const yRatio = y / grid;
+      const vWeight =
+        yRatio >= 0.26 && yRatio <= 0.74 ? 2.6 : yRatio >= 0.14 && yRatio < 0.26 ? 0.75 : 0.22;
+
+      for (let x = 2; x < grid - 2; x += 1) {
+        const i = (y * grid + x) * 4;
+        if (data[i + 3] < 240) continue;
+        if (hasAlpha) {
+          if (
+            data[((y - 2) * grid + x) * 4 + 3] < 230 ||
+            data[((y + 2) * grid + x) * 4 + 3] < 230 ||
+            data[(y * grid + (x - 2)) * 4 + 3] < 230 ||
+            data[(y * grid + (x + 2)) * 4 + 3] < 230
+          ) {
+            continue;
+          }
+        }
+
+        const xRatio = x / grid;
+        const bodyWeight = vWeight * (xRatio >= 0.14 && xRatio <= 0.86 ? 1.35 : 0.65);
+        const { L, C, h } = rgbToOklch(data[i], data[i + 1], data[i + 2]);
+
+        lumSum += L * bodyWeight;
+        lumWeight += bodyWeight;
+
+        if (L < 0.14 || (L > 0.95 && C < 0.028)) continue;
+        if (yRatio < 0.42 && L > 0.70 && C < 0.055 && h >= 190 && h <= 245) continue;
+
+        totalBodyWeight += bodyWeight;
+        const relChroma = C / Math.max(0.18, L);
+        const isDarkMetallic = C >= 0.022 && L >= 0.16 && L <= 0.50 && relChroma >= 0.062;
+        const isVividPaint = C >= 0.036 && L <= 0.92;
+
+        if (isVividPaint || isDarkMetallic) {
+          const bin = Math.floor(h / 10) % BINS;
+          const strength = isVividPaint ? Math.min(0.30, C) * 5.2 : relChroma * 2.0;
+          const w = bodyWeight * (0.65 + strength);
+          const rad = (h * Math.PI) / 180;
+          bins[bin].weight += w;
+          bins[bin].sinSum += Math.sin(rad) * w;
+          bins[bin].cosSum += Math.cos(rad) * w;
+          bins[bin].lSum += L * w;
+          totalColoredWeight += bodyWeight;
+        }
+      }
+    }
+
+    if (lumWeight === 0) return null;
+
+    let bestBin = 0;
+    let bestArcWeight = 0;
+    for (let i = 0; i < BINS; i += 1) {
+      const arcW =
+        bins[(i + BINS - 1) % BINS].weight + bins[i].weight + bins[(i + 1) % BINS].weight;
+      if (arcW > bestArcWeight) {
+        bestArcWeight = arcW;
+        bestBin = i;
+      }
+    }
+
+    const totalBinWeighted = bins.reduce((acc, b) => acc + b.weight, 0);
+    const coloredShare = totalBodyWeight > 0 ? totalColoredWeight / totalBodyWeight : 0;
+    const dominance = totalBinWeighted > 0 ? bestArcWeight / totalBinWeighted : 0;
+
+    if (coloredShare >= 0.04 && dominance >= 0.32 && bestArcWeight > 0) {
+      const indices = [(bestBin + BINS - 1) % BINS, bestBin, (bestBin + 1) % BINS];
+      let sinS = 0;
+      let cosS = 0;
+      let lS = 0;
+      let wS = 0;
+      for (const idx of indices) {
+        sinS += bins[idx].sinSum;
+        cosS += bins[idx].cosSum;
+        lS += bins[idx].lSum;
+        wS += bins[idx].weight;
+      }
+      let avgH = (Math.atan2(sinS, cosS) * 180) / Math.PI;
+      if (avgH < 0) avgH += 360;
+      const avgPaintL = wS > 0 ? lS / wS : 0.5;
+
+      if (avgH < 20 || avgH >= 345) return avgPaintL < 0.40 ? "maroon" : "red";
+      if (avgH < 44) return avgPaintL < 0.42 ? "brown" : "red";
+      if (avgH < 70) return avgPaintL < 0.52 ? "brown" : "orange";
+      if (avgH < 108) return "yellow";
+      if (avgH < 178) return "green";
+      if (avgH < 215) return "teal";
+      if (avgH < 285) return "blue";
+      return avgPaintL < 0.42 ? "maroon" : "purple";
+    }
+
+    const avgL = lumSum / lumWeight;
+    if (avgL >= 0.76) return "white";
+    if (avgL >= 0.52) return "silver";
+    if (avgL >= 0.30) return "grey";
+    return "black";
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}

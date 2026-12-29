@@ -275,12 +275,18 @@ export const vehicleService = {
   async getImageCandidates(
     maker: string,
     model: string,
-    year?: number | string | null
+    year?: number | string | null,
+    color?: string | null
   ): Promise<VehicleImageCandidatesResponse> {
     const response = await apiClient.get<ApiResponse<VehicleImageCandidatesResponse>>(
       "/vehicles/image-catalog/candidates",
       {
-        params: { maker, model, year: year || undefined },
+        params: {
+          maker,
+          model,
+          year: year || undefined,
+          color: color?.trim() || undefined,
+        },
       }
     );
     return response.data.data;
