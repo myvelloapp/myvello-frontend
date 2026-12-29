@@ -379,33 +379,12 @@ export default function DocumentsPage() {
   };
 
   const handleDownloadDirect = async (doc: VaultDocument) => {
-    const fileCount = doc.files_count ?? doc.files?.length ?? 0;
-    if (fileCount > 1) {
-      setPackModalTarget({ doc, action: "download" });
-      return;
-    }
-    const file = doc.primary_file || doc.files?.[0];
-    if (!file) {
+    const fileCount = doc.files_count ?? doc.files?.length ?? (doc.primary_file ? 1 : 0);
+    if (fileCount === 0) {
       showToast("No attached file to download");
       return;
     }
-    setDownloadingId(doc.id);
-    try {
-      const blob = await documentService.fetchFileBlob(doc.id, file.id, true);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = file.original_filename || `${doc.title}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast(`Downloaded ${doc.title}`);
-    } catch {
-      showToast("Failed to download encrypted document");
-    } finally {
-      setDownloadingId(null);
-    }
+    setPackModalTarget({ doc, action: "download" });
   };
 
   const handleCopyShareLink = async (doc: VaultDocument) => {
@@ -439,60 +418,12 @@ export default function DocumentsPage() {
   };
 
   const handleDirectShare = async (doc: VaultDocument) => {
-    const fileCount = doc.files_count ?? doc.files?.length ?? 0;
-    if (fileCount > 1) {
-      setPackModalTarget({ doc, action: "share" });
-      return;
-    }
-    const file = doc.primary_file || doc.files?.[0];
-    if (!file) {
+    const fileCount = doc.files_count ?? doc.files?.length ?? (doc.primary_file ? 1 : 0);
+    if (fileCount === 0) {
       showToast("No attached file to share");
       return;
     }
-    setSharingId(doc.id);
-    try {
-      const blob = await documentService.fetchFileBlob(doc.id, file.id, false);
-      const fileObj = new File(
-        [blob],
-        file.original_filename || `${doc.title}.pdf`,
-        { type: file.mime_type || "application/octet-stream" }
-      );
-
-      if (
-        typeof navigator !== "undefined" &&
-        typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [fileObj] })
-      ) {
-        await navigator.share({
-          title: doc.title,
-          files: [fileObj],
-        });
-        await documentService
-          .logClientShare(doc.id, { file_id: file.id, share_channel: "native_share" })
-          .catch(() => {});
-      } else if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        const res = await documentService.createShareLink(doc.id, {
-          file_id: file.id,
-          expires_in_minutes: 60,
-          share_channel: "secure_link",
-        });
-        await navigator.share({
-          title: doc.title,
-          url: res.share_url,
-        });
-      } else {
-        // Rare fallback for browsers without Web Share API
-        setShareTarget(doc);
-      }
-    } catch (err: unknown) {
-      const e = err as { name?: string };
-      if (e?.name !== "AbortError") {
-        setShareTarget(doc);
-      }
-    } finally {
-      setSharingId(null);
-    }
+    setPackModalTarget({ doc, action: "share" });
   };
 
   const handleCopyNumber = async (doc: VaultDocument) => {

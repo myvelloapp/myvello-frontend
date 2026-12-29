@@ -188,7 +188,7 @@ export function DocumentShareDownloadModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/40 backdrop-blur-xs"
+      className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/45 backdrop-blur-xs"
       onClick={() => !isBusy && onClose()}
     >
       <div
