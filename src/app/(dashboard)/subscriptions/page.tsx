@@ -1061,8 +1061,22 @@ export default function SubscriptionsPage() {
 
         {/* Scrolling Main Content Sheet */}
         <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
-          {/* Overlapping Liquid-Glass Action Orbs: Calendar & Discoveries (Left) | + Add (Right) */}
+          {/* Overlapping Liquid-Glass Action Orbs: Discoveries (Left) | Calendar & + Add (Right) */}
           <div className="lg:hidden absolute -top-7 left-0 right-0 z-30 px-4 flex items-center justify-between gap-2.5 pointer-events-none">
+            <button
+              type="button"
+              onClick={() => setIsDiscoveriesOpen(true)}
+              aria-label="Open Smart Discoveries"
+              className="pointer-events-auto relative w-11 h-11 rounded-full btn-liquid-glass-aurora text-white flex items-center justify-center cursor-pointer touch-manipulation"
+            >
+              <Sparkles className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(24,10,60,0.45)]" />
+              {pendingSubDiscoveriesCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#F3EFFC] shadow-xs">
+                  {pendingSubDiscoveriesCount > 9 ? "9+" : pendingSubDiscoveriesCount}
+                </span>
+              )}
+            </button>
+
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -1073,28 +1087,14 @@ export default function SubscriptionsPage() {
                 <Calendar className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(20,10,50,0.45)]" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => setIsDiscoveriesOpen(true)}
-                aria-label="Open Smart Discoveries"
-                className="pointer-events-auto relative w-11 h-11 rounded-full btn-liquid-glass-aurora text-white flex items-center justify-center cursor-pointer touch-manipulation"
+              <Link
+                href="/subscriptions/new"
+                aria-label="Add New Subscription"
+                className="pointer-events-auto w-14 h-14 rounded-full btn-liquid-glass-violet text-white flex items-center justify-center cursor-pointer touch-manipulation"
               >
-                <Sparkles className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(24,10,60,0.45)]" />
-                {pendingSubDiscoveriesCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#F3EFFC] shadow-xs">
-                    {pendingSubDiscoveriesCount > 9 ? "9+" : pendingSubDiscoveriesCount}
-                  </span>
-                )}
-              </button>
+                <Plus className="relative z-10 w-7 h-7 stroke-[2.65] drop-shadow-[0_1.5px_2.5px_rgba(32,8,70,0.45)]" />
+              </Link>
             </div>
-
-            <Link
-              href="/subscriptions/new"
-              aria-label="Add New Subscription"
-              className="pointer-events-auto w-14 h-14 rounded-full btn-liquid-glass-violet text-white flex items-center justify-center cursor-pointer touch-manipulation"
-            >
-              <Plus className="relative z-10 w-7 h-7 stroke-[2.65] drop-shadow-[0_1.5px_2.5px_rgba(32,8,70,0.45)]" />
-            </Link>
           </div>
 
           {/* Unified Main Viewport */}
