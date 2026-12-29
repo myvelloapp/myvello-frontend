@@ -559,29 +559,29 @@ export default function DocumentsPage() {
 
         {/* Scrolling Main Sheet */}
         <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
-          {/* Overlapping Liquid-Glass Orbs: Calendar (Left) | Privacy Blur & + Add (Right) */}
+          {/* Overlapping Liquid-Glass Orbs: Privacy Blur (Left) | Calendar & + Add (Right) */}
           <div className="lg:hidden absolute -top-7 left-0 right-0 z-30 px-4 flex items-center justify-between gap-2.5 pointer-events-none">
             <button
               type="button"
-              onClick={() => setIsMobileCalendarOpen(true)}
-              aria-label="Open Document Expiry Calendar"
-              className="pointer-events-auto w-11 h-11 rounded-full btn-liquid-glass-orange text-white flex items-center justify-center cursor-pointer touch-manipulation"
+              onClick={togglePrivacyBlur}
+              aria-label={isPrivacyBlurred ? "Show document previews" : "Blur document previews"}
+              className="pointer-events-auto w-11 h-11 rounded-full btn-liquid-glass-sun text-white flex items-center justify-center cursor-pointer touch-manipulation"
             >
-              <Calendar className="relative z-10 w-[18px] h-[18px] stroke-[2.2]" />
+              {isPrivacyBlurred ? (
+                <EyeOff className="relative z-10 w-[18px] h-[18px] stroke-[2.2]" />
+              ) : (
+                <Eye className="relative z-10 w-[18px] h-[18px] stroke-[2.2]" />
+              )}
             </button>
 
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={togglePrivacyBlur}
-                aria-label={isPrivacyBlurred ? "Show document previews" : "Blur document previews"}
-                className="pointer-events-auto w-11 h-11 rounded-full btn-liquid-glass-sun text-white flex items-center justify-center cursor-pointer touch-manipulation"
+                onClick={() => setIsMobileCalendarOpen(true)}
+                aria-label="Open Document Expiry Calendar"
+                className="pointer-events-auto w-11 h-11 rounded-full btn-liquid-glass-orange text-white flex items-center justify-center cursor-pointer touch-manipulation"
               >
-                {isPrivacyBlurred ? (
-                  <EyeOff className="relative z-10 w-[18px] h-[18px] stroke-[2.2]" />
-                ) : (
-                  <Eye className="relative z-10 w-[18px] h-[18px] stroke-[2.2]" />
-                )}
+                <Calendar className="relative z-10 w-[18px] h-[18px] stroke-[2.2]" />
               </button>
 
               <Link
