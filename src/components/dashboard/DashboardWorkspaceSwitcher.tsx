@@ -79,7 +79,42 @@ export function DashboardWorkspaceMenu({
                   : "hover:bg-[#F8F7F4] border border-transparent text-slate-800"
               )}
             >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="min-w-0 flex-1">
+                <p className="text-[12.5px] font-bold truncate leading-snug text-[#141210]">
+                  {w.name}
+                </p>
+
+                {isGroup ? (
+                  <div className="flex items-center gap-1 flex-wrap mt-0.5">
+                    {groupFeatures.map((f) => (
+                      <span
+                        key={f}
+                        className={cn(
+                          "inline-flex items-center gap-1 px-1.5 py-[1px] rounded-full text-[9px] font-extrabold border leading-tight",
+                          DASHBOARD_MODULE_META[f].tagClass
+                        )}
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ backgroundColor: DASHBOARD_MODULE_META[f].dotColor }}
+                        />
+                        {DASHBOARD_MODULE_META[f].shortTag}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[10px] font-medium text-slate-400 leading-tight mt-0.5">
+                    All 4 modules • Only you
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {isSelected && (
+                  <span className="w-5 h-5 rounded-full bg-[#1C1917] text-amber-300 flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </span>
+                )}
                 <MemberAvatarStack
                   members={w.members_preview}
                   count={w.members_count}
@@ -87,43 +122,7 @@ export function DashboardWorkspaceMenu({
                   size="sm"
                   theme="obsidian"
                 />
-
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-bold truncate leading-snug text-[#141210]">
-                    {w.name}
-                  </p>
-
-                  {isGroup ? (
-                    <div className="flex items-center gap-1 flex-wrap mt-0.5">
-                      {groupFeatures.map((f) => (
-                        <span
-                          key={f}
-                          className={cn(
-                            "inline-flex items-center gap-1 px-1.5 py-[1px] rounded-full text-[9px] font-extrabold border leading-tight",
-                            DASHBOARD_MODULE_META[f].tagClass
-                          )}
-                        >
-                          <span
-                            className="w-1.5 h-1.5 rounded-full"
-                            style={{ backgroundColor: DASHBOARD_MODULE_META[f].dotColor }}
-                          />
-                          {DASHBOARD_MODULE_META[f].shortTag}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[10px] font-medium text-slate-400 leading-tight mt-0.5">
-                      All 4 modules • Only you
-                    </p>
-                  )}
-                </div>
               </div>
-
-              {isSelected && (
-                <span className="w-5 h-5 rounded-full bg-[#1C1917] text-amber-300 flex items-center justify-center shrink-0">
-                  <Check className="w-3 h-3 stroke-[3]" />
-                </span>
-              )}
             </button>
           );
         })}

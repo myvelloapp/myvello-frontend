@@ -144,7 +144,72 @@ export function WorkspaceSwitcherMenu({
                   : "bg-white hover:bg-[#F7FCF9] border border-transparent hover:border-emerald-100/80 text-slate-700 hover:text-[#02361B]"
               )}
             >
-              <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span
+                    className={cn(
+                      "truncate leading-tight",
+                      compact ? "text-xs" : "text-[12.5px]",
+                      isSelected
+                        ? isObsidian
+                          ? "font-black text-[#141210]"
+                          : isViolet
+                          ? "font-black text-[#1E1042]"
+                          : isAmber
+                          ? "font-black text-[#451A03]"
+                          : isMaroon
+                          ? "font-black text-[#4A0D1D]"
+                          : "font-black text-[#02361B]"
+                        : "font-bold text-slate-800"
+                    )}
+                  >
+                    {w.name}
+                  </span>
+                  {w.type === "personal" && (
+                    <span
+                      className={cn(
+                        "text-[9.5px] font-bold px-1.5 py-0.5 rounded-full leading-none shrink-0",
+                        isSelected
+                          ? isObsidian
+                            ? "bg-white text-[#92400E] border border-[#E7E5E0]"
+                            : isViolet
+                            ? "bg-white text-[#5B21B6] border border-[#DDD2FB]"
+                            : isAmber
+                            ? "bg-white text-[#B45309] border border-[#F6D794]"
+                            : isMaroon
+                            ? "bg-white text-[#881337] border border-[#F7E5E9]"
+                            : "bg-white text-[#0E6A39] border border-[#CBEFE0]"
+                          : "bg-slate-100 text-slate-500"
+                      )}
+                    >
+                      Private
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10.5px] font-medium text-slate-400 block leading-tight truncate">
+                  {rowSubtitle}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {isSelected && (
+                  <span
+                    className={cn(
+                      "w-4.5 h-4.5 rounded-full flex items-center justify-center shrink-0 shadow-2xs",
+                      isObsidian
+                        ? "bg-[#1C1917] text-amber-300"
+                        : isViolet
+                        ? "bg-[#7C3AED] text-white"
+                        : isAmber
+                        ? "bg-[#EA580C] text-white"
+                        : isMaroon
+                        ? "bg-[#881337] text-white"
+                        : "bg-[#1C9E30] text-white"
+                    )}
+                  >
+                    <Check className="w-2.5 h-2.5 stroke-[2.8]" />
+                  </span>
+                )}
                 <MemberAvatarStack
                   members={w.members_preview}
                   count={w.members_count}
@@ -152,72 +217,7 @@ export function WorkspaceSwitcherMenu({
                   size="sm"
                   theme={theme}
                 />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className={cn(
-                        "truncate leading-tight",
-                        compact ? "text-xs" : "text-[12.5px]",
-                        isSelected
-                          ? isObsidian
-                            ? "font-black text-[#141210]"
-                            : isViolet
-                            ? "font-black text-[#1E1042]"
-                            : isAmber
-                            ? "font-black text-[#451A03]"
-                            : isMaroon
-                            ? "font-black text-[#4A0D1D]"
-                            : "font-black text-[#02361B]"
-                          : "font-bold text-slate-800"
-                      )}
-                    >
-                      {w.name}
-                    </span>
-                    {w.type === "personal" && (
-                      <span
-                        className={cn(
-                          "text-[9.5px] font-bold px-1.5 py-0.5 rounded-full leading-none shrink-0",
-                          isSelected
-                            ? isObsidian
-                              ? "bg-white text-[#92400E] border border-[#E7E5E0]"
-                              : isViolet
-                              ? "bg-white text-[#5B21B6] border border-[#DDD2FB]"
-                              : isAmber
-                              ? "bg-white text-[#B45309] border border-[#F6D794]"
-                              : isMaroon
-                              ? "bg-white text-[#881337] border border-[#F7E5E9]"
-                              : "bg-white text-[#0E6A39] border border-[#CBEFE0]"
-                            : "bg-slate-100 text-slate-500"
-                        )}
-                      >
-                        Private
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[10.5px] font-medium text-slate-400 block leading-tight truncate">
-                    {rowSubtitle}
-                  </span>
-                </div>
               </div>
-
-              {isSelected && (
-                <span
-                  className={cn(
-                    "w-4.5 h-4.5 rounded-full flex items-center justify-center shrink-0 shadow-2xs",
-                    isObsidian
-                      ? "bg-[#1C1917] text-amber-300"
-                      : isViolet
-                      ? "bg-[#7C3AED] text-white"
-                      : isAmber
-                      ? "bg-[#EA580C] text-white"
-                      : isMaroon
-                      ? "bg-[#881337] text-white"
-                      : "bg-[#1C9E30] text-white"
-                  )}
-                >
-                  <Check className="w-2.5 h-2.5 stroke-[2.8]" />
-                </span>
-              )}
             </button>
           );
         })}
