@@ -1,5 +1,5 @@
 import apiClient from "@/lib/api";
-import { emitQuickSync } from "@/lib/quickSync";
+import { emitQuickSync, setQuickCache } from "@/lib/quickSync";
 import {
   compressDocumentFile,
   compressFilesForAiScan,
@@ -33,6 +33,9 @@ export const vehicleService = {
 
   async getVehicle(id: number): Promise<Vehicle> {
     const response = await apiClient.get<ApiResponse<Vehicle>>(`/vehicles/${id}`);
+    if (response.data.data) {
+      setQuickCache(`vehicle_detail:${id}`, response.data.data);
+    }
     return response.data.data;
   },
 

@@ -32,6 +32,8 @@ import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
 import { VehiclePhotoPickerModal } from "@/components/vehicles/VehiclePhotoPickerModal";
 import { VehicleSuccessOverlay } from "@/components/vehicles/VehicleSuccessOverlay";
+import { VehicleFormSkeleton } from "@/components/vehicles/VehicleFormSkeleton";
+import { getQuickCache } from "@/lib/quickSync";
 import { ReminderTimePickerPanel } from "@/components/common/ReminderTimePickerPanel";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
@@ -50,6 +52,7 @@ import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { useAppNavigation } from "@/context/NavigationContext";
 import { vehicleService } from "@/services/vehicleService";
+import type { Vehicle } from "@/types/vehicle";
 import { documentService } from "@/services/documentService";
 import { familyService } from "@/services/familyService";
 import {
@@ -549,88 +552,99 @@ export function VehicleFormWizard() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isReminderTimeOpen, backHref, goBack]);
 
-  // Load existing vehicle in edit mode
+  // Load existing vehicle in edit mode (0ms instant hydration from quickCache + silent background refresh)
   useEffect(() => {
     if (!isEditMode || !editId) return;
     let cancelled = false;
+
+    const applyVehicle = (v: Vehicle) => {
+      setRegistrationNumber(v.formatted_plate || v.registration_number);
+      setVehicleClass(v.vehicle_class);
+      setHasSelectedVehicleClass(true);
+      setRtoOffice(v.rto_office || "");
+      setNickname(v.nickname || "");
+      setMaker(v.maker || "");
+      setModel(v.model || "");
+      setCatalogImageSlug(v.catalog_image_slug || null);
+      setVehicleImageUrl(v.image_url || null);
+      setVehicleDominantTint(v.dominant_tint || null);
+      setVariant(v.variant || "");
+      setFuelType(v.fuel_type || "");
+      setColor(v.color || "");
+      setManufactureYear(v.manufacture_year ? String(v.manufacture_year) : "");
+      setOwnerName(v.owner_name || "");
+      setFinancierName(v.financier_name || "");
+      setChassisNumber(v.chassis_number || "");
+      setEngineNumber(v.engine_number || "");
+      setOdometerKm(v.odometer_km ? String(v.odometer_km) : "");
+      setRegistrationDate(v.registration_date || "");
+      setRcValidUpto(v.rc_valid_upto || "");
+      setInsuranceProvider(v.insurance_provider || "");
+      setInsurancePolicyNumber(v.insurance_policy_number || "");
+      setInsuranceValidUpto(v.insurance_valid_upto || "");
+      setPucValidUpto(v.puc_valid_upto || "");
+      setFitnessValidUpto(v.fitness_valid_upto || "");
+      setPermitType(v.permit_type || "");
+      setPermitValidUpto(v.permit_valid_upto || "");
+      setTaxValidUpto(v.tax_valid_upto || "");
+      setOwnershipType(v.ownership_type);
+      setFamilyId(v.family_id || null);
+      if (v.reminder_enabled === false) {
+        setReminderDays([]);
+      } else if (Array.isArray(v.reminder_days_before)) {
+        const normalizedDays = Array.from(
+          new Set(
+            v.reminder_days_before
+              .map((d) => Number(d))
+              .filter((d) => Number.isFinite(d) && d >= 0)
+          )
+        ).sort((a, b) => b - a);
+        setReminderDays(normalizedDays);
+      }
+      if (v.reminder_time) {
+        const loadedTime = normalizeReminderTime(v.reminder_time) || userDefaultReminderTime;
+        setReminderTime(loadedTime);
+        setIsUsingDefaultReminderTime(loadedTime === userDefaultReminderTime);
+      } else {
+        setReminderTime(userDefaultReminderTime);
+        setIsUsingDefaultReminderTime(true);
+      }
+      setNotes(v.notes || "");
+      setExistingDocs((v.documents || []).filter((d) => d.is_current !== false));
+      if (Array.isArray(v.extra_fields)) {
+        setExtraFields(
+          v.extra_fields.map((f, idx) => ({
+            id: `ef-${idx}-${f.label}`,
+            label: f.label || "",
+            value: f.value || "",
+          }))
+        );
+      }
+      if (Array.isArray(v.milestone_dates)) {
+        setCustomDates(
+          v.milestone_dates.map((d, idx) => ({
+            id: `md-${idx}-${d.label}`,
+            label: d.label || "",
+            date: d.date || "",
+          }))
+        );
+      }
+    };
+
+    const cached = getQuickCache<Vehicle>(`vehicle_detail:${editId}`);
+    if (cached) {
+      applyVehicle(cached);
+      setIsLoadingEdit(false);
+    }
+
     vehicleService
       .getVehicle(editId)
       .then((v) => {
         if (cancelled) return;
-        setRegistrationNumber(v.formatted_plate || v.registration_number);
-        setVehicleClass(v.vehicle_class);
-        setHasSelectedVehicleClass(true);
-        setRtoOffice(v.rto_office || "");
-        setNickname(v.nickname || "");
-        setMaker(v.maker || "");
-        setModel(v.model || "");
-        setCatalogImageSlug(v.catalog_image_slug || null);
-        setVehicleImageUrl(v.image_url || null);
-        setVehicleDominantTint(v.dominant_tint || null);
-        setVariant(v.variant || "");
-        setFuelType(v.fuel_type || "");
-        setColor(v.color || "");
-        setManufactureYear(v.manufacture_year ? String(v.manufacture_year) : "");
-        setOwnerName(v.owner_name || "");
-        setFinancierName(v.financier_name || "");
-        setChassisNumber(v.chassis_number || "");
-        setEngineNumber(v.engine_number || "");
-        setOdometerKm(v.odometer_km ? String(v.odometer_km) : "");
-        setRegistrationDate(v.registration_date || "");
-        setRcValidUpto(v.rc_valid_upto || "");
-        setInsuranceProvider(v.insurance_provider || "");
-        setInsurancePolicyNumber(v.insurance_policy_number || "");
-        setInsuranceValidUpto(v.insurance_valid_upto || "");
-        setPucValidUpto(v.puc_valid_upto || "");
-        setFitnessValidUpto(v.fitness_valid_upto || "");
-        setPermitType(v.permit_type || "");
-        setPermitValidUpto(v.permit_valid_upto || "");
-        setTaxValidUpto(v.tax_valid_upto || "");
-        setOwnershipType(v.ownership_type);
-        setFamilyId(v.family_id || null);
-        if (v.reminder_enabled === false) {
-          setReminderDays([]);
-        } else if (Array.isArray(v.reminder_days_before)) {
-          const normalizedDays = Array.from(
-            new Set(
-              v.reminder_days_before
-                .map((d) => Number(d))
-                .filter((d) => Number.isFinite(d) && d >= 0)
-            )
-          ).sort((a, b) => b - a);
-          setReminderDays(normalizedDays);
-        }
-        if (v.reminder_time) {
-          const loadedTime = normalizeReminderTime(v.reminder_time) || userDefaultReminderTime;
-          setReminderTime(loadedTime);
-          setIsUsingDefaultReminderTime(loadedTime === userDefaultReminderTime);
-        } else {
-          setReminderTime(userDefaultReminderTime);
-          setIsUsingDefaultReminderTime(true);
-        }
-        setNotes(v.notes || "");
-        setExistingDocs((v.documents || []).filter((d) => d.is_current !== false));
-        if (Array.isArray(v.extra_fields)) {
-          setExtraFields(
-            v.extra_fields.map((f, idx) => ({
-              id: `ef-${idx}-${f.label}`,
-              label: f.label || "",
-              value: f.value || "",
-            }))
-          );
-        }
-        if (Array.isArray(v.milestone_dates)) {
-          setCustomDates(
-            v.milestone_dates.map((d, idx) => ({
-              id: `md-${idx}-${d.label}`,
-              label: d.label || "",
-              date: d.date || "",
-            }))
-          );
-        }
+        applyVehicle(v);
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           showToast("Could not load vehicle details");
           router.push("/vehicles");
         }
@@ -1113,16 +1127,26 @@ export function VehicleFormWizard() {
     try {
       if (isEditMode && editId) {
         await vehicleService.updateVehicle(editId, payload);
+        // Upload custom photo + compressed staged documents in parallel (2-3x faster save)
+        const postSaveTasks: Array<Promise<unknown>> = [];
         if (customPhotoFile) {
-          await vehicleService.uploadVehiclePhoto(editId, customPhotoFile);
+          postSaveTasks.push(vehicleService.uploadVehiclePhoto(editId, customPhotoFile));
         }
         if (stagedDocs.length > 0) {
-          for (const doc of stagedDocs) {
-            await vehicleService.uploadDocument(editId, {
-              doc_type: doc.docType,
-              file: doc.file,
-            });
-          }
+          const compressedDocs = await Promise.all(
+            stagedDocs.map((doc) => compressDocumentFile(doc.file))
+          );
+          stagedDocs.forEach((doc, idx) => {
+            postSaveTasks.push(
+              vehicleService.uploadDocument(editId, {
+                doc_type: doc.docType,
+                file: compressedDocs[idx],
+              })
+            );
+          });
+        }
+        if (postSaveTasks.length > 0) {
+          await Promise.all(postSaveTasks);
         }
         setSuccessCelebration({
           vehicleName:
@@ -1180,17 +1204,7 @@ export function VehicleFormWizard() {
   };
 
   if (isLoadingEdit) {
-    return (
-      <DashboardLayout hideHeader isPopup={true}>
-        <div className="min-h-[75vh] flex flex-col items-center justify-center gap-4 px-4">
-          <BrandLogo theme="vehicle" className="h-9 w-auto" href="/vehicles" />
-          <div className="flex items-center gap-2.5 text-sm font-bold text-[#6B0F2B]">
-            <span className="w-4 h-4 rounded-full border-2 border-[#881337] border-t-transparent animate-spin" />
-            <span>Loading vehicle details...</span>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
+    return <VehicleFormSkeleton />;
   }
 
   const plateDisplay = formatPlateLocal(registrationNumber) || "KL 11 AB 1234";

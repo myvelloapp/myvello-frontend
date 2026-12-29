@@ -622,7 +622,22 @@ export function VehiclePhotoPickerModal({
               )}
             </div>
 
-            {candidates.length === 0 && !isSearching ? (
+            {isSearching && candidates.length === 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {[0, 1, 2, 3, 4, 5].map((idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl border border-[#F7E5E9] bg-white overflow-hidden"
+                  >
+                    <div className="h-24 w-full bg-[#FCEEF1]/75 animate-pulse" />
+                    <div className="p-2 space-y-1.5">
+                      <div className="h-2.5 w-4/5 rounded bg-[#F3DFE4] animate-pulse" />
+                      <div className="h-2 w-1/2 rounded bg-[#F7E5E9] animate-pulse" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : candidates.length === 0 && !isSearching ? (
               <div className="rounded-2xl border border-dashed border-[#F7E5E9] bg-white/60 py-8 text-center space-y-1.5">
                 <ImageIcon className="w-7 h-7 text-[#8F5A66]/50 mx-auto" />
                 <p className="text-xs font-bold text-[#8F5A66]">
