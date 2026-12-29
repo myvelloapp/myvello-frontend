@@ -280,7 +280,18 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
         >
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-popup-backdrop touch-none"
+            className={cn(
+              "fixed inset-0 backdrop-blur-xs animate-popup-backdrop touch-none",
+              isDashboardTheme
+                ? "bg-[#141210]/45"
+                : isSubscriptionTheme
+                ? "bg-[#1E1042]/45"
+                : isDocumentTheme
+                ? "bg-[#451A03]/45"
+                : isVehicleTheme
+                ? "bg-[#4A0D1D]/45"
+                : "bg-[#02361B]/45"
+            )}
             onClick={onClose}
           />
 
