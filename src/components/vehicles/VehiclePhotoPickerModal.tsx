@@ -230,35 +230,29 @@ export function VehiclePhotoPickerModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header — exact match to VehicleShareDownloadModal & CustomTimeBottomSheet */}
-        <div className="px-4 pt-2.5 sm:pt-3.5 pb-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9]">
-          {/* Mobile top drag handle (no X close button on mobile!) */}
-          <div className="sm:hidden flex justify-center mb-3">
-            <span className="w-10 h-1 rounded-full bg-[#DFC8CE]" />
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0">
-                <Wand2 className="w-4.5 h-4.5 stroke-[2]" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-black text-[#4A0D1D] truncate leading-tight">
-                  AI Vehicle Photo Cutout
-                </h3>
-                <p className="text-[11px] font-semibold text-[#8F5A66] truncate mt-0.5">
-                  Auto background removal &amp; studio shadow
-                </p>
-              </div>
+        <div className="px-4 py-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0">
+              <Wand2 className="w-4.5 h-4.5 stroke-[2]" />
             </div>
-            <button
-              type="button"
-              disabled={isProcessing || isSaving}
-              onClick={onClose}
-              className="hidden sm:flex w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] items-center justify-center cursor-pointer shrink-0 transition-colors disabled:opacity-50"
-              aria-label="Close popup"
-            >
-              <X className="w-4 h-4 stroke-[2.2]" />
-            </button>
+            <div className="min-w-0">
+              <h3 className="text-sm font-black text-[#4A0D1D] truncate leading-tight">
+                AI Vehicle Photo Cutout
+              </h3>
+              <p className="text-[11px] font-semibold text-[#8F5A66] truncate mt-0.5">
+                Auto background removal &amp; studio shadow
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            disabled={isProcessing || isSaving}
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer shrink-0 transition-colors disabled:opacity-50"
+            aria-label="Close popup"
+          >
+            <X className="w-4 h-4 stroke-[2.2]" />
+          </button>
         </div>
 
         {/* Body — Crisp white surface matching standard app popups */}
