@@ -294,17 +294,26 @@ export function Sidebar() {
             type="button"
             onClick={() => setIsFamilyDropdownOpen(!isFamilyDropdownOpen)}
             className={cn(
-              "w-full flex items-center justify-between p-2 rounded-[14px] bg-white hover:bg-slate-50 border border-slate-200/90 shadow-2xs transition-all cursor-pointer group text-left outline-none focus:outline-none focus-visible:outline-none select-none",
+              "w-full flex items-center justify-between p-2 rounded-[14px] border shadow-2xs transition-all cursor-pointer group text-left outline-none focus:outline-none focus-visible:outline-none select-none",
+              isDashboardTheme
+                ? "bg-[#FDFBF7] hover:bg-[#F6EFE0] border-[#E7DEC8]"
+                : isSubscriptionTheme
+                ? "bg-[#F3EFFC] hover:bg-[#EAE2FB] border-[#DDD2FB]"
+                : isDocumentTheme
+                ? "bg-[#FFFCF5] hover:bg-[#FFF3DC] border-[#F8DFAC]"
+                : isVehicleTheme
+                ? "bg-[#FDF6F7] hover:bg-[#FAE6EB] border-[#F2CBD5]"
+                : "bg-[#EDF8F2] hover:bg-[#E2F5EB] border-[#CBEFE0]",
               isFamilyDropdownOpen &&
                 (isDashboardTheme
-                  ? "border-[#D8D1C4] ring-2 ring-amber-500/15 bg-[#FAF9F7]"
+                  ? "border-[#DDD0B6] ring-2 ring-amber-500/15 bg-[#F6EFE0]"
                   : isSubscriptionTheme
-                  ? "border-violet-300 ring-2 ring-violet-500/15 bg-slate-50/70"
+                  ? "border-[#C4B5FD] ring-2 ring-violet-500/15 bg-[#EAE2FB]"
                   : isDocumentTheme
-                  ? "border-amber-300 ring-2 ring-amber-500/15 bg-slate-50/70"
+                  ? "border-[#F6D794] ring-2 ring-amber-500/15 bg-[#FFF3DC]"
                   : isVehicleTheme
-                  ? "border-[#E9B8C3] ring-2 ring-[#881337]/15 bg-slate-50/70"
-                  : "border-emerald-300 ring-2 ring-emerald-500/15 bg-slate-50/70")
+                  ? "border-[#EDB7C4] ring-2 ring-[#881337]/15 bg-[#FAE6EB]"
+                  : "border-[#9ADBB8] ring-2 ring-emerald-500/15 bg-[#E2F5EB]")
             )}
             title="Switch Workspace"
           >

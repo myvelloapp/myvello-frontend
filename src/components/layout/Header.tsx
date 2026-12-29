@@ -407,20 +407,26 @@ export function Header({
               if (isNotificationsOpen) setIsNotificationsOpen(false);
             }}
             className={cn(
-              "h-11 px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px] backdrop-blur-md transition-all cursor-pointer flex items-center gap-2 select-none touch-manipulation active:scale-[0.98]",
+              "h-11 px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px] backdrop-blur-md transition-all cursor-pointer flex items-center gap-2 select-none touch-manipulation active:scale-[0.98] border",
               isWorkspaceOpen
                 ? isDashboardTheme
-                  ? "bg-white border-[#B45309]/50 ring-2 ring-amber-500/15 shadow-sm text-[#141210] border"
+                  ? "bg-[#F6EFE0] border-[#DDD0B6] ring-2 ring-amber-500/15 shadow-sm text-[#141210]"
                   : isSubscriptionTheme
-                  ? "bg-white border-violet-400 ring-2 ring-violet-500/15 shadow-sm text-slate-900 border"
+                  ? "bg-[#EAE2FB] border-[#C4B5FD] ring-2 ring-violet-500/15 shadow-sm text-[#1E1042]"
                   : isDocumentTheme
-                  ? "bg-white border-amber-400 ring-2 ring-amber-500/15 shadow-sm text-slate-900 border"
+                  ? "bg-[#FFF3DC] border-[#F6D794] ring-2 ring-amber-500/15 shadow-sm text-[#451A03]"
                   : isVehicleTheme
-                  ? "bg-white border-[#881337]/50 ring-2 ring-[#881337]/15 shadow-sm text-slate-900 border"
-                  : "bg-white border-emerald-400 ring-2 ring-emerald-500/15 shadow-sm text-slate-900 border"
-                : isHeroRootPage
-                ? "bg-white hover:bg-white text-slate-800 shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)] border border-white"
-                : "bg-white/90 hover:bg-white text-slate-700 hover:text-slate-900 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60"
+                  ? "bg-[#FAE6EB] border-[#EDB7C4] ring-2 ring-[#881337]/15 shadow-sm text-[#4A0D1D]"
+                  : "bg-[#E2F5EB] border-[#9ADBB8] ring-2 ring-emerald-500/15 shadow-sm text-[#02361B]"
+                : isDashboardTheme
+                ? "bg-[#FDFBF7] hover:bg-[#F6EFE0] text-[#141210] border-[#E7DEC8] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
+                : isSubscriptionTheme
+                ? "bg-[#F3EFFC] hover:bg-[#EAE2FB] text-[#1E1042] border-[#DDD2FB] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
+                : isDocumentTheme
+                ? "bg-[#FFFCF5] hover:bg-[#FFF3DC] text-[#451A03] border-[#F8DFAC] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
+                : isVehicleTheme
+                ? "bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#4A0D1D] border-[#F2CBD5] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
+                : "bg-[#EDF8F2] hover:bg-[#E2F5EB] text-[#02361B] border-[#CBEFE0] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
             )}
             aria-label="Switch workspace"
             title="Switch workspace"
