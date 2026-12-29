@@ -1247,35 +1247,46 @@ export function VehicleFormWizard() {
             {/* Persistent Top Vehicle Preview Capsule (Visible across Steps 1, 2, 3) */}
             <div className="bg-white rounded-[20px] border border-[#F7E5E9] p-3 shadow-[0_4px_18px_-4px_rgba(74,13,29,0.08)] flex items-center justify-between gap-3 animate-emi-stat-in">
               <div className="flex items-center gap-3 min-w-0">
-                <div
-                  style={{
-                    background: thumbGradient.background,
-                    borderColor: thumbGradient.borderColor,
-                  }}
-                  className={cn(
-                    "w-12 h-12 rounded-xl border overflow-hidden flex items-center justify-center shrink-0 p-1",
-                    isCommercial ? "text-[#854D0E]" : "text-[#881337]"
-                  )}
-                >
-                  {vehicleImageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={vehicleImageUrl}
-                      alt={displayName}
-                      className="max-w-full max-h-full object-contain drop-shadow-xs"
-                    />
-                  ) : isAutoFetchingPhoto ? (
-                    <Loader2 className="w-5 h-5 animate-spin text-[#881337]" />
-                  ) : firstStagedImagePreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={firstStagedImagePreview}
-                      alt={displayName}
-                      className="w-full h-full object-cover rounded-lg"
-                    />
-                  ) : (
-                    <ClassGlyph cls={vehicleClass} className="w-5.5 h-5.5" />
-                  )}
+                <div className="relative shrink-0">
+                  <div
+                    style={{
+                      background: thumbGradient.background,
+                      borderColor: thumbGradient.borderColor,
+                    }}
+                    className={cn(
+                      "w-[100px] h-[68px] lg:w-12 lg:h-12 rounded-[14px] lg:rounded-xl border overflow-hidden flex items-center justify-center p-1",
+                      isCommercial ? "text-[#854D0E]" : "text-[#881337]"
+                    )}
+                  >
+                    {vehicleImageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={vehicleImageUrl}
+                        alt={displayName}
+                        className="max-w-full max-h-full object-contain drop-shadow-xs"
+                      />
+                    ) : isAutoFetchingPhoto ? (
+                      <Loader2 className="w-5 h-5 animate-spin text-[#881337]" />
+                    ) : (
+                      <ClassGlyph cls={vehicleClass} className="w-6.5 h-6.5 lg:w-5.5 lg:h-5.5" />
+                    )}
+                  </div>
+
+                  {/* Mobile-only overhanging corner Camera button (Desktop already has one on right preview card) */}
+                  <button
+                    type="button"
+                    disabled={isBusyMedia}
+                    onClick={() => customPhotoInputRef.current?.click()}
+                    title="Upload your own vehicle photo (private)"
+                    aria-label="Upload your own vehicle photo"
+                    className="lg:hidden absolute -top-1.5 -right-1.5 w-6.5 h-6.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] shadow-[0_3px_10px_-2px_rgba(74,13,29,0.28)] flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
+                  >
+                    {isUploadingCustomPhoto ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Camera className="w-3.5 h-3.5 stroke-[2]" />
+                    )}
+                  </button>
                 </div>
 
                 <div className="min-w-0">
