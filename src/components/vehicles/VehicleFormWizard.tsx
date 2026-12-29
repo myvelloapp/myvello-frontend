@@ -271,6 +271,62 @@ function VehicleDocTypeDropdown({
   );
 }
 
+function ExistingVehicleDocThumb({
+  vehicleId,
+  doc,
+}: {
+  vehicleId: number | null;
+  doc: VehicleDocumentItem;
+}) {
+  const isPdf =
+    (doc.mime_type || "").toLowerCase().includes("pdf") ||
+    (doc.original_filename || "").toLowerCase().endsWith(".pdf");
+  const isImage = !isPdf && (doc.mime_type || "").toLowerCase().startsWith("image/");
+  const [thumbUrl, setThumbUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!vehicleId || !isImage) return;
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    vehicleService
+      .fetchDocumentBlob(vehicleId, doc.id)
+      .then((blob) => {
+        if (cancelled || !blob || blob.size === 0) return;
+        objectUrl = URL.createObjectURL(blob);
+        setThumbUrl(objectUrl);
+      })
+      .catch(() => {
+        // Fallback to static icon silently
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [vehicleId, doc.id, isImage]);
+
+  return (
+    <div className="w-14 h-14 rounded-xl overflow-hidden border border-[#F7E5E9] bg-[#FDF6F7] shrink-0 flex items-center justify-center relative">
+      {thumbUrl ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={thumbUrl}
+          alt={doc.title || doc.original_filename || doc.doc_type}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <FileText className="w-6 h-6 text-[#881337]" />
+      )}
+      {isPdf && (
+        <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-[#4A0D1D]/85 text-white text-[8px] font-black leading-tight">
+          PDF
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function VehicleFormWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1800,23 +1856,13 @@ export function VehicleFormWizard() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {existingDocs.map((doc) => {
                           const docMeta = VEHICLE_DOC_META[doc.doc_type];
-                          const isPdf =
-                            (doc.mime_type || "").toLowerCase().includes("pdf") ||
-                            (doc.original_filename || "").toLowerCase().endsWith(".pdf");
                           const isDeletingThis = deletingExistingDocId === doc.id;
                           return (
                             <div
                               key={`existing-${doc.id}`}
                               className="rounded-[18px] border border-[#F7E5E9] bg-white p-2.5 flex items-center gap-3 shadow-2xs"
                             >
-                              <div className="w-14 h-14 rounded-xl overflow-hidden border border-[#F7E5E9] bg-[#FDF6F7] shrink-0 flex items-center justify-center relative">
-                                <FileText className="w-6 h-6 text-[#881337]" />
-                                {isPdf && (
-                                  <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-[#4A0D1D]/85 text-white text-[8px] font-black leading-tight">
-                                    PDF
-                                  </span>
-                                )}
-                              </div>
+                              <ExistingVehicleDocThumb vehicleId={editId} doc={doc} />
 
                               <div className="min-w-0 flex-1 space-y-0.5">
                                 <p className="text-xs font-black text-[#4A0D1D] truncate">
