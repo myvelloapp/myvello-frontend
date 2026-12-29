@@ -211,7 +211,7 @@ export function DashboardLayout({
             "dashboard-main-viewport flex-1 flex flex-col min-w-0 overflow-x-clip outline-none focus:outline-none",
             isPopupMode
               ? "pb-6 sm:pb-8"
-              : "pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-8"
+              : "pb-[calc(5.125rem+env(safe-area-inset-bottom))] lg:pb-8"
           )}
         >
           {children}
