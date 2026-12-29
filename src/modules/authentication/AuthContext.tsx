@@ -3,8 +3,14 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@/types";
+import apiClient from "@/lib/api";
 import { authService, clearAuthCookie, LoginPayload, RegisterPayload } from "@/services/authService";
-import { clearAllQuickCaches, setQuickCacheUser } from "@/lib/quickSync";
+import {
+  clearAllQuickCaches,
+  emitQuickSync,
+  setQuickCacheUser,
+  type QuickSyncChannel,
+} from "@/lib/quickSync";
 
 interface AuthContextType {
   user: User | null;
@@ -117,6 +123,126 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", handleFocusSync);
     };
   }, [refreshUser]);
+
+  // Smart cross-device version heartbeat: polls lightweight O(1) `/sync/versions` every 5s
+  // ONLY while the tab is visible, and emits targeted QuickSync events only for changed modules.
+  const activeUserId = user?.id ?? null;
+  useEffect(() => {
+    if (typeof window === "undefined" || !activeUserId) return;
+
+    let cancelled = false;
+    let inFlight = false;
+    let lastPollAt = 0;
+    let lastVersions: Record<string, number> | null = null;
+    let activeController: AbortController | null = null;
+
+    const pollVersions = async () => {
+      if (cancelled || inFlight) return;
+      if (document.visibilityState !== "visible") return;
+      if (!localStorage.getItem("myvello_token")) return;
+
+      inFlight = true;
+      lastPollAt = Date.now();
+      const controller = new AbortController();
+      activeController = controller;
+      const abortTimer = window.setTimeout(() => controller.abort(), 4500);
+
+      try {
+        const res = await apiClient.get<{
+          success?: boolean;
+          data?: Record<string, number>;
+        }>("/sync/versions", { signal: controller.signal });
+
+        if (cancelled) return;
+        const next = res.data?.data;
+        if (!next || typeof next !== "object") return;
+
+        // First response sets baseline without triggering unnecessary refetches.
+        if (lastVersions === null) {
+          lastVersions = { ...next };
+          return;
+        }
+
+        const prev = lastVersions;
+        lastVersions = { ...next };
+
+        const changed = new Set<QuickSyncChannel>();
+        let profileChanged = false;
+
+        const hasBumped = (key: string) =>
+          typeof next[key] === "number" && next[key] > (prev[key] ?? 0);
+
+        if (hasBumped("vehicles")) {
+          changed.add("vehicles");
+        }
+        if (hasBumped("emis")) {
+          changed.add("emis");
+          changed.add("calendar");
+          changed.add("payments");
+        }
+        if (hasBumped("subscriptions")) {
+          changed.add("subscriptions");
+          changed.add("subscription_calendar");
+          changed.add("payments");
+        }
+        if (hasBumped("documents")) {
+          changed.add("documents");
+        }
+        if (hasBumped("family")) {
+          changed.add("family");
+          changed.add("workspaces");
+        }
+        if (hasBumped("profile")) {
+          profileChanged = true;
+          changed.add("profile");
+        }
+
+        if (changed.size > 0) {
+          emitQuickSync(Array.from(changed), {
+            broadcast: true,
+            force: true,
+            invalidatePrefixes: ["dashboard:"],
+          });
+        }
+        if (profileChanged) {
+          void refreshUser();
+        }
+      } catch {
+        // Silent fail when offline or endpoint not yet deployed — never interrupt UI.
+      } finally {
+        window.clearTimeout(abortTimer);
+        if (activeController === controller) {
+          activeController = null;
+        }
+        inFlight = false;
+      }
+    };
+
+    // Establish initial baseline shortly after mount
+    const initTimer = window.setTimeout(() => {
+      void pollVersions();
+    }, 800);
+
+    const intervalId = window.setInterval(() => {
+      void pollVersions();
+    }, 5000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastPollAt >= 1500) {
+        void pollVersions();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initTimer);
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      activeController?.abort();
+    };
+  }, [activeUserId, refreshUser]);
 
   const login = useCallback(async (payload: LoginPayload) => {
     const data = await authService.login(payload);
