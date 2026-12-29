@@ -50,6 +50,7 @@ export function VehiclePhotoPickerModal({
   const [queryModel, setQueryModel] = useState(model);
   const [cachedUrl, setCachedUrl] = useState<string | null>(null);
   const [cachedTint, setCachedTint] = useState<string | null>(null);
+  const [searchProvider, setSearchProvider] = useState<"serper" | "google_cse" | "wikimedia">("serper");
   const [candidates, setCandidates] = useState<VehicleImageCandidate[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -61,6 +62,8 @@ export function VehiclePhotoPickerModal({
   const [progressPct, setProgressPct] = useState(0);
 
   const [resultFile, setResultFile] = useState<File | null>(null);
+  const [resultOrigin, setResultOrigin] = useState<"suggestion" | "own_upload">("own_upload");
+  const [selectedSourceUrl, setSelectedSourceUrl] = useState<string | undefined>(undefined);
   const [resultPreviewUrl, setResultPreviewUrl] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -74,6 +77,10 @@ export function VehiclePhotoPickerModal({
       const res = await vehicleService.getImageCandidates(cleanM, cleanMod, year);
       setCachedUrl(res.cached_url);
       setCachedTint((res as { cached_dominant_tint?: string | null }).cached_dominant_tint ?? null);
+      const prov = (res as { provider?: string }).provider;
+      setSearchProvider(
+        prov === "google_cse" ? "google_cse" : prov === "wikimedia" ? "wikimedia" : "serper"
+      );
       setCandidates(res.candidates || []);
       if (!res.cached_url && (!res.candidates || res.candidates.length === 0)) {
         setErrorMsg("No clean photos found. Try a shorter model name or upload your own photo.");
@@ -159,6 +166,8 @@ export function VehiclePhotoPickerModal({
   const handleSelectCandidate = async (cand: VehicleImageCandidate) => {
     setIsProcessing(true);
     setErrorMsg(null);
+    setResultOrigin("suggestion");
+    setSelectedSourceUrl(cand.source_url);
     setProgressStage("Fetching photo...");
     setProgressPct(4);
     try {
@@ -175,6 +184,8 @@ export function VehiclePhotoPickerModal({
 
   const handleUploadOwnFile = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    setResultOrigin("own_upload");
+    setSelectedSourceUrl(undefined);
     await processBlobToResult(files[0]);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -184,8 +195,33 @@ export function VehiclePhotoPickerModal({
     setIsSaving(true);
     setErrorMsg(null);
     try {
-      // PRIVACY GUARANTEE: Both Search picks and Own Photo uploads from this modal
-      // are saved strictly privately on this vehicle — NEVER into the global catalog!
+      // RULE:
+      // 1) Suggested Google/Wikimedia cutouts -> share to public catalog when no cached
+      //    catalog cutout exists yet (never clobbers existing/admin catalog images).
+      // 2) User's OWN uploaded photos -> ALWAYS strictly private (NEVER enters public catalog!).
+      const canPublishSuggestion =
+        resultOrigin === "suggestion" &&
+        !cachedUrl &&
+        queryMaker.trim().length > 0 &&
+        queryModel.trim().length > 0;
+
+      if (canPublishSuggestion) {
+        const saved = await vehicleService.saveCatalogImage({
+          maker: queryMaker.trim(),
+          model: queryModel.trim(),
+          year,
+          image: resultFile,
+          source: searchProvider,
+          source_url: selectedSourceUrl,
+          vehicle_id: vehicleId,
+        });
+        if (saved.image_url) {
+          onSaved(saved.image_url, saved.slug ?? null, saved.dominant_tint ?? null);
+          onClose();
+          return;
+        }
+      }
+
       if (vehicleId) {
         const res = await vehicleService.uploadVehiclePhoto(vehicleId, resultFile);
         if (res.image_url) {
@@ -363,7 +399,7 @@ export function VehiclePhotoPickerModal({
             <div className="px-3.5 py-2.5 bg-white/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#8F5A66]">
                 <Lock className="w-3 h-3 text-[#881337]/75 shrink-0 stroke-[2]" />
-                <span>Any photo you pick or upload stays private to your vehicle only.</span>
+                <span>Uploaded photos stay private to your vehicle only.</span>
               </div>
               <input
                 ref={fileInputRef}
