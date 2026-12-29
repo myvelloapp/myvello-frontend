@@ -1272,21 +1272,23 @@ export function VehicleFormWizard() {
                     )}
                   </div>
 
-                  {/* Mobile-only overhanging corner Camera button (Desktop already has one on right preview card) */}
-                  <button
-                    type="button"
-                    disabled={isBusyMedia}
-                    onClick={() => customPhotoInputRef.current?.click()}
-                    title="Upload your own vehicle photo (private)"
-                    aria-label="Upload your own vehicle photo"
-                    className="lg:hidden absolute -top-1.5 -right-1.5 w-6.5 h-6.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] shadow-[0_3px_10px_-2px_rgba(74,13,29,0.28)] flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
-                  >
-                    {isUploadingCustomPhoto ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Camera className="w-3.5 h-3.5 stroke-[2]" />
-                    )}
-                  </button>
+                  {/* Mobile-only overhanging corner Camera button — shown only after vehicle image is detected/loaded */}
+                  {Boolean(vehicleImageUrl) && (
+                    <button
+                      type="button"
+                      disabled={isBusyMedia}
+                      onClick={() => customPhotoInputRef.current?.click()}
+                      title="Upload your own vehicle photo (private)"
+                      aria-label="Upload your own vehicle photo"
+                      className="lg:hidden absolute -top-1.5 -right-1.5 w-6.5 h-6.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] shadow-[0_3px_10px_-2px_rgba(74,13,29,0.28)] flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
+                    >
+                      {isUploadingCustomPhoto ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Camera className="w-3.5 h-3.5 stroke-[2]" />
+                      )}
+                    </button>
+                  )}
                 </div>
 
                 <div className="min-w-0">
