@@ -98,6 +98,8 @@ export function Header({
   const containerRef = useRef<HTMLDivElement>(null);
   const workspaceDropdownRef = useRef<HTMLDivElement>(null);
   const workspaceMenuRef = useRef<HTMLDivElement>(null);
+  const workspaceHighlightBtnRef = useRef<HTMLButtonElement>(null);
+  const workspaceOpenedAtRef = useRef<number>(0);
 
   // Sync with popup closing event (e.g. if Esc pressed or triggered from page)
   useEffect(() => {
@@ -179,6 +181,7 @@ export function Header({
       return;
     }
 
+    workspaceOpenedAtRef.current = Date.now();
     const syncPos = () => {
       if (!workspaceDropdownRef.current) return;
       const rect = workspaceDropdownRef.current.getBoundingClientRect();
@@ -198,10 +201,12 @@ export function Header({
       const target = e.target as Node;
       if (
         workspaceDropdownRef.current?.contains(target) ||
-        workspaceMenuRef.current?.contains(target)
+        workspaceMenuRef.current?.contains(target) ||
+        workspaceHighlightBtnRef.current?.contains(target)
       ) {
         return;
       }
+      if (Date.now() - workspaceOpenedAtRef.current < 120) return;
       setIsWorkspaceOpen(false);
     };
 
@@ -498,7 +503,10 @@ export function Header({
               <>
                 <div
                   aria-hidden="true"
-                  onClick={() => setIsWorkspaceOpen(false)}
+                  onClick={() => {
+                    if (Date.now() - workspaceOpenedAtRef.current < 140) return;
+                    setIsWorkspaceOpen(false);
+                  }}
                   className={cn(
                     "fixed inset-0 z-[85] backdrop-blur-xs animate-popup-backdrop",
                     isDashboardTheme
@@ -514,6 +522,7 @@ export function Header({
                 />
                 {workspaceTriggerRect && (
                   <button
+                    ref={workspaceHighlightBtnRef}
                     type="button"
                     onClick={() => setIsWorkspaceOpen(false)}
                     style={{

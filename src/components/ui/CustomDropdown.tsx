@@ -72,6 +72,8 @@ export function CustomDropdown({
   const [searchQuery, setSearchQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const highlightBtnRef = useRef<HTMLButtonElement>(null);
+  const openedAtRef = useRef<number>(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const computePortalPosition = () => {
@@ -111,6 +113,7 @@ export function CustomDropdown({
   // Auto-detect if menu should open upwards to prevent viewport overflow
   useEffect(() => {
     if (isOpen && containerRef.current && typeof window !== "undefined") {
+      openedAtRef.current = Date.now();
       if (portal) {
         computePortalPosition();
       } else {
@@ -133,16 +136,14 @@ export function CustomDropdown({
 
   useEffect(() => {
     if (!isOpen || !portal) return;
-    const closeOnMove = (e: Event) => {
-      if (menuRef.current && menuRef.current.contains(e.target as Node)) return;
-      setIsOpen(false);
-    };
-    window.addEventListener("scroll", closeOnMove, true);
-    window.addEventListener("resize", closeOnMove);
+    // Reposition instead of closing so GlobalScrollLock's overflow:hidden / mobile
+    // address-bar resize doesn't immediately dismiss the newly opened dropdown.
+    const syncPos = () => computePortalPosition();
+    window.addEventListener("resize", syncPos);
     return () => {
-      window.removeEventListener("scroll", closeOnMove, true);
-      window.removeEventListener("resize", closeOnMove);
+      window.removeEventListener("resize", syncPos);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, portal]);
 
   // Normalize options to DropdownOption shape
@@ -180,8 +181,10 @@ export function CustomDropdown({
       if (
         containerRef.current &&
         !containerRef.current.contains(target) &&
-        !(menuRef.current && menuRef.current.contains(target))
+        !(menuRef.current && menuRef.current.contains(target)) &&
+        !(highlightBtnRef.current && highlightBtnRef.current.contains(target))
       ) {
+        if (Date.now() - openedAtRef.current < 120) return;
         setIsOpen(false);
       }
     };
@@ -445,6 +448,7 @@ export function CustomDropdown({
                 aria-hidden="true"
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (Date.now() - openedAtRef.current < 140) return;
                   setIsOpen(false);
                 }}
                 className={cn(
@@ -462,6 +466,7 @@ export function CustomDropdown({
               />
               {triggerRect && (
                 <button
+                  ref={highlightBtnRef}
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();

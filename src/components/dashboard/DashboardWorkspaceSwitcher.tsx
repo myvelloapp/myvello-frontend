@@ -157,6 +157,8 @@ export function DashboardWorkspaceSwitcher({
   const [triggerRect, setTriggerRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const highlightBtnRef = useRef<HTMLButtonElement>(null);
+  const openedAtRef = useRef<number>(0);
 
   useEffect(() => {
     if (!isOpen) {
@@ -164,6 +166,7 @@ export function DashboardWorkspaceSwitcher({
       setTriggerRect(null);
       return;
     }
+    openedAtRef.current = Date.now();
     const syncPos = () => {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
@@ -182,20 +185,22 @@ export function DashboardWorkspaceSwitcher({
     };
     const handleOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (containerRef.current?.contains(target) || menuRef.current?.contains(target)) {
+      if (
+        containerRef.current?.contains(target) ||
+        menuRef.current?.contains(target) ||
+        highlightBtnRef.current?.contains(target)
+      ) {
         return;
       }
+      if (Date.now() - openedAtRef.current < 120) return;
       setIsOpen(false);
     };
-    const handleCloseOnScroll = () => setIsOpen(false);
     syncPos();
     document.addEventListener("mousedown", handleOutside);
     window.addEventListener("resize", syncPos);
-    window.addEventListener("scroll", handleCloseOnScroll, { passive: true, capture: true });
     return () => {
       document.removeEventListener("mousedown", handleOutside);
       window.removeEventListener("resize", syncPos);
-      window.removeEventListener("scroll", handleCloseOnScroll, true);
     };
   }, [isOpen]);
 
@@ -254,11 +259,15 @@ export function DashboardWorkspaceSwitcher({
           <>
             <div
               aria-hidden="true"
-              onClick={() => setIsOpen(false)}
+              onClick={() => {
+                if (Date.now() - openedAtRef.current < 140) return;
+                setIsOpen(false);
+              }}
               className="fixed inset-0 z-[85] bg-[#141210]/45 backdrop-blur-xs animate-popup-backdrop"
             />
             {triggerRect && (
               <button
+                ref={highlightBtnRef}
                 type="button"
                 onClick={() => setIsOpen(false)}
                 style={{
