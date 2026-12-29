@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from "@/components/icons/SolarIcons";
 import { documentService } from "@/services/documentService";
+import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import {
   buildCombinedVehiclePapersPdf,
   triggerBrowserDownload,
@@ -25,12 +26,14 @@ export type DocumentPackModalAction = "download" | "share";
 interface DocumentShareDownloadModalProps {
   doc: VaultDocument | null;
   action: DocumentPackModalAction;
+  isBlurred?: boolean;
   onClose: () => void;
 }
 
 export function DocumentShareDownloadModal({
   doc,
   action,
+  isBlurred = false,
   onClose,
 }: DocumentShareDownloadModalProps) {
   const { showToast } = useToast();
@@ -198,9 +201,16 @@ export function DocumentShareDownloadModal({
         {/* Header */}
         <div className="px-4 py-3.5 bg-[#FFFBF5] border-b border-amber-100 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#FFF3EB] border border-orange-200 text-[#C2410C] flex items-center justify-center shrink-0">
-              <FileText className="w-4.5 h-4.5" />
-            </div>
+            <EncryptedThumbnail
+              documentId={doc.id}
+              file={doc.primary_file || files[0] || null}
+              presetType={doc.preset_type}
+              title={doc.title}
+              isBlurred={isBlurred}
+              showPdfTag={false}
+              iconClassName="w-4.5 h-4.5"
+              className="w-10 h-10 rounded-xl border border-orange-200/80 shrink-0"
+            />
             <div className="min-w-0">
               <h3 className="text-sm font-black text-[#451A03] truncate">{doc.title}</h3>
               <p className="text-[11px] font-semibold text-amber-800/75 truncate">

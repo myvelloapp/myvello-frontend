@@ -1209,6 +1209,7 @@ export default function DocumentsPage() {
       <DocumentShareDownloadModal
         doc={packModalTarget?.doc ?? null}
         action={packModalTarget?.action ?? "download"}
+        isBlurred={isPrivacyBlurred}
         onClose={() => setPackModalTarget(null)}
       />
     </DashboardLayout>
