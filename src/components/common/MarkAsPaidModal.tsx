@@ -262,7 +262,7 @@ function MarkAsPaidSheetBody({
   };
 
   if (isDone) {
-    const paidDateFormatted = formatDate(paymentDate || getLocalTodayIso());
+    const sparkAngles = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
     return (
       <div
         role="status"
@@ -278,34 +278,80 @@ function MarkAsPaidSheetBody({
           });
           onClose();
         }}
-        className="fixed inset-0 z-[140] flex flex-col items-center justify-between px-7 py-10 text-center text-white select-none cursor-pointer animate-in fade-in duration-200"
+        className="fixed inset-0 z-[140] flex flex-col items-center justify-center px-8 text-center text-white select-none cursor-pointer animate-in fade-in duration-200"
         style={{
           background:
-            "radial-gradient(circle at 50% 42%, #16A34A 0%, #059669 52%, #024B27 100%)",
+            "radial-gradient(circle at 50% 45%, #22C55E 0%, #059669 48%, #024B27 100%)",
         }}
       >
-        <div className="flex-1 flex flex-col items-center justify-center w-full max-w-sm">
-          {/* PhonePe-style rippling white check circle */}
-          <div className="relative w-44 h-44 flex items-center justify-center mb-3">
+        <div className="flex flex-col items-center justify-center w-full max-w-sm">
+          {/* Bursting Celebratory Checkmark Emblem */}
+          <div className="relative w-56 h-56 flex items-center justify-center mb-1">
             <span
               aria-hidden="true"
-              className="absolute w-36 h-36 rounded-full border-2 border-white/40 animate-pay-ripple"
+              className="absolute w-36 h-36 rounded-full bg-[#86EFAC]/30 blur-2xl"
             />
             <span
               aria-hidden="true"
-              className="absolute w-36 h-36 rounded-full bg-white/15 animate-pay-ripple-delayed"
+              className="absolute w-44 h-44 rounded-full border-2 border-white/45 animate-pay-ripple"
             />
-            <div className="relative w-24 h-24 rounded-full bg-white shadow-[0_18px_40px_-8px_rgba(2,54,27,0.45)] flex items-center justify-center animate-pay-pop">
+            <span
+              aria-hidden="true"
+              className="absolute w-44 h-44 rounded-full bg-white/15 animate-pay-ripple-delayed"
+            />
+
+            {/* 12 Radial Gold / White / Mint Sparkles */}
+            {sparkAngles.map((deg, idx) => (
+              <span
+                key={deg}
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                style={{ transform: `rotate(${deg}deg)` }}
+              >
+                <span
+                  className={cn(
+                    "block animate-pay-spark rounded-full",
+                    idx % 2 === 0 ? "w-[3.5px] h-3.5" : "w-2 h-2",
+                    idx % 3 === 0
+                      ? "bg-[#FDE68A]"
+                      : idx % 3 === 1
+                      ? "bg-white"
+                      : "bg-[#BBF7D0]"
+                  )}
+                />
+              </span>
+            ))}
+
+            {/* Self-drawing outer white halo ring */}
+            <svg
+              viewBox="0 0 128 128"
+              className="absolute w-[126px] h-[126px] -rotate-90"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle
+                cx="64"
+                cy="64"
+                r="60"
+                stroke="rgba(255,255,255,0.88)"
+                strokeWidth="3"
+                strokeLinecap="round"
+                className="animate-pay-ring"
+              />
+            </svg>
+
+            {/* Elastic white check disk */}
+            <div className="relative w-25 h-25 rounded-full bg-white shadow-[0_18px_42px_-6px_rgba(2,54,27,0.5)] flex items-center justify-center animate-pay-pop">
               <svg
                 viewBox="0 0 64 64"
-                className="w-12 h-12"
+                className="w-13 h-13"
                 fill="none"
                 aria-hidden="true"
               >
                 <path
                   d="M17 33L27.5 43.5L47.5 22.5"
                   stroke="#059669"
-                  strokeWidth="6"
+                  strokeWidth="6.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   className="animate-pay-check"
@@ -314,37 +360,19 @@ function MarkAsPaidSheetBody({
             </div>
           </div>
 
-          <div className="animate-pay-rise space-y-2">
-            <h3 className="text-2xl sm:text-[26px] font-black tracking-tight">
+          <div className="animate-pay-rise space-y-1.5">
+            <p className="text-[42px] font-black tabular-nums tracking-tight leading-none">
+              {formatCurrency(Number(paymentAmount) || 0, target.currency)}
+            </p>
+            <h3 className="text-[22px] font-extrabold tracking-tight pt-1">
               Payment Recorded!
             </h3>
-            <p className="text-4xl sm:text-[42px] font-black tabular-nums tracking-tight leading-none">
-              {formatCurrency(
-                Number(paymentAmount) || 0,
-                target.currency
-              )}
-            </p>
-            <p className="text-sm font-semibold text-white/90 truncate max-w-xs mx-auto pt-1">
-              {target.loanName}
-            </p>
           </div>
 
-          <div className="animate-pay-meta mt-5 space-y-2">
-            <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-white">
-              {paidDateFormatted === "—" ? paymentDate : paidDateFormatted} •{" "}
-              {currentPaymentOption?.label || paymentMethod}
-            </div>
-            {reference.trim() && (
-              <p className="text-[11px] font-semibold text-white/75">
-                Ref: {reference.trim()}
-              </p>
-            )}
-          </div>
+          <p className="animate-pay-meta text-sm font-semibold text-white/85 max-w-xs mx-auto pt-2 leading-snug">
+            {target.loanName}
+          </p>
         </div>
-
-        <p className="animate-pay-meta text-[11.5px] font-semibold text-white/75 pb-[env(safe-area-inset-bottom)]">
-          Schedule updated &amp; saved to Payment History
-        </p>
       </div>
     );
   }
