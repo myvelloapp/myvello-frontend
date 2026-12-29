@@ -61,6 +61,7 @@ import {
   SmartDiscoveriesQueryTrigger,
 } from "@/components/capture/SmartDiscoveriesSheet";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
@@ -351,32 +352,6 @@ export default function EmiManagementPage() {
       toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   };
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent | TouchEvent) {
-      if (tabMenuRef.current && !tabMenuRef.current.contains(event.target as Node)) {
-        setIsTabMenuOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsTabMenuOpen(false);
-      }
-    }
-
-    if (isTabMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      document.addEventListener("touchstart", handleClickOutside);
-      window.addEventListener("keydown", handleKeyDown);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isTabMenuOpen]);
 
   // Deletion modal state
   const [loanToDelete, setLoanToDelete] = useState<EmiListItem | null>(null);
@@ -1185,10 +1160,13 @@ export default function EmiManagementPage() {
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
 
-                        {isTabMenuOpen && (
-                          <div className="absolute right-0 top-full mt-2 w-60 bg-[#F5FCF8] rounded-2xl shadow-[0_16px_38px_-10px_rgba(2,54,27,0.22)] border border-[#CBEBD9] p-1.5 z-40 animate-dropdown-reveal">
-                            <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-[#F5FCF8] border-t border-l border-[#CBEBD9] rotate-45 z-10" />
-                            <div className="relative z-20 space-y-0.5">
+                        <StatusMenuPortal
+                          isOpen={isTabMenuOpen}
+                          onClose={() => setIsTabMenuOpen(false)}
+                          anchorRef={tabMenuRef}
+                          theme="emerald"
+                          widthClass="w-60"
+                        >
                               <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#4A7860]">
                                 Loan Status
                               </div>
@@ -1319,9 +1297,7 @@ export default function EmiManagementPage() {
                                   </button>
                                 </div>
                               </div>
-                            </div>
-                          </div>
-                        )}
+                        </StatusMenuPortal>
                       </div>
                     </div>
 

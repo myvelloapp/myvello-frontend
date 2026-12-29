@@ -1354,12 +1354,12 @@ body {
   0% {
     opacity: 0.25;
     transform: translateY(-8px);
-    clip-path: inset(0 0 100% 0 round 16px);
+    clip-path: inset(-12px -28px 100% -28px);
   }
   100% {
     opacity: 1;
     transform: translateY(0);
-    clip-path: inset(0 0 0 0 round 16px);
+    clip-path: inset(-12px -28px -40px -28px);
   }
 }
 

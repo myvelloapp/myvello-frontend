@@ -36,6 +36,7 @@ import {
 } from "@/components/vehicles/VehicleShareDownloadModal";
 import { VehicleInspectionViewer } from "@/components/vehicles/VehicleInspectionViewer";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -186,18 +187,13 @@ export default function VehiclesPage() {
     };
   }, [loadVehicles]);
 
-  // Close menus on outside click (ONLY attached while a menu is actually open)
+  // Close vehicle action menus on outside click (StatusMenuPortal manages its own)
   useEffect(() => {
-    if (activeMenuVehicleId === null && !isTabMenuOpen) return;
-    const handleClick = (e: MouseEvent) => {
-      if (activeMenuVehicleId !== null) setActiveMenuVehicleId(null);
-      if (tabMenuRef.current && !tabMenuRef.current.contains(e.target as Node)) {
-        setIsTabMenuOpen(false);
-      }
-    };
+    if (activeMenuVehicleId === null) return;
+    const handleClick = () => setActiveMenuVehicleId(null);
     document.addEventListener("click", handleClick);
     return () => document.removeEventListener("click", handleClick);
-  }, [activeMenuVehicleId, isTabMenuOpen]);
+  }, [activeMenuVehicleId]);
 
   const tabVehicles = useMemo(() => {
     return vehicles.filter((v) =>
@@ -546,10 +542,13 @@ export default function VehiclesPage() {
                               <MoreHorizontal className="w-4 h-4" />
                             </button>
 
-                            {isTabMenuOpen && (
-                              <div className="absolute right-0 top-full mt-2 w-60 bg-[#FDF6F7] rounded-2xl shadow-[0_16px_38px_-10px_rgba(74,13,29,0.24)] border border-[#F2CBD5] p-1.5 z-40 animate-dropdown-reveal">
-                                <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-[#FDF6F7] border-t border-l border-[#F2CBD5] rotate-45 z-10" />
-                                <div className="relative z-20 space-y-0.5">
+                            <StatusMenuPortal
+                              isOpen={isTabMenuOpen}
+                              onClose={() => setIsTabMenuOpen(false)}
+                              anchorRef={tabMenuRef}
+                              theme="maroon"
+                              widthClass="w-60"
+                            >
                                   <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#9F6B78]">
                                     Vehicle Status
                                   </div>
@@ -610,9 +609,7 @@ export default function VehiclesPage() {
                                       {archivedVehiclesCount}
                                     </span>
                                   </button>
-                                </div>
-                              </div>
-                            )}
+                            </StatusMenuPortal>
                           </div>
                         </div>
 

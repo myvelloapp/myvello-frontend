@@ -55,6 +55,7 @@ import { SubscriptionHeroCarousel3D } from "@/components/subscriptions/Subscript
 import { MiniSubscriptionCalendar } from "@/components/subscriptions/MiniSubscriptionCalendar";
 import { SubscriptionListSkeleton } from "@/components/subscriptions/SubscriptionListSkeleton";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
@@ -547,28 +548,6 @@ export default function SubscriptionsPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isMobileCalendarOpen, isMobileFilterOpen, closeMobileFilters]);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent | TouchEvent) {
-      if (tabMenuRef.current && !tabMenuRef.current.contains(event.target as Node)) {
-        setIsTabMenuOpen(false);
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setIsTabMenuOpen(false);
-    }
-
-    if (isTabMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      document.addEventListener("touchstart", handleClickOutside);
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isTabMenuOpen]);
 
   useEffect(() => {
     const handleClickOutside = () => setActiveActionMenuId(null);
@@ -1309,10 +1288,13 @@ export default function SubscriptionsPage() {
                                 <MoreHorizontal className="w-4 h-4" />
                               </button>
 
-                              {isTabMenuOpen && (
-                                <div className="absolute right-0 top-full mt-2 w-60 bg-[#F9F6FE] rounded-2xl shadow-[0_16px_38px_-10px_rgba(46,16,101,0.24)] border border-[#DDD0F8] p-1.5 z-40 animate-dropdown-reveal">
-                                  <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-[#F9F6FE] border-t border-l border-[#DDD0F8] rotate-45 z-10" />
-                                  <div className="relative z-20 space-y-0.5">
+                              <StatusMenuPortal
+                                isOpen={isTabMenuOpen}
+                                onClose={() => setIsTabMenuOpen(false)}
+                                anchorRef={tabMenuRef}
+                                theme="violet"
+                                widthClass="w-60"
+                              >
                                     <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#6D5C99]">
                                       Subscription Status
                                     </div>
@@ -1412,9 +1394,7 @@ export default function SubscriptionsPage() {
                                         </button>
                                       </div>
                                     </div>
-                                  </div>
-                                </div>
-                              )}
+                              </StatusMenuPortal>
                             </div>
                           </div>
 

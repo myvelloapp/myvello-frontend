@@ -54,6 +54,7 @@ import {
   shouldRefetchOnFocus,
 } from "@/lib/quickSync";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { getPresetMeta } from "@/lib/documents/presets";
 import type {
   DocumentVaultStats,
@@ -222,18 +223,6 @@ export default function DocumentsPage() {
       return () => document.removeEventListener("click", closeMenus);
     }
   }, [activeMenuDocId]);
-
-  useEffect(() => {
-    const onOutside = (e: MouseEvent) => {
-      if (tabMenuRef.current && !tabMenuRef.current.contains(e.target as Node)) {
-        setIsTabMenuOpen(false);
-      }
-    };
-    if (isTabMenuOpen) {
-      document.addEventListener("mousedown", onOutside);
-      return () => document.removeEventListener("mousedown", onOutside);
-    }
-  }, [isTabMenuOpen]);
 
   const isInitialLoading =
     (isLoading && documents.length === 0 && !stats) || isWorkspaceTransitioning;
@@ -754,10 +743,13 @@ export default function DocumentsPage() {
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
 
-                        {isTabMenuOpen && (
-                          <div className="absolute right-0 top-full mt-2 w-56 bg-[#FFFBF2] rounded-2xl shadow-[0_16px_38px_-10px_rgba(120,53,15,0.22)] border border-[#F8DFB1] p-1.5 z-40 animate-dropdown-reveal">
-                            <div className="absolute -top-1.5 right-3.5 w-3 h-3 bg-[#FFFBF2] border-t border-l border-[#F8DFB1] rotate-45 z-10" />
-                            <div className="relative z-20 space-y-0.5">
+                        <StatusMenuPortal
+                          isOpen={isTabMenuOpen}
+                          onClose={() => setIsTabMenuOpen(false)}
+                          anchorRef={tabMenuRef}
+                          theme="amber"
+                          widthClass="w-56"
+                        >
                             <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#92623D]">
                               Vault Status
                             </div>
@@ -836,9 +828,7 @@ export default function DocumentsPage() {
                                 </button>
                               </div>
                             </div>
-                            </div>
-                          </div>
-                        )}
+                        </StatusMenuPortal>
                       </div>
 
                       {/* Desktop Add Button */}
