@@ -898,6 +898,12 @@ body {
   transform: scale(0.98);
 }
 
+.btn-gradient-maroon.btn-no-shadow,
+.btn-gradient-maroon.btn-no-shadow:hover,
+.btn-gradient-maroon.btn-no-shadow:active {
+  box-shadow: none !important;
+}
+
 .btn-gradient-maroon:disabled,
 .btn-gradient-maroon[disabled] {
   opacity: 0.55 !important;

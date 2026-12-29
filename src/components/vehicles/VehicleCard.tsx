@@ -432,7 +432,7 @@ export function VehicleCard({
                   }}
                   title="Show all papers (MVD Inspection Mode)"
                   aria-label="Open MVD Inspection Mode"
-                  className="tap-target-y flex-1 sm:flex-none h-9 sm:w-7.5 sm:h-7.5 px-3 sm:px-0 rounded-full btn-gradient-maroon border border-[#9F1239]/50 text-white flex flex-row sm:flex-col items-center justify-center gap-1.5 sm:gap-0 shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-40"
+                  className="tap-target-y flex-1 sm:flex-none h-9 sm:w-7.5 sm:h-7.5 px-3 sm:px-0 rounded-full btn-gradient-maroon btn-no-shadow border border-[#9F1239]/50 text-white flex flex-row sm:flex-col items-center justify-center gap-1.5 sm:gap-0 shrink-0 cursor-pointer transition-all active:scale-95 disabled:opacity-40"
                 >
                   {isInspectLoading ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
