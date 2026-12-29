@@ -33,6 +33,7 @@ interface ThemePalette {
   btnBg: string;
   btnHover: string;
   ctaClass: string;
+  overlayBg: string;
   heading: string;
   muted: string;
   surface: string;
@@ -55,6 +56,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     btnBg: "bg-[#881337]",
     btnHover: "hover:bg-[#6B0F2B]",
     ctaClass: "btn-gradient-maroon",
+    overlayBg: "bg-[#4A0D1D]/45",
     heading: "text-[#4A0D1D]",
     muted: "text-[#8F5A66]",
     surface: "bg-white",
@@ -75,6 +77,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     btnBg: "bg-[#02361B]",
     btnHover: "hover:bg-emerald-900",
     ctaClass: "bg-gradient-to-br from-[#0B8F3B] to-[#02361B]",
+    overlayBg: "bg-[#02361B]/45",
     heading: "text-[#02361B]",
     muted: "text-emerald-800/70",
     surface: "bg-white",
@@ -95,6 +98,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     btnBg: "bg-[#1E1042]",
     btnHover: "hover:bg-violet-950",
     ctaClass: "bg-gradient-to-br from-[#7C3AED] to-[#1E1042]",
+    overlayBg: "bg-[#1E1042]/45",
     heading: "text-[#1E1042]",
     muted: "text-violet-900/65",
     surface: "bg-white",
@@ -115,6 +119,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     btnBg: "bg-[#9A3412]",
     btnHover: "hover:bg-[#7C2D12]",
     ctaClass: "bg-gradient-to-br from-[#EA580C] to-[#7C2D12]",
+    overlayBg: "bg-[#451A03]/45",
     heading: "text-[#451A03]",
     muted: "text-amber-900/70",
     surface: "bg-white",
@@ -135,6 +140,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     btnBg: "bg-[#141210]",
     btnHover: "hover:bg-[#292524]",
     ctaClass: "bg-gradient-to-br from-[#292524] to-[#141210]",
+    overlayBg: "bg-[#141210]/45",
     heading: "text-[#141210]",
     muted: "text-stone-500",
     surface: "bg-[#FFFEFB]",
@@ -344,29 +350,25 @@ function CustomTimeBottomSheet({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-[120] flex items-end justify-center p-0 sm:p-4 transition-opacity duration-200",
+        "fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs transition-opacity duration-200",
+        palette.overlayBg,
         visible ? "opacity-100" : "opacity-0"
       )}
       role="dialog"
       aria-modal="true"
       aria-label="Custom Reminder Time"
+      onClick={onClose}
     >
-      {/* Backdrop */}
-      <button
-        type="button"
-        aria-label="Close time picker"
-        onClick={onClose}
-        className="absolute inset-0 bg-black/40 backdrop-blur-[2px] cursor-default"
-      />
-
-      {/* Full-width slide-up sheet matching VehicleShareDownloadModal */}
+      {/* Full-width bottom sheet on mobile, centered modal on desktop (exact VehicleShareDownloadModal match) */}
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "relative w-full sm:max-w-md rounded-t-[26px] sm:rounded-[24px] border border-b-0 sm:border-b shadow-2xl overflow-hidden transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "relative w-full sm:max-w-md rounded-t-[26px] sm:rounded-[24px] border border-b-0 sm:border-b shadow-2xl overflow-hidden transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]",
           palette.surface,
           palette.border,
-          visible ? "translate-y-0" : "translate-y-full sm:translate-y-12"
+          visible
+            ? "translate-y-0 sm:scale-100"
+            : "translate-y-full sm:translate-y-0 sm:scale-95"
         )}
       >
         {/* Header (Matches VehicleShareDownloadModal #FDF6F7 + border-b + circular close button) */}
