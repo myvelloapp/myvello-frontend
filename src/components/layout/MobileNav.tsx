@@ -869,19 +869,10 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                 {badgeCount && badgeCount > 0 && (
                   <span
                     className={cn(
-                      "absolute rounded-full text-white font-black leading-none flex items-center justify-center ring-white shadow-xs transition-all duration-300",
+                      "absolute rounded-full bg-[#EF4444] text-white font-black leading-none flex items-center justify-center ring-white shadow-xs transition-all duration-300",
                       isCompact
                         ? "-top-1.5 -right-1.5 min-w-[14px] h-[14px] px-1 text-[7.8px] ring-[1.4px]"
-                        : "-top-1.5 -right-2 min-w-[15px] h-[15px] px-1 text-[8.5px] ring-[1.5px]",
-                      isDashboardTheme
-                        ? "bg-[#92400E]"
-                        : isSubscriptionTheme
-                        ? "bg-[#5B21B6]"
-                        : isDocumentTheme
-                        ? "bg-[#C2410C]"
-                        : isVehicleTheme
-                        ? "bg-[#881337]"
-                        : "bg-[#047857]"
+                        : "-top-1.5 -right-2 min-w-[15px] h-[15px] px-1 text-[8.5px] ring-[1.5px]"
                     )}
                   >
                     {badgeCount > 9 ? "9+" : badgeCount}
