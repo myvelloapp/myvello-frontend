@@ -1282,7 +1282,7 @@ export default function SubscriptionsPage() {
                                 className={cn(
                                   "w-9 h-9 rounded-full border border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#5B21B6] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                                   isTabMenuOpen &&
-                                    "bg-[#EAE2FB] text-[#3B0764] border-[#C4B5FD] ring-2 ring-[#7C3AED]/20"
+                                    "bg-[#EAE2FB] text-[#3B0764] border-[#C4B5FD]"
                                 )}
                               >
                                 <MoreHorizontal className="w-4 h-4" />

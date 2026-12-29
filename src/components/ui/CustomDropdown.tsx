@@ -242,14 +242,14 @@ export function CustomDropdown({
           isSmall ? "h-9 sm:h-8 min-h-[36px] sm:min-h-[32px] text-xs px-2.5 font-semibold" : "h-11 sm:h-10 min-h-[44px] sm:min-h-[40px] text-xs px-3 font-semibold",
           isOpen
             ? isObsidian
-              ? "bg-white border-[#B45309] ring-2 ring-amber-500/20 shadow-xs text-[#141210]"
+              ? "bg-white border-[#B45309] text-[#141210]"
               : isViolet
-              ? "bg-white border-[#7C3AED] ring-2 ring-violet-500/20 shadow-xs text-[#1E1042]"
+              ? "bg-white border-[#7C3AED] text-[#1E1042]"
               : isAmber
-              ? "bg-white border-orange-500 ring-2 ring-amber-500/20 shadow-xs text-[#451A03]"
+              ? "bg-white border-orange-500 text-[#451A03]"
               : isMaroon
-              ? "bg-white border-[#881337] ring-2 ring-[#881337]/15 shadow-xs text-[#4A0D1D]"
-              : "bg-white border-emerald-500 ring-2 ring-emerald-500/20 shadow-xs text-slate-900"
+              ? "bg-white border-[#881337] text-[#4A0D1D]"
+              : "bg-white border-emerald-500 text-slate-900"
             : "bg-white hover:bg-slate-50 border-slate-200/80 text-slate-700 hover:border-slate-300",
           disabled && "opacity-50 cursor-not-allowed bg-slate-50",
           triggerClassName
@@ -481,18 +481,18 @@ export function CustomDropdown({
                     zIndex: 90,
                   }}
                   className={cn(
-                    "flex items-center justify-between gap-2 rounded-[8px] border cursor-pointer select-none touch-manipulation active:scale-[0.98] transition-all",
+                    "flex items-center justify-between gap-2 rounded-[8px] border cursor-pointer select-none touch-manipulation active:scale-[0.98] transition-all shadow-none",
                     isSmall ? "text-xs px-2.5 font-semibold" : "text-xs px-3 font-semibold",
                     triggerClassName,
                     isObsidian
-                      ? "bg-[#FDFBF7] border-[#B45309] ring-2 ring-[#F59E0B]/45 shadow-[0_8px_24px_-4px_rgba(20,18,16,0.38)] text-[#141210]"
+                      ? "bg-[#FDFBF7] border-[#B45309] text-[#141210]"
                       : isViolet
-                      ? "bg-[#F9F6FE] border-[#7C3AED] ring-2 ring-[#A78BFA]/55 shadow-[0_8px_24px_-4px_rgba(30,16,66,0.38)] text-[#1E1042]"
+                      ? "bg-[#F9F6FE] border-[#7C3AED] text-[#1E1042]"
                       : isAmber
-                      ? "bg-[#FFFBF2] border-[#EA580C] ring-2 ring-[#FDBA74]/60 shadow-[0_8px_24px_-4px_rgba(69,26,3,0.38)] text-[#451A03]"
+                      ? "bg-[#FFFBF2] border-[#EA580C] text-[#451A03]"
                       : isMaroon
-                      ? "bg-[#FDF6F7] border-[#881337] ring-2 ring-[#F9A8D4]/50 shadow-[0_8px_24px_-4px_rgba(74,13,29,0.40)] text-[#4A0D1D]"
-                      : "bg-[#F5FCF8] border-[#047857] ring-2 ring-[#6EE7B7]/55 shadow-[0_8px_24px_-4px_rgba(2,54,27,0.38)] text-[#02361B]"
+                      ? "bg-[#FDF6F7] border-[#881337] text-[#4A0D1D]"
+                      : "bg-[#F5FCF8] border-[#047857] text-[#02361B]"
                   )}
                   aria-expanded="true"
                 >

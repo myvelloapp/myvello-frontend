@@ -536,7 +536,7 @@ export default function VehiclesPage() {
                               className={cn(
                                 "w-9 h-9 rounded-full border border-[#F2CBD5] bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#881337] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                                 isTabMenuOpen &&
-                                  "bg-[#FAE6EB] text-[#6B0F2B] border-[#EDB7C4] ring-2 ring-[#881337]/15"
+                                  "bg-[#FAE6EB] text-[#6B0F2B] border-[#EDB7C4]"
                               )}
                             >
                               <MoreHorizontal className="w-4 h-4" />

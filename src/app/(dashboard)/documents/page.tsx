@@ -737,7 +737,7 @@ export default function DocumentsPage() {
                           className={cn(
                             "w-9 h-9 rounded-full border border-[#F8DFB1] bg-[#FFFBF2] hover:bg-[#FFF3DC] text-[#C2410C] shadow-2xs flex items-center justify-center cursor-pointer transition-all active:scale-95 touch-manipulation",
                             isTabMenuOpen &&
-                              "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] ring-2 ring-[#EA580C]/20"
+                              "bg-[#FFF3DC] text-[#451A03] border-[#F6D794]"
                           )}
                         >
                           <MoreHorizontal className="w-4 h-4" />

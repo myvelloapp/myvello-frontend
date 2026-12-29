@@ -221,7 +221,7 @@ export function DashboardWorkspaceSwitcher({
             ? cn(
                 "h-11 px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px] border bg-[#F6EFE0] border-[#DDD0B6] text-[#141210]",
                 isOpen
-                  ? "ring-2 ring-amber-500/15 shadow-sm"
+                  ? "border-[#B45309]"
                   : "shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
               )
             : "h-10 pl-2 pr-3.5 rounded-[15px] bg-[#F6EFE0] border border-[#DDD0B6] shadow-xs max-w-[260px]"
@@ -279,7 +279,7 @@ export function DashboardWorkspaceSwitcher({
                   zIndex: 90,
                 }}
                 className={cn(
-                  "flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98] touch-manipulation select-none bg-[#F6EFE0] border border-[#B45309] text-[#141210] ring-2 ring-[#F59E0B]/45 shadow-[0_10px_28px_-6px_rgba(20,18,16,0.45)]",
+                  "flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98] touch-manipulation select-none bg-[#F6EFE0] border border-[#DDD0B6] text-[#141210]",
                   isHero
                     ? "px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px]"
                     : "pl-2 pr-3.5 rounded-[15px]"

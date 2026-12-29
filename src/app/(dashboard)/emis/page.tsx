@@ -1154,7 +1154,7 @@ export default function EmiManagementPage() {
                           className={cn(
                             "w-9 h-9 rounded-full border border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#047857] shadow-2xs flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                             isTabMenuOpen &&
-                              "bg-[#E2F5EB] text-[#02361B] border-[#9ADBB8] ring-2 ring-[#1C9E30]/20"
+                              "bg-[#E2F5EB] text-[#02361B] border-[#9ADBB8]"
                           )}
                         >
                           <MoreHorizontal className="w-4 h-4" />

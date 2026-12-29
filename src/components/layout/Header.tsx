@@ -454,15 +454,7 @@ export function Header({
                 ? "bg-[#FAE6EB] border-[#EDB7C4] text-[#4A0D1D]"
                 : "bg-[#E2F5EB] border-[#9ADBB8] text-[#02361B]",
               isWorkspaceOpen
-                ? isDashboardTheme
-                  ? "ring-2 ring-amber-500/15 shadow-sm"
-                  : isSubscriptionTheme
-                  ? "ring-2 ring-violet-500/15 shadow-sm"
-                  : isDocumentTheme
-                  ? "ring-2 ring-amber-500/15 shadow-sm"
-                  : isVehicleTheme
-                  ? "ring-2 ring-[#881337]/15 shadow-sm"
-                  : "ring-2 ring-emerald-500/15 shadow-sm"
+                ? ""
                 : "shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
             )}
             aria-label="Switch workspace"
@@ -536,14 +528,14 @@ export function Header({
                     className={cn(
                       "px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px] flex items-center gap-2 select-none touch-manipulation cursor-pointer active:scale-[0.98] transition-all border",
                       isDashboardTheme
-                        ? "bg-[#F6EFE0] border-[#B45309] text-[#141210] ring-2 ring-[#F59E0B]/45 shadow-[0_10px_28px_-6px_rgba(20,18,16,0.45)]"
+                        ? "bg-[#F6EFE0] border-[#DDD0B6] text-[#141210]"
                         : isSubscriptionTheme
-                        ? "bg-[#EAE2FB] border-[#7C3AED] text-[#1E1042] ring-2 ring-[#C4B5FD]/60 shadow-[0_10px_28px_-6px_rgba(30,16,66,0.45)]"
+                        ? "bg-[#EAE2FB] border-[#C4B5FD] text-[#1E1042]"
                         : isDocumentTheme
-                        ? "bg-[#FFF3DC] border-[#EA580C] text-[#451A03] ring-2 ring-[#FDBA74]/60 shadow-[0_10px_28px_-6px_rgba(69,26,3,0.45)]"
+                        ? "bg-[#FFF3DC] border-[#F6D794] text-[#451A03]"
                         : isVehicleTheme
-                        ? "bg-[#FAE6EB] border-[#881337] text-[#4A0D1D] ring-2 ring-[#F9A8D4]/55 shadow-[0_10px_28px_-6px_rgba(74,13,29,0.45)]"
-                        : "bg-[#E2F5EB] border-[#047857] text-[#02361B] ring-2 ring-[#6EE7B7]/55 shadow-[0_10px_28px_-6px_rgba(2,54,27,0.45)]"
+                        ? "bg-[#FAE6EB] border-[#EDB7C4] text-[#4A0D1D]"
+                        : "bg-[#E2F5EB] border-[#9ADBB8] text-[#02361B]"
                     )}
                     aria-label="Close workspace switcher"
                   >

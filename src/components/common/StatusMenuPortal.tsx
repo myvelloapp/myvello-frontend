@@ -20,29 +20,25 @@ const THEME_STYLES: Record<
     backdrop: "bg-[#02361B]/45",
     menu: "bg-[#F5FCF8] border-[#CBEBD9] shadow-[0_16px_38px_-10px_rgba(2,54,27,0.28)]",
     arrow: "bg-[#F5FCF8] border-[#CBEBD9]",
-    trigger:
-      "bg-[#E2F5EB] text-[#02361B] border-[#047857] ring-2 ring-[#6EE7B7]/55 shadow-[0_8px_24px_-4px_rgba(2,54,27,0.40)]",
+    trigger: "bg-[#E2F5EB] text-[#02361B] border-[#9ADBB8]",
   },
   maroon: {
     backdrop: "bg-[#4A0D1D]/45",
     menu: "bg-[#FDF6F7] border-[#F2CBD5] shadow-[0_16px_38px_-10px_rgba(74,13,29,0.28)]",
     arrow: "bg-[#FDF6F7] border-[#F2CBD5]",
-    trigger:
-      "bg-[#FAE6EB] text-[#4A0D1D] border-[#881337] ring-2 ring-[#F9A8D4]/55 shadow-[0_8px_24px_-4px_rgba(74,13,29,0.42)]",
+    trigger: "bg-[#FAE6EB] text-[#4A0D1D] border-[#EDB7C4]",
   },
   violet: {
     backdrop: "bg-[#1E1042]/45",
     menu: "bg-[#F9F6FE] border-[#DDD0F8] shadow-[0_16px_38px_-10px_rgba(46,16,101,0.28)]",
     arrow: "bg-[#F9F6FE] border-[#DDD0F8]",
-    trigger:
-      "bg-[#EAE2FB] text-[#1E1042] border-[#7C3AED] ring-2 ring-[#C4B5FD]/60 shadow-[0_8px_24px_-4px_rgba(30,16,66,0.40)]",
+    trigger: "bg-[#EAE2FB] text-[#1E1042] border-[#C4B5FD]",
   },
   amber: {
     backdrop: "bg-[#451A03]/45",
     menu: "bg-[#FFFBF2] border-[#F8DFB1] shadow-[0_16px_38px_-10px_rgba(120,53,15,0.26)]",
     arrow: "bg-[#FFFBF2] border-[#F8DFB1]",
-    trigger:
-      "bg-[#FFF3DC] text-[#451A03] border-[#EA580C] ring-2 ring-[#FDBA74]/60 shadow-[0_8px_24px_-4px_rgba(69,26,3,0.40)]",
+    trigger: "bg-[#FFF3DC] text-[#451A03] border-[#F6D794]",
   },
 };
 
