@@ -192,7 +192,7 @@ export function Header({
         height: rect.height,
       });
       setWorkspaceMenuPos({
-        top: rect.bottom + 8,
+        top: rect.bottom + 4,
         right: Math.max(12, window.innerWidth - rect.right),
       });
     };

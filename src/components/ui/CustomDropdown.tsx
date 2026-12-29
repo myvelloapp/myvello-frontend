@@ -97,14 +97,14 @@ export function CustomDropdown({
             position: "fixed",
             left,
             width: menuW,
-            bottom: window.innerHeight - rect.top + 6,
+            bottom: window.innerHeight - rect.top + 3,
             zIndex: 90,
           }
         : {
             position: "fixed",
             left,
             width: menuW,
-            top: rect.bottom + 6,
+            top: rect.bottom + 3,
             zIndex: 90,
           }
     );
@@ -290,7 +290,7 @@ export function CustomDropdown({
             style={portal ? portalStyle ?? undefined : undefined}
             className={cn(
               portal ? "fixed z-[90]" : "absolute z-50 min-w-full sm:min-w-[220px]",
-              !portal && (openUpwards ? "bottom-full mb-1.5" : "top-full mt-1.5"),
+              !portal && (openUpwards ? "bottom-full mb-1" : "top-full mt-1"),
               !portal && (align === "right" ? "right-0" : "left-0"),
               "max-h-72 flex flex-col rounded-[16px] border p-1.5 animate-dropdown-reveal backdrop-blur-md",
               isObsidian

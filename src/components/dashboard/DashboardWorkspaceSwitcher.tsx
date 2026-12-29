@@ -178,7 +178,7 @@ export function DashboardWorkspaceSwitcher({
       });
       const width = Math.min(window.innerWidth - 24, window.innerWidth >= 640 ? 292 : 276);
       setMenuPos({
-        top: rect.bottom + 8,
+        top: rect.bottom + 4,
         right: Math.max(12, window.innerWidth - rect.right),
         width,
       });
