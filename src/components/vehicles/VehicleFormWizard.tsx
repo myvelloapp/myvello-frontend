@@ -1329,7 +1329,7 @@ export function VehicleFormWizard() {
                       borderColor: thumbGradient.borderColor,
                     }}
                     className={cn(
-                      "w-[100px] h-[68px] lg:w-12 lg:h-12 rounded-[14px] lg:rounded-xl border overflow-hidden flex items-center justify-center p-1",
+                      "w-[100px] h-[68px] lg:w-12 lg:h-12 rounded-[14px] lg:rounded-xl border overflow-hidden flex items-center justify-center p-2 lg:p-1",
                       isCommercial ? "text-[#854D0E]" : "text-[#881337]"
                     )}
                   >
