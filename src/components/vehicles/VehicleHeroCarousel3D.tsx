@@ -459,7 +459,7 @@ export function VehicleHeroCarousel3D({
                           ? formatVehicleDate(vehicle.lifecycle.target_date)
                           : vehicle.formatted_plate}
                       </p>
-                      <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
+                      <p className="text-[9.5px] font-semibold text-black/80 truncate mt-0.5">
                         {getVehicleDisplayTitle(vehicle)}
                       </p>
                     </div>

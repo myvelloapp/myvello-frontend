@@ -448,7 +448,7 @@ export function EmiHeroCarousel3D({
                         >
                           {formatCurrency(card.amount, currency)}
                         </p>
-                        <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
+                        <p className="text-[9.5px] font-semibold text-black/80 truncate mt-0.5">
                           {card.loan_name}
                         </p>
                       </div>

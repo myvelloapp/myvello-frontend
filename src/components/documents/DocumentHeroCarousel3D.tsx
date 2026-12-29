@@ -432,7 +432,7 @@ export function DocumentHeroCarousel3D({
                           ? formatDocumentDate(doc.lifecycle.target_date)
                           : doc.holder_name || preset.shortLabel}
                       </p>
-                      <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
+                      <p className="text-[9.5px] font-semibold text-black/80 truncate mt-0.5">
                         {doc.title}
                       </p>
                     </div>

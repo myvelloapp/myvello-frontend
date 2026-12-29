@@ -625,7 +625,7 @@ export function DashboardHeroCarousel3D({
                       >
                         {item.primaryText}
                       </p>
-                      <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
+                      <p className="text-[9.5px] font-semibold text-black/80 truncate mt-0.5">
                         {item.title}
                       </p>
                     </div>

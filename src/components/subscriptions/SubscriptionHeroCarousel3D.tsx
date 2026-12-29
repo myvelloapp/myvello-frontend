@@ -450,7 +450,7 @@ export function SubscriptionHeroCarousel3D({
                       >
                         {formatCurrency(card.amount, card.currency || currency)}
                       </p>
-                      <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
+                      <p className="text-[9.5px] font-semibold text-black/80 truncate mt-0.5">
                         {card.name}
                       </p>
                     </div>
