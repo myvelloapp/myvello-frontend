@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -131,6 +132,143 @@ function ClassGlyph({ cls, className }: { cls: VehicleClass; className?: string 
   if (cls === "two_wheeler") return <Bike className={className} />;
   if (cls === "commercial_goods") return <Truck className={className} />;
   return <Car className={className} />;
+}
+
+function VehicleDocTypeDropdown({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: VehicleDocType;
+  disabled?: boolean;
+  onChange: (next: VehicleDocType) => void;
+}) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+
+  const openMenu = () => {
+    if (disabled || !triggerRef.current) return;
+    setRect(triggerRef.current.getBoundingClientRect());
+    setIsOpen(true);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    const onScrollOrResize = () => setIsOpen(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScrollOrResize, true);
+    window.addEventListener("resize", onScrollOrResize);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
+  }, [isOpen]);
+
+  const currentLabel = VEHICLE_DOC_META[value]?.shortLabel || value.toUpperCase();
+  const menuHeight = 292;
+  const openUpward =
+    rect !== null && typeof window !== "undefined"
+      ? rect.bottom + 6 + menuHeight > window.innerHeight - 16
+      : false;
+  const menuLeft =
+    rect !== null && typeof window !== "undefined"
+      ? Math.max(12, Math.min(rect.left, window.innerWidth - 184))
+      : 12;
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={disabled}
+        onClick={openMenu}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label="Document type"
+        className="inline-flex items-center gap-1 text-[10.5px] font-bold bg-[#FDF6F7] hover:bg-[#FCEEF1] border border-[#F7E5E9] rounded-lg px-2 py-0.5 text-[#6B0F2B] cursor-pointer focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      >
+        <span>{currentLabel}</span>
+        <ChevronDown
+          className={cn(
+            "w-3 h-3 text-[#881337] transition-transform duration-150",
+            isOpen && "rotate-180"
+          )}
+        />
+      </button>
+
+      {isOpen &&
+        rect &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[120]">
+            {/* Theme-colored blurred backdrop overlay */}
+            <div
+              onClick={() => setIsOpen(false)}
+              className="fixed inset-0 bg-[#4A0D1D]/45 backdrop-blur-xs animate-in fade-in duration-150"
+            />
+
+            {/* Highlighted anchor pill directly above blur */}
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              style={{
+                top: rect.top,
+                left: rect.left,
+                height: rect.height,
+              }}
+              className="fixed z-[121] inline-flex items-center gap-1 text-[10.5px] font-black bg-white border border-[#E5A4B4] rounded-lg px-2 py-0.5 text-[#4A0D1D] shadow-[0_6px_18px_-4px_rgba(74,13,29,0.32)] cursor-pointer"
+            >
+              <span>{currentLabel}</span>
+              <ChevronDown className="w-3 h-3 text-[#881337] rotate-180" />
+            </button>
+
+            {/* Anchored custom maroon menu */}
+            <div
+              role="listbox"
+              style={{
+                left: menuLeft,
+                width: 172,
+                ...(openUpward
+                  ? { bottom: window.innerHeight - rect.top + 6 }
+                  : { top: rect.bottom + 6 }),
+              }}
+              className="fixed z-[122] bg-white rounded-2xl border border-[#F7E5E9] shadow-[0_18px_40px_-10px_rgba(74,13,29,0.34)] p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-150"
+            >
+              {Object.values(VEHICLE_DOC_META).map((m) => {
+                const selected = m.key === value;
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => {
+                      onChange(m.key);
+                      setIsOpen(false);
+                    }}
+                    className={cn(
+                      "w-full px-2.5 py-2 rounded-xl text-[12px] flex items-center justify-between gap-2 text-left cursor-pointer transition-colors",
+                      selected
+                        ? "bg-[#FCEEF1] text-[#881337] font-extrabold"
+                        : "text-[#4A0D1D] font-semibold hover:bg-[#FDF6F7]"
+                    )}
+                  >
+                    <span className="truncate">{m.shortLabel}</span>
+                    {selected && <Check className="w-3.5 h-3.5 text-[#881337] shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
+  );
 }
 
 export function VehicleFormWizard() {
@@ -1731,24 +1869,13 @@ export function VehicleFormWizard() {
                                   {formatFileSize(doc.file.size)}
                                 </p>
                                 <div className="pt-0.5">
-                                  <select
+                                  <VehicleDocTypeDropdown
                                     value={doc.docType}
                                     disabled={isBusyMedia}
-                                    aria-label="Document type"
-                                    onChange={(e) =>
-                                      handleUpdateStagedDocType(
-                                        doc.id,
-                                        e.target.value as VehicleDocType
-                                      )
+                                    onChange={(nextType) =>
+                                      handleUpdateStagedDocType(doc.id, nextType)
                                     }
-                                    className="text-[10.5px] font-bold bg-[#FDF6F7] border border-[#F7E5E9] rounded-lg px-2 py-0.5 text-[#6B0F2B] cursor-pointer focus:outline-none focus:border-[#881337] disabled:opacity-50 disabled:cursor-not-allowed"
-                                  >
-                                    {Object.values(VEHICLE_DOC_META).map((m) => (
-                                      <option key={m.key} value={m.key}>
-                                        {m.shortLabel}
-                                      </option>
-                                    ))}
-                                  </select>
+                                  />
                                 </div>
                               </div>
 
