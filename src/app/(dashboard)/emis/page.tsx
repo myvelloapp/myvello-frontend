@@ -1825,47 +1825,49 @@ export default function EmiManagementPage() {
                                 </div>
                               </div>
 
-                              {/* Bottom Action Row: Days Remaining / Status Pill on Left + Primary Mark as Paid CTA on Right */}
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-1 min-w-0 flex-wrap">
-                                  {!isCompleted && !isArchived && loan.days_remaining !== null && loan.days_remaining !== undefined && (
-                                    isOverdue ? (
-                                      <span className="h-7 inline-flex items-center gap-1 text-[10px] font-bold px-2.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 shrink-0">
-                                        <AlertCircle className="w-3 h-3 shrink-0" />
-                                        {Math.abs(loan.days_remaining)}d overdue
-                                      </span>
-                                    ) : isDueSoon ? (
-                                      <span className="h-7 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/70 shrink-0">
-                                        <Clock className="w-3 h-3 shrink-0" />
-                                        {loan.days_remaining}d left
-                                      </span>
-                                    ) : (
-                                      <span className="h-7 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 shrink-0">
-                                        <Clock className="w-3 h-3 shrink-0" />
-                                        {loan.days_remaining}d left
-                                      </span>
-                                    )
-                                  )}
+                              {/* Bottom Action Row: Compact Content-Width Status Pill + Full-Width Balance Mark as Paid CTA */}
+                              <div className="flex items-center gap-2">
+                                {((!isCompleted && !isArchived && loan.days_remaining !== null && loan.days_remaining !== undefined) || isArchived || isCompleted) && (
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {!isCompleted && !isArchived && loan.days_remaining !== null && loan.days_remaining !== undefined && (
+                                      isOverdue ? (
+                                        <span className="h-[22px] inline-flex items-center gap-1 text-[9px] font-bold px-2 rounded-full bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap shrink-0">
+                                          <AlertCircle className="w-2.5 h-2.5 shrink-0" />
+                                          {Math.abs(loan.days_remaining)}d overdue
+                                        </span>
+                                      ) : isDueSoon ? (
+                                        <span className="h-[22px] inline-flex items-center gap-1 text-[9px] font-semibold px-2 rounded-full bg-rose-50 text-rose-700 border border-rose-200/70 whitespace-nowrap shrink-0">
+                                          <Clock className="w-2.5 h-2.5 shrink-0" />
+                                          {loan.days_remaining}d left
+                                        </span>
+                                      ) : (
+                                        <span className="h-[22px] inline-flex items-center gap-1 text-[9px] font-semibold px-2 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 whitespace-nowrap shrink-0">
+                                          <Clock className="w-2.5 h-2.5 shrink-0" />
+                                          {loan.days_remaining}d left
+                                        </span>
+                                      )
+                                    )}
 
-                                  {isArchived ? (
-                                    <span className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                                      <Archive className="w-3 h-3 text-slate-500 shrink-0" />
-                                      Archived
-                                    </span>
-                                  ) : isCompleted ? (
-                                    <span className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
-                                      <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                                      Paid
-                                    </span>
-                                  ) : null}
-                                </div>
+                                    {isArchived ? (
+                                      <span className="h-[22px] inline-flex items-center gap-1 px-2 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
+                                        <Archive className="w-2.5 h-2.5 text-slate-500 shrink-0" />
+                                        Archived
+                                      </span>
+                                    ) : isCompleted ? (
+                                      <span className="h-[22px] inline-flex items-center gap-1 px-2 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 whitespace-nowrap shrink-0">
+                                        <Check className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+                                        Paid
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                )}
 
-                                <div className="shrink-0">
+                                <div className="flex-1 min-w-0">
                                   {isCompleted || isArchived ? (
-                                    <Link href={`/emis/${loan.id}`} onClick={(e) => e.stopPropagation()}>
+                                    <Link href={`/emis/${loan.id}`} onClick={(e) => e.stopPropagation()} className="block w-full">
                                       <button
                                         type="button"
-                                        className="h-8 px-3.5 rounded-full text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1 active:scale-95 touch-manipulation"
+                                        className="w-full h-[30px] px-3 rounded-full text-[10.5px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer inline-flex items-center justify-center gap-1 active:scale-95 touch-manipulation"
                                       >
                                         <span>Details</span>
                                         <ArrowUpRight className="w-3 h-3 text-slate-400" />
@@ -1878,9 +1880,9 @@ export default function EmiManagementPage() {
                                         e.stopPropagation();
                                         setSelectedEmiForPay(loan);
                                       }}
-                                      className="h-8 px-3.5 rounded-full text-[11px] font-extrabold text-white btn-gradient-glow transition-all cursor-pointer active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap touch-manipulation"
+                                      className="w-full h-[30px] px-3 rounded-full text-[10.5px] font-extrabold text-white btn-gradient-glow btn-no-shadow transition-all cursor-pointer active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap touch-manipulation"
                                     >
-                                      <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.3] shrink-0" />
+                                      <CheckCircle2 className="w-3 h-3 stroke-[2.3] shrink-0" />
                                       <span>Mark as Paid</span>
                                     </button>
                                   )}

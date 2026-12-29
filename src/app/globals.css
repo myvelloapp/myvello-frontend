@@ -459,6 +459,12 @@ body {
   box-shadow: 0 2px 8px -1px rgba(0, 94, 53, 0.3) !important;
 }
 
+.btn-gradient-glow.btn-no-shadow,
+.btn-gradient-glow.btn-no-shadow:hover,
+.btn-gradient-glow.btn-no-shadow:active {
+  box-shadow: none !important;
+}
+
 .btn-gradient-glow:disabled,
 .btn-gradient-glow[disabled],
 .bg-btn-gradient:disabled,
