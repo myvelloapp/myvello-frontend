@@ -3,6 +3,7 @@ import {
   optimizeCutoutBlobToCompactWebp,
   removeVehicleBackground,
 } from "@/lib/vehicles/backgroundRemoval";
+import { extractPastelTintHexFromBlob } from "@/lib/vehicles/tintGradient";
 
 /**
  * Quick corner-pixel alpha check: skips slow AI background removal when the fetched PNG/WebP
@@ -151,24 +152,33 @@ export async function autoFetchAndCutoutVehicleImage(params: {
     }
 
     let finalFile: File;
+    let isCutoutImage = false;
     const alreadyClear = await blobAlreadyTransparent(rawBlob);
     if (alreadyClear) {
       params.onStatus?.("Optimizing transparent WebP...");
       params.onProgress?.(85);
       finalFile = await optimizeCutoutBlobToCompactWebp(rawBlob, slugName);
+      isCutoutImage = true;
     } else {
       try {
         finalFile = await removeVehicleBackground(rawBlob, slugName, (p) => {
           params.onStatus?.(p.stage);
           params.onProgress?.(p.percent);
         });
+        isCutoutImage = true;
       } catch (bgErr) {
         console.warn("AI background removal failed, saving compact original WebP:", bgErr);
         params.onStatus?.("Optimizing compact car WebP...");
         params.onProgress?.(85);
         finalFile = await optimizeCutoutBlobToCompactWebp(rawBlob, slugName);
+        isCutoutImage = false;
       }
     }
+
+    // Strictly extract gradient tint ONLY from the post-cutout image (never raw uncut BG)
+    const cutoutTint = isCutoutImage
+      ? await extractPastelTintHexFromBlob(finalFile)
+      : null;
 
     params.onStatus?.("Saving compact WebP...");
     params.onProgress?.(95);
@@ -192,7 +202,7 @@ export async function autoFetchAndCutoutVehicleImage(params: {
       return {
         imageUrl: saved.image_url,
         slug: saved.slug,
-        dominantTint: saved.dominant_tint ?? null,
+        dominantTint: isCutoutImage ? (cutoutTint ?? saved.dominant_tint ?? null) : null,
       };
     }
     return null;

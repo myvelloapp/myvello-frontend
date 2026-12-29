@@ -678,7 +678,7 @@ export function VehicleFormWizard() {
       if (!cancelled) {
         if (res?.imageUrl) {
           setVehicleImageUrl(res.imageUrl);
-          if (res.dominantTint) setVehicleDominantTint(res.dominantTint);
+          setVehicleDominantTint(res.dominantTint ?? null);
           if (res.slug) setCatalogImageSlug(res.slug);
         }
         setIsAutoFetchingPhoto(false);

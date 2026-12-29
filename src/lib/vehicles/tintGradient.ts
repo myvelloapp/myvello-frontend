@@ -136,8 +136,28 @@ function hueHintFromColorName(color?: string | null): number | null {
 }
 
 /**
- * Client-side OKLCH pastel tint extractor mirroring backend `VehicleImageCatalogService::extractPastelTintHexFromFile`.
- * Used immediately after manual vehicle photo cutout/compression so the preview matches backend 1:1.
+ * Check whether an RGBA canvas buffer actually has transparent corners
+ * (proving background removal / cutout has already occurred).
+ */
+function hasTransparentCutoutCorners(data: Uint8ClampedArray, w: number, h: number): boolean {
+  if (w < 4 || h < 4) return false;
+  const corners = [
+    data[3],
+    data[(w - 1) * 4 + 3],
+    data[((h - 1) * w) * 4 + 3],
+    data[((h - 1) * w + (w - 1)) * 4 + 3],
+  ];
+  return corners.filter((a) => a < 40).length >= 2;
+}
+
+/**
+ * Client-side OKLCH pastel tint extractor mirroring backend `VehicleImageCatalogService::extractPastelTintHexFromFile`
+ * and Mobile `vehicle_tint_extractor.dart`.
+ *
+ * STRICT POST-CUTOUT RULE:
+ *  - Only extracts a color gradient from transparent cutout images (after background removal).
+ *  - Returns `null` for uncut/opaque photos so walls, roads, or sky never pollute the card gradient.
+ *  - Erodes 2px inward from transparency so ground shadows & edge halos are completely excluded.
  */
 export async function extractPastelTintHexFromBlob(
   blob: Blob,
@@ -154,16 +174,24 @@ export async function extractPastelTintHexFromBlob(
       el.src = objectUrl;
     });
 
-    const grid = 64;
+    const maxSide = 140;
+    const scale = Math.min(1, maxSide / Math.max(1, img.width, img.height));
+    const w = Math.max(8, Math.round(img.width * scale));
+    const h = Math.max(8, Math.round(img.height * scale));
     const canvas = document.createElement("canvas");
-    canvas.width = grid;
-    canvas.height = grid;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
 
-    ctx.clearRect(0, 0, grid, grid);
-    ctx.drawImage(img, 0, 0, grid, grid);
-    const data = ctx.getImageData(0, 0, grid, grid).data;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+
+    // STRICT POST-CUTOUT GUARD: Never derive gradient tint from an uncut background!
+    if (!hasTransparentCutoutCorners(data, w, h)) {
+      return null;
+    }
 
     const BINS = 36; // 10° precision per bin
     const bins = Array.from({ length: BINS }, () => ({
@@ -178,48 +206,66 @@ export async function extractPastelTintHexFromBlob(
     let lumSum = 0;
     let lumWeight = 0;
 
-    for (let y = 0; y < grid; y += 1) {
-      const yRatio = y / grid;
-      // Focus strongly on painted doors/hood/panels (32%–76%), avoid sky/glass glare & black tires
-      const bodyWeight =
-        yRatio >= 0.32 && yRatio <= 0.76 ? 2.4 : yRatio >= 0.16 && yRatio < 0.32 ? 0.7 : 0.25;
+    for (let y = 2; y < h - 2; y += 1) {
+      const yRatio = y / h;
+      // Focus strongly on painted doors/tank/hood/fenders (26%–74%), de-emphasize roof glare & tires
+      const vWeight =
+        yRatio >= 0.26 && yRatio <= 0.74 ? 2.6 : yRatio >= 0.14 && yRatio < 0.26 ? 0.75 : 0.22;
 
-      for (let x = 0; x < grid; x += 1) {
-        const i = (y * grid + x) * 4;
+      for (let x = 2; x < w - 2; x += 1) {
+        const i = (y * w + x) * 4;
         const a = data[i + 3];
         // Strictly ignore transparent BG, edge halos, and soft ground shadows
-        if (a < 230) continue;
+        if (a < 245) continue;
+
+        // Eroded 2px interior check: reject boundary fringe so no residual BG tint bleeds in
+        if (
+          data[((y - 2) * w + x) * 4 + 3] < 240 ||
+          data[((y + 2) * w + x) * 4 + 3] < 240 ||
+          data[(y * w + (x - 2)) * 4 + 3] < 240 ||
+          data[(y * w + (x + 2)) * 4 + 3] < 240
+        ) {
+          continue;
+        }
+
+        const xRatio = x / w;
+        const hWeight = xRatio >= 0.14 && xRatio <= 0.86 ? 1.35 : 0.65;
+        const bodyWeight = vWeight * hWeight;
 
         const r = data[i];
         const g = data[i + 1];
         const b = data[i + 2];
-        const { L, C, h } = rgbToOklch(r, g, b);
+        const { L, C, h: hue } = rgbToOklch(r, g, b);
 
         lumSum += L * bodyWeight;
         lumWeight += bodyWeight;
 
-        // Ignore pure black rubber/undercarriage and blown-out white specular glints
-        if (L < 0.14 || (L > 0.96 && C < 0.025)) {
+        // Ignore deep black rubber/undercarriage and blown-out white specular highlights
+        if (L < 0.14 || (L > 0.95 && C < 0.028)) {
+          continue;
+        }
+
+        // Ignore pale blue/cyan sky reflection on upper windshields
+        if (yRatio < 0.42 && L > 0.70 && C < 0.055 && hue >= 190 && hue <= 245) {
           continue;
         }
 
         totalBodyWeight += bodyWeight;
 
-        // Capture both vivid paints (C >= 0.032) AND deep dark/metallic paints (forest green, navy, maroon)
-        // using relative chroma C/L so pale blue windshield reflections (high L, low C/L) don't win!
+        // Capture both vivid paints AND deep dark/metallic paints (forest green, navy, maroon)
         const relChroma = C / Math.max(0.18, L);
-        const isDarkPaint = C >= 0.018 && L >= 0.16 && L <= 0.48 && relChroma >= 0.055;
-        const isVividPaint = C >= 0.032 && L <= 0.93;
+        const isDarkMetallic = C >= 0.022 && L >= 0.16 && L <= 0.50 && relChroma >= 0.062;
+        const isVividPaint = C >= 0.036 && L <= 0.92;
 
-        if (isVividPaint || isDarkPaint) {
-          const bin = Math.floor(h / 10) % BINS;
-          const strength = isVividPaint ? Math.min(0.28, C) * 4.5 : relChroma * 1.8;
-          const w = bodyWeight * (0.6 + strength);
-          const rad = (h * Math.PI) / 180;
-          bins[bin].weight += w;
-          bins[bin].chromaSum += C * w;
-          bins[bin].sinSum += Math.sin(rad) * w;
-          bins[bin].cosSum += Math.cos(rad) * w;
+        if (isVividPaint || isDarkMetallic) {
+          const bin = Math.floor(hue / 10) % BINS;
+          const strength = isVividPaint ? Math.min(0.30, C) * 5.2 : relChroma * 2.0;
+          const weightVal = bodyWeight * (0.65 + strength);
+          const rad = (hue * Math.PI) / 180;
+          bins[bin].weight += weightVal;
+          bins[bin].chromaSum += C * weightVal;
+          bins[bin].sinSum += Math.sin(rad) * weightVal;
+          bins[bin].cosSum += Math.cos(rad) * weightVal;
           totalColoredWeight += bodyWeight;
         }
       }
@@ -247,7 +293,7 @@ export async function extractPastelTintHexFromBlob(
     const coloredShare = totalBodyWeight > 0 ? totalColoredWeight / totalBodyWeight : 0;
     const dominance = totalBinWeighted > 0 ? bestArcWeight / totalBinWeighted : 0;
 
-    if (coloredShare >= 0.04 && dominance >= 0.34 && bestArcWeight > 0) {
+    if (coloredShare >= 0.035 && dominance >= 0.30 && bestArcWeight > 0) {
       let sinS = 0;
       let cosS = 0;
       let cSum = 0;
@@ -261,13 +307,12 @@ export async function extractPastelTintHexFromBlob(
       let avgH = (Math.atan2(sinS, cosS) * 180) / Math.PI;
       if (avgH < 0) avgH += 360;
       const avgC = cSum / wSum;
-      const targetL = avgH >= 70 && avgH <= 195 ? 0.926 : 0.916;
-      const targetC = Math.max(0.040, Math.min(0.068, 0.034 + avgC * 0.24));
+      const targetL = avgH >= 70 && avgH <= 195 ? 0.922 : 0.910;
+      const targetC = Math.max(0.046, Math.min(0.076, 0.038 + avgC * 0.28));
       return oklchToHex(targetL, targetC, avgH);
     }
 
-    // Strictly derive from actual image pixels (never let stale RC text like "DESERT YELLOW"
-    // tint a custom-uploaded dark green or black vehicle!)
+    // Strictly derive from actual cutout pixels (never let stale RC text tint a different photo)
     void fallbackColor;
 
     // True neutral pastel matching actual vehicle brightness (no fake baby-blue cast!)

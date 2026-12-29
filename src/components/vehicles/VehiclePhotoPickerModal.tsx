@@ -16,6 +16,7 @@ import {
   Lock,
 } from "lucide-react";
 import {
+  buildVehicleThumbnailGradient,
   detectVehicleBaseColorFromBlob,
   doesDetectedColorMatchTarget,
   extractPastelTintHexFromBlob,
@@ -71,6 +72,8 @@ export function VehiclePhotoPickerModal({
   const [progressPct, setProgressPct] = useState(0);
 
   const [resultFile, setResultFile] = useState<File | null>(null);
+  const [resultTint, setResultTint] = useState<string | null>(null);
+  const [resultIsCutout, setResultIsCutout] = useState(false);
   const [resultOrigin, setResultOrigin] = useState<"suggestion" | "own_upload">("own_upload");
   const [selectedSourceUrl, setSelectedSourceUrl] = useState<string | undefined>(undefined);
   const [resultPreviewUrl, setResultPreviewUrl] = useState<string | null>(null);
@@ -120,6 +123,8 @@ export function VehiclePhotoPickerModal({
     setQueryModel(model);
     setQueryColor(color || "");
     setResultFile(null);
+    setResultTint(null);
+    setResultIsCutout(false);
     setResultPreviewUrl(null);
     setErrorMsg(null);
     if (maker.trim() || model.trim()) {
@@ -157,6 +162,7 @@ export function VehiclePhotoPickerModal({
     try {
       const slug = `${queryMaker}-${queryModel}`.trim() || "vehicle";
       let outputFile: File;
+      let isCutout = false;
       if (removeBgEnabled) {
         outputFile = await removeVehicleBackground(
           blob,
@@ -167,6 +173,7 @@ export function VehiclePhotoPickerModal({
           },
           { addGroundShadow: groundShadowEnabled, cleanEdges: true }
         );
+        isCutout = true;
       } else {
         setProgressPct(90);
         setProgressStage("Preparing original photo...");
@@ -175,6 +182,10 @@ export function VehiclePhotoPickerModal({
           type: blob.type || "image/jpeg",
         });
       }
+      // Strictly extract gradient tint ONLY from the post-cutout image (never raw uncut BG)
+      const postCutoutTint = await extractPastelTintHexFromBlob(outputFile);
+      setResultIsCutout(isCutout || Boolean(postCutoutTint));
+      setResultTint(postCutoutTint);
       setResultFile(outputFile);
       setProgressPct(100);
       setProgressStage("Ready to save!");
@@ -249,7 +260,11 @@ export function VehiclePhotoPickerModal({
           vehicle_id: vehicleId,
         });
         if (saved.image_url) {
-          onSaved(saved.image_url, saved.slug ?? null, saved.dominant_tint ?? null);
+          onSaved(
+            saved.image_url,
+            saved.slug ?? null,
+            resultIsCutout ? (resultTint ?? saved.dominant_tint ?? null) : null
+          );
           onClose();
           return;
         }
@@ -258,11 +273,17 @@ export function VehiclePhotoPickerModal({
       if (vehicleId) {
         const res = await vehicleService.uploadVehiclePhoto(vehicleId, resultFile);
         if (res.image_url) {
-          onSaved(res.image_url, null, res.dominant_tint ?? null);
+          onSaved(
+            res.image_url,
+            null,
+            resultIsCutout ? (resultTint ?? res.dominant_tint ?? null) : null
+          );
           onClose();
         }
       } else if (onPrivatePhotoSelected) {
-        const tintHex = await extractPastelTintHexFromBlob(resultFile);
+        const tintHex = resultIsCutout
+          ? (resultTint ?? (await extractPastelTintHexFromBlob(resultFile)))
+          : null;
         const preview = URL.createObjectURL(resultFile);
         onPrivatePhotoSelected(resultFile, preview, tintHex);
         onClose();
@@ -511,31 +532,37 @@ export function VehiclePhotoPickerModal({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setResultFile(null)}
+                  onClick={() => {
+                    setResultFile(null);
+                    setResultTint(null);
+                    setResultIsCutout(false);
+                  }}
                   className="text-[11px] font-bold text-[#8F5A66] hover:text-[#4A0D1D] cursor-pointer"
                 >
                   Pick another
                 </button>
               </div>
 
-              {/* Checkerboard to prove transparency */}
-              <div
-                className="rounded-2xl h-48 flex items-center justify-center p-4 border border-[#F7E5E9] overflow-hidden"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(45deg, #f1e6e9 25%, transparent 25%), linear-gradient(-45deg, #f1e6e9 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f1e6e9 75%), linear-gradient(-45deg, transparent 75%, #f1e6e9 75%)",
-                  backgroundSize: "18px 18px",
-                  backgroundPosition: "0 0, 0 9px, 9px -9px, -9px 0px",
-                  backgroundColor: "#ffffff",
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={resultPreviewUrl}
-                  alt="Cutout preview"
-                  className="max-h-full max-w-full object-contain drop-shadow-[0_10px_14px_rgba(74,13,29,0.28)]"
-                />
-              </div>
+              {/* Post-cutout pastel gradient preview (or neutral fallback when uncut) */}
+              {(() => {
+                const previewGrad = buildVehicleThumbnailGradient(resultTint, resultIsCutout);
+                return (
+                  <div
+                    className="rounded-2xl h-48 flex items-center justify-center p-4 border overflow-hidden"
+                    style={{
+                      background: previewGrad.background,
+                      borderColor: previewGrad.borderColor,
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={resultPreviewUrl}
+                      alt="Cutout preview"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                );
+              })()}
 
               <div className="flex justify-end gap-2">
                 <button
