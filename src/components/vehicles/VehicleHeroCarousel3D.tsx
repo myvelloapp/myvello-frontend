@@ -4,8 +4,8 @@ import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCarouselSwipe } from "@/hooks/useCarouselSwipe";
+import { ClockCircleIcon } from "@solar-icons/react/linear";
 import {
-  Clock,
   Plus,
   Calendar,
   ChevronLeft,
@@ -145,7 +145,7 @@ export function VehicleHeroCarousel3D({
             : "bg-emerald-50 text-emerald-800 border-emerald-200"
         )}
       >
-        <Clock className="w-3 h-3 shrink-0" />
+        <ClockCircleIcon className="w-3 h-3 shrink-0" strokeWidth={2.1} aria-hidden="true" />
         <span>{formatCountdownText(days)}</span>
       </span>
     );
@@ -459,7 +459,7 @@ export function VehicleHeroCarousel3D({
                           ? formatVehicleDate(vehicle.lifecycle.target_date)
                           : vehicle.formatted_plate}
                       </p>
-                      <p className="text-[9.5px] font-semibold text-[#6B0F2B]/75 truncate mt-0.5">
+                      <p className="text-[9.5px] font-semibold text-black truncate mt-0.5">
                         {getVehicleDisplayTitle(vehicle)}
                       </p>
                     </div>
