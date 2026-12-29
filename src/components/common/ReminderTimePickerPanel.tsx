@@ -32,6 +32,7 @@ interface ThemePalette {
   activeBorder: string;
   btnBg: string;
   btnHover: string;
+  ctaClass: string;
   heading: string;
   muted: string;
   surface: string;
@@ -53,16 +54,17 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     activeBorder: "border-[#881337]",
     btnBg: "bg-[#881337]",
     btnHover: "hover:bg-[#6B0F2B]",
+    ctaClass: "btn-gradient-maroon",
     heading: "text-[#4A0D1D]",
     muted: "text-[#8F5A66]",
-    surface: "bg-[#FFFDFE]",
-    border: "border-[#F5D5DC]",
+    surface: "bg-white",
+    border: "border-[#F7E5E9]",
     softBg: "bg-[#FDF6F7]",
     softBorder: "border-[#F7E5E9]",
     bandBg: "bg-[#FCEEF1]/85",
     bandBorder: "border-[#ECCBD4]",
     hoverBorder: "hover:border-[#881337]/50",
-    handle: "bg-[#E6CFD5]",
+    handle: "bg-[#DFC8CE]",
     accentText: "text-[#881337]",
     chipBg: "bg-[#FCEEF1]",
     chipBorder: "border-[#ECCBD4]",
@@ -72,6 +74,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     activeBorder: "border-[#0B8F3B]",
     btnBg: "bg-[#02361B]",
     btnHover: "hover:bg-emerald-900",
+    ctaClass: "bg-gradient-to-br from-[#0B8F3B] to-[#02361B]",
     heading: "text-[#02361B]",
     muted: "text-emerald-800/70",
     surface: "bg-white",
@@ -91,6 +94,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     activeBorder: "border-[#6D28D9]",
     btnBg: "bg-[#1E1042]",
     btnHover: "hover:bg-violet-950",
+    ctaClass: "bg-gradient-to-br from-[#7C3AED] to-[#1E1042]",
     heading: "text-[#1E1042]",
     muted: "text-violet-900/65",
     surface: "bg-white",
@@ -110,6 +114,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     activeBorder: "border-[#EA580C]",
     btnBg: "bg-[#9A3412]",
     btnHover: "hover:bg-[#7C2D12]",
+    ctaClass: "bg-gradient-to-br from-[#EA580C] to-[#7C2D12]",
     heading: "text-[#451A03]",
     muted: "text-amber-900/70",
     surface: "bg-white",
@@ -129,6 +134,7 @@ const THEME_PALETTES: Record<NonNullable<ReminderTimePickerPanelProps["theme"]>,
     activeBorder: "border-[#B45309]",
     btnBg: "bg-[#141210]",
     btnHover: "hover:bg-[#292524]",
+    ctaClass: "bg-gradient-to-br from-[#292524] to-[#141210]",
     heading: "text-[#141210]",
     muted: "text-stone-500",
     surface: "bg-[#FFFEFB]",
@@ -338,7 +344,7 @@ function CustomTimeBottomSheet({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-[120] flex items-end justify-center sm:p-4 transition-opacity duration-200",
+        "fixed inset-0 z-[120] flex items-end justify-center p-0 sm:p-4 transition-opacity duration-200",
         visible ? "opacity-100" : "opacity-0"
       )}
       role="dialog"
@@ -350,41 +356,54 @@ function CustomTimeBottomSheet({
         type="button"
         aria-label="Close time picker"
         onClick={onClose}
-        className="absolute inset-0 bg-black/35 backdrop-blur-[2px] cursor-default"
+        className="absolute inset-0 bg-black/40 backdrop-blur-[2px] cursor-default"
       />
 
-      {/* Slide-up Sheet */}
+      {/* Full-width slide-up sheet matching VehicleShareDownloadModal */}
       <div
+        onClick={(e) => e.stopPropagation()}
         className={cn(
-          "relative w-full max-w-[420px] rounded-t-[28px] sm:rounded-[28px] border shadow-2xl overflow-hidden transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "relative w-full sm:max-w-md rounded-t-[26px] sm:rounded-[24px] border border-b-0 sm:border-b shadow-2xl overflow-hidden transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
           palette.surface,
           palette.border,
           visible ? "translate-y-0" : "translate-y-full sm:translate-y-12"
         )}
       >
-        {/* Drag Handle */}
-        <div className="pt-2.5 pb-1 flex justify-center">
-          <span className={cn("w-10 h-1 rounded-full", palette.handle)} />
-        </div>
-
-        {/* Header */}
-        <div className="px-5 pt-2 pb-3 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className={cn("text-[16px] font-black leading-tight", palette.heading)}>
-              Custom Reminder Time
-            </h3>
-            <p className={cn("text-[11.5px] font-medium mt-0.5", palette.muted)}>
-              Scroll or tap to choose an exact alert time
-            </p>
+        {/* Header (Matches VehicleShareDownloadModal #FDF6F7 + border-b + circular close button) */}
+        <div
+          className={cn(
+            "px-4 py-3.5 border-b flex items-center justify-between gap-3",
+            palette.softBg,
+            palette.softBorder
+          )}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={cn(
+                "w-10 h-10 rounded-xl bg-white border flex items-center justify-center shrink-0",
+                palette.softBorder
+              )}
+            >
+              <Clock className={cn("w-5 h-5", palette.accentText)} strokeWidth={2.1} />
+            </div>
+            <div className="min-w-0">
+              <h3 className={cn("text-sm font-black truncate", palette.heading)}>
+                Custom Reminder Time
+              </h3>
+              <p className={cn("text-[11px] font-semibold mt-0.5 truncate", palette.muted)}>
+                Scroll or tap to choose an exact alert time
+              </p>
+            </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label="Close popup"
             className={cn(
-              "w-8 h-8 rounded-xl border bg-white flex items-center justify-center shrink-0 cursor-pointer transition-colors",
+              "w-8 h-8 rounded-full bg-white border flex items-center justify-center shrink-0 cursor-pointer transition-colors",
               palette.softBorder,
-              palette.muted,
+              palette.heading,
               palette.hoverBorder
             )}
           >
@@ -392,8 +411,9 @@ function CustomTimeBottomSheet({
           </button>
         </div>
 
-        {/* Live Time Readout Pill */}
-        <div className="px-5 pb-3">
+        {/* Body (Keep readout & 3-column wheel picker unchanged) */}
+        <div className="p-4 space-y-3 bg-white">
+          {/* Live Time Readout Pill */}
           <div
             className={cn(
               "rounded-2xl border py-2.5 px-4 flex items-center justify-center gap-2.5",
@@ -411,10 +431,8 @@ function CustomTimeBottomSheet({
               {formattedReadout}
             </span>
           </div>
-        </div>
 
-        {/* 3-Column Wheel Picker */}
-        <div className="px-5 pb-4">
+          {/* 3-Column Wheel Picker */}
           <div
             className={cn(
               "relative rounded-2xl border overflow-hidden flex items-center px-2",
@@ -470,34 +488,24 @@ function CustomTimeBottomSheet({
           </div>
         </div>
 
-        {/* Actions */}
+        {/* Footer (Matches VehicleShareDownloadModal #FDF6F7 + border-t + single full-width gradient CTA) */}
         <div
           className={cn(
-            "px-5 pt-3 pb-5 border-t flex items-center gap-2.5",
+            "p-4 pt-3 border-t",
+            palette.softBg,
             palette.softBorder
           )}
         >
           <button
             type="button"
-            onClick={onClose}
-            className={cn(
-              "h-11 px-5 rounded-2xl border bg-white text-[13px] font-bold cursor-pointer active:scale-[0.98] transition-all",
-              palette.border,
-              palette.heading
-            )}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
             onClick={() => onConfirm(to24HourString(hour12, minute, period))}
             className={cn(
-              "flex-1 h-11 rounded-2xl text-white text-[13px] font-black cursor-pointer active:scale-[0.98] transition-all shadow-sm",
-              palette.btnBg,
-              palette.btnHover
+              "w-full h-11 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.99]",
+              palette.ctaClass
             )}
           >
-            Set Time
+            <Clock className="w-4 h-4" strokeWidth={2.2} />
+            <span>Set Time</span>
           </button>
         </div>
       </div>
