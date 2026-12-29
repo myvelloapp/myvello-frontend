@@ -215,10 +215,10 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const isNotificationActive = pathname === "/notifications";
 
   const dockCapsuleSizeClass = isCompact
-    ? "w-[34px] h-[28px]"
+    ? "w-[42px] h-[34px]"
     : "w-[48px] h-[39px]";
   const dockIconSizeClass = isCompact
-    ? "w-[15.5px] h-[15.5px]"
+    ? "w-[18px] h-[18px]"
     : "w-[20px] h-[20px]";
 
   const dockItems: {
@@ -807,10 +807,10 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
       {/* Instagram-Style Frosted Liquid Glass Floating Dock (Mobile & Tablet) */}
       <nav
         className={cn(
-          "lg:hidden fixed inset-x-4 mx-auto z-40 overflow-hidden bg-[linear-gradient(135deg,rgba(255,255,255,0.68),rgba(255,255,255,0.44),rgba(255,255,255,0.58))] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-[0.5px] ring-slate-900/[0.09] rounded-full flex items-center justify-between select-none transition-all duration-300 ease-out will-change-[transform,max-width,height,padding,bottom]",
+          "lg:hidden fixed inset-x-3.5 mx-auto z-40 overflow-hidden bg-[linear-gradient(135deg,rgba(255,255,255,0.68),rgba(255,255,255,0.44),rgba(255,255,255,0.58))] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-[0.5px] ring-slate-900/[0.09] rounded-full flex items-center justify-between select-none transition-all duration-300 ease-out will-change-[transform,max-width,height,padding,bottom]",
           isCompact
-            ? "bottom-[max(6px,calc(6px+env(safe-area-inset-bottom)))] h-[36px] max-w-[268px] px-1 py-0.5 shadow-[0_6px_20px_-4px_rgba(15,23,42,0.14),0_2px_6px_-2px_rgba(15,23,42,0.06)]"
-            : "bottom-[max(8px,calc(8px+env(safe-area-inset-bottom)))] h-[50px] max-w-[368px] px-1.5 py-1 shadow-[0_9px_28px_-6px_rgba(15,23,42,0.16),0_2px_6px_-2px_rgba(15,23,42,0.06)]"
+            ? "bottom-[max(7px,calc(7px+env(safe-area-inset-bottom)))] h-[44px] max-w-[340px] px-1.5 py-1 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.14),0_2px_6px_-2px_rgba(15,23,42,0.06)]"
+            : "bottom-[max(8px,calc(8px+env(safe-area-inset-bottom)))] h-[50px] max-w-[392px] sm:max-w-[404px] px-1.5 py-1 shadow-[0_9px_28px_-6px_rgba(15,23,42,0.16),0_2px_6px_-2px_rgba(15,23,42,0.06)]"
         )}
         aria-label="Mobile Navigation"
       >
@@ -860,7 +860,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                     className={cn(
                       "absolute rounded-full text-white font-black leading-none flex items-center justify-center ring-white shadow-xs transition-all duration-300",
                       isCompact
-                        ? "-top-1.5 -right-1.5 min-w-[13px] h-[13px] px-0.5 text-[7px] ring-[1.2px]"
+                        ? "-top-1.5 -right-1.5 min-w-[14px] h-[14px] px-1 text-[7.8px] ring-[1.4px]"
                         : "-top-1.5 -right-2 min-w-[15px] h-[15px] px-1 text-[8.5px] ring-[1.5px]",
                       isDashboardTheme
                         ? "bg-[#92400E]"
