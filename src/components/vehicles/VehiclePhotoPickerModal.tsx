@@ -49,6 +49,7 @@ export function VehiclePhotoPickerModal({
   const [queryMaker, setQueryMaker] = useState(maker);
   const [queryModel, setQueryModel] = useState(model);
   const [cachedUrl, setCachedUrl] = useState<string | null>(null);
+  const [cachedTint, setCachedTint] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<VehicleImageCandidate[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -72,6 +73,7 @@ export function VehiclePhotoPickerModal({
     try {
       const res = await vehicleService.getImageCandidates(cleanM, cleanMod, year);
       setCachedUrl(res.cached_url);
+      setCachedTint((res as { cached_dominant_tint?: string | null }).cached_dominant_tint ?? null);
       setCandidates(res.candidates || []);
       if (!res.cached_url && (!res.candidates || res.candidates.length === 0)) {
         setErrorMsg("No clean photos found. Try a shorter model name or upload your own photo.");
@@ -207,7 +209,11 @@ export function VehiclePhotoPickerModal({
 
   const handleUseCached = async () => {
     if (!cachedUrl) return;
-    onSaved(cachedUrl, `${queryMaker}-${queryModel}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+    onSaved(
+      cachedUrl,
+      `${queryMaker}-${queryModel}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      cachedTint
+    );
     onClose();
   };
 
