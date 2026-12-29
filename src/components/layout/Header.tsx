@@ -408,25 +408,26 @@ export function Header({
             }}
             className={cn(
               "h-11 px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px] backdrop-blur-md transition-all cursor-pointer flex items-center gap-2 select-none touch-manipulation active:scale-[0.98] border",
+              isDashboardTheme
+                ? "bg-[#F6EFE0] border-[#DDD0B6] text-[#141210]"
+                : isSubscriptionTheme
+                ? "bg-[#EAE2FB] border-[#C4B5FD] text-[#1E1042]"
+                : isDocumentTheme
+                ? "bg-[#FFF3DC] border-[#F6D794] text-[#451A03]"
+                : isVehicleTheme
+                ? "bg-[#FAE6EB] border-[#EDB7C4] text-[#4A0D1D]"
+                : "bg-[#E2F5EB] border-[#9ADBB8] text-[#02361B]",
               isWorkspaceOpen
                 ? isDashboardTheme
-                  ? "bg-[#F6EFE0] border-[#DDD0B6] ring-2 ring-amber-500/15 shadow-sm text-[#141210]"
+                  ? "ring-2 ring-amber-500/15 shadow-sm"
                   : isSubscriptionTheme
-                  ? "bg-[#EAE2FB] border-[#C4B5FD] ring-2 ring-violet-500/15 shadow-sm text-[#1E1042]"
+                  ? "ring-2 ring-violet-500/15 shadow-sm"
                   : isDocumentTheme
-                  ? "bg-[#FFF3DC] border-[#F6D794] ring-2 ring-amber-500/15 shadow-sm text-[#451A03]"
+                  ? "ring-2 ring-amber-500/15 shadow-sm"
                   : isVehicleTheme
-                  ? "bg-[#FAE6EB] border-[#EDB7C4] ring-2 ring-[#881337]/15 shadow-sm text-[#4A0D1D]"
-                  : "bg-[#E2F5EB] border-[#9ADBB8] ring-2 ring-emerald-500/15 shadow-sm text-[#02361B]"
-                : isDashboardTheme
-                ? "bg-[#FDFBF7] hover:bg-[#F6EFE0] text-[#141210] border-[#E7DEC8] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
-                : isSubscriptionTheme
-                ? "bg-[#F3EFFC] hover:bg-[#EAE2FB] text-[#1E1042] border-[#DDD2FB] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
-                : isDocumentTheme
-                ? "bg-[#FFFCF5] hover:bg-[#FFF3DC] text-[#451A03] border-[#F8DFAC] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
-                : isVehicleTheme
-                ? "bg-[#FDF6F7] hover:bg-[#FAE6EB] text-[#4A0D1D] border-[#F2CBD5] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
-                : "bg-[#EDF8F2] hover:bg-[#E2F5EB] text-[#02361B] border-[#CBEFE0] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
+                  ? "ring-2 ring-[#881337]/15 shadow-sm"
+                  : "ring-2 ring-emerald-500/15 shadow-sm"
+                : "shadow-[0_6px_18px_-4px_rgba(0,0,0,0.24)]"
             )}
             aria-label="Switch workspace"
             title="Switch workspace"

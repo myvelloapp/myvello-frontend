@@ -296,24 +296,24 @@ export function Sidebar() {
             className={cn(
               "w-full flex items-center justify-between p-2 rounded-[14px] border shadow-2xs transition-all cursor-pointer group text-left outline-none focus:outline-none focus-visible:outline-none select-none",
               isDashboardTheme
-                ? "bg-[#FDFBF7] hover:bg-[#F6EFE0] border-[#E7DEC8]"
+                ? "bg-[#F6EFE0] border-[#DDD0B6]"
                 : isSubscriptionTheme
-                ? "bg-[#F3EFFC] hover:bg-[#EAE2FB] border-[#DDD2FB]"
+                ? "bg-[#EAE2FB] border-[#C4B5FD]"
                 : isDocumentTheme
-                ? "bg-[#FFFCF5] hover:bg-[#FFF3DC] border-[#F8DFAC]"
+                ? "bg-[#FFF3DC] border-[#F6D794]"
                 : isVehicleTheme
-                ? "bg-[#FDF6F7] hover:bg-[#FAE6EB] border-[#F2CBD5]"
-                : "bg-[#EDF8F2] hover:bg-[#E2F5EB] border-[#CBEFE0]",
+                ? "bg-[#FAE6EB] border-[#EDB7C4]"
+                : "bg-[#E2F5EB] border-[#9ADBB8]",
               isFamilyDropdownOpen &&
                 (isDashboardTheme
-                  ? "border-[#DDD0B6] ring-2 ring-amber-500/15 bg-[#F6EFE0]"
+                  ? "ring-2 ring-amber-500/15"
                   : isSubscriptionTheme
-                  ? "border-[#C4B5FD] ring-2 ring-violet-500/15 bg-[#EAE2FB]"
+                  ? "ring-2 ring-violet-500/15"
                   : isDocumentTheme
-                  ? "border-[#F6D794] ring-2 ring-amber-500/15 bg-[#FFF3DC]"
+                  ? "ring-2 ring-amber-500/15"
                   : isVehicleTheme
-                  ? "border-[#EDB7C4] ring-2 ring-[#881337]/15 bg-[#FAE6EB]"
-                  : "border-[#9ADBB8] ring-2 ring-emerald-500/15 bg-[#E2F5EB]")
+                  ? "ring-2 ring-[#881337]/15"
+                  : "ring-2 ring-emerald-500/15")
             )}
             title="Switch Workspace"
           >
