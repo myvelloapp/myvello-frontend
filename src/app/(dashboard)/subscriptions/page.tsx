@@ -55,6 +55,7 @@ import { SubscriptionHeroCarousel3D } from "@/components/subscriptions/Subscript
 import { MiniSubscriptionCalendar } from "@/components/subscriptions/MiniSubscriptionCalendar";
 import { SubscriptionListSkeleton } from "@/components/subscriptions/SubscriptionListSkeleton";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { QuotaRemainingBadge } from "@/components/common/QuotaRemainingBadge";
@@ -1465,7 +1466,10 @@ export default function SubscriptionsPage() {
 
                           {isDesktopFilterOpen && (
                             <div className="flex items-center gap-1.5 sm:flex-wrap w-full sm:w-auto">
-                              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0 sm:overflow-visible sm:flex-none sm:flex-wrap">
+                              <ScrollFadeRow
+                                fadeSize={26}
+                                className="flex items-center gap-1.5 flex-1 min-w-0 sm:overflow-visible sm:flex-none sm:flex-wrap"
+                              >
                                 <CustomDropdown
                                   value={categoryFilter}
                                   onChange={setCategoryFilter}
@@ -1493,7 +1497,7 @@ export default function SubscriptionsPage() {
                                   className="shrink-0"
                                   triggerClassName="rounded-full border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#1E1042] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
                                 />
-                              </div>
+                              </ScrollFadeRow>
                               {activeFiltersCount > 0 ? (
                                 <>
                                   <button
