@@ -214,12 +214,12 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const isDocumentsActive = pathname.startsWith("/documents");
   const isNotificationActive = pathname === "/notifications";
 
-  const dockCircleSizeClass = isCompact
-    ? "w-9 h-9"
-    : "w-11 h-11";
+  const dockCapsuleSizeClass = isCompact
+    ? "w-[34px] h-[28px]"
+    : "w-[48px] h-[39px]";
   const dockIconSizeClass = isCompact
-    ? "w-[18px] h-[18px]"
-    : "w-[21px] h-[21px]";
+    ? "w-[15.5px] h-[15.5px]"
+    : "w-[20px] h-[20px]";
 
   const dockItems: {
     label: string;
@@ -804,42 +804,48 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
         </div>
       )}
 
-      {/* Instagram-Style Floating Pill Navigation Bar (Mobile & Tablet) */}
+      {/* Instagram-Style Frosted Liquid Glass Floating Dock (Mobile & Tablet) */}
       <nav
         className={cn(
-          "lg:hidden fixed inset-x-3 sm:inset-x-4 mx-auto z-40 bg-white/95 backdrop-blur-2xl border border-white/80 rounded-full flex items-center justify-between select-none transition-all duration-300 ease-out will-change-[transform,max-width,padding,bottom]",
+          "lg:hidden fixed inset-x-4 mx-auto z-40 overflow-hidden bg-[linear-gradient(135deg,rgba(255,255,255,0.68),rgba(255,255,255,0.44),rgba(255,255,255,0.58))] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-[0.5px] ring-slate-900/[0.09] rounded-full flex items-center justify-between select-none transition-all duration-300 ease-out will-change-[transform,max-width,height,padding,bottom]",
           isCompact
-            ? "bottom-[max(8px,calc(8px+env(safe-area-inset-bottom)))] max-w-[324px] px-1.5 py-1 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.14),0_2px_8px_-2px_rgba(15,23,42,0.06)]"
-            : "bottom-[max(10px,calc(10px+env(safe-area-inset-bottom)))] max-w-[392px] sm:max-w-[404px] px-1.5 sm:px-2 py-1.5 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.16),0_4px_16px_-2px_rgba(15,23,42,0.08)]"
+            ? "bottom-[max(6px,calc(6px+env(safe-area-inset-bottom)))] h-[36px] max-w-[268px] px-1 py-0.5 shadow-[0_6px_20px_-4px_rgba(15,23,42,0.14),0_2px_6px_-2px_rgba(15,23,42,0.06)]"
+            : "bottom-[max(8px,calc(8px+env(safe-area-inset-bottom)))] h-[50px] max-w-[368px] px-1.5 py-1 shadow-[0_9px_28px_-6px_rgba(15,23,42,0.16),0_2px_6px_-2px_rgba(15,23,42,0.06)]"
         )}
         aria-label="Mobile Navigation"
       >
+        {/* Top 1px glass specular catch highlight */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-5 h-px bg-gradient-to-r from-transparent via-white/95 to-transparent"
+        />
+
         {dockItems.map(({ label, href, active, icon: Icon, badgeCount }) => (
           <Link
             key={href}
             href={href}
-            className="relative flex items-center justify-center flex-1 min-w-0 min-h-[40px] sm:min-h-[44px] touch-manipulation active:scale-90 transition-transform"
+            className="relative flex items-center justify-center flex-1 min-w-0 h-full touch-manipulation active:scale-90 transition-transform"
             aria-label={label}
           >
             <div
               className={cn(
-                "transition-all duration-300 flex items-center justify-center rounded-full aspect-square",
-                dockCircleSizeClass,
+                "transition-all duration-300 flex items-center justify-center rounded-full",
+                dockCapsuleSizeClass,
                 active
                   ? href === "/dashboard" ||
                     (href === "/notifications" && isDashboardTheme)
-                    ? "bg-[#F4F1EB] text-[#B45309] shadow-2xs border border-[#DFD8C8] font-bold"
+                    ? "bg-[#F4E9D2]/72 text-[#92400E] border border-[#E2C99A]/80 font-bold"
                     : href === "/subscriptions" ||
                       (href === "/notifications" && isSubscriptionTheme)
-                    ? "bg-[#EFEAFE] text-[#5B21B6] shadow-2xs border border-violet-200/80 font-bold"
+                    ? "bg-[#EAE0FE]/74 text-[#5B21B6] border border-[#C4B5FD]/80 font-bold"
                     : href === "/documents" ||
                       (href === "/notifications" && isDocumentTheme)
-                    ? "bg-[#FFF4DB] text-[#9A3412] shadow-2xs border border-amber-200/85 font-bold"
+                    ? "bg-[#FFECC7]/74 text-[#C2410C] border border-[#F6D794]/80 font-bold"
                     : href === "/vehicles" ||
                       (href === "/notifications" && isVehicleTheme)
-                    ? "bg-[#FCEEF1] text-[#881337] shadow-2xs border border-[#F5D5DC] font-bold"
-                    : "bg-emerald-50 text-emerald-800 shadow-2xs border border-emerald-200/60 font-bold"
-                  : "text-slate-500 hover:text-slate-900"
+                    ? "bg-[#FDE2E8]/74 text-[#881337] border border-[#F3BBC8]/80 font-bold"
+                    : "bg-[#D5F5E3]/72 text-[#047857] border border-[#9ADBB8]/80 font-bold"
+                  : "text-slate-600 hover:text-slate-900"
               )}
             >
               <div className="relative flex items-center justify-center">
@@ -852,16 +858,19 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                 {badgeCount && badgeCount > 0 && (
                   <span
                     className={cn(
-                      "absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9px] font-black leading-none flex items-center justify-center ring-2 ring-white shadow-xs",
+                      "absolute rounded-full text-white font-black leading-none flex items-center justify-center ring-white shadow-xs transition-all duration-300",
+                      isCompact
+                        ? "-top-1.5 -right-1.5 min-w-[13px] h-[13px] px-0.5 text-[7px] ring-[1.2px]"
+                        : "-top-1.5 -right-2 min-w-[15px] h-[15px] px-1 text-[8.5px] ring-[1.5px]",
                       isDashboardTheme
-                        ? "bg-[#B45309]"
+                        ? "bg-[#92400E]"
                         : isSubscriptionTheme
-                        ? "bg-[#7C3AED]"
+                        ? "bg-[#5B21B6]"
                         : isDocumentTheme
-                        ? "bg-[#EA580C]"
+                        ? "bg-[#C2410C]"
                         : isVehicleTheme
                         ? "bg-[#881337]"
-                        : "bg-[#009345]"
+                        : "bg-[#047857]"
                     )}
                   >
                     {badgeCount > 9 ? "9+" : badgeCount}
