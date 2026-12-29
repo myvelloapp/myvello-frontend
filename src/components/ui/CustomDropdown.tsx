@@ -68,6 +68,7 @@ export function CustomDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const [openUpwards, setOpenUpwards] = useState(false);
   const [portalStyle, setPortalStyle] = useState<React.CSSProperties | null>(null);
+  const [triggerRect, setTriggerRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -76,6 +77,12 @@ export function CustomDropdown({
   const computePortalPosition = () => {
     if (!containerRef.current || typeof window === "undefined") return;
     const rect = containerRef.current.getBoundingClientRect();
+    setTriggerRect({
+      top: rect.top,
+      left: rect.left,
+      width: rect.width,
+      height: rect.height,
+    });
     const menuW = Math.max(rect.width, 196);
     const spaceBelow = window.innerHeight - rect.bottom;
     const upwards = spaceBelow < 240 && rect.top > spaceBelow;
@@ -115,6 +122,7 @@ export function CustomDropdown({
     if (!isOpen) {
       setSearchQuery("");
       setPortalStyle(null);
+      setTriggerRect(null);
     } else if (searchable) {
       setTimeout(() => {
         searchInputRef.current?.focus();
@@ -452,6 +460,60 @@ export function CustomDropdown({
                     : "bg-[#02361B]/45"
                 )}
               />
+              {triggerRect && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsOpen(false);
+                  }}
+                  style={{
+                    position: "fixed",
+                    top: triggerRect.top,
+                    left: triggerRect.left,
+                    width: triggerRect.width,
+                    height: triggerRect.height,
+                    zIndex: 90,
+                  }}
+                  className={cn(
+                    "flex items-center justify-between gap-2 rounded-[8px] border cursor-pointer select-none touch-manipulation active:scale-[0.98] transition-all",
+                    isSmall ? "text-xs px-2.5 font-semibold" : "text-xs px-3 font-semibold",
+                    triggerClassName,
+                    isObsidian
+                      ? "bg-[#FDFBF7] border-[#B45309] ring-2 ring-[#F59E0B]/45 shadow-[0_8px_24px_-4px_rgba(20,18,16,0.38)] text-[#141210]"
+                      : isViolet
+                      ? "bg-[#F9F6FE] border-[#7C3AED] ring-2 ring-[#A78BFA]/55 shadow-[0_8px_24px_-4px_rgba(30,16,66,0.38)] text-[#1E1042]"
+                      : isAmber
+                      ? "bg-[#FFFBF2] border-[#EA580C] ring-2 ring-[#FDBA74]/60 shadow-[0_8px_24px_-4px_rgba(69,26,3,0.38)] text-[#451A03]"
+                      : isMaroon
+                      ? "bg-[#FDF6F7] border-[#881337] ring-2 ring-[#F9A8D4]/50 shadow-[0_8px_24px_-4px_rgba(74,13,29,0.40)] text-[#4A0D1D]"
+                      : "bg-[#F5FCF8] border-[#047857] ring-2 ring-[#6EE7B7]/55 shadow-[0_8px_24px_-4px_rgba(2,54,27,0.38)] text-[#02361B]"
+                  )}
+                  aria-expanded="true"
+                >
+                  <div className="flex items-center gap-1.5 truncate min-w-0">
+                    {icon && <span className="shrink-0">{icon}</span>}
+                    {currentOption?.icon && (
+                      <span className="shrink-0">{currentOption.icon}</span>
+                    )}
+                    <span className="truncate">{displayLabel}</span>
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      "w-3.5 h-3.5 rotate-180 shrink-0 ml-1",
+                      isObsidian
+                        ? "text-[#B45309]"
+                        : isViolet
+                        ? "text-[#5B21B6]"
+                        : isAmber
+                        ? "text-[#C2410C]"
+                        : isMaroon
+                        ? "text-[#881337]"
+                        : "text-emerald-700"
+                    )}
+                  />
+                </button>
+              )}
               {menuNode}
             </>,
             document.body

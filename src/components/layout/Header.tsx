@@ -89,6 +89,7 @@ export function Header({
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
   const [workspaceMenuPos, setWorkspaceMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const [workspaceTriggerRect, setWorkspaceTriggerRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const [acceptingInviteId, setAcceptingInviteId] = useState<number | null>(null);
   const [decliningInviteId, setDecliningInviteId] = useState<number | null>(null);
   const [acceptedInviteIds, setAcceptedInviteIds] = useState<Set<number>>(() => new Set<number>());
@@ -174,12 +175,19 @@ export function Header({
   useEffect(() => {
     if (!isWorkspaceOpen) {
       setWorkspaceMenuPos(null);
+      setWorkspaceTriggerRect(null);
       return;
     }
 
     const syncPos = () => {
       if (!workspaceDropdownRef.current) return;
       const rect = workspaceDropdownRef.current.getBoundingClientRect();
+      setWorkspaceTriggerRect({
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      });
       setWorkspaceMenuPos({
         top: rect.bottom + 8,
         right: Math.max(12, window.innerWidth - rect.right),
@@ -504,6 +512,58 @@ export function Header({
                       : "bg-[#02361B]/45"
                   )}
                 />
+                {workspaceTriggerRect && (
+                  <button
+                    type="button"
+                    onClick={() => setIsWorkspaceOpen(false)}
+                    style={{
+                      position: "fixed",
+                      top: workspaceTriggerRect.top,
+                      left: workspaceTriggerRect.left,
+                      width: workspaceTriggerRect.width,
+                      height: workspaceTriggerRect.height,
+                      zIndex: 90,
+                    }}
+                    className={cn(
+                      "px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px] flex items-center gap-2 select-none touch-manipulation cursor-pointer active:scale-[0.98] transition-all border",
+                      isDashboardTheme
+                        ? "bg-[#F6EFE0] border-[#B45309] text-[#141210] ring-2 ring-[#F59E0B]/45 shadow-[0_10px_28px_-6px_rgba(20,18,16,0.45)]"
+                        : isSubscriptionTheme
+                        ? "bg-[#EAE2FB] border-[#7C3AED] text-[#1E1042] ring-2 ring-[#C4B5FD]/60 shadow-[0_10px_28px_-6px_rgba(30,16,66,0.45)]"
+                        : isDocumentTheme
+                        ? "bg-[#FFF3DC] border-[#EA580C] text-[#451A03] ring-2 ring-[#FDBA74]/60 shadow-[0_10px_28px_-6px_rgba(69,26,3,0.45)]"
+                        : isVehicleTheme
+                        ? "bg-[#FAE6EB] border-[#881337] text-[#4A0D1D] ring-2 ring-[#F9A8D4]/55 shadow-[0_10px_28px_-6px_rgba(74,13,29,0.45)]"
+                        : "bg-[#E2F5EB] border-[#047857] text-[#02361B] ring-2 ring-[#6EE7B7]/55 shadow-[0_10px_28px_-6px_rgba(2,54,27,0.45)]"
+                    )}
+                    aria-label="Close workspace switcher"
+                  >
+                    <MemberAvatarStack
+                      members={activeWorkspace.members_preview}
+                      count={activeWorkspace.members_count}
+                      type={activeWorkspace.type}
+                      size="sm"
+                      theme={activeUiTheme}
+                    />
+                    <span className="font-extrabold text-[13px] truncate max-w-[140px] sm:max-w-[170px] text-left">
+                      {activeWorkspace.name}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "w-4 h-4 rotate-180 shrink-0",
+                        isDashboardTheme
+                          ? "text-[#B45309]"
+                          : isSubscriptionTheme
+                          ? "text-violet-700"
+                          : isDocumentTheme
+                          ? "text-orange-700"
+                          : isVehicleTheme
+                          ? "text-[#881337]"
+                          : "text-emerald-700"
+                      )}
+                    />
+                  </button>
+                )}
                 <WorkspaceSwitcherMenu
                   menuRef={workspaceMenuRef}
                   activeFeature={activeFeature}

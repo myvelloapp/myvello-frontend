@@ -154,17 +154,25 @@ export function DashboardWorkspaceSwitcher({
 }: DashboardWorkspaceSwitcherProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number; width: number } | null>(null);
+  const [triggerRect, setTriggerRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
       setMenuPos(null);
+      setTriggerRect(null);
       return;
     }
     const syncPos = () => {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
+      setTriggerRect({
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      });
       const width = Math.min(window.innerWidth - 24, window.innerWidth >= 640 ? 292 : 276);
       setMenuPos({
         top: rect.bottom + 8,
@@ -249,6 +257,44 @@ export function DashboardWorkspaceSwitcher({
               onClick={() => setIsOpen(false)}
               className="fixed inset-0 z-[85] bg-[#141210]/45 backdrop-blur-xs animate-popup-backdrop"
             />
+            {triggerRect && (
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                style={{
+                  position: "fixed",
+                  top: triggerRect.top,
+                  left: triggerRect.left,
+                  width: triggerRect.width,
+                  height: triggerRect.height,
+                  zIndex: 90,
+                }}
+                className={cn(
+                  "flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98] touch-manipulation select-none bg-[#F6EFE0] border border-[#B45309] text-[#141210] ring-2 ring-[#F59E0B]/45 shadow-[0_10px_28px_-6px_rgba(20,18,16,0.45)]",
+                  isHero
+                    ? "px-3 sm:px-3.5 rounded-[15px] sm:rounded-[16px]"
+                    : "pl-2 pr-3.5 rounded-[15px]"
+                )}
+                aria-label="Close workspace switcher"
+              >
+                <MemberAvatarStack
+                  members={active?.members_preview}
+                  count={active?.members_count}
+                  type={active?.type || "personal"}
+                  size="sm"
+                  theme="obsidian"
+                />
+                <span
+                  className={cn(
+                    "font-extrabold text-[13px] text-[#141210] truncate text-left",
+                    isHero ? "max-w-[130px] sm:max-w-[170px]" : "max-w-[180px]"
+                  )}
+                >
+                  {active?.name || "Personal Vault"}
+                </span>
+                <ChevronDown className="w-4 h-4 rotate-180 text-[#B45309] shrink-0" />
+              </button>
+            )}
             <DashboardWorkspaceMenu
               menuRef={menuRef}
               workspaces={workspaces}
