@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, X } from "@/components/icons/SolarIcons";
+import { ShieldCheck } from "lucide-react";
+import { ArrowRight, X } from "@/components/icons/SolarIcons";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 
@@ -328,7 +329,7 @@ export function UpgradePlanModal() {
           )}
 
           <p className="mt-3.5 flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-slate-400">
-            <ShieldCheck className={cn("w-3.5 h-3.5 shrink-0", t.shieldIcon)} />
+            <ShieldCheck className={cn("w-3.5 h-3.5 shrink-0 stroke-[2]", t.shieldIcon)} />
             <span>Your existing {meta.noun} remain safe &amp; accessible.</span>
           </p>
         </div>
