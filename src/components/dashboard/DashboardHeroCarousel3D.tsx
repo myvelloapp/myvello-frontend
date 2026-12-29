@@ -315,7 +315,7 @@ export function DashboardHeroCarousel3D({
 
       {/* Mobile: Left Greeting + Date + 30-Day Due Pill | Desktop: Centered Due / Overdue heading matching EmiHeroCarousel3D */}
       {isMobileHero ? (
-        <div className="absolute inset-x-0 z-20 flex flex-col items-start px-3.5 sm:px-6 pointer-events-none top-[max(calc(env(safe-area-inset-top,0px)+4.55rem),4.65rem)]">
+        <div className="absolute inset-x-0 z-20 flex flex-col items-center text-center px-4 sm:px-6 pointer-events-none top-[max(calc(env(safe-area-inset-top,0px)+4.55rem),4.65rem)]">
           <p className="text-[16px] sm:text-[17px] font-black tracking-tight text-white leading-tight truncate max-w-full drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)]">
             {greeting}, <span className="text-amber-300">{displayName}</span>
           </p>

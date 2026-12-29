@@ -45,15 +45,15 @@ export function DashboardWorkspaceMenu({
       ref={menuRef}
       style={style}
       className={cn(
-        "bg-white rounded-[22px] border border-[#E7E5E0] shadow-[0_22px_50px_-12px_rgba(20,18,16,0.32)] overflow-hidden z-[9999] animate-in fade-in slide-in-from-top-2 duration-200",
+        "bg-[#FDFBF7] rounded-[22px] border border-[#E7DEC8] shadow-[0_22px_50px_-12px_rgba(20,18,16,0.32)] overflow-hidden z-[9999] animate-in fade-in slide-in-from-top-2 duration-200",
         className
       )}
     >
-      <div className="px-3.5 py-2.5 border-b border-[#F0EEEA] flex items-center justify-between gap-2 bg-[#FAF9F7]">
+      <div className="px-3.5 py-2.5 border-b border-[#ECE2CB] flex items-center justify-between gap-2 bg-[#F6EFE0]/90">
         <h3 className="text-[12.5px] font-black text-[#141210] tracking-tight">
           Switch Workspace
         </h3>
-        <span className="px-2 py-0.5 rounded-full bg-[#F2EFE9] border border-[#E7E5E0] text-[10px] font-bold text-[#44403C]">
+        <span className="px-2 py-0.5 rounded-full bg-[#FDFBF7] border border-[#E7DEC8] text-[10px] font-bold text-[#44403C]">
           {workspaces.length} active
         </span>
       </div>
@@ -75,8 +75,8 @@ export function DashboardWorkspaceMenu({
               className={cn(
                 "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[14px] text-left transition-all cursor-pointer active:scale-[0.99] touch-manipulation",
                 isSelected
-                  ? "bg-[#F4F1EB] border border-[#D8D1C4] text-[#141210]"
-                  : "hover:bg-[#F8F7F4] border border-transparent text-slate-800"
+                  ? "bg-[#EFE7D4] border border-[#DDD0B6] text-[#141210]"
+                  : "hover:bg-[#F5EEDD] border border-transparent text-slate-800"
               )}
             >
               <div className="min-w-0 flex-1">
@@ -128,11 +128,11 @@ export function DashboardWorkspaceMenu({
         })}
       </div>
 
-      <div className="p-2 border-t border-[#F0EEEA] bg-[#FAF9F7]">
+      <div className="p-2 border-t border-[#ECE2CB] bg-[#F6EFE0]/90">
         <Link
           href="/family"
           onClick={onClose}
-          className="w-full h-8.5 rounded-[12px] bg-white hover:bg-[#F2EFE9] border border-[#E7E5E0] text-[11px] font-bold text-[#1C1917] flex items-center justify-center gap-1.5 transition-colors"
+          className="w-full h-8.5 rounded-[12px] bg-[#FDFBF7] hover:bg-[#EFE7D4] border border-[#E7DEC8] text-[11px] font-bold text-[#1C1917] flex items-center justify-center gap-1.5 transition-colors"
         >
           <Plus className="w-3.5 h-3.5 text-[#B45309]" />
           <span>Manage Groups</span>

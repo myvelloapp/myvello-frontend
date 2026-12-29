@@ -47,23 +47,32 @@ export function WorkspaceSwitcherMenu({
   return (
     <div
       className={cn(
-        "bg-white rounded-[22px] border overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200 select-none",
+        "rounded-[22px] border overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200 select-none",
         isObsidian
-          ? "shadow-[0_20px_50px_-12px_rgba(20,18,16,0.28)] border-[#E7E5E0]"
+          ? "bg-[#FDFBF7] shadow-[0_20px_50px_-12px_rgba(20,18,16,0.28)] border-[#E7DEC8]"
           : isViolet
-          ? "shadow-[0_20px_50px_-12px_rgba(46,16,101,0.24)] border-violet-200/80"
+          ? "bg-[#F3EFFC] shadow-[0_20px_50px_-12px_rgba(46,16,101,0.24)] border-[#DDD2FB]"
           : isAmber
-          ? "shadow-[0_20px_50px_-12px_rgba(120,53,15,0.22)] border-amber-200/85"
+          ? "bg-[#FFFCF5] shadow-[0_20px_50px_-12px_rgba(120,53,15,0.22)] border-[#F8DFAC]"
           : isMaroon
-          ? "shadow-[0_20px_50px_-12px_rgba(74,13,29,0.24)] border-[#F7E5E9]"
-          : "shadow-[0_20px_50px_-12px_rgba(2,54,27,0.22)] border-emerald-100/90",
+          ? "bg-[#FDF6F7] shadow-[0_20px_50px_-12px_rgba(74,13,29,0.24)] border-[#F2CBD5]"
+          : "bg-[#EDF8F2] shadow-[0_20px_50px_-12px_rgba(2,54,27,0.22)] border-[#CBEFE0]",
         className
       )}
     >
       {/* Header Strip */}
       <div
         className={cn(
-          "bg-white border-b border-slate-100 flex items-center justify-between gap-2",
+          "border-b flex items-center justify-between gap-2",
+          isObsidian
+            ? "bg-[#F6EFE0]/90 border-[#ECE2CB]"
+            : isViolet
+            ? "bg-[#EAE2FB]/90 border-[#DDD2FB]"
+            : isAmber
+            ? "bg-[#FFF3DC]/90 border-[#F8DFAC]"
+            : isMaroon
+            ? "bg-[#FAE6EB]/90 border-[#F5D5DC]"
+            : "bg-[#E2F5EB]/90 border-[#CBEFE0]",
           compact ? "px-3 py-2" : "px-3.5 py-2"
         )}
       >
@@ -125,23 +134,23 @@ export function WorkspaceSwitcherMenu({
                 compact ? "px-2 py-1.5" : "px-2.5 py-1.5",
                 isSelected
                   ? isObsidian
-                    ? "bg-[#F4F1EB] border border-[#D8D1C4] text-[#141210] shadow-2xs"
+                    ? "bg-[#EFE7D4] border border-[#DDD0B6] text-[#141210] shadow-2xs"
                     : isViolet
-                    ? "bg-[#F3EFFC] border border-[#C4B5FD]/90 text-[#1E1042] shadow-2xs"
+                    ? "bg-[#E5DCFC] border border-[#C4B5FD] text-[#1E1042] shadow-2xs"
                     : isAmber
-                    ? "bg-[#FFF6E2] border border-[#F6D794]/90 text-[#451A03] shadow-2xs"
+                    ? "bg-[#FDECC8] border border-[#F6D794] text-[#451A03] shadow-2xs"
                     : isMaroon
-                    ? "bg-[#FCEEF1] border border-[#F7E5E9] text-[#4A0D1D] shadow-2xs"
-                    : "bg-[#EDF8F2] border border-[#9ADBB8]/85 text-[#02361B] shadow-2xs"
+                    ? "bg-[#F8DFE5] border border-[#EDB7C4] text-[#4A0D1D] shadow-2xs"
+                    : "bg-[#D6F0E3] border border-[#9ADBB8] text-[#02361B] shadow-2xs"
                   : isObsidian
-                  ? "bg-white hover:bg-[#FAF9F7] border border-transparent hover:border-[#E7E5E0] text-slate-700 hover:text-[#141210]"
+                  ? "bg-transparent hover:bg-[#F5EEDD] border border-transparent hover:border-[#E7DEC8] text-slate-700 hover:text-[#141210]"
                   : isViolet
-                  ? "bg-white hover:bg-[#FAF8FF] border border-transparent hover:border-violet-100/90 text-slate-700 hover:text-[#1E1042]"
+                  ? "bg-transparent hover:bg-[#ECE5FD] border border-transparent hover:border-[#DDD2FB] text-slate-700 hover:text-[#1E1042]"
                   : isAmber
-                  ? "bg-white hover:bg-[#FFFBF2] border border-transparent hover:border-amber-100/90 text-slate-700 hover:text-[#451A03]"
+                  ? "bg-transparent hover:bg-[#FFF5E2] border border-transparent hover:border-[#F8DFAC] text-slate-700 hover:text-[#451A03]"
                   : isMaroon
-                  ? "bg-white hover:bg-[#FDF6F7] border border-transparent hover:border-[#F7E5E9] text-slate-700 hover:text-[#4A0D1D]"
-                  : "bg-white hover:bg-[#F7FCF9] border border-transparent hover:border-emerald-100/80 text-slate-700 hover:text-[#02361B]"
+                  ? "bg-transparent hover:bg-[#FAEBEF] border border-transparent hover:border-[#F5D5DC] text-slate-700 hover:text-[#4A0D1D]"
+                  : "bg-transparent hover:bg-[#E2F5EB] border border-transparent hover:border-[#CBEFE0] text-slate-700 hover:text-[#02361B]"
               )}
             >
               <div className="min-w-0 flex-1">
@@ -226,7 +235,16 @@ export function WorkspaceSwitcherMenu({
       {/* Create New Footer */}
       <div
         className={cn(
-          "border-t border-slate-100 bg-white flex items-center justify-between gap-2",
+          "border-t flex items-center justify-between gap-2",
+          isObsidian
+            ? "bg-[#F6EFE0]/90 border-[#ECE2CB]"
+            : isViolet
+            ? "bg-[#EAE2FB]/90 border-[#DDD2FB]"
+            : isAmber
+            ? "bg-[#FFF3DC]/90 border-[#F8DFAC]"
+            : isMaroon
+            ? "bg-[#FAE6EB]/90 border-[#F5D5DC]"
+            : "bg-[#E2F5EB]/90 border-[#CBEFE0]",
           compact ? "px-3 py-1.5" : "px-3.5 py-2"
         )}
       >
