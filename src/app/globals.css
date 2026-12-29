@@ -1457,13 +1457,13 @@ body {
   100% { transform: scale(1.42); opacity: 0; }
 }
 @keyframes payRingDraw {
-  from { stroke-dashoffset: 377; }
+  from { stroke-dashoffset: 308; }
   to { stroke-dashoffset: 0; }
 }
 @keyframes paySparkBurst {
-  0% { transform: translateY(-48px) scale(0.4); opacity: 0; }
+  0% { transform: translateY(-42px) scale(0.4); opacity: 0; }
   25% { opacity: 1; }
-  100% { transform: translateY(-102px) scale(0.85); opacity: 0; }
+  100% { transform: translateY(-82px) scale(0.85); opacity: 0; }
 }
 @keyframes payCheckDraw {
   from { stroke-dashoffset: 54; }
@@ -1477,8 +1477,8 @@ body {
   animation: payCirclePop 0.64s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .animate-pay-ring {
-  stroke-dasharray: 377;
-  stroke-dashoffset: 377;
+  stroke-dasharray: 308;
+  stroke-dashoffset: 308;
   animation: payRingDraw 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
 }
 .animate-pay-spark {

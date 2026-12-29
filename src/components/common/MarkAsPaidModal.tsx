@@ -281,23 +281,23 @@ function MarkAsPaidSheetBody({
         className="fixed inset-0 z-[140] flex flex-col items-center justify-center px-8 text-center text-white select-none cursor-pointer animate-in fade-in duration-200"
         style={{
           background:
-            "radial-gradient(circle at 50% 45%, #22C55E 0%, #059669 48%, #024B27 100%)",
+            "radial-gradient(circle at 50% 48%, #22C55E 0%, #059669 48%, #024B27 100%)",
         }}
       >
-        <div className="flex flex-col items-center justify-center w-full max-w-sm">
-          {/* Bursting Celebratory Checkmark Emblem */}
-          <div className="relative w-56 h-56 flex items-center justify-center mb-1">
+        <div className="flex flex-col items-center justify-center w-full max-w-xs">
+          {/* Compact centered checkmark emblem; bursts overflow without adding gap */}
+          <div className="relative w-[104px] h-[104px] flex items-center justify-center overflow-visible mb-4">
             <span
               aria-hidden="true"
-              className="absolute w-36 h-36 rounded-full bg-[#86EFAC]/30 blur-2xl"
+              className="pointer-events-none absolute w-28 h-28 rounded-full bg-[#86EFAC]/30 blur-2xl"
             />
             <span
               aria-hidden="true"
-              className="absolute w-44 h-44 rounded-full border-2 border-white/45 animate-pay-ripple"
+              className="pointer-events-none absolute w-36 h-36 rounded-full border-2 border-white/45 animate-pay-ripple"
             />
             <span
               aria-hidden="true"
-              className="absolute w-44 h-44 rounded-full bg-white/15 animate-pay-ripple-delayed"
+              className="pointer-events-none absolute w-36 h-36 rounded-full bg-white/15 animate-pay-ripple-delayed"
             />
 
             {/* 12 Radial Gold / White / Mint Sparkles */}
@@ -305,13 +305,13 @@ function MarkAsPaidSheetBody({
               <span
                 key={deg}
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
                 style={{ transform: `rotate(${deg}deg)` }}
               >
                 <span
                   className={cn(
                     "block animate-pay-spark rounded-full",
-                    idx % 2 === 0 ? "w-[3.5px] h-3.5" : "w-2 h-2",
+                    idx % 2 === 0 ? "w-[3px] h-3" : "w-1.5 h-1.5",
                     idx % 3 === 0
                       ? "bg-[#FDE68A]"
                       : idx % 3 === 1
@@ -324,34 +324,34 @@ function MarkAsPaidSheetBody({
 
             {/* Self-drawing outer white halo ring */}
             <svg
-              viewBox="0 0 128 128"
-              className="absolute w-[126px] h-[126px] -rotate-90"
+              viewBox="0 0 104 104"
+              className="pointer-events-none absolute w-[104px] h-[104px] -rotate-90"
               fill="none"
               aria-hidden="true"
             >
               <circle
-                cx="64"
-                cy="64"
-                r="60"
+                cx="52"
+                cy="52"
+                r="49"
                 stroke="rgba(255,255,255,0.88)"
-                strokeWidth="3"
+                strokeWidth="2.6"
                 strokeLinecap="round"
                 className="animate-pay-ring"
               />
             </svg>
 
             {/* Elastic white check disk */}
-            <div className="relative w-25 h-25 rounded-full bg-white shadow-[0_18px_42px_-6px_rgba(2,54,27,0.5)] flex items-center justify-center animate-pay-pop">
+            <div className="relative w-[84px] h-[84px] rounded-full bg-white shadow-[0_14px_34px_-6px_rgba(2,54,27,0.45)] flex items-center justify-center animate-pay-pop">
               <svg
                 viewBox="0 0 64 64"
-                className="w-13 h-13"
+                className="w-11 h-11"
                 fill="none"
                 aria-hidden="true"
               >
                 <path
                   d="M17 33L27.5 43.5L47.5 22.5"
                   stroke="#059669"
-                  strokeWidth="6.5"
+                  strokeWidth="6.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   className="animate-pay-check"
@@ -361,15 +361,15 @@ function MarkAsPaidSheetBody({
           </div>
 
           <div className="animate-pay-rise space-y-1">
-            <p className="text-[32px] font-black tabular-nums tracking-tight leading-tight">
+            <p className="text-[30px] font-black tabular-nums tracking-tight leading-none">
               {formatCurrency(Number(paymentAmount) || 0, target.currency)}
             </p>
-            <h3 className="text-[18px] font-extrabold tracking-tight pt-0.5">
+            <h3 className="text-[17px] font-extrabold tracking-tight leading-tight">
               Payment Recorded!
             </h3>
           </div>
 
-          <p className="animate-pay-meta text-[12.5px] font-semibold text-white/85 max-w-xs mx-auto pt-1.5 leading-snug">
+          <p className="animate-pay-meta text-[12.5px] font-semibold text-white/85 max-w-xs mx-auto mt-1 leading-snug">
             {target.loanName}
           </p>
         </div>
