@@ -22,6 +22,31 @@ import { cn } from "@/lib/utils";
 
 const thumbnailUrlCache = new Map<string, string>();
 
+/**
+ * Invalidate or replace the cached thumbnail blob URL for a document file
+ * (e.g. immediately after cropping an existing file's cover thumbnail in Edit mode).
+ */
+export function setEncryptedThumbnailCache(
+  documentId: number,
+  fileId: number,
+  nextUrl: string | null
+): void {
+  const key = `${documentId}:${fileId}`;
+  const prev = thumbnailUrlCache.get(key);
+  if (prev && prev !== nextUrl && prev.startsWith("blob:")) {
+    try {
+      URL.revokeObjectURL(prev);
+    } catch {
+      // ignore
+    }
+  }
+  if (nextUrl) {
+    thumbnailUrlCache.set(key, nextUrl);
+  } else {
+    thumbnailUrlCache.delete(key);
+  }
+}
+
 export function PresetGlyph({
   presetType,
   className = "w-6 h-6",
@@ -66,6 +91,7 @@ interface EncryptedThumbnailProps {
   className?: string;
   iconClassName?: string;
   showPdfTag?: boolean;
+  cacheBust?: number | string;
 }
 
 export function EncryptedThumbnail({
@@ -77,6 +103,7 @@ export function EncryptedThumbnail({
   className,
   iconClassName = "w-7 h-7",
   showPdfTag = true,
+  cacheBust,
 }: EncryptedThumbnailProps) {
   const cacheKey = file?.id ? `${documentId}:${file.id}` : "";
   const [src, setSrc] = useState<string | null>(() =>
@@ -130,7 +157,7 @@ export function EncryptedThumbnail({
     return () => {
       active = false;
     };
-  }, [documentId, file?.id, file?.has_thumbnail, cacheKey]);
+  }, [documentId, file?.id, file?.has_thumbnail, cacheKey, cacheBust]);
 
   const presetMeta = getPresetMeta(presetType);
   const isPdf = file?.mime_type === "application/pdf";

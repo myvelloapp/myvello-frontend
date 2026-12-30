@@ -24,12 +24,16 @@ import {
   X,
   RefreshCw,
   Image as ImageIcon,
-  Eye,
+  CheckCircle2,
   ShieldCheck,
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { DocumentCropModal } from "@/components/documents/DocumentCropModal";
-import { EncryptedThumbnail, PresetGlyph } from "@/components/documents/EncryptedThumbnail";
+import {
+  EncryptedThumbnail,
+  PresetGlyph,
+  setEncryptedThumbnailCache,
+} from "@/components/documents/EncryptedThumbnail";
 import { NewDocumentSkeleton } from "@/components/documents/NewDocumentSkeleton";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
@@ -97,6 +101,105 @@ interface StagedFile {
   objectUrl: string;
   pageCount: number;
   role: "primary" | "front" | "back" | "supporting";
+}
+
+type CropTarget =
+  | { kind: "staged"; id: string; src: string; name: string }
+  | { kind: "existing"; fileId: number; src: string; name: string };
+
+const DOC_FILE_ROLE_OPTIONS: {
+  value: "primary" | "front" | "back" | "supporting";
+  label: string;
+}[] = [
+  { value: "primary", label: "Main" },
+  { value: "front", label: "Front" },
+  { value: "back", label: "Back" },
+  { value: "supporting", label: "Extra Page" },
+];
+
+const existingFullImageUrlCache = new Map<string, string>();
+
+/**
+ * Loads the FULL UNCROPPED original image (`/content`) for an existing vault file
+ * so Vault Attachments always show the complete original photo (never the cropped card cover).
+ */
+function ExistingFullImageThumb({
+  documentId,
+  file,
+  presetType,
+}: {
+  documentId: number | null;
+  file: DocumentFileMeta;
+  presetType: DocumentPresetType;
+}) {
+  const isPdf = file.mime_type === "application/pdf";
+  const cacheKey = documentId ? `${documentId}:${file.id}` : "";
+  const [src, setSrc] = useState<string | null>(() =>
+    !isPdf && cacheKey ? existingFullImageUrlCache.get(cacheKey) ?? null : null
+  );
+  const [loading, setLoading] = useState<boolean>(
+    () => !isPdf && Boolean(documentId) && !(cacheKey && existingFullImageUrlCache.has(cacheKey))
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (isPdf || !documentId) {
+      setLoading(false);
+      return;
+    }
+    const cached = existingFullImageUrlCache.get(cacheKey);
+    if (cached) {
+      setSrc(cached);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    documentService
+      .fetchFileBlob(documentId, file.id, false)
+      .then((blob) => {
+        if (!active) return;
+        const url = URL.createObjectURL(blob);
+        existingFullImageUrlCache.set(cacheKey, url);
+        setSrc(url);
+      })
+      .catch(() => {
+        // Fallback to preset icon below
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [documentId, file.id, isPdf, cacheKey]);
+
+  if (isPdf) {
+    return (
+      <div className="w-14 h-14 rounded-xl overflow-hidden border border-[#FDE68A] bg-[#FFF8EB] shrink-0 flex items-center justify-center relative">
+        <FileText className="w-6 h-6 text-[#C2410C]" />
+        <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-[#451A03]/85 text-white text-[8px] font-black leading-tight">
+          PDF{file.page_count > 1 ? ` ${file.page_count}p` : ""}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-14 h-14 rounded-xl overflow-hidden border border-[#FDE68A] bg-[#FFF8EB] shrink-0 flex items-center justify-center relative">
+      {loading ? (
+        <div className="w-full h-full bg-gradient-to-br from-[#FFFDF8] via-[#FFF3DC] to-[#FFE7C2] animate-pulse" />
+      ) : src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt={file.original_filename}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <PresetGlyph presetType={presetType} className="w-5 h-5 text-[#C2410C]/80" />
+      )}
+    </div>
+  );
 }
 
 const REMINDER_DAY_OPTIONS = [
@@ -195,12 +298,16 @@ export function DocumentFormWizard() {
 
   // Preview & Crop Modals
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [previewSource, setPreviewSource] = useState<"staged" | "existing">("staged");
   const [previewSelectedIdx, setPreviewSelectedIdx] = useState(0);
   const [editPreviewBlobUrl, setEditPreviewBlobUrl] = useState<string | null>(null);
   const [isLoadingEditPreview, setIsLoadingEditPreview] = useState(false);
-  const [cropTarget, setCropTarget] = useState<{ id: string; src: string; name: string } | null>(
-    null
-  );
+  const [cropTarget, setCropTarget] = useState<CropTarget | null>(null);
+  const [isPreparingCrop, setIsPreparingCrop] = useState(false);
+  const [existingThumbOverrides, setExistingThumbOverrides] = useState<Record<number, string>>({});
+  const [thumbCacheBust, setThumbCacheBust] = useState(0);
+  const [deletingExistingFileId, setDeletingExistingFileId] = useState<number | null>(null);
+  const [updatingRoleFileId, setUpdatingRoleFileId] = useState<number | null>(null);
 
   // Step 2: Auto Updated Data (Document Type + Dynamic Schema Fields)
   const [presetType, setPresetType] = useState<DocumentPresetType>("aadhaar");
@@ -468,19 +575,28 @@ export function DocumentFormWizard() {
 
   const loadEditPreviewForIdx = useCallback(
     (idx: number) => {
-      if (stagedFiles.length > 0 || !isEditMode || !editId) return;
+      if (!isEditMode || !editId) return;
       const targetFile = existingFiles[idx] || existingFiles[0];
       if (!targetFile) return;
 
+      const cacheKey = `${editId}:${targetFile.id}`;
+      const cachedFull = existingFullImageUrlCache.get(cacheKey);
+      if (cachedFull && targetFile.mime_type !== "application/pdf") {
+        setEditPreviewBlobUrl(cachedFull);
+        setIsLoadingEditPreview(false);
+        return;
+      }
+
       setIsLoadingEditPreview(true);
-      setEditPreviewBlobUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return null;
-      });
+      setEditPreviewBlobUrl(null);
       documentService
         .fetchFileBlob(editId, targetFile.id, false)
         .then((blob) => {
-          setEditPreviewBlobUrl(URL.createObjectURL(blob));
+          const url = URL.createObjectURL(blob);
+          if (targetFile.mime_type !== "application/pdf") {
+            existingFullImageUrlCache.set(cacheKey, url);
+          }
+          setEditPreviewBlobUrl(url);
         })
         .catch(() => {
           setEditPreviewBlobUrl(null);
@@ -489,16 +605,21 @@ export function DocumentFormWizard() {
           setIsLoadingEditPreview(false);
         });
     },
-    [stagedFiles.length, isEditMode, editId, existingFiles]
+    [isEditMode, editId, existingFiles]
   );
 
   const openPreviewModal = useCallback(
-    (idx = 0) => {
+    (idx = 0, source?: "staged" | "existing") => {
+      const resolvedSource =
+        source ?? (stagedFiles.length > 0 ? "staged" : "existing");
+      setPreviewSource(resolvedSource);
       setPreviewSelectedIdx(idx);
       setIsPreviewModalOpen(true);
-      loadEditPreviewForIdx(idx);
+      if (resolvedSource === "existing") {
+        loadEditPreviewForIdx(idx);
+      }
     },
-    [loadEditPreviewForIdx]
+    [stagedFiles.length, loadEditPreviewForIdx]
   );
 
   const applyPresetDefaults = useCallback(
@@ -837,23 +958,102 @@ export function DocumentFormWizard() {
     });
   };
 
+  const handleOpenPrimaryCrop = async () => {
+    if (isPreparingCrop) return;
+    // Prefer first staged image (always crop from untouched full `objectUrl`)
+    const stagedImg = stagedFiles.find((s) => !isPdfDocumentFile(s.file));
+    if (stagedImg) {
+      setCropTarget({
+        kind: "staged",
+        id: stagedImg.id,
+        src: stagedImg.objectUrl,
+        name: stagedImg.file.name,
+      });
+      return;
+    }
+
+    // Otherwise in Edit mode, crop from the FULL UNCROPPED original (`/content`) of the primary existing image
+    const existingImg = existingFiles.find(
+      (f) => f.mime_type && f.mime_type !== "application/pdf" && f.mime_type.startsWith("image/")
+    );
+    if (!isEditMode || !editId || !existingImg) return;
+
+    const cacheKey = `${editId}:${existingImg.id}`;
+    const cachedUrl = existingFullImageUrlCache.get(cacheKey);
+    if (cachedUrl) {
+      setCropTarget({
+        kind: "existing",
+        fileId: existingImg.id,
+        src: cachedUrl,
+        name: existingImg.original_filename,
+      });
+      return;
+    }
+
+    setIsPreparingCrop(true);
+    try {
+      const blob = await documentService.fetchFileBlob(editId, existingImg.id, false);
+      const fullUrl = URL.createObjectURL(blob);
+      existingFullImageUrlCache.set(cacheKey, fullUrl);
+      setCropTarget({
+        kind: "existing",
+        fileId: existingImg.id,
+        src: fullUrl,
+        name: existingImg.original_filename,
+      });
+    } catch {
+      showToast("Unable to load full photo for cropping");
+    } finally {
+      setIsPreparingCrop(false);
+    }
+  };
+
   const handleApplyCrop = async (croppedFile: File) => {
     if (!cropTarget) return;
     const { thumbnailFile, previewDataUrl } = await generateDocumentThumbnail(croppedFile);
-    setStagedFiles((prev) =>
-      prev.map((item) => {
-        if (item.id !== cropTarget.id) return item;
-        // Preserve the original uploaded file for full preview, download, and sharing;
-        // apply the crop strictly to the thumbnail cover image.
-        return {
-          ...item,
-          thumbnailFile,
-          previewDataUrl,
-        };
-      })
-    );
-    setCropTarget(null);
-    showToast("Thumbnail cropped — original file preserved");
+
+    if (cropTarget.kind === "staged") {
+      setStagedFiles((prev) =>
+        prev.map((item) => {
+          if (item.id !== cropTarget.id) return item;
+          // Preserve the original uploaded file for full preview, download, and sharing;
+          // apply the crop strictly to the thumbnail cover image.
+          return {
+            ...item,
+            thumbnailFile,
+            previewDataUrl,
+          };
+        })
+      );
+      setCropTarget(null);
+      showToast("Thumbnail cropped — original file preserved");
+      return;
+    }
+
+    // Edit mode existing file: upload cropped cover thumbnail only, leaving `/content` original untouched
+    if (editId) {
+      try {
+        await documentService.updateFileThumbnail(
+          editId,
+          cropTarget.fileId,
+          thumbnailFile || croppedFile
+        );
+        if (previewDataUrl) {
+          setEncryptedThumbnailCache(editId, cropTarget.fileId, previewDataUrl);
+          setExistingThumbOverrides((prev) => ({
+            ...prev,
+            [cropTarget.fileId]: previewDataUrl,
+          }));
+        } else {
+          setEncryptedThumbnailCache(editId, cropTarget.fileId, null);
+        }
+        setThumbCacheBust((n) => n + 1);
+        setCropTarget(null);
+        showToast("Cover thumbnail updated — original file preserved");
+      } catch {
+        showToast("Could not save cropped thumbnail. Please try again.");
+      }
+    }
   };
 
   const toggleReminderDay = (day: number) => {
@@ -1202,10 +1402,23 @@ export function DocumentFormWizard() {
   const currentStepTitle = WIZARD_STEPS[currentStep - 1]?.title || "Document Upload";
   const primaryStaged = stagedFiles[0] || null;
   const primaryExisting = existingFiles[0] || null;
+  const primaryImageStaged = stagedFiles.find((s) => !isPdfDocumentFile(s.file)) || null;
+  const primaryImageExisting =
+    existingFiles.find(
+      (f) => f.mime_type && f.mime_type !== "application/pdf" && f.mime_type.startsWith("image/")
+    ) || null;
+  const hasAnyPdf =
+    stagedFiles.some((s) => isPdfDocumentFile(s.file)) ||
+    existingFiles.some((f) => f.mime_type === "application/pdf");
+  const canCropPrimary = Boolean(
+    primaryImageStaged || (isEditMode && editId && primaryImageExisting)
+  );
   const hasAnyAttachment = stagedFiles.length > 0 || existingFiles.length > 0 || Boolean(sourceUrl);
 
-  const activePreviewStaged = stagedFiles[previewSelectedIdx] || primaryStaged;
-  const activePreviewExisting = existingFiles[previewSelectedIdx] || primaryExisting;
+  const activePreviewStaged =
+    previewSource === "staged" ? stagedFiles[previewSelectedIdx] || primaryStaged : null;
+  const activePreviewExisting =
+    previewSource === "existing" ? existingFiles[previewSelectedIdx] || primaryExisting : null;
 
   const populatedMetadataList = schemaFields
     .map((f) => ({ label: f.label, value: getFieldValue(f).trim() }))
@@ -1295,73 +1508,98 @@ export function DocumentFormWizard() {
               </span>
             </div>
 
-            {/* Persistent Top Document Preview Capsule (Visible across Steps 1, 2, 3) */}
+            {/* Persistent Top Document Preview Capsule (Exact 1:1 mirror of Garage & Flutter) */}
             <div
               style={{ animationDelay: "35ms" }}
-              className="bg-white rounded-[20px] border border-[#FCE8B8] p-3 shadow-[0_4px_18px_-4px_rgba(120,53,15,0.08)] flex items-center justify-between gap-3 animate-emi-stat-in"
+              className="bg-white rounded-[20px] border border-[#FDE68A] p-3 shadow-[0_4px_18px_-4px_rgba(120,53,15,0.08)] flex items-center justify-between gap-3 animate-emi-stat-in"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-xl border border-[#F8DFAC] bg-[#FFF8EC] overflow-hidden flex items-center justify-center shrink-0 relative">
-                  {primaryStaged?.previewDataUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={primaryStaged.previewDataUrl}
-                      alt={title || "Uploaded document"}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : isEditMode && primaryExisting && editId ? (
-                    <EncryptedThumbnail
-                      documentId={editId}
-                      file={primaryExisting}
-                      presetType={presetType}
-                      title={title}
-                      className="w-full h-full"
-                      iconClassName="w-5 h-5"
-                      showPdfTag={false}
-                    />
-                  ) : sourceUrl ? (
-                    <Link2 className="w-5 h-5 text-[#C2410C]" />
-                  ) : (
-                    <ImageIcon className="w-5 h-5 text-[#C2410C]/85" />
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="relative shrink-0">
+                  <div className="w-[100px] h-[68px] lg:w-[88px] lg:h-[60px] rounded-[14px] border border-[#FDE68A] bg-gradient-to-b from-white to-[#FFF8EB] overflow-hidden flex items-center justify-center relative">
+                    {primaryImageStaged?.previewDataUrl || primaryImageStaged?.objectUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={primaryImageStaged.previewDataUrl || primaryImageStaged.objectUrl}
+                        alt={title || "Uploaded document"}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : isEditMode && primaryImageExisting && editId ? (
+                      existingThumbOverrides[primaryImageExisting.id] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={existingThumbOverrides[primaryImageExisting.id]}
+                          alt={title || "Uploaded document"}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <EncryptedThumbnail
+                          documentId={editId}
+                          file={primaryImageExisting}
+                          presetType={presetType}
+                          title={title}
+                          cacheBust={thumbCacheBust}
+                          className="w-full h-full"
+                          iconClassName="w-6 h-6"
+                          showPdfTag={false}
+                        />
+                      )
+                    ) : hasAnyPdf ? (
+                      <div className="w-full h-full flex items-center justify-center relative">
+                        <FileText className="w-6.5 h-6.5 text-[#C2410C]" />
+                        <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#451A03] text-white text-[8px] font-black leading-none">
+                          PDF
+                        </span>
+                      </div>
+                    ) : sourceUrl ? (
+                      <Link2 className="w-6 h-6 text-[#C2410C]" />
+                    ) : (
+                      <ImageIcon className="w-6.5 h-6.5 text-[#C2410C]/85" />
+                    )}
+                  </div>
+
+                  {/* Floating overhanging top-right Crop circle button (exact mirror of Garage Camera button) */}
+                  {canCropPrimary && (
+                    <button
+                      type="button"
+                      disabled={isScanning || isPreparingCrop}
+                      onClick={handleOpenPrimaryCrop}
+                      title="Crop card thumbnail"
+                      aria-label="Crop card thumbnail"
+                      className="absolute -top-1.5 -right-1.5 w-6.5 h-6.5 rounded-full bg-white hover:bg-[#FFF8EB] border border-[#FDE68A] text-[#C2410C] shadow-[0_3px_10px_-2px_rgba(69,26,3,0.28)] flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-50 touch-manipulation"
+                    >
+                      {isPreparingCrop ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Crop className="w-3.5 h-3.5 stroke-[2.2]" />
+                      )}
+                    </button>
                   )}
                 </div>
 
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p
                     className={cn(
-                      "text-[13.5px] sm:text-sm font-black truncate",
-                      title.trim() ? "text-[#451A03]" : "text-slate-500"
+                      "text-[13.5px] sm:text-sm font-black leading-snug line-clamp-2",
+                      title.trim() ? "text-[#451A03]" : "text-[#9A6B4C]"
                     )}
                   >
                     {title.trim() || "Document Name"}
                   </p>
-                  <div className="flex items-center gap-1.5 mt-0.5">
+                  <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                     <span
                       className={cn(
-                        "text-xs font-bold tracking-wider font-mono truncate",
-                        maskedNumber ? "text-[#78350F]" : "text-slate-400"
+                        "text-[11.5px] font-bold tracking-wider font-mono truncate",
+                        maskedNumber ? "text-[#7C2D12]" : "text-[#9A6B4C]/60"
                       )}
                     >
                       {maskedNumber || "xxxxxx"}
                     </span>
-                    {maskedNumber && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-[9.5px] font-extrabold text-[#9A3412] shrink-0">
-                        <Lock className="w-2.5 h-2.5" />
-                        Masked
-                      </span>
-                    )}
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#FFF8EB] border border-[#FDE68A] text-[10px] font-bold text-[#C2410C] shrink-0">
+                      {presetMeta.shortLabel}
+                    </span>
                   </div>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => openPreviewModal(0)}
-                className="h-9 px-3.5 rounded-xl bg-[#FFF9EE] hover:bg-[#FFF0D4] border border-[#F6D794] text-xs font-extrabold text-[#C2410C] inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shrink-0 touch-manipulation"
-              >
-                <Eye className="w-3.5 h-3.5 lg:hidden" />
-                <span>Preview</span>
-              </button>
             </div>
 
             {/* 3-Step Continuous Progress Track */}
@@ -1443,29 +1681,19 @@ export function DocumentFormWizard() {
             )}
 
             {!isScanning && detectionResult && (
-              <div className="rounded-2xl bg-[#FFF6E2] border border-[#F6D794] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-start gap-2 min-w-0">
-                  <Sparkles className="w-4 h-4 text-[#EA580C] shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <span className="font-black text-[#451A03] flex items-center gap-1.5 flex-wrap">
-                      <span>
-                        {detectionResult.confidence >= 35
-                          ? `Auto-Detected: ${detectionResult.detectedLabel} (${detectionResult.confidence}% match)`
-                          : "Document scanned — review & customize fields in Step 2"}
-                      </span>
-                      {detectionResult.engine === "gemini_vision" && (
-                        <span className="text-[9.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-[#EA580C] text-white">
-                          AI Vision
-                        </span>
-                      )}
-                    </span>
-                    {detectionResult.matchedSignals.length > 0 && (
-                      <span className="text-[10.5px] font-semibold text-[#946010] block truncate">
-                        Signals: {detectionResult.matchedSignals.join(", ")}
-                      </span>
-                    )}
-                  </div>
-                </div>
+              <div className="rounded-2xl border border-[#FDE68A] bg-[#FFF8EB] px-3.5 py-2.5 text-xs font-bold text-[#9A3412] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#C2410C] shrink-0" />
+                <span className="truncate">
+                  {populatedMetadataList.length > 0 || detectionResult.confidence >= 35
+                    ? `Auto-detected ${Math.max(populatedMetadataList.length, 1)} ${
+                        Math.max(populatedMetadataList.length, 1) === 1 ? "field" : "fields"
+                      } with ${
+                        detectionResult.engine === "gemini_vision"
+                          ? "Gemini Vision AI"
+                          : "Smart OCR"
+                      }`
+                    : "Document scanned — review fields in Step 2"}
+                </span>
               </div>
             )}
 
@@ -1669,19 +1897,135 @@ export function DocumentFormWizard() {
                     </div>
                   )}
 
-                  {/* Staged Attachments Preview Grid */}
-                  {stagedFiles.length > 0 && (
+                  {/* Vault Attachments Grid (Saved existing files in edit mode + newly staged files — Exact Garage & Flutter 1:1) */}
+                  {(existingFiles.length > 0 || stagedFiles.length > 0) && (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs px-0.5">
+                      <div className="flex items-center justify-between gap-2 text-xs px-0.5">
                         <span className="font-black text-[#451A03]">
-                          Uploaded Files ({stagedFiles.length}/5)
+                          Vault Attachments ({existingFiles.length + stagedFiles.length})
                         </span>
-                        <span className="text-[11px] font-semibold text-slate-500">
-                          Same document pages only &bull; Tap Crop to straighten
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFF4DB] border border-[#F8DFAC] text-[10px] font-extrabold text-[#9A3412] shrink-0">
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>AES-256-GCM</span>
                         </span>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {existingFiles.map((file, idx) => {
+                          const isDeletingThis = deletingExistingFileId === file.id;
+                          const isUpdatingRole = updatingRoleFileId === file.id;
+                          const currentRole =
+                            file.file_role === "archived_version" ? "supporting" : file.file_role;
+                          return (
+                            <div
+                              key={`existing-${file.id}`}
+                              className="rounded-[18px] border border-[#FCE8B8] bg-white p-2.5 flex items-center gap-3 shadow-2xs"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => openPreviewModal(idx, "existing")}
+                                className="shrink-0 cursor-pointer active:scale-95 transition-transform touch-manipulation"
+                                title="View full document"
+                                aria-label={`Preview ${file.original_filename}`}
+                              >
+                                <ExistingFullImageThumb
+                                  documentId={editId}
+                                  file={file}
+                                  presetType={presetType}
+                                />
+                              </button>
+
+                              <div className="flex-1 min-w-0 space-y-1">
+                                <button
+                                  type="button"
+                                  onClick={() => openPreviewModal(idx, "existing")}
+                                  className="block w-full text-left cursor-pointer"
+                                >
+                                  <p className="text-xs font-black text-[#451A03] truncate">
+                                    {file.original_filename}
+                                  </p>
+                                  <p className="text-[10.5px] font-medium text-[#9A6B4C]">
+                                    {formatFileSize(file.file_size_bytes)}
+                                  </p>
+                                </button>
+                                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                  <select
+                                    value={currentRole}
+                                    disabled={isUpdatingRole || !editId}
+                                    aria-label="Attachment role"
+                                    onChange={async (e) => {
+                                      if (!editId) return;
+                                      const nextRole = e.target.value as
+                                        | "primary"
+                                        | "front"
+                                        | "back"
+                                        | "supporting";
+                                      setUpdatingRoleFileId(file.id);
+                                      try {
+                                        await documentService.updateFileRole(
+                                          editId,
+                                          file.id,
+                                          nextRole
+                                        );
+                                        setExistingFiles((prev) =>
+                                          prev.map((f) =>
+                                            f.id === file.id ? { ...f, file_role: nextRole } : f
+                                          )
+                                        );
+                                        showToast("Attachment label updated");
+                                      } catch {
+                                        showToast("Could not update attachment label");
+                                      } finally {
+                                        setUpdatingRoleFileId(null);
+                                      }
+                                    }}
+                                    className="text-[10.5px] font-bold bg-[#FFF8EB] border border-[#FDE68A] rounded-lg px-2 py-0.5 text-[#78350F] focus:outline-none focus:border-[#EA580C] cursor-pointer disabled:opacity-50"
+                                  >
+                                    {DOC_FILE_ROLE_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 border border-emerald-200 rounded-lg px-1.5 py-0.5 text-emerald-700">
+                                    <CheckCircle2 className="w-2.5 h-2.5" />
+                                    Saved
+                                  </span>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={isDeletingThis || isScanning || !editId}
+                                onClick={async () => {
+                                  if (!editId) return;
+                                  setDeletingExistingFileId(file.id);
+                                  try {
+                                    await documentService.deleteFile(editId, file.id);
+                                    setExistingFiles((prev) =>
+                                      prev.filter((item) => item.id !== file.id)
+                                    );
+                                    showToast("Attachment removed");
+                                  } catch {
+                                    showToast("Could not remove attachment");
+                                  } finally {
+                                    setDeletingExistingFileId(null);
+                                  }
+                                }}
+                                className="w-8 h-8 rounded-full hover:bg-rose-50 text-[#9A6B4C] hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors disabled:opacity-40"
+                                aria-label="Remove saved attachment"
+                                title="Remove attachment"
+                              >
+                                {isDeletingThis ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <X className="w-4 h-4" />
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+
                         {stagedFiles.map((item, idx) => {
                           const isPdf = isPdfDocumentFile(item.file);
                           return (
@@ -1691,77 +2035,68 @@ export function DocumentFormWizard() {
                             >
                               <button
                                 type="button"
-                                onClick={() => openPreviewModal(idx)}
-                                className="w-15 h-15 rounded-xl overflow-hidden border border-amber-200/80 bg-[#FFFDF8] shrink-0 flex items-center justify-center relative cursor-pointer"
-                                title="Click to preview"
+                                onClick={() => openPreviewModal(idx, "staged")}
+                                className="w-14 h-14 rounded-xl overflow-hidden border border-[#FDE68A] bg-[#FFF8EB] shrink-0 flex items-center justify-center relative cursor-pointer active:scale-95 transition-transform touch-manipulation"
+                                title="Click to preview full photo"
                               >
-                                {item.previewDataUrl ? (
+                                {!isPdf && item.objectUrl ? (
+                                  // Always show full untouched original in Vault Attachments (never cropped)
                                   // eslint-disable-next-line @next/next/no-img-element
                                   <img
-                                    src={item.previewDataUrl}
+                                    src={item.objectUrl}
                                     alt={item.file.name}
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
-                                  <FileText className="w-6 h-6 text-[#EA580C]" />
+                                  <FileText className="w-6 h-6 text-[#C2410C]" />
                                 )}
                                 {isPdf && (
-                                  <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-slate-900/80 text-white text-[8px] font-black">
+                                  <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-[#451A03]/85 text-white text-[8px] font-black leading-tight">
                                     PDF{item.pageCount > 1 ? ` ${item.pageCount}p` : ""}
                                   </span>
                                 )}
                               </button>
 
                               <div className="flex-1 min-w-0 space-y-1">
-                                <p className="text-xs font-bold text-[#451A03] truncate">
-                                  {item.file.name}
-                                </p>
-                                <p className="text-[10px] font-semibold text-slate-500">
-                                  {formatFileSize(item.file.size)}
-                                </p>
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  {stagedFiles.length > 1 && (
-                                    <select
-                                      value={item.role === "front" ? "primary" : item.role}
-                                      onChange={(e) => {
-                                        const nextRole = e.target.value as StagedFile["role"];
-                                        setStagedFiles((prev) =>
-                                          prev.map((s) =>
-                                            s.id === item.id ? { ...s, role: nextRole } : s
-                                          )
-                                        );
-                                      }}
-                                      className="text-[10px] font-bold bg-[#FFFBF2] border border-amber-200 rounded-lg px-1.5 py-0.5 text-[#78350F]"
-                                    >
-                                      <option value="primary">Front</option>
-                                      <option value="back">Back</option>
-                                      <option value="supporting">Extra Page</option>
-                                    </select>
-                                  )}
-
-                                  {idx === 0 && !isPdf && item.previewDataUrl && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setCropTarget({
-                                          id: item.id,
-                                          src: item.objectUrl,
-                                          name: item.file.name,
-                                        })
-                                      }
-                                      className="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-[#9A3412] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                    >
-                                      <Crop className="w-2.5 h-2.5" />
-                                      <span>Crop</span>
-                                    </button>
-                                  )}
+                                <button
+                                  type="button"
+                                  onClick={() => openPreviewModal(idx, "staged")}
+                                  className="block w-full text-left cursor-pointer"
+                                >
+                                  <p className="text-xs font-black text-[#451A03] truncate">
+                                    {item.file.name}
+                                  </p>
+                                  <p className="text-[10.5px] font-medium text-[#9A6B4C]">
+                                    {formatFileSize(item.file.size)}
+                                  </p>
+                                </button>
+                                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                  <select
+                                    value={item.role}
+                                    aria-label="Attachment role"
+                                    onChange={(e) => {
+                                      const nextRole = e.target.value as StagedFile["role"];
+                                      setStagedFiles((prev) =>
+                                        prev.map((s) =>
+                                          s.id === item.id ? { ...s, role: nextRole } : s
+                                        )
+                                      );
+                                    }}
+                                    className="text-[10.5px] font-bold bg-[#FFF8EB] border border-[#FDE68A] rounded-lg px-2 py-0.5 text-[#78350F] focus:outline-none focus:border-[#EA580C] cursor-pointer"
+                                  >
+                                    {DOC_FILE_ROLE_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
                                 </div>
                               </div>
 
                               <button
                                 type="button"
                                 onClick={() => handleRemoveStaged(item.id)}
-                                className="w-7 h-7 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0"
+                                className="w-8 h-8 rounded-full hover:bg-rose-50 text-[#9A6B4C] hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                                 aria-label="Remove file"
                               >
                                 <X className="w-4 h-4" />
@@ -1848,23 +2183,6 @@ export function DocumentFormWizard() {
                           <X className="w-4 h-4" />
                         </button>
                       </div>
-                    </div>
-                  )}
-
-                  {/* Edit Mode Existing Files Summary */}
-                  {isEditMode && existingFiles.length > 0 && (
-                    <div className="rounded-[18px] border border-[#FCE8B8] bg-white/90 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-[#78350F]">
-                        {existingFiles.length} encrypted file{existingFiles.length > 1 ? "s" : ""}{" "}
-                        already in vault
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openPreviewModal(0)}
-                        className="font-black text-[#C2410C] hover:underline cursor-pointer"
-                      >
-                        View Existing
-                      </button>
                     </div>
                   )}
 
@@ -2131,50 +2449,69 @@ export function DocumentFormWizard() {
                     });
                     })()}
 
-                    {/* Extra / Detected Certificate Key-Value Fields */}
-                    {extraFields.map((extra, idx) => (
-                      <div
-                        key={extra.key || idx}
-                        className="px-4 py-2.5 flex items-center gap-2.5 bg-[#FFFDF8]"
-                      >
-                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            value={extra.label}
-                            onChange={(e) => {
-                              const nextLabel = e.target.value;
-                              setExtraFields((prev) =>
-                                prev.map((f, i) => (i === idx ? { ...f, label: nextLabel } : f))
-                              );
-                            }}
-                            placeholder="Field name (e.g. Ward / Zone)"
-                            className="h-8 px-2.5 rounded-lg border border-amber-200/80 bg-white text-xs font-bold text-[#78350F] select-text"
-                          />
-                          <input
-                            type="text"
-                            value={extra.value}
-                            onChange={(e) => {
-                              const nextVal = e.target.value;
-                              setExtraFields((prev) =>
-                                prev.map((f, i) => (i === idx ? { ...f, value: nextVal } : f))
-                              );
-                            }}
-                            placeholder="Field value"
-                            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-[#451A03] select-text"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExtraFields((prev) => prev.filter((_, i) => i !== idx))
-                          }
-                          className="w-8 h-8 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0"
-                          aria-label="Remove custom field"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                    {/* Extra / Detected Certificate Key-Value Fields (2-row borderless sub-card matching Step 3 & Flutter 1:1) */}
+                    {extraFields.length > 0 && (
+                      <div className="px-4 py-3 space-y-2.5 bg-[#FFFDF8]">
+                        {extraFields.map((extra, idx) => (
+                          <div
+                            key={extra.key || idx}
+                            className="rounded-2xl border border-amber-200/80 bg-white divide-y divide-amber-100 transition-colors focus-within:border-[#EA580C]/50"
+                          >
+                            {/* Row 1: Field Name + Trash Action */}
+                            <div className="px-3.5 py-2 flex items-center gap-2">
+                              <div className="flex-1 min-w-0">
+                                <span className="text-[10px] font-bold text-[#9A3412]/75 block leading-none mb-1">
+                                  Field Name
+                                </span>
+                                <input
+                                  type="text"
+                                  value={extra.label}
+                                  onChange={(e) => {
+                                    const nextLabel = e.target.value;
+                                    setExtraFields((prev) =>
+                                      prev.map((f, i) =>
+                                        i === idx ? { ...f, label: nextLabel } : f
+                                      )
+                                    );
+                                  }}
+                                  placeholder="e.g. Ward / Zone"
+                                  className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#78350F] placeholder:font-medium placeholder:text-slate-400 focus:outline-none select-text"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExtraFields((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="h-8 w-8 rounded-xl bg-[#FFFDF8] hover:bg-rose-50 border border-amber-200/70 hover:border-rose-200 text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                                aria-label="Remove custom field"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            {/* Row 2: Field Value */}
+                            <div className="px-3.5 py-2">
+                              <span className="text-[10px] font-bold text-slate-400 block leading-none mb-1">
+                                Field Value
+                              </span>
+                              <input
+                                type="text"
+                                value={extra.value}
+                                onChange={(e) => {
+                                  const nextVal = e.target.value;
+                                  setExtraFields((prev) =>
+                                    prev.map((f, i) => (i === idx ? { ...f, value: nextVal } : f))
+                                  );
+                                }}
+                                placeholder="Enter value"
+                                className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#451A03] placeholder:font-medium placeholder:text-slate-400 focus:outline-none select-text"
+                              />
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
 
                     {/* Footer: Toggle Empty Schema Fields & Add Custom Field */}
                     {(() => {
@@ -2874,33 +3211,66 @@ export function DocumentFormWizard() {
                 </span>
               </div>
 
-              {/* Large Visual Preview Thumbnail */}
-              <div className="rounded-2xl border border-amber-100 bg-[#FFFBF2] h-44 overflow-hidden flex items-center justify-center relative">
-                {primaryStaged?.previewDataUrl ? (
+              {/* Large Visual Preview Thumbnail + Corner Crop Button (Matches Garage Desktop Stage) */}
+              <div className="rounded-2xl border border-[#FDE68A] bg-gradient-to-b from-white to-[#FFF8EB] h-44 overflow-hidden flex items-center justify-center relative">
+                {primaryImageStaged?.previewDataUrl || primaryImageStaged?.objectUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={primaryStaged.previewDataUrl}
+                    src={primaryImageStaged.previewDataUrl || primaryImageStaged.objectUrl}
                     alt={title || "Document preview"}
-                    className="w-full h-full object-cover cursor-pointer"
-                    onClick={() => openPreviewModal(0)}
+                    className="w-full h-full object-cover"
                   />
-                ) : isEditMode && primaryExisting && editId ? (
-                  <EncryptedThumbnail
-                    documentId={editId}
-                    file={primaryExisting}
-                    presetType={presetType}
-                    title={title}
-                    className="w-full h-full"
-                  />
-                ) : (
+                ) : isEditMode && primaryImageExisting && editId ? (
+                  existingThumbOverrides[primaryImageExisting.id] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={existingThumbOverrides[primaryImageExisting.id]}
+                      alt={title || "Document preview"}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <EncryptedThumbnail
+                      documentId={editId}
+                      file={primaryImageExisting}
+                      presetType={presetType}
+                      title={title}
+                      cacheBust={thumbCacheBust}
+                      className="w-full h-full"
+                    />
+                  )
+                ) : hasAnyPdf ? (
                   <div className="text-center p-4 space-y-1.5">
                     <div className="w-11 h-11 rounded-2xl bg-amber-100/70 text-[#C2410C] flex items-center justify-center mx-auto">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <p className="text-[11px] font-bold text-[#78350F]">PDF Document Attached</p>
+                  </div>
+                ) : (
+                  <div className="text-center p-4 space-y-1.5">
+                    <div className="w-11 h-11 rounded-2xl bg-[#FFF4DB] border border-[#FDE68A] text-[#C2410C] flex items-center justify-center mx-auto">
                       {sourceUrl ? <Link2 className="w-5 h-5" /> : <ImageIcon className="w-5 h-5" />}
                     </div>
                     <p className="text-[11px] font-bold text-[#78350F]">
                       {sourceUrl ? "Linked Document Ready" : "Upload, Camera, or Link"}
                     </p>
                   </div>
+                )}
+
+                {canCropPrimary && (
+                  <button
+                    type="button"
+                    disabled={isScanning || isPreparingCrop}
+                    onClick={handleOpenPrimaryCrop}
+                    title="Crop card thumbnail"
+                    aria-label="Crop card thumbnail"
+                    className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-[#FDE68A] text-[#C2410C] shadow-md flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
+                  >
+                    {isPreparingCrop ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Crop className="w-4 h-4 stroke-[2.2]" />
+                    )}
+                  </button>
                 )}
               </div>
 
@@ -3017,7 +3387,7 @@ export function DocumentFormWizard() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-[#FFFDF8]">
-              {stagedFiles.length > 1 && (
+              {previewSource === "staged" && stagedFiles.length > 1 && (
                 <ScrollFadeRow className="flex items-center gap-1.5 pb-1">
                   {stagedFiles.map((f, idx) => (
                     <button
@@ -3031,7 +3401,30 @@ export function DocumentFormWizard() {
                           : "bg-white text-[#78350F] border-[#FCE8B8]"
                       )}
                     >
-                      {f.role.toUpperCase()} ({idx + 1})
+                      {(DOC_FILE_ROLE_OPTIONS.find((o) => o.value === f.role)?.label || f.role).toUpperCase()} ({idx + 1})
+                    </button>
+                  ))}
+                </ScrollFadeRow>
+              )}
+
+              {previewSource === "existing" && existingFiles.length > 1 && (
+                <ScrollFadeRow className="flex items-center gap-1.5 pb-1">
+                  {existingFiles.map((f, idx) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        setPreviewSelectedIdx(idx);
+                        loadEditPreviewForIdx(idx);
+                      }}
+                      className={cn(
+                        "px-3 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap cursor-pointer",
+                        previewSelectedIdx === idx
+                          ? "bg-[#EA580C] text-white border-[#C2410C]"
+                          : "bg-white text-[#78350F] border-[#FCE8B8]"
+                      )}
+                    >
+                      {(DOC_FILE_ROLE_OPTIONS.find((o) => o.value === f.file_role)?.label || f.file_role).toUpperCase()} ({idx + 1})
                     </button>
                   ))}
                 </ScrollFadeRow>
@@ -3112,27 +3505,7 @@ export function DocumentFormWizard() {
               )}
             </div>
 
-            <div className="px-5 py-3 border-t border-amber-100 bg-white flex items-center justify-between gap-2 shrink-0">
-              {activePreviewStaged && !isPdfDocumentFile(activePreviewStaged.file) ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsPreviewModalOpen(false);
-                    setCropTarget({
-                      id: activePreviewStaged.id,
-                      src: activePreviewStaged.objectUrl,
-                      name: activePreviewStaged.file.name,
-                    });
-                  }}
-                  className="h-9 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[#9A3412] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Crop className="w-3.5 h-3.5" />
-                  <span>Crop Image</span>
-                </button>
-              ) : (
-                <span />
-              )}
-
+            <div className="px-5 py-3 border-t border-amber-100 bg-white flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsPreviewModalOpen(false)}

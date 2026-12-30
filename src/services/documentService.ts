@@ -199,6 +199,30 @@ export const documentService = {
     emitQuickSync(["documents"], { broadcast: true });
   },
 
+  async updateFileRole(
+    docId: number,
+    fileId: number,
+    fileRole: "primary" | "front" | "back" | "supporting"
+  ): Promise<void> {
+    await apiClient.patch(`/documents/${docId}/files/${fileId}`, {
+      file_role: fileRole,
+    });
+    emitQuickSync(["documents"], { broadcast: true });
+  },
+
+  async updateFileThumbnail(
+    docId: number,
+    fileId: number,
+    thumbnailFile: File
+  ): Promise<void> {
+    const form = new FormData();
+    form.append("thumbnail", thumbnailFile);
+    await apiClient.post(`/documents/${docId}/files/${fileId}/thumbnail`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    emitQuickSync(["documents"], { broadcast: true });
+  },
+
   async fetchThumbnailBlob(docId: number, fileId: number): Promise<Blob> {
     const res = await apiClient.get(`/documents/${docId}/files/${fileId}/thumbnail`, {
       responseType: "blob",

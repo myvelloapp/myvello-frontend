@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Cropper, { type Point, type Area } from "react-easy-crop";
-import { X, Check, RotateCw, ZoomIn, ZoomOut } from "@/components/icons/SolarIcons";
+import { RotateCcw } from "lucide-react";
+import { Check, RotateCw } from "@/components/icons/SolarIcons";
 
 interface DocumentCropModalProps {
   imageSrc: string;
   fileName: string;
   onCancel: () => void;
-  onApply: (croppedFile: File) => void;
+  onApply: (croppedFile: File) => void | Promise<void>;
 }
+
+/** Fixed 1.6:1 aspect ratio matching document card & summary capsule thumbnails 1:1. */
+const CARD_THUMBNAIL_ASPECT = 1.6;
 
 async function getCroppedImageFile(
   imageSrc: string,
@@ -20,6 +24,7 @@ async function getCroppedImageFile(
 ): Promise<File> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = reject;
     img.src = imageSrc;
@@ -68,6 +73,14 @@ async function getCroppedImageFile(
   return new File([blob], `${stem}.jpg`, { type: "image/jpeg" });
 }
 
+/**
+ * MarkAsPaid-standard slide-up sheet for cropping document card thumbnails.
+ * Mirrors Flutter's `DocumentCropModal` 1:1:
+ * - Warm `#451A03/45` blurred backdrop (tap outside or press Esc to dismiss)
+ * - `#FFF8EB` tinted sheet with top drag handle & NO `×` close button
+ * - Fixed 1.6:1 card thumbnail crop frame
+ * - Only `Reset` & `Rotate` quick controls + full-width amber gradient `Apply Crop ✓` footer
+ */
 export function DocumentCropModal({
   imageSrc,
   fileName,
@@ -80,16 +93,32 @@ export function DocumentCropModal({
   const [croppedPixels, setCroppedPixels] = useState<Area | null>(null);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) {
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [saving, onCancel]);
+
   const onCropComplete = useCallback((_: Area, croppedAreaPixels: Area) => {
     setCroppedPixels(croppedAreaPixels);
   }, []);
 
+  const handleReset = () => {
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+    setRotation(0);
+  };
+
   const handleConfirm = async () => {
-    if (!croppedPixels) return;
+    if (!croppedPixels || saving) return;
     setSaving(true);
     try {
       const file = await getCroppedImageFile(imageSrc, croppedPixels, rotation, fileName);
-      onApply(file);
+      await onApply(file);
     } finally {
       setSaving(false);
     }
@@ -97,87 +126,111 @@ export function DocumentCropModal({
 
   if (typeof window === "undefined") return null;
 
+  const isModified = crop.x !== 0 || crop.y !== 0 || zoom !== 1 || rotation !== 0;
+
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 select-none">
-      <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs" onClick={onCancel} />
-
-      <div className="relative z-10 w-full h-full sm:h-auto sm:max-w-xl bg-white sm:rounded-[24px] overflow-hidden flex flex-col shadow-2xl">
-        <div className="card-gradient-amber px-4 py-3.5 text-white flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-black">Crop &amp; Straighten Document</h3>
-            <p className="text-[11px] text-amber-100">Trim away WhatsApp/table background cleanly</p>
+    <div
+      className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/45 backdrop-blur-xs transition-opacity animate-popup-backdrop select-none"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) {
+          onCancel();
+        }
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="crop-doc-thumb-title"
+    >
+      <div className="relative w-full max-w-lg bg-[#FFF8EB] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-[#FDE68A] overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh] animate-sheet-up">
+        {/* Clean MarkAsPaid-Standard Header (Drag Handle + Title/Subtitle, No X Button) */}
+        <div className="px-5 sm:px-6 pt-3 sm:pt-5 pb-3.5 shrink-0">
+          <div className="w-10 h-1 bg-[#451A03]/15 rounded-full mx-auto mb-3.5 sm:hidden" />
+          <div className="min-w-0">
+            <h3
+              id="crop-doc-thumb-title"
+              className="text-[20px] sm:text-[22px] font-black tracking-tight text-[#451A03] leading-tight"
+            >
+              Crop Thumbnail
+            </h3>
+            <p className="text-xs text-[#9A6B4C] font-medium mt-0.5 truncate">
+              Frame how this card appears in your vault
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
-        <div className="relative w-full flex-1 min-h-[320px] sm:h-[380px] bg-slate-950">
-          <Cropper
-            image={imageSrc}
-            crop={crop}
-            zoom={zoom}
-            rotation={rotation}
-            aspect={1.586}
-            onCropChange={setCrop}
-            onZoomChange={setZoom}
-            onCropComplete={onCropComplete}
-          />
-        </div>
+        {/* Framed Crop Canvas Card */}
+        <div className="px-4 sm:px-6 pb-4 space-y-3">
+          <div className="relative w-full h-[290px] sm:h-[330px] rounded-[20px] overflow-hidden border border-[#FDE68A] bg-[#1C120B] shadow-[0_6px_22px_-8px_rgba(69,26,3,0.22)]">
+            <Cropper
+              image={imageSrc}
+              crop={crop}
+              zoom={zoom}
+              rotation={rotation}
+              aspect={CARD_THUMBNAIL_ASPECT}
+              minZoom={1}
+              maxZoom={3}
+              showGrid
+              onCropChange={setCrop}
+              onZoomChange={setZoom}
+              onCropComplete={onCropComplete}
+              style={{
+                containerStyle: { background: "#1C120B" },
+                cropAreaStyle: {
+                  border: "2px solid #FFFFFF",
+                  borderRadius: "14px",
+                  boxShadow: "0 0 0 9999px rgba(28, 18, 11, 0.56)",
+                },
+              }}
+            />
+          </div>
 
-        <div className="p-4 bg-white border-t border-amber-100 space-y-3">
-          {/* Zoom & Rotate Controls */}
-          <div className="flex items-center justify-end gap-2">
-            <div className="flex items-center gap-1.5">
+          {/* Minimal Action Row: Only Reset & Rotate */}
+          <div className="flex items-center justify-between gap-2.5">
+            <span className="text-[11px] font-semibold text-[#9A6B4C]">
+              Drag to frame &bull; Original file stays untouched
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(1, Number((z - 0.2).toFixed(2))))}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-700 flex items-center justify-center cursor-pointer"
-                aria-label="Zoom out"
+                disabled={saving || !isModified}
+                onClick={handleReset}
+                className="h-9 px-3 rounded-xl bg-white hover:bg-[#FFF3DC] border border-[#FDE68A] text-[#78350F] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed touch-manipulation"
               >
-                <ZoomOut className="w-4 h-4" />
+                <RotateCcw className="w-3.5 h-3.5 stroke-[2.2]" />
+                <span>Reset</span>
               </button>
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.min(3, Number((z + 0.2).toFixed(2))))}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-700 flex items-center justify-center cursor-pointer"
-                aria-label="Zoom in"
-              >
-                <ZoomIn className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
+                disabled={saving}
                 onClick={() => setRotation((r) => (r + 90) % 360)}
-                className="h-8 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-[#9A3412] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                className="h-9 px-3 rounded-xl bg-white hover:bg-[#FFF3DC] border border-[#FDE68A] text-[#C2410C] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-95 disabled:opacity-50 touch-manipulation"
               >
-                <RotateCw className="w-3.5 h-3.5" />
+                <RotateCw className="w-3.5 h-3.5 stroke-[2.2]" />
                 <span>Rotate</span>
               </button>
             </div>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleConfirm}
-              className="flex-1 h-10 rounded-xl btn-gradient-amber text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Check className="w-4 h-4" />
-              <span>{saving ? "Applying..." : "Apply Crop"}</span>
-            </button>
-          </div>
+        {/* MarkAsPaid-Standard Single Gradient CTA Footer */}
+        <div className="px-4 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white/90 backdrop-blur-md border-t border-amber-100/80 shrink-0">
+          <button
+            type="button"
+            disabled={saving || !croppedPixels}
+            onClick={handleConfirm}
+            className="w-full h-12 min-h-[48px] rounded-2xl btn-gradient-amber text-white text-sm font-extrabold shadow-md shadow-orange-600/25 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 touch-manipulation"
+          >
+            {saving ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>Applying Crop...</span>
+              </>
+            ) : (
+              <>
+                <span>Apply Crop</span>
+                <Check className="w-4 h-4 stroke-[2.8]" />
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>,
