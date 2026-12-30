@@ -5,7 +5,7 @@ import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Clock, AlertTriangle, AlertCircle, Lock } from "lucide-react";
+import { Clock, AlertTriangle, AlertCircle, Lock, Crop } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -17,7 +17,6 @@ import {
   Sparkles,
   Plus,
   Trash2,
-  Crop,
   FileText,
   ExternalLink,
   Loader2,
@@ -311,6 +310,7 @@ export function DocumentFormWizard() {
 
   // Step 2: Auto Updated Data (Document Type + Dynamic Schema Fields)
   const [presetType, setPresetType] = useState<DocumentPresetType>("aadhaar");
+  const [hasSelectedPreset, setHasSelectedPreset] = useState(isEditMode);
   const [category, setCategory] = useState<DocumentCategory>("identity");
   const [title, setTitle] = useState("");
   const [holderName, setHolderName] = useState("");
@@ -626,6 +626,7 @@ export function DocumentFormWizard() {
     (nextPreset: DocumentPresetType, keepExistingTitle = false) => {
       const meta = DOCUMENT_PRESETS[nextPreset];
       setPresetType(nextPreset);
+      setHasSelectedPreset(true);
       setCategory(meta.category);
       setReminderDays(meta.defaultReminderDays);
       if (!keepExistingTitle) {
@@ -818,6 +819,7 @@ export function DocumentFormWizard() {
     setDuplicateDocumentMatch(null);
     setAllowDuplicateAnyway(false);
     if (!isEditMode) {
+      setHasSelectedPreset(false);
       setHasSelectedVault(false);
       setOwnershipType("personal");
       setFamilyId(null);
@@ -1557,7 +1559,7 @@ export function DocumentFormWizard() {
                     )}
                   </div>
 
-                  {/* Floating overhanging top-right Crop circle button (exact mirror of Garage Camera button) */}
+                  {/* Floating overhanging top-right Crop circle button (exact mirror of Flutter LucideIcons.crop & Garage Camera button) */}
                   {canCropPrimary && (
                     <button
                       type="button"
@@ -1565,12 +1567,12 @@ export function DocumentFormWizard() {
                       onClick={handleOpenPrimaryCrop}
                       title="Crop card thumbnail"
                       aria-label="Crop card thumbnail"
-                      className="absolute -top-1.5 -right-1.5 w-6.5 h-6.5 rounded-full bg-white hover:bg-[#FFF8EB] border border-[#FDE68A] text-[#C2410C] shadow-[0_3px_10px_-2px_rgba(69,26,3,0.28)] flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-50 touch-manipulation"
+                      className="absolute -top-1.5 -right-1.5 w-[26px] h-[26px] rounded-full bg-white hover:bg-[#FFF8EB] border border-[#FDE68A] text-[#C2410C] shadow-[0_3px_10px_-2px_rgba(69,26,3,0.28)] flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-50 touch-manipulation"
                     >
                       {isPreparingCrop ? (
                         <Loader2 className="w-3 h-3 animate-spin" />
                       ) : (
-                        <Crop className="w-3.5 h-3.5 stroke-[2.2]" />
+                        <Crop className="w-[13px] h-[13px]" strokeWidth={2.1} />
                       )}
                     </button>
                   )}
@@ -1595,7 +1597,7 @@ export function DocumentFormWizard() {
                       {maskedNumber || "xxxxxx"}
                     </span>
                     <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#FFF8EB] border border-[#FDE68A] text-[10px] font-bold text-[#C2410C] shrink-0">
-                      {presetMeta.shortLabel}
+                      {hasSelectedPreset ? presetMeta.shortLabel : "Document"}
                     </span>
                   </div>
                 </div>
@@ -1610,7 +1612,7 @@ export function DocumentFormWizard() {
                 </span>
               </div>
 
-              <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[#FDE68A]/60 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-[#EA580C] to-[#9A3412] rounded-full transition-all duration-500 ease-out"
                   style={{ width: `${(currentStep / 3) * 100}%` }}
@@ -1646,7 +1648,7 @@ export function DocumentFormWizard() {
                           : "text-right sm:text-left",
                         activeOrDone
                           ? "font-bold text-[#C2410C]"
-                          : "font-medium text-slate-400 hover:text-slate-600"
+                          : "font-medium text-[#9A6B4C]/70 hover:text-[#78350F]"
                       )}
                     >
                       {step.title}
@@ -2225,20 +2227,20 @@ export function DocumentFormWizard() {
                     )}
                   </div>
 
-                  {/* Single Clean Grouped Card with Dynamic Preset-Specific Rows */}
-                  <div className="bg-white rounded-[20px] border border-[#FCE8B8] shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-slate-100">
+                  {/* Single Clean Grouped Card with Dynamic Preset-Specific Rows (Warm Amber Theme matching Garage 1:1) */}
+                  <div className="bg-white rounded-[20px] border border-[#FDE68A] shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-[#FEF3C7]">
                     {/* Row 1: Document Type Selector * */}
                     <div ref={documentTypeMenuRef}>
                       <button
                         type="button"
                         onClick={() => setIsDocumentTypeOpen((prev) => !prev)}
                         className={cn(
-                          "w-full min-h-[54px] px-4 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-amber-50/25 transition-colors",
-                          isDocumentTypeOpen ? "rounded-t-[20px] bg-amber-50/25" : "rounded-t-[20px]"
+                          "w-full min-h-[54px] px-4 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#FFFBF2] transition-colors",
+                          isDocumentTypeOpen ? "rounded-t-[20px] bg-[#FFF8EB]/70" : "rounded-t-[20px]"
                         )}
                       >
                         <div className="min-w-0">
-                          <span className="text-[10.5px] font-bold text-slate-400 block leading-none mb-1">
+                          <span className="text-[10.5px] font-bold text-[#9A6B4C] block leading-none mb-1">
                             Document <span className="text-rose-500">*</span>
                           </span>
                           <div className="flex items-center gap-2 min-w-0">
@@ -2255,7 +2257,7 @@ export function DocumentFormWizard() {
                         <div className="flex items-center gap-2 shrink-0">
                           <ChevronDown
                             className={cn(
-                              "w-4 h-4 text-slate-400 transition-transform",
+                              "w-4 h-4 text-[#9A6B4C] transition-transform",
                               isDocumentTypeOpen && "rotate-180 text-[#EA580C]"
                             )}
                           />
@@ -2263,7 +2265,7 @@ export function DocumentFormWizard() {
                       </button>
 
                       {isDocumentTypeOpen && (
-                        <div className="p-2.5 border-t border-slate-100 bg-[#FFFDF8] flex flex-wrap gap-1.5 animate-in fade-in duration-150">
+                        <div className="p-2.5 border-t border-[#FEF3C7] bg-[#FFFBF2] flex flex-wrap gap-1.5 animate-in fade-in duration-150">
                           {DOCUMENT_PRESET_LIST.map((p) => {
                             const selected = presetType === p.key;
                             return (
@@ -2278,7 +2280,7 @@ export function DocumentFormWizard() {
                                   "shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs border inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95 touch-manipulation",
                                   selected
                                     ? "bg-[#EA580C] text-white border-[#EA580C] font-bold shadow-2xs"
-                                    : "bg-white border-amber-200/80 text-[#78350F] font-semibold hover:border-orange-300 hover:bg-amber-50"
+                                    : "bg-white border-[#FDE68A] text-[#78350F] font-semibold hover:border-orange-300 hover:bg-[#FFF8EB]"
                                 )}
                               >
                                 <PresetGlyph presetType={p.key} className="w-3.5 h-3.5" />
@@ -2296,7 +2298,7 @@ export function DocumentFormWizard() {
                         <div className="flex-1 min-w-0">
                           <label
                             htmlFor="doc-title-input"
-                            className="text-[10.5px] font-bold text-slate-400 block leading-none mb-1"
+                            className="text-[10.5px] font-bold text-[#9A6B4C] block leading-none mb-1"
                           >
                             Document Title <span className="text-rose-500">*</span>
                           </label>
@@ -2311,7 +2313,7 @@ export function DocumentFormWizard() {
                             }}
                             placeholder={`e.g. ${presetMeta.label}`}
                             className={cn(
-                              "w-full bg-transparent border-0 p-0 text-[14px] sm:text-sm font-bold placeholder:font-medium placeholder:text-slate-400 focus:outline-none select-text",
+                              "w-full bg-transparent border-0 p-0 text-[14px] sm:text-sm font-bold placeholder:font-medium placeholder:text-[#9A6B4C]/55 focus:outline-none select-text",
                               errors.title ? "text-rose-900" : "text-[#451A03]"
                             )}
                           />
@@ -2334,7 +2336,7 @@ export function DocumentFormWizard() {
                           }}
                           title="Auto-fill title"
                           aria-label="Auto-fill document title"
-                          className="w-8 h-8 rounded-full hover:bg-amber-50 text-slate-500 hover:text-[#EA580C] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                          className="w-8 h-8 rounded-full hover:bg-[#FFF8EB] text-[#9A6B4C]/70 hover:text-[#EA580C] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                         >
                           <RefreshCw className="w-4 h-4" />
                         </button>
@@ -2389,7 +2391,7 @@ export function DocumentFormWizard() {
                             <div className="flex-1 min-w-0">
                               <label
                                 htmlFor={`doc-field-${field.key}`}
-                                className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1.5 leading-none mb-1"
+                                className="text-[10.5px] font-bold text-[#9A6B4C] flex items-center gap-1.5 leading-none mb-1"
                               >
                                 <span>
                                   {field.label}
@@ -2403,7 +2405,7 @@ export function DocumentFormWizard() {
                                 onChange={(e) => setFieldValue(field, e.target.value)}
                                 placeholder={field.placeholder}
                                 className={cn(
-                                  "w-full bg-transparent border-0 py-0.5 px-0 text-[14px] sm:text-sm font-bold leading-snug placeholder:font-medium placeholder:text-slate-400 focus:outline-none select-text",
+                                  "w-full bg-transparent border-0 py-0.5 px-0 text-[14px] sm:text-sm font-bold leading-snug placeholder:font-medium placeholder:text-[#9A6B4C]/55 focus:outline-none select-text",
                                   field.target === "document_number" && "font-mono",
                                   hasError ? "text-rose-900" : "text-[#451A03]"
                                 )}
@@ -2429,8 +2431,8 @@ export function DocumentFormWizard() {
                               className={cn(
                                 "w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0",
                                 autoVal
-                                  ? "text-[#EA580C] hover:bg-amber-50"
-                                  : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+                                  ? "text-[#EA580C] hover:bg-[#FFF8EB]"
+                                  : "text-[#9A6B4C]/55 hover:bg-[#FFF8EB] hover:text-[#C2410C]"
                               )}
                             >
                               <RefreshCw className="w-4 h-4" />
@@ -2451,16 +2453,16 @@ export function DocumentFormWizard() {
 
                     {/* Extra / Detected Certificate Key-Value Fields (2-row borderless sub-card matching Step 3 & Flutter 1:1) */}
                     {extraFields.length > 0 && (
-                      <div className="px-4 py-3 space-y-2.5 bg-[#FFFDF8]">
+                      <div className="px-4 py-3 space-y-2.5 bg-[#FFFBF2]/55">
                         {extraFields.map((extra, idx) => (
                           <div
                             key={extra.key || idx}
-                            className="rounded-2xl border border-amber-200/80 bg-white divide-y divide-amber-100 transition-colors focus-within:border-[#EA580C]/50"
+                            className="rounded-2xl border border-[#FDE68A] bg-white divide-y divide-[#FEF3C7] transition-colors focus-within:border-[#EA580C]/50"
                           >
                             {/* Row 1: Field Name + Trash Action */}
                             <div className="px-3.5 py-2 flex items-center gap-2">
                               <div className="flex-1 min-w-0">
-                                <span className="text-[10px] font-bold text-[#9A3412]/75 block leading-none mb-1">
+                                <span className="text-[10px] font-bold text-[#9A6B4C] block leading-none mb-1">
                                   Field Name
                                 </span>
                                 <input
@@ -2475,7 +2477,7 @@ export function DocumentFormWizard() {
                                     );
                                   }}
                                   placeholder="e.g. Ward / Zone"
-                                  className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#78350F] placeholder:font-medium placeholder:text-slate-400 focus:outline-none select-text"
+                                  className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#451A03] placeholder:font-medium placeholder:text-[#9A6B4C]/55 focus:outline-none select-text"
                                 />
                               </div>
                               <button
@@ -2483,7 +2485,7 @@ export function DocumentFormWizard() {
                                 onClick={() =>
                                   setExtraFields((prev) => prev.filter((_, i) => i !== idx))
                                 }
-                                className="h-8 w-8 rounded-xl bg-[#FFFDF8] hover:bg-rose-50 border border-amber-200/70 hover:border-rose-200 text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                                className="h-8 w-8 rounded-xl bg-[#FFFDF8] hover:bg-rose-50 border border-[#FDE68A] hover:border-rose-200 text-[#9A6B4C] hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                                 aria-label="Remove custom field"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2492,7 +2494,7 @@ export function DocumentFormWizard() {
 
                             {/* Row 2: Field Value */}
                             <div className="px-3.5 py-2">
-                              <span className="text-[10px] font-bold text-slate-400 block leading-none mb-1">
+                              <span className="text-[10px] font-bold text-[#9A6B4C] block leading-none mb-1">
                                 Field Value
                               </span>
                               <input
@@ -2505,7 +2507,7 @@ export function DocumentFormWizard() {
                                   );
                                 }}
                                 placeholder="Enter value"
-                                className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#451A03] placeholder:font-medium placeholder:text-slate-400 focus:outline-none select-text"
+                                className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#451A03] placeholder:font-medium placeholder:text-[#9A6B4C]/55 focus:outline-none select-text"
                               />
                             </div>
                           </div>
@@ -2513,7 +2515,7 @@ export function DocumentFormWizard() {
                       </div>
                     )}
 
-                    {/* Footer: Toggle Empty Schema Fields & Add Custom Field */}
+                    {/* Footer: Toggle Empty Schema Fields & Add Custom Field (Exact Garage 1:1 in Warm Amber) */}
                     {(() => {
                       const emptyCount =
                         detectionResult && !isEditMode
@@ -2525,30 +2527,36 @@ export function DocumentFormWizard() {
                             ).length
                           : 0;
                       return (
-                        <div className="px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-[11px] font-medium text-slate-400">
+                        <div className="px-4 py-3 bg-[#FFF8EB]/55 rounded-b-[20px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                          <span className="text-[11px] font-semibold text-[#9A6B4C]">
                             {emptyCount > 0 && !showAllSchemaFields
                               ? `${emptyCount} empty optional ${emptyCount === 1 ? "field" : "fields"} hidden`
                               : "Need another detail from this certificate?"}
                           </span>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2">
                             {emptyCount > 0 && (
                               <button
                                 type="button"
                                 onClick={() => setShowAllSchemaFields((prev) => !prev)}
-                                className="h-7 px-2.5 rounded-xl bg-white hover:bg-amber-50/70 border border-slate-200 text-slate-600 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95"
+                                className="h-8 px-3 rounded-xl bg-white hover:bg-[#FFF4DB]/70 border border-[#FDE68A] text-[#78350F] text-xs font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-colors"
                               >
                                 <span>
                                   {showAllSchemaFields ? "Hide empty" : `Show ${emptyCount} more`}
                                 </span>
+                                <ChevronDown
+                                  className={cn(
+                                    "w-3 h-3 transition-transform",
+                                    showAllSchemaFields && "rotate-180"
+                                  )}
+                                />
                               </button>
                             )}
                             <button
                               type="button"
                               onClick={handleAddExtraField}
-                              className="h-7 px-3 rounded-xl bg-[#FFF4DB] hover:bg-[#FDEAC4] border border-[#F6D794] text-[#9A3412] text-[11px] font-black inline-flex items-center gap-1 cursor-pointer active:scale-95"
+                              className="h-8 px-3 rounded-xl bg-[#FFF4DB] hover:bg-[#FDEAC4] border border-[#F6D794] text-[#9A3412] text-xs font-black inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-colors"
                             >
-                              <Plus className="w-3 h-3" />
+                              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                               <span>Add Field</span>
                             </button>
                           </div>
@@ -2566,7 +2574,7 @@ export function DocumentFormWizard() {
                   <div className="space-y-2 animate-emi-loan-in">
                     <h2 className="text-[15px] font-black text-[#451A03]">Date &amp; Progress</h2>
 
-                    <div className="bg-white rounded-[20px] border border-[#FCE8B8] shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#FDE68A] shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-[#FEF3C7]">
                       {/* Row 1: Expiry Date */}
                       <div>
                         <CustomDatePicker
@@ -2687,8 +2695,8 @@ export function DocumentFormWizard() {
 
                     <div
                       className={cn(
-                        "bg-white rounded-[20px] border shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-slate-100",
-                        errors.vault ? "border-rose-300" : "border-[#FCE8B8]"
+                        "bg-white rounded-[20px] border shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-[#FEF3C7]",
+                        errors.vault ? "border-rose-300" : "border-[#FDE68A]"
                       )}
                     >
                       <button
@@ -2998,7 +3006,7 @@ export function DocumentFormWizard() {
                       Automated Reminder Alerts
                     </h2>
 
-                    <div className="bg-white rounded-[20px] border border-[#FCE8B8] shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#FDE68A] shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-[#FEF3C7]">
                       {/* Row 1: 8 Compact Cadence Checkboxes (2x4 grid matching Image 3) */}
                       <div className="px-3.5 py-3.5 grid grid-cols-4 gap-x-1.5 gap-y-2.5">
                         {REMINDER_DAY_OPTIONS.map((opt) => {
@@ -3268,7 +3276,7 @@ export function DocumentFormWizard() {
                     {isPreparingCrop ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Crop className="w-4 h-4 stroke-[2.2]" />
+                      <Crop className="w-3.5 h-3.5" strokeWidth={2.1} />
                     )}
                   </button>
                 )}

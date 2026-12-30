@@ -466,6 +466,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                 : "bg-emerald-50/25"
               : isMaroon
               ? "hover:bg-[#FDF6F7]"
+              : isAmber
+              ? "hover:bg-[#FFFBF2]"
               : "hover:bg-slate-50/50",
             disabled && "opacity-50 cursor-not-allowed"
           )}
@@ -474,7 +476,11 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
             <span
               className={cn(
                 "text-[10.5px] font-bold flex items-center gap-1.5 leading-none mb-1 truncate",
-                isMaroon ? "text-[#8F5A66]" : "text-slate-400"
+                isMaroon
+                  ? "text-[#8F5A66]"
+                  : isAmber
+                  ? "text-[#9A6B4C]"
+                  : "text-slate-400"
               )}
             >
               <span className="truncate">
@@ -502,7 +508,11 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               <span
                 className={cn(
                   "text-[14px] sm:text-sm font-medium block leading-snug",
-                  isMaroon ? "text-[#8F5A66]/60" : "text-slate-400"
+                  isMaroon
+                    ? "text-[#8F5A66]/60"
+                    : isAmber
+                    ? "text-[#9A6B4C]/60"
+                    : "text-slate-400"
                 )}
               >
                 {placeholder}
@@ -519,6 +529,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                   "p-1 rounded-md transition-colors cursor-pointer",
                   isMaroon
                     ? "hover:bg-[#FCEEF1] text-[#8F5A66] hover:text-[#4A0D1D]"
+                    : isAmber
+                    ? "hover:bg-[#FFF3DC] text-[#9A6B4C] hover:text-[#451A03]"
                     : "hover:bg-slate-100 text-slate-400 hover:text-slate-600"
                 )}
                 title="Clear date"
@@ -546,6 +558,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                       : "text-emerald-700"
                     : isMaroon
                     ? "text-[#8F5A66]/65"
+                    : isAmber
+                    ? "text-[#9A6B4C]/70"
                     : "text-slate-400"
                 )}
               />
@@ -577,6 +591,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                 : "bg-emerald-50/25"
               : isMaroon
               ? "hover:bg-[#FDF6F7]"
+              : isAmber
+              ? "hover:bg-[#FFFBF2]"
               : "hover:bg-slate-50/50",
             disabled && "opacity-50 cursor-not-allowed"
           )}
@@ -612,6 +628,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                 "text-[13px] sm:text-sm truncate",
                 isMaroon
                   ? "font-semibold text-[#6B0F2B]"
+                  : isAmber
+                  ? "font-semibold text-[#7C2D12]"
                   : "font-medium text-slate-500"
               )}
             >
@@ -640,7 +658,11 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               <span
                 className={cn(
                   "text-xs font-medium",
-                  isMaroon ? "text-[#8F5A66]/65" : "text-slate-400"
+                  isMaroon
+                    ? "text-[#8F5A66]/65"
+                    : isAmber
+                    ? "text-[#9A6B4C]/65"
+                    : "text-slate-400"
                 )}
               >
                 {placeholder}
@@ -654,6 +676,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                   "p-1 rounded-md transition-colors cursor-pointer",
                   isMaroon
                     ? "hover:bg-[#FCEEF1] text-[#8F5A66] hover:text-[#4A0D1D]"
+                    : isAmber
+                    ? "hover:bg-[#FFF3DC] text-[#9A6B4C] hover:text-[#451A03]"
                     : "hover:bg-slate-100 text-slate-400 hover:text-slate-600"
                 )}
                 title="Clear date"
