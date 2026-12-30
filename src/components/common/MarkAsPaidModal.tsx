@@ -11,13 +11,13 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import {
   X,
-  CheckCircle2,
   Hash,
   User,
   Check,
   ChevronDown,
   AlertCircle,
 } from "@/components/icons/SolarIcons";
+import { MyVelloSuccessOverlay } from "@/components/common/MyVelloSuccessOverlay";
 import { formatCurrency, formatDate, getCurrencySymbol } from "@/lib/formatters";
 import { getCategoryVisualTheme, PAYMENT_METHOD_OPTIONS } from "@/lib/categoryConfig";
 import { useAuth } from "@/modules/authentication/AuthContext";
@@ -240,17 +240,6 @@ function MarkAsPaidSheetBody({
       }
 
       setIsDone(true);
-      setTimeout(() => {
-        onSuccess({
-          emiId: target.loanId,
-          amount: Number(paymentAmount),
-          date: paymentDate || getLocalTodayIso(),
-          method: paymentMethod,
-          reference: reference.trim(),
-          paidByUserId: paidByUserId || undefined,
-        });
-        onClose();
-      }, 1850);
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { message?: string } } };
       setErrorMessage(
@@ -263,12 +252,15 @@ function MarkAsPaidSheetBody({
   };
 
   if (isDone) {
-    const sparkAngles = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        onClick={() => {
+      <MyVelloSuccessOverlay
+        theme="emerald"
+        headline={formatCurrency(Number(paymentAmount) || 0, target.currency)}
+        subtitle="Payment Recorded!"
+        caption={target.loanName}
+        tabularHeadline
+        durationMs={1900}
+        onComplete={() => {
           onSuccess({
             emiId: target.loanId,
             amount: Number(paymentAmount),
@@ -279,102 +271,7 @@ function MarkAsPaidSheetBody({
           });
           onClose();
         }}
-        className="fixed inset-0 z-[140] flex flex-col items-center justify-center px-8 text-center text-white select-none cursor-pointer animate-in fade-in duration-200"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 48%, #22C55E 0%, #059669 48%, #024B27 100%)",
-        }}
-      >
-        <div className="flex flex-col items-center justify-center w-full max-w-xs">
-          {/* Compact centered checkmark emblem; bursts overflow without adding gap */}
-          <div className="relative w-[104px] h-[104px] flex items-center justify-center overflow-visible mb-4">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute w-28 h-28 rounded-full bg-[#86EFAC]/30 blur-2xl"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute w-36 h-36 rounded-full border-2 border-white/45 animate-pay-ripple"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute w-36 h-36 rounded-full bg-white/15 animate-pay-ripple-delayed"
-            />
-
-            {/* 12 Radial Gold / White / Mint Sparkles */}
-            {sparkAngles.map((deg, idx) => (
-              <span
-                key={deg}
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-                style={{ transform: `rotate(${deg}deg)` }}
-              >
-                <span
-                  className={cn(
-                    "block animate-pay-spark rounded-full",
-                    idx % 2 === 0 ? "w-[3px] h-3" : "w-1.5 h-1.5",
-                    idx % 3 === 0
-                      ? "bg-[#FDE68A]"
-                      : idx % 3 === 1
-                      ? "bg-white"
-                      : "bg-[#BBF7D0]"
-                  )}
-                />
-              </span>
-            ))}
-
-            {/* Self-drawing outer white halo ring */}
-            <svg
-              viewBox="0 0 104 104"
-              className="pointer-events-none absolute w-[104px] h-[104px] -rotate-90"
-              fill="none"
-              aria-hidden="true"
-            >
-              <circle
-                cx="52"
-                cy="52"
-                r="49"
-                stroke="rgba(255,255,255,0.88)"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                className="animate-pay-ring"
-              />
-            </svg>
-
-            {/* Elastic white check disk */}
-            <div className="relative w-[84px] h-[84px] rounded-full bg-white shadow-[0_14px_34px_-6px_rgba(2,54,27,0.45)] flex items-center justify-center animate-pay-pop">
-              <svg
-                viewBox="0 0 64 64"
-                className="w-11 h-11"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M17 33L27.5 43.5L47.5 22.5"
-                  stroke="#059669"
-                  strokeWidth="6.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="animate-pay-check"
-                />
-              </svg>
-            </div>
-          </div>
-
-          <div className="animate-pay-rise space-y-1">
-            <p className="text-[30px] font-black tabular-nums tracking-tight leading-none">
-              {formatCurrency(Number(paymentAmount) || 0, target.currency)}
-            </p>
-            <h3 className="text-[17px] font-extrabold tracking-tight leading-tight">
-              Payment Recorded!
-            </h3>
-          </div>
-
-          <p className="animate-pay-meta text-[12.5px] font-semibold text-white/85 max-w-xs mx-auto mt-1 leading-snug">
-            {target.loanName}
-          </p>
-        </div>
-      </div>
+      />
     );
   }
 
@@ -421,21 +318,6 @@ function MarkAsPaidSheetBody({
           </div>
         </div>
 
-        {isDone ? (
-          <div className="px-4 sm:px-6 pb-8 pt-2">
-            <div className="bg-white rounded-[22px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] p-8 text-center space-y-3.5">
-              <div className="w-14 h-14 bg-[#E7F8EE] border border-[#BDEBD0] text-[#1C9E30] rounded-2xl flex items-center justify-center mx-auto shadow-2xs">
-                <CheckCircle2 className="w-8 h-8 stroke-[2.2]" />
-              </div>
-              <h4 className="text-lg font-black text-[#02361B] tracking-tight">
-                Payment Recorded!
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                Schedule updated, outstanding principal recalculated, and entry saved to Payment History.
-              </p>
-            </div>
-          </div>
-        ) : (
           <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
             {/* Scrollable Body with Grouped White Cards */}
             <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-5 space-y-4">
@@ -743,7 +625,6 @@ function MarkAsPaidSheetBody({
               </button>
             </div>
           </form>
-        )}
       </div>
     </div>
   );

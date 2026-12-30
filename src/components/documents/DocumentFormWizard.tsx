@@ -34,6 +34,7 @@ import { NewDocumentSkeleton } from "@/components/documents/NewDocumentSkeleton"
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { ReminderTimePickerPanel } from "@/components/common/ReminderTimePickerPanel";
+import { MyVelloSuccessOverlay } from "@/components/common/MyVelloSuccessOverlay";
 import { CreateGroupModal } from "@/components/groups/CreateJoinGroupModals";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
@@ -246,6 +247,12 @@ export function DocumentFormWizard() {
   const isLoadingEdit = Boolean(isEditMode && editId && loadedEditId !== editId);
   const [editLoadError, setEditLoadError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successOverlay, setSuccessOverlay] = useState<{
+    title: string;
+    masked: string;
+    isEdit: boolean;
+    redirectTo: string;
+  } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [allowDuplicateAnyway, setAllowDuplicateAnyway] = useState(false);
@@ -1089,8 +1096,14 @@ export function DocumentFormWizard() {
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("myvello:refresh_documents"));
         }
-        showToast("Document updated & encrypted!");
-        router.replace(`/documents/${editId}`);
+        setSuccessOverlay({
+          title: title.trim() || DOCUMENT_PRESETS[presetType].label,
+          masked: documentNumber.trim()
+            ? maskDocumentNumber(documentNumber.trim())
+            : "",
+          isEdit: true,
+          redirectTo: `/documents/${editId}`,
+        });
       } else {
         await documentService.createDocument({
           ownership_type: ownershipType,
@@ -1133,8 +1146,14 @@ export function DocumentFormWizard() {
           window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
         }
 
-        showToast("Encrypted & saved to your vault!");
-        router.replace("/documents");
+        setSuccessOverlay({
+          title: title.trim() || DOCUMENT_PRESETS[presetType].label,
+          masked: documentNumber.trim()
+            ? maskDocumentNumber(documentNumber.trim())
+            : "",
+          isEdit: false,
+          redirectTo: "/documents",
+        });
       }
     } catch (err: unknown) {
       const eObj = err as { response?: { data?: { message?: string } } };
@@ -3169,6 +3188,25 @@ export function DocumentFormWizard() {
               clearError("vault");
               setIsShareMenuOpen(false);
             }
+          }}
+        />
+      )}
+      {/* Unified Refined Amber Success Overlay */}
+      {successOverlay && (
+        <MyVelloSuccessOverlay
+          theme="amber"
+          headline={
+            successOverlay.isEdit
+              ? "Document Updated!"
+              : "Document Encrypted!"
+          }
+          subtitle={successOverlay.title}
+          caption={successOverlay.masked}
+          durationMs={1900}
+          onComplete={() => {
+            const target = successOverlay.redirectTo;
+            setSuccessOverlay(null);
+            router.replace(target);
           }}
         />
       )}

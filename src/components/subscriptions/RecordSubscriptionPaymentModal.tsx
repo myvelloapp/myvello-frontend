@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { X, CheckCircle2, Hash, Check, AlertCircle, ChevronDown } from "@/components/icons/SolarIcons";
+import { X, Hash, Check, AlertCircle, ChevronDown } from "@/components/icons/SolarIcons";
+import { MyVelloSuccessOverlay } from "@/components/common/MyVelloSuccessOverlay";
 import { subscriptionService } from "@/services/subscriptionService";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
@@ -183,10 +184,6 @@ function MarkSubscriptionPaidSheetBody({
       }
 
       setIsDone(true);
-      setTimeout(() => {
-        onSuccess();
-        onClose();
-      }, 900);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data
@@ -196,6 +193,28 @@ function MarkSubscriptionPaidSheetBody({
       setIsSubmitting(false);
     }
   };
+
+  if (isDone) {
+    const nextDateFormatted = formatSubscriptionDate(
+      resolvedNextDue || schedulePreview.fromPaymentIso
+    );
+    return (
+      <MyVelloSuccessOverlay
+        theme="violet"
+        headline={formatCurrency(Number(amount) || subscription.amount, currency)}
+        subtitle={
+          isReactivating ? "Subscription Reactivated!" : "Payment Recorded!"
+        }
+        caption={`${subscription.name} · Next: ${nextDateFormatted}`}
+        tabularHeadline
+        durationMs={1900}
+        onComplete={() => {
+          onSuccess();
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
     <div
@@ -250,25 +269,6 @@ function MarkSubscriptionPaidSheetBody({
           </div>
         </div>
 
-        {isDone ? (
-          <div className="px-4 sm:px-6 pb-8 pt-2">
-            <div className="bg-white rounded-[22px] border border-violet-100/80 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)] p-8 text-center space-y-3.5">
-              <div className="w-14 h-14 bg-[#EFEAFE] border border-[#DDD6FE] text-[#6D28D9] rounded-2xl flex items-center justify-center mx-auto shadow-2xs">
-                <CheckCircle2 className="w-8 h-8 stroke-[2.2]" />
-              </div>
-              <h4 className="text-lg font-black text-[#1E1042] tracking-tight">
-                {isReactivating ? "Subscription Reactivated!" : "Payment Recorded!"}
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto leading-relaxed">
-                Next renewal is set to{" "}
-                <span className="font-bold text-[#6D28D9]">
-                  {formatSubscriptionDate(resolvedNextDue || schedulePreview.fromPaymentIso)}
-                </span>
-                .
-              </p>
-            </div>
-          </div>
-        ) : (
           <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
             <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-5 space-y-4">
               {/* Brand Summary Card */}
@@ -599,7 +599,6 @@ function MarkSubscriptionPaidSheetBody({
               </button>
             </div>
           </form>
-        )}
       </div>
     </div>
   );
