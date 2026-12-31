@@ -78,10 +78,10 @@ export const SUBSCRIPTION_CATALOG: SubscriptionCatalogItem[] = [
     categorySlug: "productivity",
     keywords: ["myvello", "myvello pro", "myvello ultra", "vello", "wallet"],
     plans: [
-      { label: "Pro Monthly", amount: 99, cycle: "monthly" },
-      { label: "Pro Annual", amount: 899, cycle: "yearly" },
-      { label: "Ultra Monthly", amount: 199, cycle: "monthly" },
-      { label: "Ultra Annual", amount: 1799, cycle: "yearly" },
+      { label: "Pro Monthly", amount: 69, cycle: "monthly" },
+      { label: "Pro Yearly", amount: 599, cycle: "yearly" },
+      { label: "Ultra Monthly", amount: 149, cycle: "monthly" },
+      { label: "Ultra Yearly", amount: 1199, cycle: "yearly" },
     ],
   },
   {
