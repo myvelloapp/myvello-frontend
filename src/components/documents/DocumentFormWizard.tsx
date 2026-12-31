@@ -2592,7 +2592,7 @@ export function DocumentFormWizard() {
                         {detectionResult?.extractedExpiryDate &&
                           expiryDate !== detectionResult.extractedExpiryDate && (
                             <div className="px-4 pb-2.5 flex items-center justify-between text-[11px]">
-                              <span className="text-slate-500 font-medium">
+                              <span className="text-[#9A6B4C] font-medium">
                                 Detected from document:{" "}
                                 <strong className="text-[#9A3412]">
                                   {formatDocumentDate(detectionResult.extractedExpiryDate)}
@@ -2613,7 +2613,7 @@ export function DocumentFormWizard() {
                       {/* Row 2: Extra Milestone Dates (Optional) */}
                       <div className="px-4 py-3 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[13px] sm:text-sm font-medium text-slate-600">
+                          <span className="text-[13px] sm:text-sm font-semibold text-[#7C2D12]">
                             Extra Milestone Dates (Optional)
                           </span>
                           <button
@@ -2629,12 +2629,12 @@ export function DocumentFormWizard() {
                         {customDates.map((cd, idx) => (
                           <div
                             key={cd.id}
-                            className="rounded-2xl border border-amber-200/80 bg-[#FFFDF8] divide-y divide-amber-100 transition-colors focus-within:border-[#EA580C]/50"
+                            className="rounded-2xl border border-[#FDE68A] bg-[#FFFBF2]/70 divide-y divide-[#FEF3C7] transition-colors focus-within:border-[#EA580C]/50"
                           >
                             {/* Row 1: Borderless Milestone Label + Trash Action */}
                             <div className="px-3.5 py-2 flex items-center gap-2">
                               <div className="flex-1 min-w-0">
-                                <span className="text-[10px] font-bold text-[#9A3412]/75 block leading-none mb-1">
+                                <span className="text-[10px] font-bold text-[#9A6B4C] block leading-none mb-1">
                                   Milestone Name
                                 </span>
                                 <input
@@ -2649,7 +2649,7 @@ export function DocumentFormWizard() {
                                     );
                                   }}
                                   placeholder="e.g. Biometric Update, Renewal Check"
-                                  className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#451A03] placeholder:font-medium placeholder:text-slate-400 focus:outline-none select-text"
+                                  className="w-full bg-transparent border-0 p-0 text-[13px] font-bold text-[#451A03] placeholder:font-medium placeholder:text-[#9A6B4C]/55 focus:outline-none select-text"
                                 />
                               </div>
                               <button
@@ -2657,7 +2657,7 @@ export function DocumentFormWizard() {
                                 onClick={() =>
                                   setCustomDates((prev) => prev.filter((_, i) => i !== idx))
                                 }
-                                className="h-8 w-8 rounded-xl bg-white/90 hover:bg-rose-50 border border-amber-200/70 hover:border-rose-200 text-slate-400 hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                                className="h-8 w-8 rounded-xl bg-white/90 hover:bg-rose-50 border border-[#FDE68A] hover:border-rose-200 text-[#9A6B4C] hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                                 aria-label="Remove milestone date"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2708,19 +2708,19 @@ export function DocumentFormWizard() {
                           })
                         }
                         className={cn(
-                          "w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-amber-50/25 transition-colors",
+                          "w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#FFFBF2] transition-colors",
                           isShareMenuOpen ? "rounded-t-[20px]" : "rounded-[20px]"
                         )}
                       >
                         {!hasSelectedVault ? (
                           <>
-                            <span className="text-[13.5px] sm:text-sm font-medium text-slate-500">
+                            <span className="text-[13.5px] sm:text-sm font-semibold text-[#7C2D12]">
                               Select Private or groups
                               <span className="text-rose-500 font-bold ml-1">*</span>
                             </span>
                             <ChevronDown
                               className={cn(
-                                "w-4 h-4 text-slate-400 transition-transform shrink-0",
+                                "w-4 h-4 text-[#9A6B4C] transition-transform shrink-0",
                                 isShareMenuOpen && "rotate-180 text-[#EA580C]"
                               )}
                             />
@@ -2731,7 +2731,7 @@ export function DocumentFormWizard() {
                               <span className="text-[13.5px] sm:text-sm font-bold text-[#451A03] block truncate">
                                 Personal Vault
                               </span>
-                              <span className="text-[10.5px] text-slate-400 block">
+                              <span className="text-[10.5px] font-medium text-[#9A6B4C] block">
                                 Private &bull; Only you
                               </span>
                             </div>
@@ -2739,7 +2739,7 @@ export function DocumentFormWizard() {
                               <MemberAvatarStack type="personal" size="sm" theme="amber" />
                               <ChevronDown
                                 className={cn(
-                                  "w-4 h-4 text-slate-400 transition-transform",
+                                  "w-4 h-4 text-[#9A6B4C] transition-transform",
                                   isShareMenuOpen && "rotate-180 text-[#EA580C]"
                                 )}
                               />
@@ -2751,7 +2751,7 @@ export function DocumentFormWizard() {
                               <span className="text-[13.5px] sm:text-sm font-bold text-[#451A03] block truncate">
                                 {selectedFamily?.name || "Group Vault"}
                               </span>
-                              <span className="text-[10.5px] text-slate-400 block">
+                              <span className="text-[10.5px] font-medium text-[#9A6B4C] block">
                                 Group Vault &bull; {selectedFamily?.members_count || 1}{" "}
                                 {(selectedFamily?.members_count || 1) === 1 ? "Member" : "Members"}
                               </span>
@@ -2766,7 +2766,7 @@ export function DocumentFormWizard() {
                               />
                               <ChevronDown
                                 className={cn(
-                                  "w-4 h-4 text-slate-400 transition-transform",
+                                  "w-4 h-4 text-[#9A6B4C] transition-transform",
                                   isShareMenuOpen && "rotate-180 text-[#EA580C]"
                                 )}
                               />
@@ -2776,7 +2776,7 @@ export function DocumentFormWizard() {
                       </button>
 
                       {isShareMenuOpen && (
-                        <div className="p-2 space-y-1 bg-slate-50/50 rounded-b-[20px] animate-in fade-in duration-150">
+                        <div className="p-2 space-y-1 bg-[#FFFBF2] rounded-b-[20px] animate-in fade-in duration-150">
                           {(() => {
                             const isPersonalSelected =
                               hasSelectedVault && ownershipType === "personal";
@@ -2791,17 +2791,17 @@ export function DocumentFormWizard() {
                                   setIsShareMenuOpen(false);
                                 }}
                                 className={cn(
-                                  "w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer touch-manipulation",
+                                  "w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer touch-manipulation border",
                                   isPersonalSelected
-                                    ? "bg-amber-50 text-[#451A03] font-bold border border-amber-200/90"
-                                    : "hover:bg-white text-slate-700"
+                                    ? "bg-[#FFF4DB]/85 text-[#451A03] font-bold border-[#FDE68A]"
+                                    : "border-transparent hover:bg-white text-[#7C2D12]"
                                 )}
                               >
                                 <div className="min-w-0">
                                   <span className="text-xs font-bold text-[#451A03] block truncate">
                                     Personal Vault
                                   </span>
-                                  <span className="text-[10.5px] font-medium text-slate-400 block">
+                                  <span className="text-[10.5px] font-medium text-[#9A6B4C] block">
                                     Private &bull; Only you
                                   </span>
                                 </div>
@@ -2832,17 +2832,17 @@ export function DocumentFormWizard() {
                                   setIsShareMenuOpen(false);
                                 }}
                                 className={cn(
-                                  "w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer touch-manipulation",
+                                  "w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer touch-manipulation border",
                                   isSelected
-                                    ? "bg-amber-50 text-[#451A03] font-bold border border-amber-200/90"
-                                    : "hover:bg-white text-slate-700"
+                                    ? "bg-[#FFF4DB]/85 text-[#451A03] font-bold border-[#FDE68A]"
+                                    : "border-transparent hover:bg-white text-[#7C2D12]"
                                 )}
                               >
                                 <div className="min-w-0">
                                   <span className="text-xs font-bold text-[#451A03] block truncate">
                                     {fam.name}
                                   </span>
-                                  <span className="text-[10.5px] font-medium text-slate-400 block">
+                                  <span className="text-[10.5px] font-medium text-[#9A6B4C] block">
                                     Group Vault &bull; {fam.members_count || 1}{" "}
                                     {(fam.members_count || 1) === 1 ? "Member" : "Members"}
                                   </span>
@@ -2864,7 +2864,7 @@ export function DocumentFormWizard() {
                           })}
 
                           {otherOwnedFamilies.length > 0 && (
-                            <div className="pt-1 mt-1 border-t border-slate-100/90">
+                            <div className="pt-1 mt-1 border-t border-[#FEF3C7]">
                               <button
                                 type="button"
                                 onClick={() => setShowOtherGroups((prev) => !prev)}
@@ -2872,10 +2872,10 @@ export function DocumentFormWizard() {
                                 className="w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-white transition-colors cursor-pointer touch-manipulation"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="text-[11px] font-bold text-slate-600 truncate">
+                                  <span className="text-[11px] font-bold text-[#7C2D12] truncate">
                                     Existing EMI / Sub / Garage Groups
                                   </span>
-                                  <span className="px-1.5 py-0.5 rounded-full bg-slate-200/70 text-[#451A03] text-[10px] font-extrabold leading-none shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded-full bg-[#FFF4DB] border border-[#FDE68A] text-[#C2410C] text-[10px] font-extrabold leading-none shrink-0">
                                     {otherOwnedFamilies.length}
                                   </span>
                                 </div>
@@ -2933,20 +2933,20 @@ export function DocumentFormWizard() {
                                             setEnablingFamilyId(null);
                                           }
                                         }}
-                                        className="w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left bg-white/75 hover:bg-white border border-slate-200/60 hover:border-amber-200 text-slate-700 transition-colors cursor-pointer touch-manipulation disabled:opacity-60"
+                                        className="w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left bg-white/85 hover:bg-white border border-[#FDE68A]/80 hover:border-[#F6D794] text-[#451A03] transition-colors cursor-pointer touch-manipulation disabled:opacity-60"
                                       >
                                         <div className="min-w-0">
                                           <span className="text-xs font-bold text-[#451A03] block truncate">
                                             {fam.name}
                                           </span>
-                                          <span className="text-[10px] font-medium text-slate-400 block truncate">
+                                          <span className="text-[10px] font-medium text-[#9A6B4C] block truncate">
                                             {existingScopeLabels} &bull; {fam.members_count || 1}{" "}
                                             {(fam.members_count || 1) === 1
                                               ? "Member"
                                               : "Members"}
                                           </span>
                                         </div>
-                                        <span className="px-2 py-1 rounded-lg bg-[#FFF4DB] text-[#9A3412] text-[10.5px] font-bold shrink-0">
+                                        <span className="px-2 py-1 rounded-lg bg-[#FFF4DB] border border-[#FDE68A] text-[#9A3412] text-[10.5px] font-bold shrink-0">
                                           {isBusy ? "Adding..." : "+ Use for Doc"}
                                         </span>
                                       </button>
@@ -2957,8 +2957,8 @@ export function DocumentFormWizard() {
                             </div>
                           )}
 
-                          <div className="px-2 pt-2 mt-1 border-t border-slate-100/90 flex items-center justify-between gap-2 text-xs">
-                            <span className="text-slate-500 text-[11px] font-medium">
+                          <div className="px-2 pt-2 mt-1 border-t border-[#FEF3C7] flex items-center justify-between gap-2 text-xs">
+                            <span className="text-[#9A6B4C] text-[11px] font-medium">
                               {docFamilies.length === 0
                                 ? "Need a shared Doc group?"
                                 : "Share with a new group?"}
@@ -2971,7 +2971,7 @@ export function DocumentFormWizard() {
                                 setIsShareMenuOpen(false);
                                 setIsCreateGroupOpen(true);
                               }}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#FFF4DB] hover:bg-[#FDEAC4] font-bold text-[#9A3412] inline-flex items-center gap-1 transition-colors cursor-pointer active:scale-95 touch-manipulation"
+                              className="px-2.5 py-1.5 rounded-xl bg-[#FFF4DB] hover:bg-[#FDEAC4] border border-[#F6D794] font-bold text-[#9A3412] inline-flex items-center gap-1 transition-colors cursor-pointer active:scale-95 touch-manipulation"
                             >
                               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                               <span>Create Doc Group</span>
@@ -3032,7 +3032,7 @@ export function DocumentFormWizard() {
                                 checked={checked}
                                 onChange={() => toggleReminderDay(opt.days)}
                               />
-                              <span className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
+                              <span className="text-[11px] sm:text-xs font-semibold text-[#7C2D12] truncate">
                                 {opt.label}
                               </span>
                             </label>
@@ -3040,7 +3040,7 @@ export function DocumentFormWizard() {
                         })}
                       </div>
 
-                      {/* Row 2: Reminder Time (Exact mirror of EMI & Subscription) */}
+                      {/* Row 2: Reminder Time (Exact mirror of Garage in Warm Amber) */}
                       {(() => {
                         const hasActiveReminderDays = reminderDays.length > 0;
                         const displayTime = isUsingDefaultReminderTime
@@ -3060,7 +3060,7 @@ export function DocumentFormWizard() {
                                 className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer py-2 disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 <Clock className="w-4 h-4 text-[#C2410C] shrink-0" />
-                                <span className="text-[13.5px] sm:text-sm font-medium text-slate-600 truncate">
+                                <span className="text-[13.5px] sm:text-sm font-semibold text-[#7C2D12] truncate">
                                   Reminder Time
                                 </span>
                               </button>
@@ -3070,15 +3070,15 @@ export function DocumentFormWizard() {
                                   <button
                                     type="button"
                                     onClick={() => setIsReminderTimeOpen((prev) => !prev)}
-                                    className="px-2 py-1 rounded-lg hover:bg-amber-50 inline-flex items-center gap-1.5 text-sm font-black text-[#451A03] cursor-pointer transition-colors"
+                                    className="px-2 py-1 rounded-lg hover:bg-[#FFF8EB] inline-flex items-center gap-1.5 text-sm font-black text-[#451A03] cursor-pointer transition-colors"
                                   >
                                     <span>{formatReminderTimeDisplay(displayTime)}</span>
                                     <span
                                       className={cn(
                                         "px-1.5 py-0.5 rounded-full text-[10px] font-bold border",
                                         isUsingDefaultReminderTime
-                                          ? "bg-slate-50 text-slate-500 border-slate-200"
-                                          : "bg-amber-50 text-[#C2410C] border-amber-200"
+                                          ? "bg-[#FFFBF2] text-[#9A6B4C] border-[#FDE68A]"
+                                          : "bg-[#FFF4DB] text-[#C2410C] border-[#F6D794]"
                                       )}
                                     >
                                       {isUsingDefaultReminderTime ? "Default" : "Custom"}
@@ -3096,21 +3096,21 @@ export function DocumentFormWizard() {
                                         userDefaultReminderTime
                                       )})`}
                                       aria-label="Reset to default reminder time"
-                                      className="p-1 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer transition-colors"
+                                      className="p-1 rounded-md hover:bg-[#FFF4DB] text-[#9A6B4C] hover:text-[#451A03] cursor-pointer transition-colors"
                                     >
                                       <X className="w-3.5 h-3.5" />
                                     </button>
                                   )}
                                 </div>
                               ) : (
-                                <span className="text-xs font-semibold text-slate-400">
+                                <span className="text-xs font-semibold text-[#9A6B4C]">
                                   Alerts Off
                                 </span>
                               )}
                             </div>
 
                             {isReminderTimeOpen && hasActiveReminderDays && (
-                              <div className="px-4 pb-3.5 pt-2.5 border-t border-slate-100 bg-slate-50/60 rounded-b-[20px] animate-in fade-in duration-150">
+                              <div className="px-4 pb-3.5 pt-2.5 border-t border-[#FEF3C7] bg-[#FFFBF2] rounded-b-[20px] animate-in fade-in duration-150">
                                 <ReminderTimePickerPanel
                                   theme="amber"
                                   value={
