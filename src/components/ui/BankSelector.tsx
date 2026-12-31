@@ -522,10 +522,7 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
             role="dialog"
             aria-modal="true"
             onClick={() => setIsModalOpen(false)}
-            className={cn(
-              "fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs animate-popup-backdrop",
-              isViolet ? "bg-[#1E1042]/45" : "bg-[#02361B]/45"
-            )}
+            className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop"
           >
             <div
               onClick={(e) => e.stopPropagation()}

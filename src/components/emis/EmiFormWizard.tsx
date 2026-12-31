@@ -1280,7 +1280,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
       if (!formData.firstEmiDate) {
         newErrors.firstEmiDate = "Please select the first EMI due date.";
       }
-      if (!isEditMode && tenureNum > 0 && paidCountNum > tenureNum) {
+      if (tenureNum > 0 && paidCountNum > tenureNum) {
         newErrors.paidEmisCount = "Paid EMIs cannot exceed the total loan tenure.";
       }
       const resolvedDay = parseInt(formData.dueDay, 10);
@@ -1460,6 +1460,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
           first_emi_date: formData.firstEmiDate || defaultFirstEmiDate,
           due_day: dueDayInt,
           loan_tenure_months: tenureNum,
+          paid_emis_count: paidCountNum,
           payment_method: formData.paymentMethod || "Auto Debit",
           debit_bank_name:
             formData.paymentMethod === "Auto Debit"
@@ -2573,79 +2574,67 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                             <span className="text-[13.5px] sm:text-sm font-medium text-[#1B5E3A] block">
                               EMI Already Paid
                             </span>
-                            {isEditMode ? (
-                              <span className="text-[10px] font-semibold text-[#5A7D6B] block">
-                                Managed via Payment Schedule
+                            {paidCountNum > 0 && (
+                              <span className="text-[10px] font-bold text-[#025E31]">
+                                Running loan &bull; next due #{paidCountNum + 1}
                               </span>
-                            ) : (
-                              paidCountNum > 0 && (
-                                <span className="text-[10px] font-bold text-[#025E31]">
-                                  Running loan &bull; next due #{paidCountNum + 1}
-                                </span>
-                              )
                             )}
                           </div>
 
-                          {isEditMode ? (
-                            <span className="px-3 py-1.5 rounded-xl border border-[#D1FAE5] bg-[#F4FBF7] text-xs font-black text-[#02361B] shrink-0">
-                              {paidCountNum} paid
-                            </span>
-                          ) : (
-                            <div className="inline-flex items-center rounded-xl border border-[#D1FAE5] bg-[#F4FBF7] p-0.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => handlePaidStepper(-1)}
-                                aria-label="Decrease paid EMIs"
-                                className="w-8 h-8 rounded-lg hover:bg-white text-[#025E31] flex items-center justify-center transition-colors cursor-pointer active:scale-95 select-none touch-manipulation"
-                              >
-                                <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
-                              </button>
+                          <div className="inline-flex items-center rounded-xl border border-[#D1FAE5] bg-[#F4FBF7] p-0.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handlePaidStepper(-1)}
+                              aria-label="Decrease paid EMIs"
+                              className="w-8 h-8 rounded-lg hover:bg-white text-[#025E31] flex items-center justify-center transition-colors cursor-pointer active:scale-95 select-none touch-manipulation"
+                            >
+                              <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
+                            </button>
 
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                placeholder="0"
-                                aria-label="Number of EMIs already paid"
-                                value={formData.paidEmisCount}
-                                onFocus={(e) => {
-                                  if (e.target.value === "0") {
-                                    setFormData((prev) => ({ ...prev, paidEmisCount: "" }));
-                                  } else {
-                                    e.target.select();
-                                  }
-                                }}
-                                onChange={(e) => {
-                                  const digitsOnly = e.target.value.replace(/\D/g, "");
-                                  if (digitsOnly === "") {
-                                    setFormData((prev) => ({ ...prev, paidEmisCount: "" }));
-                                    return;
-                                  }
-                                  const parsed = Math.min(600, Math.max(0, parseInt(digitsOnly, 10) || 0));
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    paidEmisCount: String(parsed),
-                                  }));
-                                  clearError("paidEmisCount");
-                                }}
-                                onBlur={() => {
-                                  if (formData.paidEmisCount === "") {
-                                    setFormData((prev) => ({ ...prev, paidEmisCount: "0" }));
-                                  }
-                                }}
-                                className="w-11 h-8 text-center bg-transparent border-0 text-[15px] sm:text-sm font-black text-[#02361B] placeholder:text-[#5A7D6B] select-text focus:outline-none touch-manipulation"
-                              />
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              placeholder="0"
+                              aria-label="Number of EMIs already paid"
+                              value={formData.paidEmisCount}
+                              onFocus={(e) => {
+                                if (e.target.value === "0") {
+                                  setFormData((prev) => ({ ...prev, paidEmisCount: "" }));
+                                } else {
+                                  e.target.select();
+                                }
+                              }}
+                              onChange={(e) => {
+                                const digitsOnly = e.target.value.replace(/\D/g, "");
+                                if (digitsOnly === "") {
+                                  setFormData((prev) => ({ ...prev, paidEmisCount: "" }));
+                                  return;
+                                }
+                                const parsed = Math.min(600, Math.max(0, parseInt(digitsOnly, 10) || 0));
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  paidEmisCount: String(parsed),
+                                }));
+                                clearError("paidEmisCount");
+                              }}
+                              onBlur={() => {
+                                if (formData.paidEmisCount === "") {
+                                  setFormData((prev) => ({ ...prev, paidEmisCount: "0" }));
+                                }
+                              }}
+                              className="w-11 h-8 text-center bg-transparent border-0 text-[15px] sm:text-sm font-black text-[#02361B] placeholder:text-[#5A7D6B] select-text focus:outline-none touch-manipulation"
+                            />
 
-                              <button
-                                type="button"
-                                onClick={() => handlePaidStepper(1)}
-                                aria-label="Increase paid EMIs"
-                                className="w-8 h-8 rounded-lg hover:bg-white text-[#025E31] flex items-center justify-center transition-colors cursor-pointer active:scale-95 select-none touch-manipulation"
-                              >
-                                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                              </button>
-                            </div>
-                          )}
+                            <button
+                              type="button"
+                              onClick={() => handlePaidStepper(1)}
+                              aria-label="Increase paid EMIs"
+                              className="w-8 h-8 rounded-lg hover:bg-white text-[#025E31] flex items-center justify-center transition-colors cursor-pointer active:scale-95 select-none touch-manipulation"
+                            >
+                              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                            </button>
+                          </div>
                         </div>
                         {errors.paidEmisCount && (
                           <p className="text-[11px] font-semibold text-rose-500 px-4 pb-2.5 flex items-center gap-1">
@@ -3630,7 +3619,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="mobile-amortization-sheet-title"
-              className="fixed inset-0 z-[120] flex items-end justify-center lg:hidden bg-[#02361B]/45 backdrop-blur-xs animate-popup-backdrop"
+              className="fixed inset-0 z-[120] flex items-end justify-center lg:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop"
               onClick={() => setIsMobilePreviewOpen(false)}
             >
             <div
