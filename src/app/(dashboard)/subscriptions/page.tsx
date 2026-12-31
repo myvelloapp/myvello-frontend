@@ -1679,6 +1679,14 @@ export default function SubscriptionsPage() {
                                       <span className="text-[10px] font-medium text-slate-400 block">
                                         {getBillingCycleLabel(sub.billing_cycle, true)}
                                       </span>
+                                      {sub.source === "myvello_billing" &&
+                                        (sub.payment_method || "")
+                                          .toLowerCase()
+                                          .includes("admin") && (
+                                          <span className="inline-flex items-center px-1.5 py-[2px] mt-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/90 text-[8.5px] font-extrabold leading-none">
+                                            Admin Promo
+                                          </span>
+                                        )}
                                       {subCurrency.toUpperCase() !== vaultCurrency &&
                                         sub.converted_amount != null && (
                                           <span
@@ -1902,6 +1910,14 @@ export default function SubscriptionsPage() {
                                         <span className="text-[10.5px] font-medium text-slate-400 leading-none">
                                           {getBillingCycleLabel(sub.billing_cycle, true)}
                                         </span>
+                                        {sub.source === "myvello_billing" &&
+                                          (sub.payment_method || "")
+                                            .toLowerCase()
+                                            .includes("admin") && (
+                                            <span className="inline-flex items-center px-1.5 py-[2px] rounded-full bg-amber-50 text-amber-700 border border-amber-200/90 text-[8.5px] font-extrabold leading-none whitespace-nowrap">
+                                              Admin Promo
+                                            </span>
+                                          )}
                                         {subCurrency.toUpperCase() !== vaultCurrency &&
                                           sub.converted_amount != null && (
                                             <span
@@ -2067,6 +2083,14 @@ export default function SubscriptionsPage() {
                                             )}`
                                           : ""}
                                       </span>
+                                      {sub.source === "myvello_billing" &&
+                                        (sub.payment_method || "")
+                                          .toLowerCase()
+                                          .includes("admin") && (
+                                          <span className="inline-flex items-center px-1.5 py-[2px] mt-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/90 text-[8.5px] font-extrabold leading-none">
+                                            Admin Promo
+                                          </span>
+                                        )}
                                     </div>
 
                                     <div className="flex items-center gap-1.5">
