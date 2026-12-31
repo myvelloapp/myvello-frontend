@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import {
   Landmark,
   Check,
@@ -511,35 +512,39 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
 
       {/* ======================================================== */}
       {/* MARKASPAID-STANDARD BANK DIRECTORY BOTTOM SHEET / MODAL   */}
+      {/* Rendered via Portal on document.body so parent CSS        */}
+      {/* transforms never trap `fixed inset-0` inside a card.      */}
       {/* ======================================================== */}
-      {isModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setIsModalOpen(false)}
-          className={cn(
-            "fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs animate-in fade-in duration-150",
-            isViolet ? "bg-[#1E1042]/45" : "bg-[#02361B]/45"
-          )}
-        >
+      {isModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setIsModalOpen(false)}
             className={cn(
-              "rounded-t-[28px] sm:rounded-[26px] border-t sm:border shadow-2xl w-full max-w-xl max-h-[85dvh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 pb-[env(safe-area-inset-bottom)] sm:pb-0",
-              isViolet
-                ? "bg-[#F3EFFC] border-[#DDD6FE]"
-                : "bg-[#EDF8F2] border-[#A7F3D0]"
+              "fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs animate-popup-backdrop",
+              isViolet ? "bg-[#1E1042]/45" : "bg-[#02361B]/45"
             )}
           >
-            {/* Mobile Sheet Drag Handle */}
-            <div className="flex justify-center pt-2.5 pb-1">
-              <div
-                className={cn(
-                  "w-10 h-1 rounded-full",
-                  isViolet ? "bg-[#1E1042]/20" : "bg-[#02361B]/20"
-                )}
-              />
-            </div>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={cn(
+                "rounded-t-[28px] sm:rounded-[26px] sm:border shadow-[0_-10px_32px_rgba(2,54,27,0.22)] sm:shadow-2xl w-full max-w-xl max-h-[85dvh] flex flex-col overflow-hidden animate-sheet-up pb-[env(safe-area-inset-bottom)] sm:pb-0",
+                isViolet
+                  ? "bg-[#F3EFFC] sm:border-[#DDD6FE]"
+                  : "bg-[#EDF8F2] sm:border-[#A7F3D0]"
+              )}
+            >
+              {/* Mobile Sheet Drag Handle */}
+              <div className="flex justify-center pt-2.5 pb-1 shrink-0">
+                <div
+                  className={cn(
+                    "w-10 h-1 rounded-full",
+                    isViolet ? "bg-[#D5C7F2]" : "bg-[#C2D6CC]"
+                  )}
+                />
+              </div>
 
             {/* Clean Header + Search Bar + Compact Category Tabs (1:1 Mobile Standard) */}
             <div className="px-4 sm:px-5 pt-2 pb-3 space-y-2.5">
@@ -602,7 +607,6 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
                       ? "border-[#DDD6FE] focus:border-[#6D28D9] text-[#1E1042] placeholder:text-[#7B6B9B]/75"
                       : "border-[#A7F3D0] focus:border-[#0B8F3B] text-[#02361B] placeholder:text-[#5A7D6B]/75"
                   )}
-                  autoFocus
                 />
                 {modalSearchQuery && (
                   <button
@@ -706,7 +710,8 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

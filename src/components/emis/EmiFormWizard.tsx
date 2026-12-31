@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AiScanProgressBar } from "@/components/common/AiScanProgressBar";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -3621,17 +3622,19 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
           </div>
         </div>
 
-        {/* Mobile Live Amortization Bottom Sheet Modal (1:1 MarkAsPaid Emerald Standard) */}
-        {isMobilePreviewOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mobile-amortization-sheet-title"
-            className="fixed inset-0 z-50 flex items-end justify-center lg:hidden bg-[#02361B]/45 backdrop-blur-xs animate-in fade-in duration-200"
-            onClick={() => setIsMobilePreviewOpen(false)}
-          >
+        {/* Mobile Live Amortization Bottom Sheet Modal (1:1 MarkAsPaid Emerald Standard — Portaled to body) */}
+        {isMobilePreviewOpen &&
+          typeof document !== "undefined" &&
+          createPortal(
             <div
-              className="w-full max-h-[86vh] bg-[#EDF8F2] rounded-t-[28px] shadow-[0_-10px_32px_rgba(2,54,27,0.2)] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mobile-amortization-sheet-title"
+              className="fixed inset-0 z-[120] flex items-end justify-center lg:hidden bg-[#02361B]/45 backdrop-blur-xs animate-popup-backdrop"
+              onClick={() => setIsMobilePreviewOpen(false)}
+            >
+            <div
+              className="w-full max-h-[86vh] bg-[#EDF8F2] rounded-t-[28px] shadow-[0_-10px_32px_rgba(2,54,27,0.2)] flex flex-col overflow-hidden animate-sheet-up"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Drag Handle */}
@@ -3728,7 +3731,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
 
