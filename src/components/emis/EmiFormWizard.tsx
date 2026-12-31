@@ -1696,7 +1696,17 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
               <div className="flex items-center gap-3 min-w-0">
                 <div
                   key={formData.loanCategory || "empty"}
-                  className="w-11 h-11 rounded-xl bg-[#EDF8F2] border border-emerald-100/90 flex items-center justify-center overflow-hidden shrink-0 animate-emi-thumb-pop"
+                  style={
+                    selectedCategoryCard
+                      ? { background: selectedCategoryCard.gradient }
+                      : undefined
+                  }
+                  className={cn(
+                    "w-11 h-11 rounded-xl border flex items-center justify-center overflow-hidden shrink-0 animate-emi-thumb-pop",
+                    selectedCategoryCard
+                      ? "border-black/[0.06]"
+                      : "bg-[#EDF8F2] border-emerald-100/90"
+                  )}
                 >
                   {renderLoanThumbnail("w-8 h-8", "w-5 h-5")}
                 </div>
@@ -3446,7 +3456,17 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     key={formData.loanCategory || "empty"}
-                    className="w-10 h-10 rounded-xl bg-[#EDF8F2] border border-emerald-200/80 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs animate-emi-thumb-pop"
+                    style={
+                      selectedCategoryCard
+                        ? { background: selectedCategoryCard.gradient }
+                        : undefined
+                    }
+                    className={cn(
+                      "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 overflow-hidden shadow-2xs animate-emi-thumb-pop",
+                      selectedCategoryCard
+                        ? "border-black/[0.06]"
+                        : "bg-[#EDF8F2] border-emerald-200/80"
+                    )}
                   >
                     {renderLoanThumbnail("w-7 h-7", "w-5 h-5")}
                   </div>
@@ -3561,7 +3581,19 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
 
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#EDF8F2] border border-emerald-200/80 flex items-center justify-center shrink-0 overflow-hidden">
+                  <div
+                    style={
+                      selectedCategoryCard
+                        ? { background: selectedCategoryCard.gradient }
+                        : undefined
+                    }
+                    className={cn(
+                      "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 overflow-hidden",
+                      selectedCategoryCard
+                        ? "border-black/[0.06]"
+                        : "bg-[#EDF8F2] border-emerald-200/80"
+                    )}
+                  >
                     {renderLoanThumbnail("w-7 h-7", "w-4.5 h-4.5")}
                   </div>
                   <div className="min-w-0">
