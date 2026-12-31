@@ -1,6 +1,7 @@
 import type { BillingCycle } from "@/types/subscription";
 
 export type SubscriptionBrandKey =
+  | "myvello"
   | "netflix"
   | "google_one"
   | "spotify"
@@ -64,6 +65,17 @@ export interface SubscriptionVisualTheme {
 }
 
 export const SUBSCRIPTION_BRANDS: SubscriptionBrandMeta[] = [
+  {
+    key: "myvello",
+    displayName: "MyVello",
+    domain: "myvello.app",
+    keywords: ["myvello", "myvello pro", "myvello ultra", "vello"],
+    accentColor: "#B45309",
+    rimColor: "#C2571A",
+    heroGradient: "linear-gradient(175deg, #FFFFFF 8%, #FDF3E7 54%, #F6DCBE 100%)",
+    tileBg: "#FDF3E7",
+    shortLabel: "Personal Finance",
+  },
   {
     key: "netflix",
     displayName: "Netflix",

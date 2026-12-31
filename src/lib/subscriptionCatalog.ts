@@ -70,6 +70,21 @@ export const SUBSCRIPTION_CATALOG: SubscriptionCatalogItem[] = [
     ],
   },
   {
+    id: "myvello",
+    name: "MyVello",
+    merchant: "MyVello",
+    domain: "myvello.app",
+    group: "Memberships",
+    categorySlug: "productivity",
+    keywords: ["myvello", "myvello pro", "myvello ultra", "vello", "wallet"],
+    plans: [
+      { label: "Pro Monthly", amount: 99, cycle: "monthly" },
+      { label: "Pro Annual", amount: 899, cycle: "yearly" },
+      { label: "Ultra Monthly", amount: 199, cycle: "monthly" },
+      { label: "Ultra Annual", amount: 1799, cycle: "yearly" },
+    ],
+  },
+  {
     id: "youtube_premium",
     name: "YouTube Premium",
     merchant: "YouTube Premium",

@@ -567,6 +567,32 @@ export function SubscriptionLogo({
 
   const sizeClass = SIZE_MAP[size];
 
+  // 0. Official MyVello brand tile (copper-obsidian coin icon + warm copper-ivory gradient & border)
+  const isMyVelloBrand =
+    theme.brandKey === "myvello" ||
+    Boolean(logoUrl && logoUrl.toLowerCase().includes("/images/favicon.svg"));
+  if (isMyVelloBrand) {
+    return (
+      <div
+        style={{
+          background: "linear-gradient(155deg, #FFFFFF 8%, #FDF3E7 58%, #F6DFC6 100%)",
+        }}
+        className={cn(
+          "relative shrink-0 overflow-hidden border border-[#E5B88B] shadow-[0_2px_8px_-2px_rgba(180,83,9,0.22)] flex items-center justify-center select-none",
+          sizeClass,
+          className
+        )}
+      >
+        <img
+          src="/images/myvello-icon.png"
+          alt={displayName}
+          className="w-full h-full object-contain p-[10%] select-none"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+
   // 1. Explicit custom logo URL saved on the subscription
   if (logoUrl && failedLogoUrl !== logoUrl) {
     return (
