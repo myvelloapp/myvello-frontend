@@ -40,6 +40,7 @@ interface BankSelectorProps {
   className?: string;
   hasError?: boolean;
   variant?: "default" | "grouped";
+  theme?: "emerald" | "violet";
 }
 
 export const BankSelector: React.FC<BankSelectorProps> = ({
@@ -51,8 +52,10 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
   className,
   hasError = false,
   variant = "default",
+  theme = "emerald",
 }) => {
   const isGrouped = variant === "grouped";
+  const isViolet = theme === "violet";
   const isIndianRupee = !currency || currency.trim().toUpperCase() === "INR";
   const defaultPlaceholder = isIndianRupee
     ? placeholder || "Search 75+ Indian banks & NBFCs or enter custom..."
@@ -162,7 +165,11 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
             className={cn(
               "shrink-0 whitespace-nowrap text-[11px] px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer active:scale-95 touch-manipulation",
               isActive
-                ? "bg-[#0B8F3B] text-white border-[#0B8F3B] font-bold shadow-2xs"
+                ? isViolet
+                  ? "bg-[#6D28D9] text-white border-[#6D28D9] font-bold shadow-2xs"
+                  : "bg-[#0B8F3B] text-white border-[#0B8F3B] font-bold shadow-2xs"
+                : isViolet
+                ? "bg-white text-[#4C3A73] border-[#DDD6FE] hover:border-[#7C3AED] hover:text-[#1E1042] font-semibold"
                 : "bg-white text-slate-600 border-slate-200/80 hover:border-emerald-300 hover:text-[#02361B] font-semibold"
             )}
           >
@@ -256,7 +263,11 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
                 className={cn(
                   "w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left text-xs transition-colors cursor-pointer touch-manipulation",
                   isSelected
-                    ? "bg-emerald-50 text-[#02361B] font-bold border border-emerald-200/80"
+                    ? isViolet
+                      ? "bg-[#F3EEFF] text-[#1E1042] font-bold border border-[#DDD6FE]"
+                      : "bg-emerald-50 text-[#02361B] font-bold border border-emerald-200/80"
+                    : isViolet
+                    ? "hover:bg-white text-[#4C3A73] font-semibold"
                     : "hover:bg-white text-slate-700 font-semibold"
                 )}
               >
@@ -266,11 +277,16 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] font-medium text-slate-400">
+                  <span className={cn("text-[10px] font-medium", isViolet ? "text-[#7B6B9B]" : "text-slate-400")}>
                     {CATEGORY_SHORT_LABELS[bank.category]}
                   </span>
                   {isSelected && (
-                    <Check className="w-4 h-4 text-[#0E6A39] shrink-0 stroke-[2.5]" />
+                    <Check
+                      className={cn(
+                        "w-4 h-4 shrink-0 stroke-[2.5]",
+                        isViolet ? "text-[#6D28D9]" : "text-[#0E6A39]"
+                      )}
+                    />
                   )}
                 </div>
               </button>
@@ -290,21 +306,36 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
               setIsFilteringByTyping(false);
               setIsOpen(false);
             }}
-            className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-left hover:bg-white transition-colors cursor-pointer text-xs text-[#0E6A39] font-bold"
+            className={cn(
+              "w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-left hover:bg-white transition-colors cursor-pointer text-xs font-bold",
+              isViolet ? "text-[#5B21B6]" : "text-[#0E6A39]"
+            )}
           >
-            <div className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shrink-0">
-              <Check className="w-3 h-3 text-[#0E6A39]" />
+            <div
+              className={cn(
+                "w-5 h-5 rounded-full flex items-center justify-center shrink-0 border",
+                isViolet
+                  ? "bg-[#F3EEFF] border-[#DDD6FE]"
+                  : "bg-emerald-50 border-emerald-200/80"
+              )}
+            >
+              <Check className={cn("w-3 h-3", isViolet ? "text-[#6D28D9]" : "text-[#0E6A39]")} />
             </div>
             <span className="truncate">
-              Use custom lender: <span className="underline">&ldquo;{searchQuery.trim()}&rdquo;</span>
+              Use custom bank: <span className="underline">&ldquo;{searchQuery.trim()}&rdquo;</span>
             </span>
           </button>
         )}
       </div>
 
       {/* Compact Directory Footer */}
-      <div className="px-3 py-2 border-t border-slate-100 bg-white/60 flex items-center justify-between text-[11px]">
-        <span className="text-slate-400 text-[10px] font-medium">
+      <div
+        className={cn(
+          "px-3 py-2 border-t bg-white/60 flex items-center justify-between text-[11px]",
+          isViolet ? "border-[#F3EEFF]" : "border-slate-100"
+        )}
+      >
+        <span className={cn("text-[10px] font-medium", isViolet ? "text-[#7B6B9B]" : "text-slate-400")}>
           {filteredBanks.length} banks shown
         </span>
         <button
@@ -314,7 +345,10 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
             setIsOpen(false);
             setIsModalOpen(true);
           }}
-          className="text-[#0E6A39] font-bold hover:underline flex items-center gap-1 cursor-pointer"
+          className={cn(
+            "font-bold hover:underline flex items-center gap-1 cursor-pointer",
+            isViolet ? "text-[#5B21B6]" : "text-[#0E6A39]"
+          )}
         >
           <Grid2X2 className="w-3 h-3" />
           <span>Browse All ({INDIAN_BANKS.length})</span>
@@ -349,7 +383,12 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
         </div>
 
         {isGrouped && !searchQuery && (
-          <div className="pointer-events-none absolute inset-y-0 left-12 right-14 flex items-center text-[13.5px] sm:text-sm font-medium text-slate-500 truncate">
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-y-0 left-12 right-14 flex items-center text-[13.5px] sm:text-sm font-medium truncate",
+              isViolet ? "text-[#7B6B9B]" : "text-slate-500"
+            )}
+          >
             <span className="truncate">{placeholder || "Lender / Bank / Institution"}</span>
             {required && <span className="text-rose-500 font-bold ml-1">*</span>}
           </div>
@@ -369,7 +408,11 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
             isGrouped
               ? cn(
                   "w-full h-13 min-h-[52px] text-[15px] sm:text-sm pl-12 pr-14 bg-transparent border-0 focus:outline-none touch-manipulation",
-                  hasError ? "text-rose-900 font-semibold" : "text-[#02361B] font-bold"
+                  hasError
+                    ? "text-rose-900 font-semibold"
+                    : isViolet
+                    ? "text-[#1E1042] font-bold"
+                    : "text-[#02361B] font-bold"
                 )
               : cn(
                   "w-full h-11 sm:h-10 min-h-[44px] sm:min-h-[40px] text-[16px] sm:text-sm pl-9 pr-16 rounded-xl border transition-all placeholder:text-slate-400 font-semibold shadow-2xs focus:outline-none touch-manipulation",
@@ -418,11 +461,25 @@ export const BankSelector: React.FC<BankSelectorProps> = ({
       {/* Bank Dropdown: Inline inside grouped card (like Step 4 Payment Method), or floating in default modal inputs */}
       {isOpen &&
         (isGrouped ? (
-          <div className="border-t border-slate-100 bg-slate-50/50 animate-dropdown-down">
+          <div
+            className={cn(
+              "border-t animate-dropdown-down",
+              isViolet
+                ? "border-[#F3EEFF] bg-[#FAF8FF]"
+                : "border-slate-100 bg-slate-50/50"
+            )}
+          >
             {renderDropdownPanelContent()}
           </div>
         ) : (
-          <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-slate-50/95 backdrop-blur-xs rounded-2xl border border-emerald-100/90 shadow-[0_12px_28px_-6px_rgba(2,54,27,0.14)] overflow-hidden animate-dropdown-down">
+          <div
+            className={cn(
+              "absolute left-0 right-0 top-full mt-1.5 z-50 backdrop-blur-xs rounded-2xl border overflow-hidden animate-dropdown-down",
+              isViolet
+                ? "bg-[#FAF8FF]/95 border-[#DDD6FE] shadow-[0_12px_28px_-6px_rgba(46,16,101,0.14)]"
+                : "bg-slate-50/95 border-emerald-100/90 shadow-[0_12px_28px_-6px_rgba(2,54,27,0.14)]"
+            )}
+          >
             {renderDropdownPanelContent()}
           </div>
         ))}

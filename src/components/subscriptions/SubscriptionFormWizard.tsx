@@ -23,6 +23,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { SubscriptionServiceSelector } from "@/components/subscriptions/SubscriptionServiceSelector";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
+import { BankSelector } from "@/components/ui/BankSelector";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { CreateGroupModal } from "@/components/groups/CreateJoinGroupModals";
 import { NewSubscriptionSkeleton } from "@/components/subscriptions/NewSubscriptionSkeleton";
@@ -191,6 +192,8 @@ export function SubscriptionFormWizard({
   );
   const [isManualNextDate, setIsManualNextDate] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("");
+  const [debitBankName, setDebitBankName] = useState("");
+  const [debitAccountNumber, setDebitAccountNumber] = useState("");
   const [ownershipType, setOwnershipType] = useState<"personal" | "family_shared">(
     "personal"
   );
@@ -326,6 +329,8 @@ export function SubscriptionFormWizard({
         setNextPaymentDate(toLocalIsoDateString(sub.next_payment_date, todayIso));
         setIsManualNextDate(true);
         setPaymentMethod(sub.payment_method || "Auto Debit");
+        setDebitBankName(sub.debit_bank_name || "");
+        setDebitAccountNumber(sub.debit_account_number || "");
         setOwnershipType(sub.ownership_type || "personal");
         setFamilyId(sub.family_id || null);
         setHasSelectedVault(true);
@@ -635,6 +640,9 @@ export function SubscriptionFormWizard({
     if (!paymentMethod.trim()) {
       step2Errors.paymentMethod = "Please select a payment method.";
     }
+    if (paymentMethod === "Auto Debit" && !debitBankName.trim()) {
+      step2Errors.debitBankName = "Please select or enter the bank account for Auto Debit.";
+    }
     if (!hasSelectedVault) {
       step2Errors.vault = "Please choose Personal Vault or a shared group.";
     }
@@ -678,6 +686,14 @@ export function SubscriptionFormWizard({
       start_date: startDate || todayIso,
       next_payment_date: nextPaymentDate,
       payment_method: paymentMethod.trim() || "Auto Debit",
+      debit_bank_name:
+        paymentMethod === "Auto Debit" && debitBankName.trim()
+          ? debitBankName.trim()
+          : null,
+      debit_account_number:
+        paymentMethod === "Auto Debit" && debitAccountNumber.trim()
+          ? debitAccountNumber.trim()
+          : null,
       auto_renewal: autoRenewal,
       reminder_enabled: reminderDaysBefore.length > 0,
       reminder_days_before: reminderDaysBefore,
@@ -824,7 +840,9 @@ export function SubscriptionFormWizard({
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#7B6B9B] font-medium">Payment Method</span>
               <span className="font-bold text-[#1E1042] truncate">
-                {paymentMethod}
+                {paymentMethod === "Auto Debit" && debitBankName.trim()
+                  ? `Auto Debit • ${debitBankName.trim()}`
+                  : paymentMethod}
               </span>
             </div>
           )}
@@ -1564,7 +1582,9 @@ export function SubscriptionFormWizard({
                     <div
                       className={cn(
                         "bg-white rounded-[20px] border shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)] divide-y divide-[#F3EEFF]",
-                        errors.paymentMethod ? "border-rose-300" : "border-[#EDE9FE]"
+                        errors.paymentMethod || errors.debitBankName
+                          ? "border-rose-300"
+                          : "border-[#EDE9FE]"
                       )}
                     >
                       <button
@@ -1624,6 +1644,9 @@ export function SubscriptionFormWizard({
                                 onClick={() => {
                                   setPaymentMethod(opt.value);
                                   clearError("paymentMethod");
+                                  if (opt.value !== "Auto Debit") {
+                                    clearError("debitBankName");
+                                  }
                                   setIsPaymentMenuOpen(false);
                                 }}
                                 className={cn(
@@ -1644,6 +1667,44 @@ export function SubscriptionFormWizard({
                             );
                           })}
                         </div>
+                      )}
+
+                      {/* Auto-Debit Bank & Account Rows (Exact mirror of EMI Step 4 in Violet) */}
+                      {paymentMethod === "Auto Debit" && (
+                        <>
+                          <div>
+                            <BankSelector
+                              variant="grouped"
+                              theme="violet"
+                              value={debitBankName}
+                              onChange={(bank) => {
+                                setDebitBankName(bank);
+                                clearError("debitBankName");
+                              }}
+                              currency={currency}
+                              required
+                              hasError={!!errors.debitBankName}
+                              placeholder="Deduct From Bank (Debit Account)"
+                            />
+                            {errors.debitBankName && (
+                              <p className="text-[11px] font-semibold text-rose-500 px-4 pb-2.5 flex items-center gap-1">
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{errors.debitBankName}</span>
+                              </p>
+                            )}
+                          </div>
+
+                          <div>
+                            <input
+                              type="text"
+                              inputMode="text"
+                              placeholder="Debit Account No. / Last 4 Digits (Optional)"
+                              value={debitAccountNumber}
+                              onChange={(e) => setDebitAccountNumber(e.target.value)}
+                              className="w-full h-13 min-h-[52px] px-4 bg-transparent border-0 text-[14px] sm:text-sm font-bold text-[#1E1042] placeholder:font-medium placeholder:text-[#7B6B9B]/70 focus:outline-none touch-manipulation"
+                            />
+                          </div>
+                        </>
                       )}
                     </div>
 

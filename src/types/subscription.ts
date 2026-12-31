@@ -39,6 +39,8 @@ export interface Subscription {
   next_payment_date: string;
   expiry_date?: string | null;
   payment_method?: string | null;
+  debit_bank_name?: string | null;
+  debit_account_number?: string | null;
   auto_renewal: boolean;
   status: SubscriptionStatus;
   source:
