@@ -2006,10 +2006,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               </div>
                               <span
                                 className={cn(
-                                  "text-[10px] sm:text-[11px] leading-tight text-center line-clamp-1 w-full",
-                                  isSelected
-                                    ? "font-black text-[#02361B]"
-                                    : "font-semibold text-[#02361B]/90"
+                                  "text-[10px] sm:text-[11px] leading-tight text-center line-clamp-1 w-full text-[#111827]",
+                                  isSelected ? "font-extrabold" : "font-semibold"
                                 )}
                               >
                                 {item.shortLabel}
