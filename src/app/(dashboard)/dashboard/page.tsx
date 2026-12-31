@@ -492,14 +492,7 @@ function DashboardContent() {
         const days = d.lifecycle?.days_until_due ?? null;
         if (!targetDate && days === null) continue;
         const preset = getPresetMeta(d.preset_type);
-        const docRim =
-          d.lifecycle?.urgency_status === "expired"
-            ? "#F43F5E"
-            : d.lifecycle?.urgency_status === "expiring_soon"
-            ? "#FB923C"
-            : d.lifecycle?.urgency_status === "update_due"
-            ? "#F59E0B"
-            : "#FDBA74";
+        const docRim = "#FB923C";
         items.push({
           key: `document-${d.id}`,
           id: d.id,
@@ -512,7 +505,7 @@ function DashboardContent() {
           daysUntilDue: days,
           imageUrl: null,
           href: `/documents/${d.id}`,
-          gradientBg: "linear-gradient(180deg, #FFFFFF 0%, #FFFBF4 100%)",
+          gradientBg: "linear-gradient(180deg, #FFFFFF 0%, #FFF7ED 100%)",
           borderColor: docRim,
           rimColor: docRim,
           docMeta: {

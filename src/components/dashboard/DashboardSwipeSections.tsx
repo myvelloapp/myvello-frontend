@@ -53,6 +53,17 @@ const FEATURE_TO_QUOTA_KEY: Record<GroupFeatureType, QuotaModuleKey> = {
   document: "documents",
 };
 
+function sortNewestFirst<T extends { id: number; created_at?: string | null }>(
+  items: T[]
+): T[] {
+  return [...items].sort((a, b) => {
+    const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+    if (tb !== ta) return tb - ta;
+    return b.id - a.id;
+  });
+}
+
 interface SectionHeaderProps {
   module: GroupFeatureType;
   count: number;
@@ -510,7 +521,9 @@ export function GarageSwipeSection({
   onDownloadOrShare,
 }: GarageSwipeSectionProps) {
   const router = useRouter();
-  const activeVehicles = vehicles.filter((v) => v.status !== "archived");
+  const activeVehicles = sortNewestFirst(
+    vehicles.filter((v) => v.status !== "archived")
+  );
 
   return (
     <section className="space-y-3">
@@ -617,7 +630,7 @@ export function EmiSwipeSection({
   onDelete,
 }: EmiSwipeSectionProps) {
   const router = useRouter();
-  const activeEmis = emis.filter((e) => e.status === "active");
+  const activeEmis = sortNewestFirst(emis.filter((e) => e.status === "active"));
 
   return (
     <section className="space-y-3">
@@ -848,7 +861,9 @@ export function SubscriptionSwipeSection({
   onDelete,
 }: SubscriptionSwipeSectionProps) {
   const router = useRouter();
-  const activeSubs = subscriptions.filter((s) => s.status === "active");
+  const activeSubs = sortNewestFirst(
+    subscriptions.filter((s) => s.status === "active")
+  );
 
   return (
     <section className="space-y-3">
@@ -961,7 +976,7 @@ export function SubscriptionSwipeSection({
                 {/* Row 2 */}
                 <div className="mt-2.5 pt-2.5 border-t border-slate-100/90 flex items-center justify-between gap-2.5">
                   <div className="min-w-0">
-                    <div className="flex items-baseline gap-1 leading-none">
+                    <div className="flex items-center flex-wrap gap-1.5 leading-none">
                       <span
                         suppressHydrationWarning
                         className="font-black text-[#1E1042] text-[15px] tracking-tight"
@@ -971,6 +986,12 @@ export function SubscriptionSwipeSection({
                       <span className="text-[10px] font-medium text-slate-400">
                         {getBillingCycleLabel(sub.billing_cycle, true)}
                       </span>
+                      {sub.source === "myvello_billing" &&
+                        (sub.payment_method || "").toLowerCase().includes("admin") && (
+                          <span className="inline-flex items-center px-1.5 py-[2px] rounded-full bg-amber-50 text-amber-700 border border-amber-200/90 text-[8.5px] font-extrabold leading-none whitespace-nowrap">
+                            Admin Promo
+                          </span>
+                        )}
                     </div>
                     <div className="flex items-center gap-1 text-[10.5px] font-medium text-slate-500 mt-1">
                       <Calendar className="w-3 h-3 text-[#7C3AED] shrink-0" />
@@ -1020,7 +1041,9 @@ export function DocumentsSwipeSection({
   onQuickView,
 }: DocumentsSwipeSectionProps) {
   const router = useRouter();
-  const activeDocs = documents.filter((d) => d.status !== "archived");
+  const activeDocs = sortNewestFirst(
+    documents.filter((d) => d.status !== "archived")
+  );
   const { isBlurred: isDocPrivacyBlurred } = useDocumentPrivacyBlur();
 
   return (

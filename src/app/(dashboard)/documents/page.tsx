@@ -366,6 +366,11 @@ export default function DocumentsPage() {
       }
 
       return true;
+    }).sort((a, b) => {
+      const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return b.id - a.id;
     });
   }, [tabDocuments, categoryFilter, urgencyFilter, searchQuery]);
 

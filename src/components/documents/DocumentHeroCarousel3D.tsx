@@ -374,7 +374,7 @@ export function DocumentHeroCarousel3D({
                       opacity: cardOpacity,
                       filter: cardBlur,
                       transition: cardTransition,
-                      background: "linear-gradient(180deg, #FFFFFF 0%, #FFFBF4 100%)",
+                      background: "linear-gradient(180deg, #FFFFFF 0%, #FFF7ED 100%)",
                       borderTopColor: isCenter ? rimColor : `${rimColor}75`,
                       borderLeftColor: isCenter ? rimColor : `${rimColor}75`,
                       borderRightColor: isCenter ? rimColor : `${rimColor}75`,

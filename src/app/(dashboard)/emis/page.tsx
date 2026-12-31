@@ -815,7 +815,7 @@ export default function EmiManagementPage() {
       }
 
       return true;
-    });
+    }).sort((a, b) => b.id - a.id);
   }, [rawRealLoans, activeTab, categoryFilter, bankFilter, searchQuery, statusFilter]);
 
   const hasActiveFilters =
