@@ -468,6 +468,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               ? "hover:bg-[#FDF6F7]"
               : isAmber
               ? "hover:bg-[#FFFBF2]"
+              : isViolet
+              ? "hover:bg-[#FAF8FF]"
               : "hover:bg-slate-50/50",
             disabled && "opacity-50 cursor-not-allowed"
           )}
@@ -480,6 +482,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                   ? "text-[#8F5A66]"
                   : isAmber
                   ? "text-[#9A6B4C]"
+                  : isViolet
+                  ? "text-[#7B6B9B]"
                   : "text-slate-400"
               )}
             >
@@ -512,6 +516,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     ? "text-[#8F5A66]/60"
                     : isAmber
                     ? "text-[#9A6B4C]/60"
+                    : isViolet
+                    ? "text-[#7B6B9B]/65"
                     : "text-slate-400"
                 )}
               >
@@ -531,6 +537,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     ? "hover:bg-[#FCEEF1] text-[#8F5A66] hover:text-[#4A0D1D]"
                     : isAmber
                     ? "hover:bg-[#FFF3DC] text-[#9A6B4C] hover:text-[#451A03]"
+                    : isViolet
+                    ? "hover:bg-[#F3EEFF] text-[#7B6B9B] hover:text-[#1E1042]"
                     : "hover:bg-slate-100 text-slate-400 hover:text-slate-600"
                 )}
                 title="Clear date"
@@ -560,6 +568,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     ? "text-[#8F5A66]/65"
                     : isAmber
                     ? "text-[#9A6B4C]/70"
+                    : isViolet
+                    ? "text-[#7B6B9B]/75"
                     : "text-slate-400"
                 )}
               />
@@ -593,6 +603,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               ? "hover:bg-[#FDF6F7]"
               : isAmber
               ? "hover:bg-[#FFFBF2]"
+              : isViolet
+              ? "hover:bg-[#FAF8FF]"
               : "hover:bg-slate-50/50",
             disabled && "opacity-50 cursor-not-allowed"
           )}
@@ -630,6 +642,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                   ? "font-semibold text-[#6B0F2B]"
                   : isAmber
                   ? "font-semibold text-[#7C2D12]"
+                  : isViolet
+                  ? "font-semibold text-[#4C3A73]"
                   : "font-medium text-slate-500"
               )}
             >
@@ -662,6 +676,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     ? "text-[#8F5A66]/65"
                     : isAmber
                     ? "text-[#9A6B4C]/65"
+                    : isViolet
+                    ? "text-[#7B6B9B]/70"
                     : "text-slate-400"
                 )}
               >
@@ -678,6 +694,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     ? "hover:bg-[#FCEEF1] text-[#8F5A66] hover:text-[#4A0D1D]"
                     : isAmber
                     ? "hover:bg-[#FFF3DC] text-[#9A6B4C] hover:text-[#451A03]"
+                    : isViolet
+                    ? "hover:bg-[#F3EEFF] text-[#7B6B9B] hover:text-[#1E1042]"
                     : "hover:bg-slate-100 text-slate-400 hover:text-slate-600"
                 )}
                 title="Clear date"

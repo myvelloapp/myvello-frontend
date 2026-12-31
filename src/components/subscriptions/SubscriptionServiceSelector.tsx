@@ -117,7 +117,7 @@ export function SubscriptionServiceSelector({
               "shrink-0 whitespace-nowrap text-[11px] px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer active:scale-95 touch-manipulation",
               isActive
                 ? "bg-[#6D28D9] text-white border-[#6D28D9] font-bold shadow-2xs"
-                : "bg-white text-slate-600 border-slate-200/80 hover:border-violet-300 hover:text-[#1E1042] font-semibold"
+                : "bg-white text-[#4C3A73] border-[#DDD6FE] hover:border-[#7C3AED] hover:text-[#1E1042] font-semibold"
             )}
           >
             {grp}
@@ -149,7 +149,7 @@ export function SubscriptionServiceSelector({
         </div>
 
         {!value && (
-          <div className="pointer-events-none absolute inset-y-0 left-12 right-14 flex items-center text-[13.5px] sm:text-sm font-medium text-slate-500 min-w-0">
+          <div className="pointer-events-none absolute inset-y-0 left-12 right-14 flex items-center text-[13.5px] sm:text-sm font-medium text-[#7B6B9B] min-w-0">
             <span className="truncate">{placeholder}</span>
             {required && <span className="text-rose-500 font-bold ml-1 shrink-0">*</span>}
           </div>
@@ -175,7 +175,7 @@ export function SubscriptionServiceSelector({
         />
 
         {/* Right Controls */}
-        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 text-slate-400">
+        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 text-[#7B6B9B]">
           {value && (
             <button
               type="button"
@@ -184,7 +184,7 @@ export function SubscriptionServiceSelector({
                 setIsFilteringByTyping(false);
                 setIsOpen(true);
               }}
-              className="w-8 h-8 sm:w-7 sm:h-7 hover:text-slate-600 rounded-lg hover:bg-slate-100 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
+              className="w-8 h-8 sm:w-7 sm:h-7 hover:text-[#1E1042] rounded-lg hover:bg-[#F3EEFF] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
               title="Clear"
             >
               <X className="w-3.5 h-3.5" />
@@ -196,13 +196,13 @@ export function SubscriptionServiceSelector({
               setIsFilteringByTyping(false);
               setIsOpen((prev) => !prev);
             }}
-            className="w-8 h-8 sm:w-7 sm:h-7 hover:text-slate-600 rounded-lg hover:bg-slate-100 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
+            className="w-8 h-8 sm:w-7 sm:h-7 hover:text-[#1E1042] rounded-lg hover:bg-[#F3EEFF] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
             title="Toggle service directory"
           >
             <ChevronDown
               className={cn(
                 "w-3.5 h-3.5 transition-transform duration-200",
-                isOpen && "rotate-180"
+                isOpen && "rotate-180 text-[#6D28D9]"
               )}
             />
           </button>
@@ -211,8 +211,8 @@ export function SubscriptionServiceSelector({
 
       {/* Inline Dropdown inside Grouped Card */}
       {isOpen && (
-        <div className="border-t border-slate-100 bg-slate-50/50 animate-dropdown-down">
-          <div className="px-3 pt-2.5 pb-2 border-b border-slate-100/90">
+        <div className="border-t border-[#F3EEFF] bg-[#FAF8FF] animate-dropdown-down">
+          <div className="px-3 pt-2.5 pb-2 border-b border-[#F3EEFF]">
             {renderCategoryTabs(selectedGroup, setSelectedGroup)}
           </div>
 
@@ -229,10 +229,10 @@ export function SubscriptionServiceSelector({
                     type="button"
                     onClick={() => handleSelectItem(item)}
                     className={cn(
-                      "w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2.5 text-left text-xs transition-colors cursor-pointer touch-manipulation",
+                      "w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2.5 text-left text-xs transition-colors cursor-pointer touch-manipulation border",
                       isSelected
-                        ? "bg-violet-50 text-[#1E1042] font-bold border border-violet-200/80"
-                        : "hover:bg-white text-slate-700 font-semibold"
+                        ? "bg-[#F3EEFF] text-[#1E1042] font-bold border-[#DDD6FE]"
+                        : "border-transparent hover:bg-white text-[#4C3A73] font-semibold"
                     )}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -243,8 +243,8 @@ export function SubscriptionServiceSelector({
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <span className="truncate block">{item.name}</span>
-                        <span className="text-[10px] font-medium text-slate-400 truncate block">
+                        <span className="truncate block text-[#1E1042]">{item.name}</span>
+                        <span className="text-[10px] font-medium text-[#7B6B9B] truncate block">
                           {item.group}
                           {item.plans?.[0]
                             ? ` • From ${item.plans[0].currency === "USD" ? "$" : "₹"}${item.plans[0].amount}`
@@ -260,7 +260,7 @@ export function SubscriptionServiceSelector({
                 );
               })
             ) : (
-              <div className="py-4 text-center text-xs text-slate-400">
+              <div className="py-4 text-center text-xs text-[#7B6B9B]">
                 No catalog match — you can add &ldquo;{value.trim()}&rdquo; directly.
               </div>
             )}
@@ -285,8 +285,8 @@ export function SubscriptionServiceSelector({
             )}
           </div>
 
-          <div className="px-3 py-2 border-t border-slate-100 bg-white/60 flex items-center justify-between text-[11px]">
-            <span className="text-slate-400 text-[10px] font-medium">
+          <div className="px-3 py-2 border-t border-[#F3EEFF] bg-white/80 flex items-center justify-between text-[11px]">
+            <span className="text-[#7B6B9B] text-[10px] font-medium">
               {inlineFiltered.length} services shown
             </span>
             <button
@@ -309,26 +309,26 @@ export function SubscriptionServiceSelector({
       {isModalOpen && (
         <div
           onClick={() => setIsModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#1E1042]/45 backdrop-blur-xs animate-in fade-in duration-150"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-t-[24px] sm:rounded-2xl border-t sm:border border-violet-200/80 shadow-2xl w-full max-w-2xl max-h-[88dvh] sm:max-h-[85vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 pb-[env(safe-area-inset-bottom)] sm:pb-0"
+            className="bg-[#F3EFFC] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-[#DDD6FE] shadow-2xl w-full max-w-2xl max-h-[88dvh] sm:max-h-[85vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 pb-[env(safe-area-inset-bottom)] sm:pb-0"
           >
             <div className="flex sm:hidden justify-center pt-2.5 pb-1">
-              <div className="w-10 h-1 bg-slate-300 rounded-full" />
+              <div className="w-10 h-1 bg-[#1E1042]/20 rounded-full" />
             </div>
 
-            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+            <div className="p-4 sm:p-5 border-b border-[#EDE9FE] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-violet-50 border border-violet-200/80 flex items-center justify-center text-[#6D28D9] shrink-0">
+                <div className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-white border border-[#DDD6FE] flex items-center justify-center text-[#6D28D9] shrink-0">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-extrabold text-[#1E1042]">
                     Subscription Services Catalog
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-[#7B6B9B]">
                     Pick from {SUBSCRIPTION_CATALOG.length}+ popular streaming, AI, cloud &amp; membership plans.
                   </p>
                 </div>
@@ -336,15 +336,15 @@ export function SubscriptionServiceSelector({
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="w-9 h-9 sm:w-8 sm:h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 transition-all cursor-pointer active:scale-95 touch-manipulation"
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white/80 hover:bg-white flex items-center justify-center text-[#7B6B9B] hover:text-[#1E1042] transition-all cursor-pointer active:scale-95 touch-manipulation"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/60 space-y-2.5">
+            <div className="p-3.5 sm:p-4 border-b border-[#EDE9FE] bg-[#FAF8FF] space-y-2.5">
               <div className="relative flex items-center">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#7B6B9B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={modalSearchQuery}
@@ -356,14 +356,14 @@ export function SubscriptionServiceSelector({
                     }
                   }}
                   placeholder="Search Netflix, Spotify, ChatGPT, iCloud, JioFiber..."
-                  className="w-full h-11 sm:h-9 min-h-[44px] sm:min-h-[36px] pl-9.5 pr-9 text-[16px] sm:text-sm rounded-xl border border-slate-200 bg-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 text-[#1E1042] placeholder:text-slate-400 font-medium touch-manipulation"
+                  className="w-full h-11 sm:h-9 min-h-[44px] sm:min-h-[36px] pl-9.5 pr-9 text-[16px] sm:text-sm rounded-xl border border-[#DDD6FE] bg-white focus:border-[#6D28D9] focus:ring-2 focus:ring-[#6D28D9]/15 text-[#1E1042] placeholder:text-[#7B6B9B]/65 font-medium touch-manipulation"
                   autoFocus
                 />
                 {modalSearchQuery && (
                   <button
                     type="button"
                     onClick={() => setModalSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-md"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B6B9B] hover:text-[#1E1042] p-1 rounded-md"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -386,8 +386,8 @@ export function SubscriptionServiceSelector({
                       className={cn(
                         "flex items-center justify-between p-3 sm:p-2.5 min-h-[48px] rounded-xl border text-left transition-all cursor-pointer gap-2.5 active:scale-[0.99] touch-manipulation",
                         isSelected
-                          ? "bg-violet-50 border-violet-400 ring-2 ring-violet-500/20 font-bold"
-                          : "bg-white border-slate-200/70 hover:bg-slate-50 hover:border-slate-300"
+                          ? "bg-[#F3EEFF] border-[#6D28D9] ring-2 ring-[#6D28D9]/15 font-bold"
+                          : "bg-white border-[#EDE9FE] hover:bg-[#FAF8FF] hover:border-[#DDD6FE]"
                       )}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -398,10 +398,10 @@ export function SubscriptionServiceSelector({
                           size="sm"
                         />
                         <div className="min-w-0">
-                          <span className="text-xs font-bold text-slate-900 block truncate">
+                          <span className="text-xs font-bold text-[#1E1042] block truncate">
                             {item.name}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-medium block truncate">
+                          <span className="text-[10px] text-[#7B6B9B] font-medium block truncate">
                             {item.group}
                             {item.plans?.[0]
                               ? ` • ${item.plans[0].currency === "USD" ? "$" : "₹"}${item.plans[0].amount}`
@@ -420,7 +420,7 @@ export function SubscriptionServiceSelector({
 
               {modalFiltered.length === 0 && modalSearchQuery.trim() && (
                 <div className="py-8 text-center space-y-2">
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#7B6B9B]">
                     No catalog item matched &ldquo;<strong>{modalSearchQuery}</strong>&rdquo;.
                   </p>
                   <button
@@ -437,14 +437,14 @@ export function SubscriptionServiceSelector({
               )}
             </div>
 
-            <div className="p-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between text-xs">
-              <span className="text-[11px] text-slate-500 font-medium">
-                Showing <strong>{modalFiltered.length}</strong> services
+            <div className="p-3.5 border-t border-[#EDE9FE] bg-white/90 flex items-center justify-between text-xs">
+              <span className="text-[11px] text-[#7B6B9B] font-medium">
+                Showing <strong className="text-[#1E1042]">{modalFiltered.length}</strong> services
               </span>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="h-10 sm:h-8 min-h-[40px] sm:min-h-[32px] px-4 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all cursor-pointer active:scale-95 touch-manipulation"
+                className="h-10 sm:h-8 min-h-[40px] sm:min-h-[32px] px-4 rounded-xl border border-[#DDD6FE] bg-[#F8F5FF] hover:bg-[#F3EEFF] text-[#4C3A73] text-xs font-bold transition-all cursor-pointer active:scale-95 touch-manipulation"
               >
                 Close
               </button>

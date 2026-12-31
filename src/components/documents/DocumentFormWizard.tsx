@@ -1852,7 +1852,7 @@ export function DocumentFormWizard() {
                             }
                           }}
                           placeholder="https://drive.google.com/... or direct PDF / image URL"
-                          className="w-full sm:flex-1 h-10 min-h-[40px] px-3.5 rounded-xl border border-amber-200/90 bg-[#FFFDF8] text-[13px] sm:text-xs font-semibold text-[#451A03] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/15 transition-all select-text"
+                          className="w-full sm:flex-1 h-10 min-h-[40px] px-3.5 rounded-xl border border-amber-200/90 bg-[#FFFDF8] text-[13px] sm:text-xs font-semibold text-[#451A03] placeholder:text-[#9A6B4C]/60 focus:outline-none focus:bg-white focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/15 transition-all select-text"
                         />
                         <button
                           type="button"
@@ -1874,7 +1874,7 @@ export function DocumentFormWizard() {
                         </button>
                       </div>
 
-                      <p className="text-[11px] text-slate-500 font-medium leading-snug">
+                      <p className="text-[11px] text-[#9A6B4C] font-medium leading-snug">
                         Works with direct JPG/PNG/WEBP/PDF links, Google Drive or Dropbox share
                         links, and public document portals.
                       </p>
@@ -3204,7 +3204,7 @@ export function DocumentFormWizard() {
                     <PresetGlyph presetType={presetType} className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
+                    <span className="text-[10px] font-bold text-[#9A6B4C] uppercase tracking-wider block truncate">
                       {presetMeta.label}
                     </span>
                     <h4 className="text-xs font-black text-[#451A03] truncate">
@@ -3307,29 +3307,29 @@ export function DocumentFormWizard() {
               )}
 
               {/* Summary Key-Value Rows */}
-              <div className="space-y-2 text-xs pt-1 divide-y divide-slate-100">
+              <div className="space-y-2 text-xs pt-1 divide-y divide-[#FEF3C7]">
                 <div className="py-1.5 flex items-center justify-between gap-2">
-                  <span className="text-slate-400 font-medium">Holder</span>
+                  <span className="text-[#9A6B4C] font-medium">Holder</span>
                   <span className="font-bold text-[#451A03] truncate">{holderName || "—"}</span>
                 </div>
                 <div className="py-1.5 flex items-center justify-between gap-2">
-                  <span className="text-slate-400 font-medium">ID Number</span>
+                  <span className="text-[#9A6B4C] font-medium">ID Number</span>
                   <span className="font-bold font-mono text-[#451A03] truncate">
                     {maskedNumber || "—"}
                   </span>
                 </div>
                 <div className="py-1.5 flex items-center justify-between gap-2">
-                  <span className="text-slate-400 font-medium">Expiry Date</span>
+                  <span className="text-[#9A6B4C] font-medium">Expiry Date</span>
                   <span className="font-bold text-[#C2410C]">
                     {expiryDate ? formatDocumentDate(expiryDate) : "Lifetime / Optional"}
                   </span>
                 </div>
                 <div className="py-1.5 flex items-center justify-between gap-2">
-                  <span className="text-slate-400 font-medium">Alerts</span>
+                  <span className="text-[#9A6B4C] font-medium">Alerts</span>
                   <span className="font-bold text-[#9A3412] truncate">{reminderChipsLabel}</span>
                 </div>
                 <div className="py-1.5 flex items-center justify-between gap-2">
-                  <span className="text-slate-400 font-medium">Alert Time</span>
+                  <span className="text-[#9A6B4C] font-medium">Alert Time</span>
                   <span className="font-bold text-[#451A03]">
                     {reminderDays.length === 0
                       ? "Disabled"
@@ -3342,13 +3342,13 @@ export function DocumentFormWizard() {
 
               {populatedMetadataList.length > 0 && (
                 <div className="pt-2 border-t border-amber-100 space-y-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#9A6B4C] block">
                     Extracted Details
                   </span>
                   <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
                     {populatedMetadataList.slice(0, 5).map((item) => (
                       <div key={item.label} className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-slate-500 font-medium truncate">{item.label}</span>
+                        <span className="text-[#9A6B4C] font-medium truncate">{item.label}</span>
                         <span className="font-bold text-[#451A03] truncate max-w-[140px]">
                           {item.value}
                         </span>

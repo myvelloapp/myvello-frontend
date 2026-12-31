@@ -12,7 +12,7 @@ import {
   ChevronDown,
   Check,
   Upload,
-  ScanLine,
+  Camera,
   Image as ImageIcon,
   RefreshCw,
   X,
@@ -1680,10 +1680,10 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                     setIsCameraScannerOpen(true);
                   }}
                   aria-label="Scan Loan Document with Camera"
-                  title="Scan Document Camera"
+                  title="Scan Document with Camera"
                   className="w-10 h-10 rounded-[14px] lg:w-11 lg:h-11 lg:rounded-2xl bg-[#024D27] hover:bg-[#02361B] text-white shadow-sm shadow-emerald-950/20 flex items-center justify-center transition-all cursor-pointer active:scale-95 disabled:opacity-50 touch-manipulation"
                 >
-                  <ScanLine className="w-4.5 h-4.5 lg:w-5 lg:h-5 stroke-[2.2]" />
+                  <Camera className="w-4.5 h-4.5 lg:w-5 lg:h-5 stroke-[2.2]" />
                 </button>
               </div>
             </div>
