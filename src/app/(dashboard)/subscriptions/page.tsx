@@ -921,9 +921,10 @@ export default function SubscriptionsPage() {
         return true;
       })
       .sort((a, b) => {
-        const da = computeSubscriptionDaysUntil(a.next_payment_date, a.days_until_due) ?? 999;
-        const db = computeSubscriptionDaysUntil(b.next_payment_date, b.days_until_due) ?? 999;
-        return da - db;
+        const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        if (tb !== ta) return tb - ta;
+        return b.id - a.id;
       });
   }, [safeSubscriptions, activeTab, categoryFilter, cycleFilter, searchQuery, statusFilter]);
 
