@@ -59,6 +59,7 @@ import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { PAYMENT_METHOD_OPTIONS } from "@/lib/categoryConfig";
 import { familyService, type FamilySummary } from "@/services/familyService";
 import { CreateGroupModal } from "@/components/groups/CreateJoinGroupModals";
+import { MyVelloSuccessOverlay } from "@/components/common/MyVelloSuccessOverlay";
 import type { Emi, EmiFamilySummary, EmiSchedule } from "@/types";
 
 const CameraScannerModal = dynamic(
@@ -71,6 +72,7 @@ interface LoanTypeCardItem {
   shortLabel: string;
   imageUrl: string;
   gradient: string;
+  rimBorder: string;
   isPhoto?: boolean;
 }
 
@@ -79,51 +81,59 @@ const LOAN_TYPE_CARDS: LoanTypeCardItem[] = [
     value: "Home Loan",
     shortLabel: "Home",
     imageUrl: "/images/emi-categories/home-loan.webp",
-    gradient: "linear-gradient(180deg, #F5FAFF 0%, #D9EEFF 100%)",
+    gradient: "linear-gradient(180deg, #FFFFFF 8%, #EAF7FF 52%, #C7E9FF 100%)",
+    rimBorder: "rgba(40, 163, 234, 0.24)",
   },
   {
     value: "Vehicle Loan",
     shortLabel: "Vehicle",
     imageUrl: "/images/emi-categories/vehicle-car.webp",
-    gradient: "linear-gradient(180deg, #F4FFF9 0%, #D4F8E4 100%)",
+    gradient: "linear-gradient(180deg, #FFFFFF 8%, #EBFFF4 52%, #CCF9DF 100%)",
+    rimBorder: "rgba(24, 223, 112, 0.24)",
     isPhoto: true,
   },
   {
     value: "Personal Loan",
     shortLabel: "Personal",
     imageUrl: "/images/emi-categories/personal-loan.webp",
-    gradient: "linear-gradient(180deg, #FFF7FA 0%, #FFDCEB 100%)",
+    gradient: "linear-gradient(180deg, #FFFFFF 8%, #FFF0F6 52%, #FFD6E8 100%)",
+    rimBorder: "rgba(236, 72, 153, 0.24)",
   },
   {
     value: "Education Loan",
     shortLabel: "Education",
     imageUrl: "/images/emi-categories/education-loan.webp",
-    gradient: "linear-gradient(180deg, #FFFDF5 0%, #FDEAC0 100%)",
+    gradient: "linear-gradient(180deg, #FFFFFF 8%, #FFF7E0 52%, #FDE7B0 100%)",
+    rimBorder: "rgba(245, 158, 11, 0.24)",
   },
   {
     value: "Consumer Durable",
-    shortLabel: "Durable / Gadget",
+    shortLabel: "Durable /..",
     imageUrl: "/images/emi-categories/consumer-durable.webp",
-    gradient: "linear-gradient(180deg, #F9F6FF 0%, #E7DCFF 100%)",
+    gradient: "linear-gradient(180deg, #FFFFFF 8%, #F3EEFF 52%, #E2D6FF 100%)",
+    rimBorder: "rgba(122, 90, 248, 0.24)",
     isPhoto: true,
   },
   {
     value: "Gold Loan",
     shortLabel: "Gold",
     imageUrl: "/images/emi-categories/gold-loan.webp",
-    gradient: "linear-gradient(180deg, #FFFDF2 0%, #FCE6A2 100%)",
+    gradient: "linear-gradient(180deg, #FFFFFF 8%, #FEF6D8 52%, #FDE49B 100%)",
+    rimBorder: "rgba(234, 179, 8, 0.24)",
   },
   {
     value: "Business Loan",
     shortLabel: "Business",
     imageUrl: "/images/emi-categories/business-loan.webp",
-    gradient: "linear-gradient(180deg, #F4FBFF 0%, #CDEEFF 100%)",
+    gradient: "linear-gradient(180deg, #FFFFFF 8%, #E0F7FF 52%, #BAE6FD 100%)",
+    rimBorder: "rgba(14, 165, 233, 0.24)",
   },
   {
     value: "Other",
     shortLabel: "Other",
     imageUrl: "/images/emi-categories/other-loan.webp",
-    gradient: "linear-gradient(180deg, #F8FAFC 0%, #E4EAF2 100%)",
+    gradient: "linear-gradient(180deg, #FFFFFF 8%, #F1F5F9 52%, #DCE4EF 100%)",
+    rimBorder: "rgba(100, 116, 139, 0.22)",
   },
 ];
 
@@ -211,6 +221,7 @@ function toCleanNumberString(val: string | number | null | undefined): string {
 
 interface PreviewBreakdownBodyProps {
   compact?: boolean;
+  sheetMode?: boolean;
   currency: string;
   currencySymbol: string;
   activeEmiNum: number;
@@ -242,6 +253,7 @@ interface PreviewBreakdownBodyProps {
 
 function PreviewBreakdownBody({
   compact = false,
+  sheetMode = false,
   currency,
   currencySymbol,
   activeEmiNum,
@@ -275,17 +287,22 @@ function PreviewBreakdownBody({
       {/* Big Monthly EMI Display */}
       <div
         className={cn(
-          "p-4 bg-gradient-to-b from-emerald-50/70 to-emerald-50/20 border border-emerald-100/90 text-center",
-          compact ? "rounded-xl" : "rounded-2xl"
+          "p-4 border text-center",
+          sheetMode
+            ? "bg-white border-[#D1FAE5] rounded-[18px]"
+            : cn(
+                "bg-gradient-to-b from-[#ECFDF5] to-[#F4FBF7] border-[#D1FAE5]",
+                compact ? "rounded-xl" : "rounded-2xl"
+              )
         )}
       >
-        <span className="text-[10px] font-bold text-emerald-800/80 block uppercase tracking-wider">
+        <span className="text-[10px] font-extrabold text-[#1B5E3A] block uppercase tracking-wider">
           Monthly Instalment
         </span>
         <div
           className={cn(
             "font-black text-[#02361B] tracking-tight mt-1",
-            compact ? "text-2xl" : "text-3xl"
+            compact ? "text-[26px]" : "text-3xl"
           )}
         >
           {activeEmiNum > 0
@@ -293,13 +310,13 @@ function PreviewBreakdownBody({
             : `${currencySymbol}0`}
         </div>
         {hasBrokenPeriod && tenureNum > 1 ? (
-          <div className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <div className="mt-1.5 inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#025E31] border border-[#A7F3D0]">
             1st Month: {currencySymbol}
             {formatAmount(firstMonthEmi, currency)} &bull; then {currencySymbol}
             {formatAmount(activeEmiNum, currency)}/mo
           </div>
         ) : (
-          <span className="text-[11px] font-medium text-slate-400 block mt-0.5">
+          <span className="text-[11px] font-semibold text-[#5A7D6B] block mt-0.5">
             {tenureNum > 0
               ? `for ${tenureNum} consecutive months`
               : "Enter loan amount & tenure"}
@@ -309,23 +326,30 @@ function PreviewBreakdownBody({
 
       {/* Running Loan Progress */}
       {loanMode === "running" && (
-        <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70 space-y-1.5">
+        <div
+          className={cn(
+            "p-3 rounded-2xl border space-y-1.5",
+            sheetMode
+              ? "bg-white border-[#D1FAE5]"
+              : "bg-[#ECFDF5]/70 border-[#A7F3D0]/80"
+          )}
+        >
           <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-emerald-950 flex items-center gap-1">
-              <History className="w-3 h-3 text-emerald-700" />
+            <span className="text-[#02361B] flex items-center gap-1">
+              <History className="w-3 h-3 text-[#0B8F3B]" />
               Completed EMIs
             </span>
-            <span className="text-emerald-800">
+            <span className="text-[#025E31]">
               {paidCountNum} of {tenureNum || 0} ({runningProgressPct}%)
             </span>
           </div>
-          <div className="w-full h-1.5 bg-emerald-200/60 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#D1FAE5] rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-[#1C9E30] to-[#005E35] rounded-full transition-all duration-300"
               style={{ width: `${Math.min(100, runningProgressPct)}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[10px] text-emerald-800 font-semibold pt-0.5">
+          <div className="flex items-center justify-between text-[10.5px] text-[#1B5E3A] font-bold pt-0.5">
             <span>{remainingMonths} EMIs remaining</span>
             <span>Next due: #{paidCountNum + 1}</span>
           </div>
@@ -335,17 +359,17 @@ function PreviewBreakdownBody({
       {/* Visual Principal vs Interest Bar */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-[11px] font-bold">
-          <span className="text-emerald-800 flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-600 inline-block" />
+          <span className="text-[#1B5E3A] flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#0B8F3B] inline-block" />
             Principal: {principalPct}%
           </span>
-          <span className="text-teal-600 flex items-center gap-1">
+          <span className="text-[#0D9488] flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-teal-500 inline-block" />
             Interest: {interestPct}%
           </span>
         </div>
 
-        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden flex">
+        <div className="w-full h-2 bg-[#D1FAE5] rounded-full overflow-hidden flex">
           {totalPayable > 0 ? (
             <>
               <div
@@ -358,15 +382,20 @@ function PreviewBreakdownBody({
               />
             </>
           ) : (
-            <div className="h-full bg-slate-200/50 w-full rounded-full" />
+            <div className="h-full bg-[#D1FAE5] w-full rounded-full" />
           )}
         </div>
       </div>
 
       {/* Summary Breakdown Rows */}
-      <div className="divide-y divide-slate-100 text-xs">
-        <div className="py-2 flex items-center justify-between">
-          <span className="text-slate-500 font-medium">Sanctioned Principal</span>
+      <div
+        className={cn(
+          "divide-y divide-[#E6F6EE] text-xs",
+          sheetMode && "bg-white rounded-[18px] border border-[#D1FAE5] px-3.5"
+        )}
+      >
+        <div className="py-2.5 flex items-center justify-between">
+          <span className="text-[#5A7D6B] font-semibold">Sanctioned Principal</span>
           <span className="font-bold text-[#02361B]">
             {principalNum > 0
               ? `${currencySymbol}${formatAmount(principalNum, currency)}`
@@ -378,28 +407,33 @@ function PreviewBreakdownBody({
           <>
             <div
               className={cn(
-                "py-2 flex items-center justify-between",
-                !compact && "bg-slate-50/60 -mx-2 px-2 rounded"
+                "py-2.5 flex items-center justify-between",
+                !compact && !sheetMode && "bg-[#F4FBF7] -mx-2 px-2 rounded"
               )}
             >
-              <span className="text-slate-600 font-medium">Processing Fee</span>
+              <span className="text-[#5A7D6B] font-semibold">Processing Fee</span>
               <div className="text-right">
                 <span className="font-bold text-[#02361B] block">
                   {currencySymbol}
                   {formatAmount(feeNum, currency)}
                 </span>
-                <span className="text-[10px] text-emerald-700 font-semibold block">
+                <span className="text-[10px] text-[#025E31] font-semibold block">
                   {isFeeFinanced ? "Financed into EMIs" : "Deducted upfront"}
                 </span>
               </div>
             </div>
 
-            {!compact && (
-              <div className="py-2 flex items-center justify-between bg-emerald-50/40 -mx-2 px-2 rounded">
-                <span className="text-emerald-950 font-medium">
+            {(!compact || sheetMode) && (
+              <div
+                className={cn(
+                  "py-2.5 flex items-center justify-between",
+                  !sheetMode && "bg-[#ECFDF5]/60 -mx-2 px-2 rounded"
+                )}
+              >
+                <span className="text-[#1B5E3A] font-semibold">
                   {isFeeFinanced ? "Total Financed Loan" : "Net Disbursed to Account"}
                 </span>
-                <span className="font-extrabold text-emerald-800">
+                <span className="font-extrabold text-[#025E31]">
                   {currencySymbol}
                   {formatAmount(
                     isFeeFinanced ? effectivePrincipal : netDisbursedAmount,
@@ -414,29 +448,29 @@ function PreviewBreakdownBody({
         {loanMode === "running" && paidCountNum > 0 && (
           <div
             className={cn(
-              "py-2 flex items-center justify-between",
-              !compact && "bg-emerald-50/40 -mx-2 px-2 rounded"
+              "py-2.5 flex items-center justify-between",
+              !compact && !sheetMode && "bg-[#ECFDF5]/60 -mx-2 px-2 rounded"
             )}
           >
-            <span className="text-emerald-950 font-medium">Est. Remaining Principal</span>
-            <span className="font-extrabold text-emerald-800">
+            <span className="text-[#1B5E3A] font-semibold">Est. Remaining Principal</span>
+            <span className="font-extrabold text-[#025E31]">
               {currencySymbol}
               {formatAmount(estimatedRemainingPrincipal, currency)}
             </span>
           </div>
         )}
 
-        <div className="py-2 flex items-center justify-between">
-          <span className="text-slate-500 font-medium">Total Interest</span>
-          <span className="font-bold text-teal-600">
+        <div className="py-2.5 flex items-center justify-between">
+          <span className="text-[#5A7D6B] font-semibold">Total Interest</span>
+          <span className="font-bold text-[#0D9488]">
             {totalInterest > 0
               ? `+${currencySymbol}${formatAmount(totalInterest, currency)}`
               : `${currencySymbol}0`}
           </span>
         </div>
 
-        <div className="py-2 flex items-center justify-between">
-          <span className="text-slate-500 font-medium">Total Cost of Loan</span>
+        <div className="py-2.5 flex items-center justify-between">
+          <span className="text-[#5A7D6B] font-semibold">Total Cost of Loan</span>
           <span className="font-extrabold text-[#02361B]">
             {totalCostOfLoan > 0
               ? `${currencySymbol}${formatAmount(totalCostOfLoan, currency)}`
@@ -444,33 +478,38 @@ function PreviewBreakdownBody({
           </span>
         </div>
 
-        {!compact && (
-          <div className="py-2 flex items-center justify-between">
-            <span className="text-slate-500 font-medium">
+        {(!compact || sheetMode) && (
+          <div className="py-2.5 flex items-center justify-between">
+            <span className="text-[#5A7D6B] font-semibold">
               {loanMode === "running" ? "Initial Start Date" : "First Due Date"}
             </span>
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-[#02361B]">
               {loanMode === "running" ? loanStartDate || "—" : firstEmiDate || "—"}
             </span>
           </div>
         )}
 
-        <div className="py-2 flex items-center justify-between">
-          <span className="text-slate-500 font-medium">Payoff / Maturity</span>
-          <span className="font-bold text-emerald-700">
+        <div className="py-2.5 flex items-center justify-between">
+          <span className="text-[#5A7D6B] font-semibold">Payoff / Maturity</span>
+          <span className="font-bold text-[#0B8F3B]">
             {tenureNum > 0 ? maturityDateStr : "—"}
           </span>
         </div>
 
-        {!compact && (
-          <div className="py-2 flex items-center justify-between">
-            <span className="text-slate-500 font-medium">Reminder Time</span>
-            <span className={cn("font-bold", reminderEnabled ? "text-[#02361B]" : "text-slate-400")}>
+        {(!compact || sheetMode) && (
+          <div className="py-2.5 flex items-center justify-between">
+            <span className="text-[#5A7D6B] font-semibold">Reminder Alerts</span>
+            <span
+              className={cn(
+                "font-bold",
+                reminderEnabled ? "text-[#0B8F3B]" : "text-[#5A7D6B]"
+              )}
+            >
               {!reminderEnabled
-                ? "Disabled"
+                ? "Off"
                 : isUsingDefaultReminderTime
-                ? `${formatReminderTimeDisplay(reminderTime)} (Default)`
-                : formatReminderTimeDisplay(reminderTime)}
+                ? `On • ${formatReminderTimeDisplay(reminderTime)}`
+                : `On • ${formatReminderTimeDisplay(reminderTime)}`}
             </span>
           </div>
         )}
@@ -504,6 +543,12 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [autoCalculateEmi, setAutoCalculateEmi] = useState(!isEditMode);
   const [isMobilePreviewOpen, setIsMobilePreviewOpen] = useState(false);
+  const [successOverlay, setSuccessOverlay] = useState<{
+    headline: string;
+    subtitle: string;
+    caption: string;
+    redirectTo: string;
+  } | null>(null);
 
   // Edit pre-fill loading & fallback family info
   const [isEditLoading, setIsEditLoading] = useState<boolean>(isEditMode);
@@ -1442,7 +1487,12 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
           window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
         }
 
-        router.replace(`/emis/${editLoanId}?saved=1`);
+        setSuccessOverlay({
+          headline: "EMI Updated!",
+          subtitle: cleanLoanName,
+          caption: `${activeCurrencySymbol}${formatAmount(activeEmiNum, activeCurrency)}/mo`,
+          redirectTo: `/emis/${editLoanId}?saved=1`,
+        });
         return;
       }
 
@@ -1506,7 +1556,12 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
         }
       }
 
-      router.replace("/emis");
+      setSuccessOverlay({
+        headline: "EMI Added!",
+        subtitle: cleanLoanName,
+        caption: `${activeCurrencySymbol}${formatAmount(activeEmiNum, activeCurrency)}/mo`,
+        redirectTo: "/emis",
+      });
     } catch (err: unknown) {
       const errorObj = err as {
         response?: { status?: number; data?: { message?: string } };
@@ -1540,14 +1595,14 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
           <h1 className="text-xl sm:text-2xl font-black text-[#02361B] tracking-tight">
             Unable to Open Edit EMI
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-2 mb-6 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#5A7D6B] max-w-md mx-auto mt-2 mb-6 leading-relaxed">
             {editLoadError}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href={backHref} className="w-full sm:w-auto">
               <button
                 type="button"
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 rounded-xl border border-[#D1FAE5] bg-white hover:bg-[#F4FBF7] text-[#02361B] text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Back to Loan Details</span>
@@ -1603,7 +1658,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
               : "Close popup and return to EMIs"
           }
           title="Close (Esc)"
-          className="pointer-events-auto w-11 h-11 rounded-[16px] bg-white/90 hover:bg-white text-slate-500 hover:text-slate-900 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation hover:border-slate-300"
+          className="pointer-events-auto w-11 h-11 rounded-[16px] bg-white/90 hover:bg-white text-[#5A7D6B] hover:text-[#02361B] shadow-[0_4px_16px_-4px_rgba(2,54,27,0.1)] border border-[#D1FAE5] backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation hover:border-[#A7F3D0]"
         >
           <X className="w-5 h-5 stroke-[2.2]" />
         </button>
@@ -1691,27 +1746,28 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
             {/* Mobile/Tablet Live EMI Summary Capsule */}
             <div
               style={{ animationDelay: "40ms" }}
-              className="lg:hidden bg-white rounded-2xl border border-emerald-100/90 p-3 shadow-[0_2px_14px_-4px_rgba(2,54,27,0.06)] flex items-center justify-between gap-3 animate-emi-stat-in"
+              className="lg:hidden bg-white rounded-2xl border border-[#D1FAE5] p-3 shadow-[0_2px_14px_-4px_rgba(2,54,27,0.06)] flex items-center justify-between gap-3 animate-emi-stat-in"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
                   key={formData.loanCategory || "empty"}
                   style={
                     selectedCategoryCard
-                      ? { background: selectedCategoryCard.gradient }
+                      ? {
+                          background: selectedCategoryCard.gradient,
+                          borderColor: selectedCategoryCard.rimBorder,
+                        }
                       : undefined
                   }
                   className={cn(
                     "w-11 h-11 rounded-xl border flex items-center justify-center overflow-hidden shrink-0 animate-emi-thumb-pop",
-                    selectedCategoryCard
-                      ? "border-black/[0.06]"
-                      : "bg-[#EDF8F2] border-emerald-100/90"
+                    !selectedCategoryCard && "bg-[#EDF8F2] border-[#D1FAE5]"
                   )}
                 >
                   {renderLoanThumbnail("w-8 h-8", "w-5 h-5")}
                 </div>
                 <div className="min-w-0">
-                  <span className="text-xs font-bold text-slate-500 block truncate">
+                  <span className="text-xs font-bold text-[#5A7D6B] block truncate">
                     {formData.loanName ||
                       (formData.bankName
                         ? `${formData.bankName} ${formData.loanCategory || "Loan"}`
@@ -1723,7 +1779,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                         ? `${activeCurrencySymbol}${formatAmount(activeEmiNum, activeCurrency)}`
                         : `${activeCurrencySymbol}0`}
                     </span>
-                    <span className="text-sm font-semibold text-slate-400">/mo</span>
+                    <span className="text-sm font-semibold text-[#5A7D6B]">/mo</span>
                   </div>
                 </div>
               </div>
@@ -1731,7 +1787,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
               <button
                 type="button"
                 onClick={() => setIsMobilePreviewOpen(true)}
-                className="h-9 px-3 rounded-xl bg-emerald-50/90 hover:bg-emerald-100 border border-emerald-200/80 text-xs font-bold text-[#0E6A39] inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all shrink-0 touch-manipulation"
+                className="h-9 px-3 rounded-xl bg-[#ECFDF5] hover:bg-[#D1FAE5]/70 border border-[#A7F3D0] text-xs font-bold text-[#025E31] inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all shrink-0 touch-manipulation"
               >
                 <span>Breakdown</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -1741,12 +1797,12 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
             {/* 4-Step Continuous Progress Track */}
             <div className="space-y-1.5 pt-0.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#0E6A39]">
+                <span className="font-bold text-[#025E31]">
                   Step {currentStep} of 4: {currentStepTitle}
                 </span>
               </div>
 
-              <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[#D1FAE5] rounded-full overflow-hidden">
                 <div
                   className="h-full bg-[#025E31] rounded-full transition-all duration-500 ease-out"
                   style={{ width: `${(currentStep / 4) * 100}%` }}
@@ -1781,8 +1837,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                         s.id === 3 && "text-center sm:text-left",
                         s.id === 4 && "text-right sm:text-left",
                         isActiveOrPassed
-                          ? "font-bold text-[#0E6A39]"
-                          : "font-medium text-slate-400 hover:text-slate-600"
+                          ? "font-bold text-[#025E31]"
+                          : "font-medium text-[#5A7D6B] hover:text-[#1B5E3A]"
                       )}
                     >
                       {s.title}
@@ -1826,7 +1882,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                     setScanEngine(null);
                     setScanError(null);
                   }}
-                  className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                  className="p-0.5 text-[#5A7D6B] hover:text-[#02361B] cursor-pointer shrink-0"
                   aria-label="Dismiss scan message"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1969,7 +2025,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                   <div className="space-y-2 animate-emi-loan-in">
                     <h2 className="text-[15px] font-black text-[#02361B]">Loan Type</h2>
 
-                    <div className="bg-white rounded-[22px] border border-emerald-100/80 p-3 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]">
+                    <div className="bg-white rounded-[22px] border border-[#D1FAE5] p-3 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]">
                       <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
                         {LOAN_TYPE_CARDS.map((item, idx) => {
                           const isSelected = formData.loanCategory === item.value;
@@ -1983,13 +2039,14 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               }}
                               style={{
                                 background: item.gradient,
+                                borderColor: isSelected ? "#0B8F3B" : item.rimBorder,
                                 animationDelay: `${idx * 25}ms`,
                               }}
                               className={cn(
                                 "rounded-2xl p-1.5 pt-2 pb-1.5 flex flex-col items-center justify-between gap-1 border transition-all duration-150 cursor-pointer hover:-translate-y-0.5 hover:shadow-xs active:scale-95 touch-manipulation animate-emi-thumb-pop",
                                 isSelected
-                                  ? "border-[#1C9E30] ring-2 ring-[#1C9E30]/30 shadow-sm scale-[1.02]"
-                                  : "border-slate-200/70 hover:border-emerald-300"
+                                  ? "ring-2 ring-[#0B8F3B]/25 shadow-sm scale-[1.02]"
+                                  : "hover:brightness-[0.99]"
                               )}
                             >
                               <div className="w-full h-11 sm:h-13 flex items-center justify-center overflow-hidden">
@@ -2006,8 +2063,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               </div>
                               <span
                                 className={cn(
-                                  "text-[10px] sm:text-[11px] leading-tight text-center line-clamp-1 w-full text-[#111827]",
-                                  isSelected ? "font-extrabold" : "font-semibold"
+                                  "text-[9.5px] sm:text-[10.5px] leading-tight text-center line-clamp-1 w-full text-[#111827] tracking-[-0.01em]",
+                                  isSelected ? "font-extrabold" : "font-bold"
                                 )}
                               >
                                 {item.shortLabel}
@@ -2029,7 +2086,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                   <div className="space-y-2 animate-emi-loan-in" style={{ animationDelay: "55ms" }}>
                     <h2 className="text-[15px] font-black text-[#02361B]">Loan Details</h2>
 
-                    <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#D1FAE5] shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-[#E6F6EE]">
                       {/* Row 1: Lender / Bank / Institution * */}
                       <div>
                         <BankSelector
@@ -2058,7 +2115,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           <div className="flex-1 min-w-0">
                             <label
                               htmlFor="emi-loan-name"
-                              className="text-[10.5px] font-bold text-slate-400 block leading-none mb-1"
+                              className="text-[10.5px] font-bold text-[#5A7D6B] block leading-none mb-1"
                             >
                               Loan Name <span className="text-rose-500">*</span>
                             </label>
@@ -2076,7 +2133,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                 clearError("loanName");
                               }}
                               className={cn(
-                                "w-full bg-transparent border-0 p-0 text-[14px] sm:text-sm font-bold placeholder:font-medium placeholder:text-slate-400/70 focus:outline-none select-text touch-manipulation",
+                                "w-full bg-transparent border-0 p-0 text-[14px] sm:text-sm font-bold placeholder:font-medium placeholder:text-[#5A7D6B]/65 focus:outline-none select-text touch-manipulation",
                                 errors.loanName ? "text-rose-900" : "text-[#02361B]"
                               )}
                             />
@@ -2086,7 +2143,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                             onClick={handleRegenerateLoanName}
                             title="Auto-fill loan name from bank & type"
                             aria-label="Auto-fill loan name"
-                            className="w-8 h-8 rounded-full hover:bg-emerald-50 text-slate-500 hover:text-emerald-700 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            className="w-8 h-8 rounded-full hover:bg-[#ECFDF5] text-[#5A7D6B] hover:text-[#0B8F3B] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                           >
                             <RefreshCw className="w-4 h-4" />
                           </button>
@@ -2109,7 +2166,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           onChange={(e) =>
                             setFormData({ ...formData, loanReference: e.target.value })
                           }
-                          className="w-full h-13 min-h-[52px] px-4 bg-transparent border-0 text-[14px] sm:text-sm font-semibold text-[#02361B] placeholder:font-medium placeholder:text-slate-500 focus:outline-none touch-manipulation"
+                          className="w-full h-13 min-h-[52px] px-4 bg-transparent border-0 text-[14px] sm:text-sm font-semibold text-[#02361B] placeholder:font-medium placeholder:text-[#5A7D6B]/80 focus:outline-none touch-manipulation"
                         />
                       </div>
                     </div>
@@ -2124,19 +2181,19 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                   <div className="space-y-2 animate-emi-loan-in">
                     <h2 className="text-[15px] font-black text-[#02361B]">Amount &amp; Interest</h2>
 
-                    <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#D1FAE5] shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-[#E6F6EE]">
                       {/* Row 1: Original Loan Principal Amount * */}
                       <div>
                         <div className="px-4 py-2 min-h-[54px] flex items-center justify-between gap-2">
                           <div className="flex-1 min-w-0">
                             <label
                               htmlFor="emi-original-amount"
-                              className="text-[10.5px] font-bold text-slate-400 block leading-none mb-1"
+                              className="text-[10.5px] font-bold text-[#5A7D6B] block leading-none mb-1"
                             >
                               Original Loan Principal Amount <span className="text-rose-500">*</span>
                             </label>
                             <div className="flex items-center gap-1">
-                              <span className="text-sm font-bold text-slate-400 select-none">
+                              <span className="text-sm font-bold text-[#5A7D6B] select-none">
                                 {activeCurrencySymbol}
                               </span>
                               <input
@@ -2152,7 +2209,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                   clearError("originalAmount");
                                 }}
                                 className={cn(
-                                  "w-full bg-transparent border-0 p-0 text-[14px] sm:text-sm font-bold placeholder:font-medium placeholder:text-slate-400/70 focus:outline-none select-text touch-manipulation",
+                                  "w-full bg-transparent border-0 p-0 text-[14px] sm:text-sm font-bold placeholder:font-medium placeholder:text-[#5A7D6B]/65 focus:outline-none select-text touch-manipulation",
                                   errors.originalAmount ? "text-rose-900" : "text-[#02361B]"
                                 )}
                               />
@@ -2180,14 +2237,14 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           onChange={(e) =>
                             setFormData({ ...formData, interestRate: e.target.value })
                           }
-                          className="w-full h-13 min-h-[52px] pl-4 pr-32 bg-transparent border-0 text-[15px] sm:text-sm font-bold text-[#02361B] placeholder:font-medium placeholder:text-slate-500 focus:outline-none touch-manipulation"
+                          className="w-full h-13 min-h-[52px] pl-4 pr-32 bg-transparent border-0 text-[15px] sm:text-sm font-bold text-[#02361B] placeholder:font-medium placeholder:text-[#5A7D6B]/80 focus:outline-none touch-manipulation"
                         />
                         <button
                           type="button"
                           onClick={() =>
                             handleApplyStandardRate(formData.loanCategory || "Home Loan")
                           }
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#0E6A39] hover:text-[#02361B] hover:underline cursor-pointer py-1 px-1.5 rounded-lg active:scale-95 touch-manipulation"
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#025E31] hover:text-[#02361B] hover:underline cursor-pointer py-1 px-1.5 rounded-lg active:scale-95 touch-manipulation"
                         >
                           Standard ({effectiveInterestPlaceholderRate}%)
                         </button>
@@ -2199,7 +2256,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                   <div className="space-y-2 animate-emi-loan-in" style={{ animationDelay: "45ms" }}>
                     <h2 className="text-[15px] font-black text-[#02361B]">Tenure</h2>
 
-                    <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#D1FAE5] shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-[#E6F6EE]">
                       {/* Row 1: Loan Tenure (Months) * + Presets v */}
                       <div>
                         <TenureInput
@@ -2227,12 +2284,12 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           <div className="flex-1 min-w-0 pr-20">
                             <label
                               htmlFor="emi-monthly-amount"
-                              className="text-[10.5px] font-bold text-slate-400 block leading-none mb-1"
+                              className="text-[10.5px] font-bold text-[#5A7D6B] block leading-none mb-1"
                             >
                               Monthly EMI Amount <span className="text-rose-500">*</span>
                             </label>
                             <div className="flex items-center gap-1">
-                              <span className="text-sm font-black text-[#0E6A39] select-none">
+                              <span className="text-sm font-black text-[#025E31] select-none">
                                 {activeCurrencySymbol}
                               </span>
                               <input
@@ -2249,7 +2306,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                   clearError("emiAmount");
                                 }}
                                 className={cn(
-                                  "w-full bg-transparent border-0 p-0 text-[14px] sm:text-sm font-black placeholder:font-medium placeholder:text-slate-400/70 focus:outline-none select-text touch-manipulation",
+                                  "w-full bg-transparent border-0 p-0 text-[14px] sm:text-sm font-black placeholder:font-medium placeholder:text-[#5A7D6B]/65 focus:outline-none select-text touch-manipulation",
                                   errors.emiAmount ? "text-rose-900" : "text-[#02361B]"
                                 )}
                               />
@@ -2276,8 +2333,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                             className={cn(
                               "absolute right-3 top-1/2 -translate-y-1/2 h-8 px-2 rounded-full flex items-center gap-1 text-[10px] font-bold transition-colors cursor-pointer",
                               autoCalculateEmi
-                                ? "text-[#0E6A39] hover:bg-emerald-50"
-                                : "text-slate-500 bg-slate-100 hover:bg-slate-200"
+                                ? "text-[#025E31] hover:bg-[#ECFDF5]"
+                                : "text-[#1B5E3A] bg-[#ECFDF5] border border-[#D1FAE5] hover:bg-[#D1FAE5]/60"
                             )}
                           >
                             {!autoCalculateEmi && <span>Manual</span>}
@@ -2298,12 +2355,12 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                   <div className="space-y-2 animate-emi-loan-in" style={{ animationDelay: "90ms" }}>
                     <h2 className="text-[15px] font-black text-[#02361B]">Others</h2>
 
-                    <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#D1FAE5] shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-[#E6F6EE]">
                       {/* Row 1: Processing Fee (Optional) + Finance into EMIs */}
                       <div className="relative flex items-center justify-between gap-2 px-4 min-h-[52px]">
                         <div className="flex items-center flex-1 min-w-0">
                           {formData.processingFee && (
-                            <span className="pr-1 text-sm font-bold text-slate-400 select-none">
+                            <span className="pr-1 text-sm font-bold text-[#5A7D6B] select-none">
                               {activeCurrencySymbol}
                             </span>
                           )}
@@ -2316,7 +2373,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                             onChange={(e) =>
                               setFormData({ ...formData, processingFee: e.target.value })
                             }
-                            className="w-full h-13 bg-transparent border-0 text-[14px] sm:text-sm font-bold text-[#02361B] placeholder:font-medium placeholder:text-slate-500 focus:outline-none touch-manipulation"
+                            className="w-full h-13 bg-transparent border-0 text-[14px] sm:text-sm font-bold text-[#02361B] placeholder:font-medium placeholder:text-[#5A7D6B]/80 focus:outline-none touch-manipulation"
                           />
                         </div>
 
@@ -2326,7 +2383,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               "w-5 h-5 rounded-md border flex items-center justify-center transition-colors",
                               formData.processingFeeType === "financed"
                                 ? "bg-[#0B8F3B] border-[#0B8F3B] text-white"
-                                : "bg-emerald-50/80 border-emerald-200 text-transparent"
+                                : "bg-[#ECFDF5] border-[#A7F3D0] text-transparent"
                             )}
                           >
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -2342,7 +2399,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               }))
                             }
                           />
-                          <span className="text-xs font-bold text-[#0E6A39]">
+                          <span className="text-xs font-bold text-[#025E31]">
                             Finance into EMIs
                           </span>
                         </label>
@@ -2354,7 +2411,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           <span className="text-[13.5px] sm:text-sm font-bold text-[#02361B] block">
                             First Month EMI is different?
                           </span>
-                          <span className="text-[10.5px] text-slate-400 block mt-0.5 leading-snug">
+                          <span className="text-[10.5px] text-[#5A7D6B] block mt-0.5 leading-snug">
                             If odd-days simple interest was clubbed into the 1st installment upon loan disbursement.
                           </span>
                         </div>
@@ -2374,7 +2431,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           }}
                           className={cn(
                             "relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none touch-manipulation",
-                            hasBrokenPeriod ? "bg-[#037D3B]" : "bg-emerald-100/90"
+                            hasBrokenPeriod ? "bg-[#0B8F3B]" : "bg-[#D1FAE5]"
                           )}
                         >
                           <span
@@ -2391,7 +2448,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                         <div className="px-4 py-3 space-y-1 animate-in fade-in duration-150">
                           <div className="relative flex items-center">
                             {!formData.firstEmiAmount && (
-                              <div className="pointer-events-none absolute inset-y-0 left-0 right-0 flex items-center text-[13.5px] sm:text-sm font-medium text-slate-600">
+                              <div className="pointer-events-none absolute inset-y-0 left-0 right-0 flex items-center text-[13.5px] sm:text-sm font-medium text-[#5A7D6B]">
                                 <span>Actual 1st Month EMI Amount</span>
                                 <span className="text-rose-500 font-bold ml-1">*</span>
                               </div>
@@ -2418,9 +2475,9 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                             />
                           </div>
 
-                          <p className="text-[10.5px] text-slate-400 leading-snug">
+                          <p className="text-[10.5px] text-[#5A7D6B] leading-snug">
                             Enter the 1st installment amount. Subsequent months remain standard{" "}
-                            <strong className="text-[#0E6A39] font-bold">
+                            <strong className="text-[#025E31] font-bold">
                               {activeCurrencySymbol}
                               {formatAmount(activeEmiNum, activeCurrency)}
                             </strong>
@@ -2446,7 +2503,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                   <div className="space-y-2 animate-emi-loan-in">
                     <h2 className="text-[15px] font-black text-[#02361B]">Date &amp; Progress</h2>
 
-                    <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#D1FAE5] shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-[#E6F6EE]">
                       {/* Row 1: Loan Start Date * */}
                       <div>
                         <CustomDatePicker
@@ -2512,16 +2569,16 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                       <div>
                         <div className="px-4 min-h-[52px] flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <span className="text-[13.5px] sm:text-sm font-medium text-slate-600 block">
+                            <span className="text-[13.5px] sm:text-sm font-medium text-[#1B5E3A] block">
                               EMI Already Paid
                             </span>
                             {isEditMode ? (
-                              <span className="text-[10px] font-semibold text-slate-400 block">
+                              <span className="text-[10px] font-semibold text-[#5A7D6B] block">
                                 Managed via Payment Schedule
                               </span>
                             ) : (
                               paidCountNum > 0 && (
-                                <span className="text-[10px] font-bold text-[#0E6A39]">
+                                <span className="text-[10px] font-bold text-[#025E31]">
                                   Running loan &bull; next due #{paidCountNum + 1}
                                 </span>
                               )
@@ -2529,16 +2586,16 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           </div>
 
                           {isEditMode ? (
-                            <span className="px-3 py-1.5 rounded-xl border border-emerald-100 bg-[#F3FBF6] text-xs font-black text-[#02361B] shrink-0">
+                            <span className="px-3 py-1.5 rounded-xl border border-[#D1FAE5] bg-[#F4FBF7] text-xs font-black text-[#02361B] shrink-0">
                               {paidCountNum} paid
                             </span>
                           ) : (
-                            <div className="inline-flex items-center rounded-xl border border-emerald-100 bg-[#F3FBF6] p-0.5 shrink-0">
+                            <div className="inline-flex items-center rounded-xl border border-[#D1FAE5] bg-[#F4FBF7] p-0.5 shrink-0">
                               <button
                                 type="button"
                                 onClick={() => handlePaidStepper(-1)}
                                 aria-label="Decrease paid EMIs"
-                                className="w-8 h-8 rounded-lg hover:bg-white text-[#0E6A39] flex items-center justify-center transition-colors cursor-pointer active:scale-95 select-none touch-manipulation"
+                                className="w-8 h-8 rounded-lg hover:bg-white text-[#025E31] flex items-center justify-center transition-colors cursor-pointer active:scale-95 select-none touch-manipulation"
                               >
                                 <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
                               </button>
@@ -2575,14 +2632,14 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                     setFormData((prev) => ({ ...prev, paidEmisCount: "0" }));
                                   }
                                 }}
-                                className="w-11 h-8 text-center bg-transparent border-0 text-[15px] sm:text-sm font-black text-[#02361B] placeholder:text-slate-400 select-text focus:outline-none touch-manipulation"
+                                className="w-11 h-8 text-center bg-transparent border-0 text-[15px] sm:text-sm font-black text-[#02361B] placeholder:text-[#5A7D6B] select-text focus:outline-none touch-manipulation"
                               />
 
                               <button
                                 type="button"
                                 onClick={() => handlePaidStepper(1)}
                                 aria-label="Increase paid EMIs"
-                                className="w-8 h-8 rounded-lg hover:bg-white text-[#0E6A39] flex items-center justify-center transition-colors cursor-pointer active:scale-95 select-none touch-manipulation"
+                                className="w-8 h-8 rounded-lg hover:bg-white text-[#025E31] flex items-center justify-center transition-colors cursor-pointer active:scale-95 select-none touch-manipulation"
                               >
                                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                               </button>
@@ -2601,7 +2658,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                       <div ref={dueDayPopoverRef} className="relative">
                         <div className="px-4 min-h-[52px] flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-[13.5px] sm:text-sm font-medium text-slate-600 truncate">
+                            <span className="text-[13.5px] sm:text-sm font-medium text-[#1B5E3A] truncate">
                               Monthly Due Day
                               <span className="text-rose-500 font-bold ml-1">*</span>
                             </span>
@@ -2641,7 +2698,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                   }
                                 }}
                                 onBlur={() => setIsEditingDueDayInline(false)}
-                                className="w-10 py-0.5 bg-transparent border-0 border-b border-emerald-600 text-center text-[14px] sm:text-sm font-black text-[#02361B] placeholder:text-slate-400 select-text focus:outline-none touch-manipulation shrink-0"
+                                className="w-10 py-0.5 bg-transparent border-0 border-b border-[#0B8F3B] text-center text-[14px] sm:text-sm font-black text-[#02361B] placeholder:text-[#5A7D6B] select-text focus:outline-none touch-manipulation shrink-0"
                               />
                             ) : (
                               <button
@@ -2652,7 +2709,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                 }}
                                 title="Tap to type due day (1–31)"
                                 aria-label="Tap to edit monthly due day"
-                                className="text-[14px] sm:text-sm font-black text-[#02361B] hover:text-[#0E6A39] tracking-tight transition-colors cursor-text shrink-0 touch-manipulation"
+                                className="text-[14px] sm:text-sm font-black text-[#02361B] hover:text-[#025E31] tracking-tight transition-colors cursor-text shrink-0 touch-manipulation"
                               >
                                 {formData.dueDay
                                   ? `${formData.dueDay}${getDayOrdinalSuffix(formData.dueDay)}`
@@ -2669,7 +2726,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                 "h-8 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 border transition-all cursor-pointer active:scale-95 touch-manipulation",
                                 isDueDayPresetsOpen
                                   ? "bg-[#025E31] text-white border-transparent"
-                                  : "bg-emerald-50/90 hover:bg-emerald-100 text-[#0E6A39] border-emerald-200/80"
+                                  : "bg-[#ECFDF5] hover:bg-[#D1FAE5]/70 text-[#025E31] border-[#A7F3D0]"
                               )}
                             >
                               <span>Presets</span>
@@ -2686,7 +2743,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               onClick={handleSyncDueDayFromDate}
                               title="Auto-detect due day from First EMI Due Date"
                               aria-label="Auto-detect due day from First EMI Due Date"
-                              className="w-8 h-8 rounded-full hover:bg-emerald-50 text-slate-500 hover:text-emerald-700 flex items-center justify-center transition-colors cursor-pointer touch-manipulation"
+                              className="w-8 h-8 rounded-full hover:bg-[#ECFDF5] text-[#5A7D6B] hover:text-[#0B8F3B] flex items-center justify-center transition-colors cursor-pointer touch-manipulation"
                             >
                               <RefreshCw className="w-4 h-4" />
                             </button>
@@ -2694,7 +2751,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                         </div>
 
                         {isDueDayPresetsOpen && (
-                          <div className="px-4 pb-3.5 pt-2.5 border-t border-slate-100 bg-slate-50/60 space-y-2.5 animate-in fade-in duration-150">
+                          <div className="px-4 pb-3.5 pt-2.5 border-t border-[#E6F6EE] bg-[#F4FBF7] rounded-b-[20px] space-y-2.5 animate-in fade-in duration-150">
                             <div className="grid grid-cols-6 gap-1.5">
                               {QUICK_DUE_DAYS.map((day) => {
                                 const isSelected =
@@ -2714,7 +2771,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                       "h-9 text-xs font-bold rounded-xl border transition-colors cursor-pointer active:scale-95 touch-manipulation",
                                       isSelected
                                         ? "bg-[#0B8F3B] text-white border-[#0B8F3B] shadow-2xs"
-                                        : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300"
+                                        : "bg-white text-[#02361B] border-[#D1FAE5] hover:border-[#0B8F3B]/50 hover:bg-[#ECFDF5]/60"
                                     )}
                                   >
                                     {day}
@@ -2725,7 +2782,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                             </div>
 
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-semibold text-slate-500">
+                              <span className="text-[11px] font-semibold text-[#5A7D6B]">
                                 Or custom day (1–31):
                               </span>
                               <div className="flex items-center gap-1.5">
@@ -2747,7 +2804,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                       }
                                     }
                                   }}
-                                  className="w-20 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-[#02361B] text-center focus:outline-none focus:border-emerald-500"
+                                  className="w-20 h-8 px-2.5 rounded-lg border border-[#D1FAE5] bg-white text-xs font-bold text-[#02361B] placeholder:text-[#5A7D6B]/70 text-center focus:outline-none focus:border-[#0B8F3B]"
                                 />
                                 <button
                                   type="button"
@@ -2780,13 +2837,13 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                   <div className="space-y-2 animate-emi-loan-in" ref={paymentMenuRef}>
                     <h2 className="text-[15px] font-black text-[#02361B]">Payment Method</h2>
 
-                    <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#D1FAE5] shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-[#E6F6EE]">
                       {/* Row 1: Payment Type Selector Trigger */}
                       <button
                         type="button"
                         onClick={() => setIsPaymentMenuOpen((prev) => !prev)}
                         className={cn(
-                          "w-full min-h-[52px] px-4 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-50/40 transition-colors",
+                          "w-full min-h-[52px] px-4 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#F4FBF7]/60 transition-colors",
                           isPaymentMenuOpen || formData.paymentMethod === "Auto Debit"
                             ? "rounded-t-[20px]"
                             : "rounded-[20px]"
@@ -2802,28 +2859,28 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               {formData.paymentMethod === "Auto Debit" && (
-                                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-[#0E6A39]">
+                                <span className="px-2.5 py-1 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] font-bold text-[#025E31]">
                                   Auto-Debit
                                 </span>
                               )}
                               <ChevronDown
                                 className={cn(
-                                  "w-4 h-4 text-slate-400 transition-transform",
-                                  isPaymentMenuOpen && "rotate-180 text-emerald-700"
+                                  "w-4 h-4 text-[#5A7D6B] transition-transform",
+                                  isPaymentMenuOpen && "rotate-180 text-[#0B8F3B]"
                                 )}
                               />
                             </div>
                           </>
                         ) : (
                           <>
-                            <span className="text-[13.5px] sm:text-sm font-medium text-slate-500">
+                            <span className="text-[13.5px] sm:text-sm font-medium text-[#5A7D6B]">
                               Select Payment Type
                               <span className="text-rose-500 font-bold ml-1">*</span>
                             </span>
                             <ChevronDown
                               className={cn(
-                                "w-4 h-4 text-slate-400 transition-transform shrink-0",
-                                isPaymentMenuOpen && "rotate-180 text-emerald-700"
+                                "w-4 h-4 text-[#5A7D6B] transition-transform shrink-0",
+                                isPaymentMenuOpen && "rotate-180 text-[#0B8F3B]"
                               )}
                             />
                           </>
@@ -2832,7 +2889,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
 
                       {/* Payment Options List */}
                       {isPaymentMenuOpen && (
-                        <div className="p-2 space-y-1 bg-slate-50/50 animate-in fade-in duration-150">
+                        <div className="p-2 space-y-1 bg-[#F4FBF7] animate-in fade-in duration-150">
                           {PAYMENT_METHOD_OPTIONS.map((opt) => {
                             const isSelected = formData.paymentMethod === opt.value;
                             return (
@@ -2853,8 +2910,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                 className={cn(
                                   "w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-semibold transition-colors cursor-pointer",
                                   isSelected
-                                    ? "bg-emerald-50 text-[#02361B] font-bold border border-emerald-200/80"
-                                    : "hover:bg-white text-slate-700"
+                                    ? "bg-[#ECFDF5] text-[#02361B] font-bold border border-[#A7F3D0]"
+                                    : "hover:bg-white text-[#1B5E3A]"
                                 )}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -2862,7 +2919,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                   <span className="truncate">{opt.label}</span>
                                 </div>
                                 {isSelected && (
-                                  <Check className="w-4 h-4 text-[#0E6A39] shrink-0 stroke-[2.5]" />
+                                  <Check className="w-4 h-4 text-[#0B8F3B] shrink-0 stroke-[2.5]" />
                                 )}
                               </button>
                             );
@@ -2903,7 +2960,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               onChange={(e) =>
                                 setFormData({ ...formData, debitAccountNumber: e.target.value })
                               }
-                              className="w-full h-13 min-h-[52px] px-4 bg-transparent border-0 text-[14px] sm:text-sm font-bold text-[#02361B] placeholder:font-medium placeholder:text-slate-500 focus:outline-none touch-manipulation"
+                              className="w-full h-13 min-h-[52px] px-4 bg-transparent border-0 text-[14px] sm:text-sm font-bold text-[#02361B] placeholder:font-medium placeholder:text-[#5A7D6B]/80 focus:outline-none touch-manipulation"
                             />
                           </div>
                         </>
@@ -2928,8 +2985,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
 
                     <div
                       className={cn(
-                        "bg-white rounded-[20px] border shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-slate-100",
-                        errors.vault ? "border-rose-300" : "border-emerald-100/80"
+                        "bg-white rounded-[20px] border shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-[#E6F6EE]",
+                        errors.vault ? "border-rose-300" : "border-[#D1FAE5]"
                       )}
                     >
                       {/* Trigger Row */}
@@ -2942,20 +2999,20 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           })
                         }
                         className={cn(
-                          "w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50/40 transition-colors",
+                          "w-full min-h-[52px] px-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#F4FBF7]/60 transition-colors",
                           isShareMenuOpen ? "rounded-t-[20px]" : "rounded-[20px]"
                         )}
                       >
                         {!hasSelectedVault ? (
                           <>
-                            <span className="text-[13.5px] sm:text-sm font-medium text-slate-500">
+                            <span className="text-[13.5px] sm:text-sm font-medium text-[#5A7D6B]">
                               Select Private or groups
                               <span className="text-rose-500 font-bold ml-1">*</span>
                             </span>
                             <ChevronDown
                               className={cn(
-                                "w-4 h-4 text-slate-400 transition-transform shrink-0",
-                                isShareMenuOpen && "rotate-180 text-emerald-700"
+                                "w-4 h-4 text-[#5A7D6B] transition-transform shrink-0",
+                                isShareMenuOpen && "rotate-180 text-[#0B8F3B]"
                               )}
                             />
                           </>
@@ -2965,7 +3022,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               <span className="text-[13.5px] sm:text-sm font-bold text-[#02361B] block truncate">
                                 Personal Vault
                               </span>
-                              <span className="text-[10.5px] text-slate-400 block">
+                              <span className="text-[10.5px] text-[#5A7D6B] block">
                                 Private &bull; Only you
                               </span>
                             </div>
@@ -2973,8 +3030,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               <MemberAvatarStack type="personal" size="sm" />
                               <ChevronDown
                                 className={cn(
-                                  "w-4 h-4 text-slate-400 transition-transform",
-                                  isShareMenuOpen && "rotate-180 text-emerald-700"
+                                  "w-4 h-4 text-[#5A7D6B] transition-transform",
+                                  isShareMenuOpen && "rotate-180 text-[#0B8F3B]"
                                 )}
                               />
                             </div>
@@ -2985,7 +3042,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               <span className="text-[13.5px] sm:text-sm font-bold text-[#02361B] block truncate">
                                 {selectedFamily?.name || "Group Vault"}
                               </span>
-                              <span className="text-[10.5px] text-slate-400 block">
+                              <span className="text-[10.5px] text-[#5A7D6B] block">
                                 Group Vault &bull; {selectedFamily?.members_count || 1}{" "}
                                 {(selectedFamily?.members_count || 1) === 1 ? "Member" : "Members"}
                               </span>
@@ -2999,8 +3056,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                               />
                               <ChevronDown
                                 className={cn(
-                                  "w-4 h-4 text-slate-400 transition-transform",
-                                  isShareMenuOpen && "rotate-180 text-emerald-700"
+                                  "w-4 h-4 text-[#5A7D6B] transition-transform",
+                                  isShareMenuOpen && "rotate-180 text-[#0B8F3B]"
                                 )}
                               />
                             </div>
@@ -3010,7 +3067,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
 
                       {/* Inline Vault Selection List */}
                       {isShareMenuOpen && (
-                        <div className="p-2 space-y-1 bg-slate-50/50 rounded-b-[20px] animate-in fade-in duration-150">
+                        <div className="p-2 space-y-1 bg-[#F4FBF7] rounded-b-[20px] animate-in fade-in duration-150">
                           {(() => {
                             const isPersonalSelected =
                               hasSelectedVault && formData.ownershipType === "personal";
@@ -3030,22 +3087,22 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                 className={cn(
                                   "w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer touch-manipulation",
                                   isPersonalSelected
-                                    ? "bg-emerald-50 text-[#02361B] font-bold border border-emerald-200/80"
-                                    : "hover:bg-white text-slate-700"
+                                    ? "bg-[#ECFDF5] text-[#02361B] font-bold border border-[#A7F3D0]"
+                                    : "hover:bg-white text-[#1B5E3A]"
                                 )}
                               >
                                 <div className="min-w-0">
                                   <span className="text-xs font-bold text-[#02361B] block truncate">
                                     Personal Vault
                                   </span>
-                                  <span className="text-[10.5px] font-medium text-slate-400 block">
+                                  <span className="text-[10.5px] font-medium text-[#5A7D6B] block">
                                     Private &bull; Only you
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
                                   <MemberAvatarStack type="personal" size="sm" />
                                   {isPersonalSelected && (
-                                    <Check className="w-4 h-4 text-[#0E6A39] shrink-0 stroke-[2.5]" />
+                                    <Check className="w-4 h-4 text-[#0B8F3B] shrink-0 stroke-[2.5]" />
                                   )}
                                 </div>
                               </button>
@@ -3074,15 +3131,15 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                 className={cn(
                                   "w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer touch-manipulation",
                                   isSelected
-                                    ? "bg-emerald-50 text-[#02361B] font-bold border border-emerald-200/80"
-                                    : "hover:bg-white text-slate-700"
+                                    ? "bg-[#ECFDF5] text-[#02361B] font-bold border border-[#A7F3D0]"
+                                    : "hover:bg-white text-[#1B5E3A]"
                                 )}
                               >
                                 <div className="min-w-0">
                                   <span className="text-xs font-bold text-[#02361B] block truncate">
                                     {fam.name}
                                   </span>
-                                  <span className="text-[10.5px] font-medium text-slate-400 block">
+                                  <span className="text-[10.5px] font-medium text-[#5A7D6B] block">
                                     Group Vault &bull; {fam.members_count || 1}{" "}
                                     {(fam.members_count || 1) === 1 ? "Member" : "Members"}
                                   </span>
@@ -3095,7 +3152,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                     size="sm"
                                   />
                                   {isSelected && (
-                                    <Check className="w-4 h-4 text-[#0E6A39] shrink-0 stroke-[2.5]" />
+                                    <Check className="w-4 h-4 text-[#0B8F3B] shrink-0 stroke-[2.5]" />
                                   )}
                                 </div>
                               </button>
@@ -3103,7 +3160,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                           })}
 
                           {otherOwnedFamilies.length > 0 && (
-                            <div className="pt-1 mt-1 border-t border-slate-100/90">
+                            <div className="pt-1 mt-1 border-t border-[#E6F6EE]">
                               <button
                                 type="button"
                                 onClick={() => setShowOtherGroups((prev) => !prev)}
@@ -3111,14 +3168,14 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                 className="w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-white transition-colors cursor-pointer touch-manipulation"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="text-[11px] font-bold text-slate-600 truncate">
+                                  <span className="text-[11px] font-bold text-[#1B5E3A] truncate">
                                     Existing Sub / Doc / Garage Groups
                                   </span>
-                                  <span className="px-1.5 py-0.5 rounded-full bg-slate-200/70 text-[#02361B] text-[10px] font-extrabold leading-none shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#02361B] text-[10px] font-extrabold leading-none shrink-0">
                                     {otherOwnedFamilies.length}
                                   </span>
                                 </div>
-                                <div className="flex items-center gap-1 shrink-0 text-[10.5px] font-bold text-[#0E6A39]">
+                                <div className="flex items-center gap-1 shrink-0 text-[10.5px] font-bold text-[#025E31]">
                                   <span>{showOtherGroups ? "Hide" : "Show"}</span>
                                   <ChevronDown
                                     className={cn(
@@ -3167,13 +3224,13 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                             setEnablingFamilyId(null);
                                           }
                                         }}
-                                        className="w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left bg-white/75 hover:bg-white border border-slate-200/60 hover:border-emerald-200 text-slate-700 transition-colors cursor-pointer touch-manipulation disabled:opacity-60"
+                                        className="w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left bg-white/85 hover:bg-white border border-[#D1FAE5] hover:border-[#A7F3D0] text-[#1B5E3A] transition-colors cursor-pointer touch-manipulation disabled:opacity-60"
                                       >
                                         <div className="min-w-0">
                                           <span className="text-xs font-bold text-[#02361B] block truncate">
                                             {fam.name}
                                           </span>
-                                          <span className="text-[10px] font-medium text-slate-400 block truncate">
+                                          <span className="text-[10px] font-medium text-[#5A7D6B] block truncate">
                                             {existingScopeLabels} &bull; {fam.members_count || 1}{" "}
                                             {(fam.members_count || 1) === 1 ? "Member" : "Members"}
                                           </span>
@@ -3189,8 +3246,8 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                             </div>
                           )}
 
-                          <div className="px-2 pt-2 mt-1 border-t border-slate-100/90 flex items-center justify-between gap-2 text-xs">
-                            <span className="text-slate-500 text-[11px] font-medium">
+                          <div className="px-2 pt-2 mt-1 border-t border-[#E6F6EE] flex items-center justify-between gap-2 text-xs">
+                            <span className="text-[#5A7D6B] text-[11px] font-medium">
                               {families.length === 0 ? "Need a shared EMI group?" : "Share with a new group?"}
                             </span>
                             <button
@@ -3236,7 +3293,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                       Automated Reminder Alerts
                     </h2>
 
-                    <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-slate-100">
+                    <div className="bg-white rounded-[20px] border border-[#D1FAE5] shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] divide-y divide-[#E6F6EE]">
                       {/* Row 1: 4 Compact Cadence Checkboxes */}
                       <div className="px-3.5 py-3.5 grid grid-cols-4 gap-1.5 sm:gap-2">
                         {[
@@ -3256,7 +3313,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                   "w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 transition-colors",
                                   checked
                                     ? "bg-[#0B8F3B] border-[#0B8F3B] text-white"
-                                    : "bg-emerald-50/70 border-emerald-200 text-transparent"
+                                    : "bg-[#ECFDF5] border-[#A7F3D0] text-transparent"
                                 )}
                               >
                                 <Check className="w-3 h-3 stroke-[3]" />
@@ -3272,7 +3329,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                   }))
                                 }
                               />
-                              <span className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
+                              <span className="text-[11px] sm:text-xs font-semibold text-[#1B5E3A] truncate">
                                 {item.label}
                               </span>
                             </label>
@@ -3304,7 +3361,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                 className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer py-2 disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 <Clock className="w-4 h-4 text-[#02361B] shrink-0" />
-                                <span className="text-[13.5px] sm:text-sm font-medium text-slate-600 truncate">
+                                <span className="text-[13.5px] sm:text-sm font-medium text-[#1B5E3A] truncate">
                                   Reminder Time
                                 </span>
                               </button>
@@ -3314,15 +3371,15 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                   <button
                                     type="button"
                                     onClick={() => setIsReminderTimeOpen((prev) => !prev)}
-                                    className="px-2 py-1 rounded-lg hover:bg-emerald-50 inline-flex items-center gap-1.5 text-sm font-black text-[#02361B] cursor-pointer transition-colors"
+                                    className="px-2 py-1 rounded-lg hover:bg-[#ECFDF5] inline-flex items-center gap-1.5 text-sm font-black text-[#02361B] cursor-pointer transition-colors"
                                   >
                                     <span>{formatReminderTimeDisplay(displayTime)}</span>
                                     <span
                                       className={cn(
                                         "px-1.5 py-0.5 rounded-full text-[10px] font-bold border",
                                         isUsingDefaultReminderTime
-                                          ? "bg-slate-50 text-slate-500 border-slate-200"
-                                          : "bg-emerald-50 text-[#0E6A39] border-emerald-200"
+                                          ? "bg-[#F4FBF7] text-[#5A7D6B] border-[#D1FAE5]"
+                                          : "bg-[#ECFDF5] text-[#025E31] border-[#A7F3D0]"
                                       )}
                                     >
                                       {isUsingDefaultReminderTime ? "Default" : "Custom"}
@@ -3341,22 +3398,23 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                                       }}
                                       title={`Reset to Reminder Settings default (${formatReminderTimeDisplay(userDefaultReminderTime)})`}
                                       aria-label="Reset to default reminder time"
-                                      className="p-1 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer transition-colors"
+                                      className="p-1 rounded-md hover:bg-[#ECFDF5] text-[#5A7D6B] hover:text-[#02361B] cursor-pointer transition-colors"
                                     >
                                       <X className="w-3.5 h-3.5" />
                                     </button>
                                   )}
                                 </div>
                               ) : (
-                                <span className="text-xs font-semibold text-slate-400">
+                                <span className="text-xs font-semibold text-[#5A7D6B]">
                                   Alerts Off
                                 </span>
                               )}
                             </div>
 
                             {isReminderTimeOpen && hasActiveReminderDays && (
-                              <div className="px-4 pb-3.5 pt-2.5 border-t border-slate-100 bg-slate-50/60 rounded-b-[20px] animate-in fade-in duration-150">
+                              <div className="px-4 pb-3.5 pt-2.5 border-t border-[#E6F6EE] bg-[#F4FBF7] rounded-b-[20px] animate-in fade-in duration-150">
                                 <ReminderTimePickerPanel
+                                  theme="emerald"
                                   value={
                                     isUsingDefaultReminderTime
                                       ? null
@@ -3448,7 +3506,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
             style={{ animationDelay: "80ms" }}
             className="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-24 space-y-4 animate-emi-calendar-in"
           >
-            <div className="bg-white rounded-[22px] border border-emerald-100/90 p-5 shadow-[0_4px_24px_-4px_rgba(2,54,27,0.07)] space-y-5">
+            <div className="bg-white rounded-[22px] border border-[#D1FAE5] p-5 shadow-[0_4px_24px_-4px_rgba(2,54,27,0.07)] space-y-5">
               {/* Header Badge */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -3456,20 +3514,21 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
                     key={formData.loanCategory || "empty"}
                     style={
                       selectedCategoryCard
-                        ? { background: selectedCategoryCard.gradient }
+                        ? {
+                            background: selectedCategoryCard.gradient,
+                            borderColor: selectedCategoryCard.rimBorder,
+                          }
                         : undefined
                     }
                     className={cn(
                       "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 overflow-hidden shadow-2xs animate-emi-thumb-pop",
-                      selectedCategoryCard
-                        ? "border-black/[0.06]"
-                        : "bg-[#EDF8F2] border-emerald-200/80"
+                      !selectedCategoryCard && "bg-[#EDF8F2] border-[#A7F3D0]"
                     )}
                   >
                     {renderLoanThumbnail("w-7 h-7", "w-5 h-5")}
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
+                    <span className="text-[10px] font-bold text-[#5A7D6B] uppercase tracking-wider block truncate">
                       {formData.bankName || "Loan Preview"}
                     </span>
                     <h4 className="text-xs font-black text-[#02361B] truncate">
@@ -3562,115 +3621,127 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
           </div>
         </div>
 
-        {/* Mobile Live Amortization Bottom Sheet Modal */}
+        {/* Mobile Live Amortization Bottom Sheet Modal (1:1 MarkAsPaid Emerald Standard) */}
         {isMobilePreviewOpen && (
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-amortization-sheet-title"
-            className="fixed inset-0 z-50 flex items-end justify-center lg:hidden bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+            className="fixed inset-0 z-50 flex items-end justify-center lg:hidden bg-[#02361B]/45 backdrop-blur-xs animate-in fade-in duration-200"
             onClick={() => setIsMobilePreviewOpen(false)}
           >
             <div
-              className="w-full max-h-[85vh] bg-white rounded-t-3xl p-5 shadow-2xl overflow-y-auto space-y-4 animate-in slide-in-from-bottom duration-300 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+              className="w-full max-h-[86vh] bg-[#EDF8F2] rounded-t-[28px] shadow-[0_-10px_32px_rgba(2,54,27,0.2)] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="w-12 h-1.5 bg-slate-300 rounded-full mx-auto -mt-1 mb-1" />
+              {/* Drag Handle */}
+              <div className="pt-2.5 pb-2 flex justify-center shrink-0">
+                <div className="w-10 h-1 bg-[#C2D6CC] rounded-full" />
+              </div>
 
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div
-                    style={
-                      selectedCategoryCard
-                        ? { background: selectedCategoryCard.gradient }
-                        : undefined
-                    }
-                    className={cn(
-                      "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 overflow-hidden",
-                      selectedCategoryCard
-                        ? "border-black/[0.06]"
-                        : "bg-[#EDF8F2] border-emerald-200/80"
-                    )}
-                  >
-                    {renderLoanThumbnail("w-7 h-7", "w-4.5 h-4.5")}
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                      {formData.bankName || "Loan Preview"}
-                    </span>
-                    <h3
-                      id="mobile-amortization-sheet-title"
-                      className="text-sm font-black text-[#02361B] truncate max-w-[200px]"
-                    >
-                      {formData.loanName ||
-                        (formData.bankName
-                          ? `${formData.bankName} ${formData.loanCategory || "Loan"}`
-                          : isEditMode
-                          ? "Edit Loan"
-                          : "New Loan")}
-                    </h3>
-                  </div>
+              {/* Clean Header (Borderless, No X on Mobile — 1:1 Mobile Standard) */}
+              <div className="px-4.5 pb-3 flex items-center gap-3 shrink-0">
+                <div
+                  style={
+                    selectedCategoryCard
+                      ? {
+                          background: selectedCategoryCard.gradient,
+                          borderColor: selectedCategoryCard.rimBorder,
+                        }
+                      : undefined
+                  }
+                  className={cn(
+                    "w-10.5 h-10.5 rounded-[13px] border flex items-center justify-center shrink-0 overflow-hidden",
+                    !selectedCategoryCard && "bg-white border-[#A7F3D0]"
+                  )}
+                >
+                  {renderLoanThumbnail("w-7.5 h-7.5", "w-5 h-5")}
                 </div>
+                <div className="min-w-0 flex-1">
+                  <h3
+                    id="mobile-amortization-sheet-title"
+                    className="text-[15.5px] font-black text-[#02361B] truncate leading-tight"
+                  >
+                    {formData.loanName ||
+                      (formData.bankName
+                        ? `${formData.bankName} ${formData.loanCategory || "Loan"}`
+                        : "EMI Breakdown")}
+                  </h3>
+                  <span className="text-[11.5px] font-semibold text-[#5A7D6B] block truncate mt-0.5">
+                    {formData.bankName
+                      ? `${formData.bankName} • ${formData.loanCategory || "Loan"}`
+                      : "Live Amortization Preview"}
+                  </span>
+                </div>
+              </div>
 
+              {/* Scrollable Sheet Body */}
+              <div className="flex-1 overflow-y-auto px-4.5 pb-4 space-y-3">
+                <PreviewBreakdownBody
+                  compact
+                  sheetMode
+                  currency={activeCurrency}
+                  currencySymbol={activeCurrencySymbol}
+                  activeEmiNum={activeEmiNum}
+                  hasBrokenPeriod={hasBrokenPeriod}
+                  firstMonthEmi={firstMonthEmi}
+                  tenureNum={tenureNum}
+                  loanMode={loanMode}
+                  paidCountNum={paidCountNum}
+                  runningProgressPct={runningProgressPct}
+                  remainingMonths={remainingMonths}
+                  principalPct={principalPct}
+                  interestPct={interestPct}
+                  totalPayable={totalPayable}
+                  principalNum={principalNum}
+                  feeNum={feeNum}
+                  isFeeFinanced={isFeeFinanced}
+                  effectivePrincipal={effectivePrincipal}
+                  netDisbursedAmount={netDisbursedAmount}
+                  estimatedRemainingPrincipal={estimatedRemainingPrincipal}
+                  totalInterest={totalInterest}
+                  totalCostOfLoan={totalCostOfLoan}
+                  loanStartDate={formData.loanStartDate}
+                  firstEmiDate={formData.firstEmiDate}
+                  maturityDateStr={maturityDateStr}
+                  reminderEnabled={
+                    formData.reminder7Days ||
+                    formData.reminder3Days ||
+                    formData.reminder1Day ||
+                    formData.reminderDueDate
+                  }
+                  reminderTime={
+                    isUsingDefaultReminderTime ? userDefaultReminderTime : formData.reminderTime
+                  }
+                  isUsingDefaultReminderTime={isUsingDefaultReminderTime}
+                />
+              </div>
+
+              {/* Sticky White Footer Done CTA */}
+              <div className="bg-white border-t border-[#D1FAE5] px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsMobilePreviewOpen(false)}
-                  aria-label="Close amortization preview"
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer active:scale-95 transition-all shrink-0"
+                  className="w-full h-11.5 min-h-[46px] rounded-[14px] btn-gradient-glow text-white text-sm font-extrabold shadow-md shadow-emerald-600/20 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center touch-manipulation"
                 >
-                  <X className="w-4 h-4" />
+                  Done
                 </button>
               </div>
-
-              <PreviewBreakdownBody
-                compact
-                currency={activeCurrency}
-                currencySymbol={activeCurrencySymbol}
-                activeEmiNum={activeEmiNum}
-                hasBrokenPeriod={hasBrokenPeriod}
-                firstMonthEmi={firstMonthEmi}
-                tenureNum={tenureNum}
-                loanMode={loanMode}
-                paidCountNum={paidCountNum}
-                runningProgressPct={runningProgressPct}
-                remainingMonths={remainingMonths}
-                principalPct={principalPct}
-                interestPct={interestPct}
-                totalPayable={totalPayable}
-                principalNum={principalNum}
-                feeNum={feeNum}
-                isFeeFinanced={isFeeFinanced}
-                effectivePrincipal={effectivePrincipal}
-                netDisbursedAmount={netDisbursedAmount}
-                estimatedRemainingPrincipal={estimatedRemainingPrincipal}
-                totalInterest={totalInterest}
-                totalCostOfLoan={totalCostOfLoan}
-                loanStartDate={formData.loanStartDate}
-                firstEmiDate={formData.firstEmiDate}
-                maturityDateStr={maturityDateStr}
-                reminderEnabled={
-                  formData.reminder7Days ||
-                  formData.reminder3Days ||
-                  formData.reminder1Day ||
-                  formData.reminderDueDate
-                }
-                reminderTime={
-                  isUsingDefaultReminderTime ? userDefaultReminderTime : formData.reminderTime
-                }
-                isUsingDefaultReminderTime={isUsingDefaultReminderTime}
-              />
-
-              <button
-                type="button"
-                onClick={() => setIsMobilePreviewOpen(false)}
-                className="w-full h-11 min-h-[44px] rounded-xl btn-gradient-glow text-white text-xs font-bold shadow-md shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer flex items-center justify-center touch-manipulation"
-              >
-                Done
-              </button>
             </div>
           </div>
         )}
       </div>
+
+      {/* Compact Unified Success Overlay (1:1 Mobile Standard) */}
+      {successOverlay && (
+        <MyVelloSuccessOverlay
+          theme="emerald"
+          headline={successOverlay.headline}
+          subtitle={successOverlay.subtitle}
+          caption={successOverlay.caption}
+          onComplete={() => router.replace(successOverlay.redirectTo)}
+        />
+      )}
 
       {/* Multi-Page Camera Document Scanner Modal — loaded on demand */}
       {isCameraScannerOpen && (

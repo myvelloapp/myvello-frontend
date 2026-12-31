@@ -101,7 +101,7 @@ export const TenureInput: React.FC<TenureInputProps> = ({
                 "px-2.5 py-2 rounded-xl border text-left flex flex-col items-start justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
                 isSelected
                   ? "bg-[#0B8F3B] text-white border-[#0B8F3B] shadow-2xs"
-                  : "bg-white text-[#02361B] border-slate-200 hover:border-emerald-300"
+                  : "bg-white text-[#02361B] border-[#D1FAE5] hover:border-[#10B981]"
               )}
             >
               <span
@@ -115,7 +115,7 @@ export const TenureInput: React.FC<TenureInputProps> = ({
               <span
                 className={cn(
                   "text-[10px] font-medium leading-tight mt-0.5",
-                  isSelected ? "text-emerald-100" : "text-slate-400"
+                  isSelected ? "text-emerald-100" : "text-[#5A7D6B]"
                 )}
               >
                 {item.subtitle}
@@ -126,7 +126,7 @@ export const TenureInput: React.FC<TenureInputProps> = ({
       </div>
 
       <div className="flex items-center justify-between gap-2 pt-0.5">
-        <div className="inline-flex items-center rounded-lg bg-white border border-slate-200 p-0.5 shrink-0">
+        <div className="inline-flex items-center rounded-lg bg-white border border-[#D1FAE5] p-0.5 shrink-0">
           <button
             type="button"
             onClick={() => setCustomUnit("months")}
@@ -134,7 +134,7 @@ export const TenureInput: React.FC<TenureInputProps> = ({
               "px-2 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer",
               customUnit === "months"
                 ? "bg-[#0B8F3B] text-white"
-                : "text-slate-500 hover:text-[#02361B]"
+                : "text-[#5A7D6B] hover:text-[#02361B]"
             )}
           >
             Mos
@@ -146,7 +146,7 @@ export const TenureInput: React.FC<TenureInputProps> = ({
               "px-2 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer",
               customUnit === "years"
                 ? "bg-[#0B8F3B] text-white"
-                : "text-slate-500 hover:text-[#02361B]"
+                : "text-[#5A7D6B] hover:text-[#02361B]"
             )}
           >
             Yrs
@@ -170,12 +170,12 @@ export const TenureInput: React.FC<TenureInputProps> = ({
                 handleApplyCustom();
               }
             }}
-            className="w-20 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-[#02361B] text-center focus:outline-none focus:border-emerald-500 touch-manipulation"
+            className="w-20 h-8 px-2.5 rounded-lg border border-[#A7F3D0] bg-white text-xs font-bold text-[#02361B] text-center focus:outline-none focus:border-[#0B8F3B] touch-manipulation"
           />
           <button
             type="button"
             onClick={handleApplyCustom}
-            className="h-8 px-3 rounded-lg bg-[#025E31] text-white text-[11px] font-bold cursor-pointer active:scale-95 touch-manipulation"
+            className="h-8 px-3 rounded-lg bg-[#024D27] text-white text-[11px] font-bold cursor-pointer active:scale-95 touch-manipulation"
           >
             {customValue.trim() ? "Apply" : "Done"}
           </button>
@@ -189,7 +189,7 @@ export const TenureInput: React.FC<TenureInputProps> = ({
       {/* Input Field with Right Embedded Preset Selector */}
       <div className="relative flex items-center">
         {isGrouped && !value && (
-          <div className="pointer-events-none absolute inset-y-0 left-4 right-28 flex items-center text-[13.5px] sm:text-sm font-medium text-slate-500 truncate">
+          <div className="pointer-events-none absolute inset-y-0 left-4 right-28 flex items-center text-[13.5px] sm:text-sm font-medium text-[#5A7D6B] truncate">
             <span className="truncate">{placeholder}</span>
             {required && <span className="text-rose-500 font-bold ml-1">*</span>}
           </div>
@@ -252,11 +252,11 @@ export const TenureInput: React.FC<TenureInputProps> = ({
       {/* Tenure Preset Panel: Inline inside grouped card (matches Step 3 Due Day), or floating popover in default inputs */}
       {isOpen &&
         (isGrouped ? (
-          <div className="px-4 pb-3.5 pt-2.5 border-t border-slate-100 bg-slate-50/60 space-y-2.5 animate-in fade-in duration-150">
+          <div className="px-4 pb-3.5 pt-2.5 border-t border-[#E6F6EE] bg-[#F4FBF7] space-y-2.5 animate-in fade-in duration-150">
             {renderPresetContent()}
           </div>
         ) : (
-          <div className="absolute right-0 top-full mt-1.5 w-[min(calc(100vw-2.5rem),20rem)] sm:w-80 bg-slate-50/95 backdrop-blur-xs rounded-2xl border border-emerald-100/90 shadow-[0_12px_28px_-6px_rgba(2,54,27,0.14)] p-3.5 space-y-2.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="absolute right-0 top-full mt-1.5 w-[min(calc(100vw-2.5rem),20rem)] sm:w-80 bg-[#F4FBF7]/95 backdrop-blur-xs rounded-2xl border border-[#A7F3D0] shadow-[0_12px_28px_-6px_rgba(2,54,27,0.14)] p-3.5 space-y-2.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
             {renderPresetContent()}
           </div>
         ))}
