@@ -578,7 +578,7 @@ export function SubscriptionLogo({
           background: "linear-gradient(155deg, #FFFFFF 8%, #FDF3E7 58%, #F6DFC6 100%)",
         }}
         className={cn(
-          "relative shrink-0 overflow-hidden border border-[#E5B88B] shadow-[0_2px_8px_-2px_rgba(180,83,9,0.22)] flex items-center justify-center select-none",
+          "relative shrink-0 overflow-hidden border border-[#F2DAC1] shadow-[0_1px_4px_-1px_rgba(180,83,9,0.10)] flex items-center justify-center select-none",
           sizeClass,
           className
         )}
