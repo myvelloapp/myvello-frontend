@@ -1591,21 +1591,23 @@ export function SubscriptionFormWizard({
                         type="button"
                         onClick={() => setIsPaymentMenuOpen((prev) => !prev)}
                         className={cn(
-                          "w-full min-h-[52px] px-4 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#FAF8FF] transition-colors",
-                          isPaymentMenuOpen ? "rounded-t-[20px]" : "rounded-[20px]"
+                          "w-full min-h-[52px] px-4 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#FAF8FF] transition-colors",
+                          isPaymentMenuOpen || paymentMethod === "Auto Debit"
+                            ? "rounded-t-[20px]"
+                            : "rounded-[20px]"
                         )}
                       >
                         {paymentMethod ? (
                           <>
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span className="shrink-0">{currentPaymentOption?.icon}</span>
-                              <span className="text-[13.5px] sm:text-sm font-bold text-[#1E1042] truncate">
+                              <span className="text-[13px] sm:text-sm font-extrabold text-[#1E1042] truncate leading-tight">
                                 {currentPaymentOption?.label || paymentMethod}
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               {paymentMethod === "Auto Debit" && (
-                                <span className="px-2.5 py-1 rounded-lg bg-[#F5F3FF] border border-[#DDD6FE] text-[11px] font-bold text-[#5B21B6]">
+                                <span className="px-2 py-0.5 rounded-lg bg-[#F5F3FF] border border-[#DDD6FE] text-[10.5px] font-bold text-[#5B21B6]">
                                   Auto-Debit
                                 </span>
                               )}
@@ -1619,7 +1621,7 @@ export function SubscriptionFormWizard({
                           </>
                         ) : (
                           <>
-                            <span className="text-[13.5px] sm:text-sm font-semibold text-[#4C3A73]">
+                            <span className="text-[13.5px] sm:text-sm font-medium text-[#7B6B9B]">
                               Select Payment Type
                               <span className="text-rose-500 font-bold ml-1">*</span>
                             </span>
@@ -1634,7 +1636,12 @@ export function SubscriptionFormWizard({
                       </button>
 
                       {isPaymentMenuOpen && (
-                        <div className="p-2 space-y-1 bg-[#FAF8FF] rounded-b-[20px] animate-in fade-in duration-150">
+                        <div
+                          className={cn(
+                            "p-2 space-y-1 bg-[#FAF8FF] animate-in fade-in duration-150",
+                            paymentMethod !== "Auto Debit" && "rounded-b-[20px]"
+                          )}
+                        >
                           {PAYMENT_METHOD_OPTIONS.map((opt) => {
                             const isSelected = paymentMethod === opt.value;
                             return (

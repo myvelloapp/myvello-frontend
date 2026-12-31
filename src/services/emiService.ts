@@ -128,6 +128,7 @@ export interface UpdateEmiPayload {
   first_emi_date?: string;
   due_day?: number;
   loan_tenure_months?: number;
+  paid_emis_count?: number;
   processing_fee?: number | null;
   processing_fee_type?: "deducted" | "financed" | null;
   first_emi_amount?: number | null;

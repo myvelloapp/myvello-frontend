@@ -120,20 +120,29 @@ export const PAYMENT_METHOD_OPTIONS: DropdownOption[] = [
     ),
   },
   {
-    value: "NetBanking",
-    label: "NetBanking / NEFT",
-    icon: (
-      <div className="w-5 h-5 rounded-[6px] bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-        <Globe className="w-3 h-3 text-blue-600" strokeWidth={2} />
-      </div>
-    ),
-  },
-  {
     value: "Credit Card",
     label: "Credit Card",
     icon: (
       <div className="w-5 h-5 rounded-[6px] bg-purple-50 border border-purple-100 flex items-center justify-center shrink-0">
         <CreditCard className="w-3 h-3 text-purple-600" strokeWidth={2} />
+      </div>
+    ),
+  },
+  {
+    value: "Debit Card",
+    label: "Debit Card",
+    icon: (
+      <div className="w-5 h-5 rounded-[6px] bg-orange-50 border border-orange-100 flex items-center justify-center shrink-0">
+        <CreditCard className="w-3 h-3 text-orange-600" strokeWidth={2} />
+      </div>
+    ),
+  },
+  {
+    value: "NetBanking",
+    label: "NetBanking / NEFT",
+    icon: (
+      <div className="w-5 h-5 rounded-[6px] bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+        <Globe className="w-3 h-3 text-blue-600" strokeWidth={2} />
       </div>
     ),
   },

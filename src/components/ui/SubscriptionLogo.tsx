@@ -570,6 +570,8 @@ export function SubscriptionLogo({
   // 0. Official MyVello brand tile (copper-obsidian coin icon + warm copper-ivory gradient & border)
   const isMyVelloBrand =
     theme.brandKey === "myvello" ||
+    `${name || ""} ${merchant || ""}`.toLowerCase().includes("myvello") ||
+    Boolean(websiteUrl && websiteUrl.toLowerCase().includes("myvello.app")) ||
     Boolean(logoUrl && logoUrl.toLowerCase().includes("/images/favicon.svg"));
   if (isMyVelloBrand) {
     return (
