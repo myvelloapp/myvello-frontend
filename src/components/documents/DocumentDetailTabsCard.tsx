@@ -19,6 +19,7 @@ import {
   Upload,
   Calendar,
   Loader2,
+  ChevronDown,
 } from "@/components/icons/SolarIcons";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import {
@@ -110,6 +111,7 @@ export function DocumentDetailTabsCard({
   onOpenQuickView,
 }: DocumentDetailTabsCardProps) {
   const [activeTab, setActiveTab] = useState<DocumentDetailTab>("papers");
+  const [isPreviousOpen, setIsPreviousOpen] = useState(false);
   const [nowMs] = useState(() => Date.now());
   const presetMeta = getPresetMeta(doc.preset_type);
   const shareLogs = doc.share_logs || [];
@@ -602,59 +604,77 @@ export function DocumentDetailTabsCard({
             </div>
           )}
 
-          {/* Archived Renewal Versions (ONLY shown when previous versions exist) */}
+          {/* Archived Renewal Versions Accordion (Collapsed by default, expands on tap) */}
           {archivedFiles.length > 0 && (
-            <div className="space-y-2 pt-3 border-t border-amber-100/80">
-              <div className="flex items-center gap-1.5">
-                <h3 className="text-[10px] font-black uppercase tracking-wider text-[#9A6B4C]">
-                  Previous Versions
-                </h3>
-                <span className="px-1.5 py-0.5 rounded-full bg-[#FFF3DC] text-[#9A6B4C] text-[9.5px] font-extrabold leading-none tabular-nums">
-                  {archivedFiles.length}
+            <div className="pt-3 border-t border-amber-100/80 space-y-2">
+              <button
+                type="button"
+                aria-expanded={isPreviousOpen}
+                onClick={() => setIsPreviousOpen((prev) => !prev)}
+                className="w-full px-3 py-2 rounded-[14px] bg-[#FFFBF5] hover:bg-[#FFF6E8] border border-[#F8DFB1]/85 flex items-center justify-between gap-2 cursor-pointer transition-colors active:scale-[0.99] touch-manipulation"
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h3 className="text-[10px] font-black uppercase tracking-wider text-[#9A6B4C]">
+                    Previous Versions
+                  </h3>
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#FFF3DC] text-[#9A3412] text-[9.5px] font-extrabold leading-none tabular-nums">
+                    {archivedFiles.length}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#9A6B4C] shrink-0">
+                  <span>{isPreviousOpen ? "Hide" : "Show"}</span>
+                  <ChevronDown
+                    className={cn(
+                      "w-3.5 h-3.5 text-[#9A3412] transition-transform duration-200",
+                      isPreviousOpen && "rotate-180"
+                    )}
+                  />
                 </span>
-              </div>
+              </button>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {archivedFiles.map((f, idx) => {
-                  const roleLabel = getDocumentFileLabel(f, idx, archivedFiles);
-                  return (
-                    <div
-                      key={f.id}
-                      onClick={() => {
-                        onSelectFile(f.id);
-                        onOpenQuickView?.(f.id, true);
-                      }}
-                      className="p-2.5 rounded-[16px] border border-[#F8DFB1]/75 bg-[#FFFBF5]/70 hover:bg-[#FFF6E8]/80 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl overflow-hidden border border-[#F8DFB1] bg-white shrink-0 opacity-85">
-                          <EncryptedThumbnail
-                            documentId={doc.id}
-                            file={f}
-                            presetType={doc.preset_type}
-                            title={roleLabel}
-                            showPdfTag={false}
-                            className="w-full h-full"
-                          />
+              {isPreviousOpen && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5 animate-in fade-in duration-150">
+                  {archivedFiles.map((f, idx) => {
+                    const roleLabel = getDocumentFileLabel(f, idx, archivedFiles);
+                    return (
+                      <div
+                        key={f.id}
+                        onClick={() => {
+                          onSelectFile(f.id);
+                          onOpenQuickView?.(f.id, true);
+                        }}
+                        className="p-2.5 rounded-[16px] border border-[#F8DFB1]/75 bg-[#FFFBF5]/70 hover:bg-[#FFF6E8]/80 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-xl overflow-hidden border border-[#F8DFB1] bg-white shrink-0 opacity-85">
+                            <EncryptedThumbnail
+                              documentId={doc.id}
+                              file={f}
+                              presetType={doc.preset_type}
+                              title={roleLabel}
+                              showPdfTag={false}
+                              className="w-full h-full"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11.5px] font-bold text-[#78350F] truncate">
+                              {roleLabel}
+                              {f.version_number ? ` · v${f.version_number}` : ""}
+                            </p>
+                            <p className="text-[10px] font-medium text-[#9A6B4C]/80 truncate tabular-nums">
+                              {formatFileSize(f.file_size_bytes)}
+                              {f.created_at ? ` • ${formatDocumentDate(f.created_at)}` : ""}
+                            </p>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-[11.5px] font-bold text-[#78350F] truncate">
-                            {roleLabel}
-                            {f.version_number ? ` · v${f.version_number}` : ""}
-                          </p>
-                          <p className="text-[10px] font-medium text-[#9A6B4C]/80 truncate tabular-nums">
-                            {formatFileSize(f.file_size_bytes)}
-                            {f.created_at ? ` • ${formatDocumentDate(f.created_at)}` : ""}
-                          </p>
-                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#FFF3DC] text-[#9A6B4C] border border-[#F8DFB1]/90 shrink-0">
+                          Archived
+                        </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#FFF3DC] text-[#9A6B4C] border border-[#F8DFB1]/90 shrink-0">
-                        Archived
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
