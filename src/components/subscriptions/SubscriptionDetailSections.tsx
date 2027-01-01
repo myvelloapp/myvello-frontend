@@ -434,26 +434,17 @@ export function SubscriptionDetailHeroCard({
       <div className="sm:hidden pt-1 pb-0.5 space-y-4 animate-emi-loan-in">
         {/* Centered Open-Canvas Identity + Big Recurring Price + Floating Pill CTAs */}
         <div className="flex flex-col items-center text-center px-2">
-          {/* Floating Brand App Icon with Soft Violet Aura */}
-          <div className="relative mb-3 select-none">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-3 rounded-full bg-violet-500/18 blur-xl"
+          {/* Straight Brand App Logo (Zero Outer Frame / Double Box) */}
+          <div className="mb-3 select-none">
+            <SubscriptionLogo
+              name={subscription.name}
+              merchant={subscription.merchant}
+              logoUrl={subscription.logo_url}
+              websiteUrl={subscription.website_url}
+              categoryName={subscription.category?.name}
+              size="hero"
+              className="w-[68px] h-[68px] rounded-[20px] shadow-[0_12px_26px_-8px_rgba(46,16,101,0.2)]"
             />
-            <div
-              style={{ background: brandTheme.heroGradient }}
-              className="relative w-[72px] h-[72px] rounded-[22px] p-2 flex items-center justify-center overflow-hidden ring-2 ring-white/95 shadow-[0_14px_28px_-10px_rgba(46,16,101,0.28)]"
-            >
-              <SubscriptionLogo
-                name={subscription.name}
-                merchant={subscription.merchant}
-                logoUrl={subscription.logo_url}
-                websiteUrl={subscription.website_url}
-                categoryName={subscription.category?.name}
-                size="hero"
-                className="shadow-2xs"
-              />
-            </div>
           </div>
 
           {/* Service Name & Clean Single-Line Subtitle */}

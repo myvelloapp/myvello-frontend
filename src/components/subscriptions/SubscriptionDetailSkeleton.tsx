@@ -32,7 +32,7 @@ export function SubscriptionDetailSkeleton() {
         {/* MOBILE (< sm): Option A Open-Canvas Hero + Slim Timeline Skeleton */}
         <div className="sm:hidden pt-1 pb-0.5 space-y-4">
           <div className="flex flex-col items-center gap-2.5">
-            <div className="w-[72px] h-[72px] rounded-[22px] bg-white/90 border border-violet-100 shadow-sm" />
+            <div className="w-[68px] h-[68px] rounded-[20px] bg-white/90 shadow-sm" />
             <div className="h-5 w-32 rounded-md bg-violet-950/15" />
             <div className="h-3 w-44 rounded bg-violet-950/10" />
             <div className="h-9 w-28 rounded-md bg-violet-950/15 mt-1" />
