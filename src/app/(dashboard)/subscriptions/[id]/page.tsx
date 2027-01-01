@@ -5,12 +5,11 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, RotateCcw } from "lucide-react";
 import {
   ArrowLeft,
   Check,
   Plus,
-  RotateCcw,
   X,
 } from "@/components/icons/SolarIcons";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
@@ -607,15 +606,15 @@ function SubscriptionDetailContent() {
                     <div className="min-w-0">
                       <h3
                         id="revert-sub-payment-title"
-                        className="text-[22px] sm:text-[24px] font-black tracking-tight text-[#1E1042] leading-tight"
+                        className="text-[21px] sm:text-[23px] font-black tracking-tight text-[#451A03] leading-tight"
                       >
                         {paymentToDelete.payment_status === "paid"
                           ? "Revert Renewal Payment?"
                           : "Remove Payment Log?"}
                       </h3>
-                      <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
+                      <p className="text-xs text-[#7C4A2D] font-medium mt-0.5 truncate">
                         Undo payment for{" "}
-                        <span className="font-bold text-amber-700">
+                        <span className="font-bold text-[#C2410C]">
                           {subscription.name}
                         </span>
                       </p>
@@ -626,7 +625,7 @@ function SubscriptionDetailContent() {
                       disabled={isDeletingPayment}
                       onClick={() => setPaymentToDelete(null)}
                       aria-label="Close modal"
-                      className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-[#1E1042] hover:text-amber-700 border border-orange-200/80 shadow-[0_4px_14px_-4px_rgba(124,45,18,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50"
+                      className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-[#451A03] hover:text-[#C2410C] border border-orange-200/80 shadow-[0_4px_14px_-4px_rgba(124,45,18,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50"
                     >
                       <X className="w-4 h-4 stroke-[2.2]" />
                     </button>
@@ -635,18 +634,18 @@ function SubscriptionDetailContent() {
 
                 {/* Grouped Summary & Rollback Option Card */}
                 <div className="px-4 sm:px-6 pb-5 overflow-y-auto">
-                  <div className="bg-white rounded-[20px] border border-orange-100/90 shadow-[0_4px_20px_-6px_rgba(124,45,18,0.06)] divide-y divide-orange-100/60">
+                  <div className="bg-white rounded-[20px] border border-orange-200/75 shadow-[0_4px_20px_-6px_rgba(124,45,18,0.06)] divide-y divide-orange-100/70">
                     {/* Summary Row */}
                     <div className="p-3.5 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-[12px] bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0 shadow-2xs">
-                          <RotateCcw className="w-5 h-5" />
+                        <div className="w-11 h-11 rounded-[14px] bg-orange-50 border border-orange-200/80 flex items-center justify-center text-[#EA580C] shrink-0 shadow-2xs">
+                          <RotateCcw className="w-5 h-5 stroke-[2.2]" />
                         </div>
                         <div className="min-w-0">
-                          <div className="font-black text-[#1E1042] text-xs sm:text-[13.5px] truncate">
+                          <div className="font-black text-[#451A03] text-xs sm:text-[13.5px] truncate">
                             Renewal &ndash; {formatSubscriptionDate(paymentToDelete.payment_date)}
                           </div>
-                          <div className="text-[11px] font-medium text-slate-400 mt-0.5 truncate capitalize">
+                          <div className="text-[11px] font-medium text-[#9A6B4C] mt-0.5 truncate capitalize">
                             Source: {(paymentToDelete.source || "manual").replace(/_/g, " ")} &bull;{" "}
                             {paymentToDelete.payment_method ||
                               subscription.payment_method ||
@@ -658,14 +657,14 @@ function SubscriptionDetailContent() {
                       <div className="text-right shrink-0">
                         <span
                           suppressHydrationWarning
-                          className="text-sm sm:text-base font-black text-[#1E1042] tracking-tight tabular-nums block"
+                          className="text-sm sm:text-base font-black text-[#451A03] tracking-tight tabular-nums block"
                         >
                           {formatCurrency(
                             paymentToDelete.amount,
                             paymentToDelete.currency || subscription.currency
                           )}
                         </span>
-                        <span className="text-[10px] font-bold text-amber-600 block capitalize">
+                        <span className="text-[10px] font-bold text-[#EA580C] block capitalize">
                           {paymentToDelete.payment_status === "paid"
                             ? "Revert Paid Log"
                             : paymentToDelete.payment_status}
@@ -678,10 +677,10 @@ function SubscriptionDetailContent() {
                       Boolean(subscription.next_payment_date) && (
                         <label className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-orange-50/40 transition-colors">
                           <div className="min-w-0 flex-1">
-                            <span className="text-xs font-bold text-[#1E1042] block">
+                            <span className="text-xs font-bold text-[#451A03] block">
                               Step Next Renewal back 1 cycle
                             </span>
-                            <span className="text-[11px] text-slate-500 font-medium block mt-0.5 leading-snug">
+                            <span className="text-[11px] text-[#7C4A2D] font-medium block mt-0.5 leading-snug">
                               {revertDueDate
                                 ? `Move next due date back from ${formatSubscriptionDate(
                                     subscription.next_payment_date
@@ -694,8 +693,8 @@ function SubscriptionDetailContent() {
                             className={cn(
                               "w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors",
                               revertDueDate
-                                ? "bg-amber-600 border-amber-600 text-white"
-                                : "bg-orange-50/60 border-orange-200 text-transparent"
+                                ? "bg-[#EA580C] border-[#EA580C] text-white"
+                                : "bg-orange-50/60 border-orange-300/90 text-transparent"
                             )}
                           >
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -711,9 +710,9 @@ function SubscriptionDetailContent() {
 
                     {/* Explanation Row */}
                     <div className="px-4 py-3.5">
-                      <p className="text-xs text-slate-500 leading-relaxed">
+                      <p className="text-xs text-[#7C4A2D] leading-relaxed">
                         This will remove the recorded payment of{" "}
-                        <strong className="text-[#1E1042] font-bold">
+                        <strong className="text-[#451A03] font-bold">
                           {formatCurrency(
                             paymentToDelete.amount,
                             paymentToDelete.currency || subscription.currency
@@ -729,12 +728,12 @@ function SubscriptionDetailContent() {
                 </div>
 
                 {/* Bottom Action Bar */}
-                <div className="px-4 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white/90 backdrop-blur-md border-t border-orange-100/90 shrink-0">
+                <div className="px-4 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white/95 backdrop-blur-md border-t border-orange-100/90 shrink-0">
                   <button
                     type="button"
                     disabled={isDeletingPayment}
                     onClick={handleConfirmDeletePayment}
-                    className="w-full h-12 min-h-[48px] rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-extrabold shadow-md shadow-amber-600/20 active:scale-[0.99] touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                    className="w-full h-12 min-h-[48px] rounded-full bg-gradient-to-r from-[#EA580C] to-[#C2410C] hover:from-[#DC4E08] hover:to-[#9A3412] text-white text-sm font-extrabold shadow-md shadow-orange-600/25 active:scale-[0.99] touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
                   >
                     <RotateCcw className="w-4 h-4 stroke-[2.4]" />
                     <span>

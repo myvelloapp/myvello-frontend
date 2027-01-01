@@ -98,6 +98,16 @@ export function SubscriptionDetailTabsCard({
     categoryName: subscription.category?.name,
   });
 
+  const visiblePriceHistories = useMemo(
+    () =>
+      priceHistories.filter((ph) => {
+        const oldAmt = Number(ph.old_amount);
+        const newAmt = Number(ph.new_amount);
+        return Number.isFinite(oldAmt) && oldAmt > 0 && Number.isFinite(newAmt) && newAmt !== oldAmt;
+      }),
+    [priceHistories]
+  );
+
   const paymentYears = useMemo(
     () =>
       groupByYear(payments, (p) => {
@@ -298,7 +308,7 @@ export function SubscriptionDetailTabsCard({
                 key: "pricing",
                 mobileLabel: "Pricing",
                 desktopLabel: "Price History",
-                count: priceHistories.length,
+                count: visiblePriceHistories.length,
               },
             ] as const
           ).map((tab) => {
@@ -507,11 +517,11 @@ export function SubscriptionDetailTabsCard({
               Plan &amp; Price Changes
             </h2>
             <span className="text-[11px] font-semibold text-slate-400">
-              {priceHistories.length} change{priceHistories.length === 1 ? "" : "s"}
+              {visiblePriceHistories.length} change{visiblePriceHistories.length === 1 ? "" : "s"}
             </span>
           </div>
 
-          {priceHistories.length === 0 ? (
+          {visiblePriceHistories.length === 0 ? (
             <div className="px-6 py-12 text-center space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-violet-50 border border-violet-100 flex items-center justify-center text-[#6D28D9] mx-auto">
                 <TrendingUp className="w-5 h-5" />
@@ -523,7 +533,7 @@ export function SubscriptionDetailTabsCard({
             </div>
           ) : (
             <div className="divide-y divide-slate-100/80">
-              {priceHistories.map((ph) => {
+              {visiblePriceHistories.map((ph) => {
                 const oldAmt = Number(ph.old_amount);
                 const newAmt = Number(ph.new_amount);
                 const delta = newAmt - oldAmt;
