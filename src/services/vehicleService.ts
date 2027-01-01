@@ -191,6 +191,20 @@ export const vehicleService = {
     return response.data.data;
   },
 
+  async logClientShare(
+    vehicleId: number,
+    payload: {
+      document_ids: number[];
+      share_channel: "native_share" | "download" | "whatsapp" | "gmail";
+    }
+  ): Promise<void> {
+    await apiClient.post(`/vehicles/${vehicleId}/share-log`, payload);
+  },
+
+  async revokeShareLink(vehicleId: number, shareId: number): Promise<void> {
+    await apiClient.delete(`/vehicles/${vehicleId}/share-links/${shareId}`);
+  },
+
   async dismissMissingDocsNudge(vehicleId: number, restore = false): Promise<VehicleCompliance> {
     const response = await apiClient.post<ApiResponse<VehicleCompliance>>(
       `/vehicles/${vehicleId}/dismiss-missing-docs`,

@@ -88,6 +88,17 @@ export interface VehicleCompliance {
   last_nudged_at: string | null;
 }
 
+export interface VehicleShareLogItem {
+  id: number;
+  share_channel: "secure_link" | "native_share" | "download" | "whatsapp" | "gmail";
+  document_ids: number[];
+  expires_at?: string | null;
+  max_views?: number | null;
+  view_count: number;
+  revoked_at?: string | null;
+  created_at: string;
+}
+
 export interface Vehicle {
   id: number;
   user_id: number;
@@ -148,6 +159,7 @@ export interface Vehicle {
   documents?: VehicleDocumentItem[];
   challans?: VehicleChallanItem[];
   fastag_logs?: VehicleFastagLogItem[];
+  share_logs?: VehicleShareLogItem[];
   created_at?: string;
   updated_at?: string;
 }

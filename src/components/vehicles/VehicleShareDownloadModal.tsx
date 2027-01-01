@@ -34,6 +34,7 @@ interface VehicleShareDownloadModalProps {
   action: VehicleShareModalAction;
   filterDocType?: VehicleDocType | null;
   onClose: () => void;
+  onCompleted?: () => void;
 }
 
 const DOC_ORDER: Record<string, number> = {
@@ -65,6 +66,7 @@ export function VehicleShareDownloadModal({
   action,
   filterDocType = null,
   onClose,
+  onCompleted,
 }: VehicleShareDownloadModalProps) {
   const { showToast } = useToast();
   const [docs, setDocs] = useState<VehicleDocumentItem[]>([]);
@@ -176,11 +178,20 @@ export function VehicleShareDownloadModal({
     try {
       const { blob, filename } = await prepareSelectedFile();
       triggerBrowserDownload(blob, filename);
+      if (selectedDocs.length > 1) {
+        await vehicleService
+          .logClientShare(vehicle.id, {
+            document_ids: selectedDocs.map((d) => d.id),
+            share_channel: "download",
+          })
+          .catch(() => {});
+      }
       showToast(
         selectedDocs.length === 1
           ? "Document downloaded"
           : `${selectedDocs.length} papers downloaded as 1 PDF`
       );
+      onCompleted?.();
       onClose();
     } catch {
       showToast("Failed to download vehicle papers");
@@ -195,6 +206,7 @@ export function VehicleShareDownloadModal({
     try {
       const { blob, filename, mimeType } = await prepareSelectedFile();
       const file = new File([blob], filename, { type: mimeType });
+      const selectedDocIds = selectedDocs.map((d) => d.id);
 
       if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
@@ -202,13 +214,20 @@ export function VehicleShareDownloadModal({
           text: `Vehicle papers for ${vehicle.formatted_plate}`,
           files: [file],
         });
+        await vehicleService
+          .logClientShare(vehicle.id, {
+            document_ids: selectedDocIds,
+            share_channel: "native_share",
+          })
+          .catch(() => {});
+        onCompleted?.();
         onClose();
         return;
       }
 
       // Fallback: share a temporary 24h read-only link via system share sheet
       const linkData = await vehicleService.createShareLink(vehicle.id, {
-        document_ids: selectedDocs.map((d) => d.id),
+        document_ids: selectedDocIds,
         expires_in_minutes: 1440,
       });
 
@@ -218,10 +237,12 @@ export function VehicleShareDownloadModal({
           text: `Vehicle papers for ${vehicle.formatted_plate}`,
           url: linkData.share_url,
         });
+        onCompleted?.();
         onClose();
       } else {
         await navigator.clipboard?.writeText(linkData.share_url);
         showToast("Share link copied (valid 24 hours)");
+        onCompleted?.();
         onClose();
       }
     } catch (err) {

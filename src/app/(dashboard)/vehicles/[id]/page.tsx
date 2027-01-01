@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Fuel,
   MapPin,
+  XCircle,
 } from "lucide-react";
 import {
   ChevronLeft,
@@ -83,7 +84,7 @@ import type {
 import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
-type DetailTab = "documents" | "specs";
+type DetailTab = "documents" | "specs" | "history";
 
 const DOC_CYCLE_DAYS: Partial<Record<VehicleDocType, number>> = {
   rc: 365 * 15,
@@ -459,8 +460,13 @@ export default function VehicleDetailPage() {
 
   const initialTabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState<DetailTab>(
-    initialTabParam === "specs" ? "specs" : "documents"
+    initialTabParam === "specs"
+      ? "specs"
+      : initialTabParam === "history"
+      ? "history"
+      : "documents"
   );
+  const [nowMs] = useState(() => Date.now());
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(() =>
     !Number.isNaN(vehicleId) ? getQuickCache<Vehicle>(`vehicle_detail:${vehicleId}`) ?? null : null
@@ -715,11 +721,23 @@ export default function VehicleDetailPage() {
         minute: "2-digit",
       });
       showToast(`Secure link copied (expires ${expLabel})`);
+      loadVehicle(true, true);
       setTimeout(() => setIsLinkCopied(false), 2500);
     } catch {
       showToast("Failed to copy share link");
     } finally {
       setIsCopyingLink(false);
+    }
+  };
+
+  const handleRevokeShareLink = async (shareId: number) => {
+    if (!vehicle) return;
+    try {
+      await vehicleService.revokeShareLink(vehicle.id, shareId);
+      showToast("Share link revoked");
+      loadVehicle(true, true);
+    } catch {
+      showToast("Could not revoke link");
     }
   };
 
@@ -1506,6 +1524,31 @@ export default function VehicleDetailPage() {
               >
                 <span>Specs &amp; Alerts</span>
               </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "history"}
+                onClick={() => setActiveTab("history")}
+                className={cn(
+                  "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                  activeTab === "history"
+                    ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-extrabold shadow-2xs"
+                    : "bg-transparent border-transparent text-[#8F5A66] hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
+                )}
+              >
+                <span>Share History</span>
+                <span
+                  className={cn(
+                    "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[17px] text-center tabular-nums",
+                    activeTab === "history"
+                      ? "bg-[#881337] text-white"
+                      : "bg-[#FCEEF1] text-[#8F5A66]"
+                  )}
+                >
+                  {(vehicle.share_logs || []).length}
+                </span>
+              </button>
             </div>
           </ScrollFadeRow>
 
@@ -2022,6 +2065,152 @@ export default function VehicleDetailPage() {
               })()}
             </div>
           )}
+
+          {/* Tab 3: Dedicated Share & Download History (1:1 Parity with Documents Vault) */}
+          {activeTab === "history" && (
+            <div className="p-4 sm:p-6 space-y-3.5 animate-fade-in">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#8F5A66]">
+                  Share &amp; Download Activity ({(vehicle.share_logs || []).length})
+                </h3>
+                <button
+                  type="button"
+                  disabled={!hasAnyUploadedDoc}
+                  onClick={() => setShareAction({ action: "share" })}
+                  className="h-7.5 px-3 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#ECCBD4] text-[#881337] text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors active:scale-95 disabled:opacity-45"
+                >
+                  <Share2 className="w-3 h-3" />
+                  <span>Share</span>
+                </button>
+              </div>
+
+              {(vehicle.share_logs || []).length === 0 ? (
+                <div className="rounded-[20px] border border-dashed border-[#E8C5CF] bg-[#FDF6F7]/80 px-5 py-8 text-center space-y-2">
+                  <div className="w-10 h-10 rounded-full bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center mx-auto">
+                    <Share2 className="w-4.5 h-4.5" />
+                  </div>
+                  <p className="text-xs font-extrabold text-[#4A0D1D]">No share activity yet</p>
+                  <p className="text-[11px] font-medium text-[#8F5A66]">
+                    Downloads, native shares, and secure RTO/police links will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(vehicle.share_logs || []).map((log) => {
+                    const isLink = log.share_channel === "secure_link";
+                    const isDownload = log.share_channel === "download";
+                    const isNativeShare = log.share_channel === "native_share";
+                    const isRevoked = Boolean(log.revoked_at);
+                    const isExpiredLog =
+                      log.expires_at ? new Date(log.expires_at).getTime() < nowMs : false;
+                    const canRevoke = isLink && !isRevoked && !isExpiredLog;
+
+                    const allVehicleDocs = vehicle.documents || [];
+                    const typeTotals: Record<string, number> = {};
+                    for (const item of currentDocs) {
+                      typeTotals[item.doc_type] = (typeTotals[item.doc_type] || 0) + 1;
+                    }
+                    const resolvedPapers = (log.document_ids || [])
+                      .map((did) => {
+                        const found = allVehicleDocs.find((d) => d.id === did);
+                        if (!found) return null;
+                        const meta = VEHICLE_DOC_META[found.doc_type];
+                        const shortLabel = meta?.shortLabel || found.doc_type.toUpperCase();
+                        const sameTypeCurrent = currentDocs.filter((d) => d.doc_type === found.doc_type);
+                        const idxInType = sameTypeCurrent.findIndex((d) => d.id === found.id);
+                        const label =
+                          found.is_current === false
+                            ? `${shortLabel} (Old)`
+                            : (typeTotals[found.doc_type] || 0) > 1 && idxInType >= 0
+                            ? `${shortLabel} #${idxInType + 1}`
+                            : shortLabel;
+                        return { id: found.id, label, archived: found.is_current === false };
+                      })
+                      .filter(Boolean) as Array<{ id: number; label: string; archived: boolean }>;
+
+                    const timeLabel = (() => {
+                      const d = new Date(log.created_at);
+                      if (Number.isNaN(d.getTime())) return formatVehicleDate(log.created_at);
+                      const datePart = formatVehicleDate(log.created_at);
+                      const timePart = d.toLocaleTimeString("en-IN", {
+                        hour: "numeric",
+                        minute: "2-digit",
+                        hour12: true,
+                      });
+                      return `${datePart} • ${timePart}`;
+                    })();
+
+                    return (
+                      <div
+                        key={log.id}
+                        className="rounded-2xl border border-[#F7E5E9] bg-[#FDF6F7] px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-full bg-white text-[#881337] border border-[#F7E5E9] flex items-center justify-center shrink-0 mt-0.5">
+                            {isLink ? (
+                              <Link2 className="w-3.5 h-3.5" />
+                            ) : isDownload ? (
+                              <Download className="w-3.5 h-3.5" />
+                            ) : isNativeShare ? (
+                              <Share2 className="w-3.5 h-3.5" />
+                            ) : (
+                              <Clock className="w-3.5 h-3.5" />
+                            )}
+                          </span>
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center flex-wrap gap-1.5">
+                              <p className="text-[11.5px] font-extrabold text-[#4A0D1D] capitalize truncate leading-tight">
+                                {log.share_channel.replace(/_/g, " ")}
+                              </p>
+                              {resolvedPapers.map((pg) => (
+                                <span
+                                  key={pg.id}
+                                  className={cn(
+                                    "px-1.5 py-0.5 rounded-full text-[9px] font-extrabold border leading-none shrink-0",
+                                    pg.archived
+                                      ? "bg-white text-[#8F5A66] border-[#F0D5DC]"
+                                      : "bg-[#FCEEF1] text-[#6B0F2B] border-[#ECCBD4]"
+                                  )}
+                                >
+                                  {pg.label}
+                                </span>
+                              ))}
+                              {resolvedPapers.length > 1 && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 leading-none shrink-0">
+                                  Combined PDF
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10px] font-semibold text-[#8F5A66] leading-tight">
+                              {timeLabel}
+                              {isRevoked
+                                ? " • Revoked"
+                                : isExpiredLog
+                                ? " • Expired"
+                                : log.view_count > 0
+                                ? ` • ${log.view_count} views`
+                                : ""}
+                            </p>
+                          </div>
+                        </div>
+
+                        {canRevoke && (
+                          <button
+                            type="button"
+                            onClick={() => handleRevokeShareLink(log.id)}
+                            className="h-7 px-2.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors active:scale-95"
+                          >
+                            <XCircle className="w-3 h-3" />
+                            <span>Revoke</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -2031,6 +2220,7 @@ export default function VehicleDetailPage() {
         action={shareAction?.action ?? "download"}
         filterDocType={shareAction?.docType ?? null}
         onClose={() => setShareAction(null)}
+        onCompleted={() => loadVehicle(true, true)}
       />
 
       {/* Vehicle Photo Picker Modal */}
