@@ -268,7 +268,7 @@ export function VehicleShareDownloadModal({
             disabled={isBusy}
             onClick={onClose}
             aria-label="Close popup"
-            className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+            className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#4A0D1D] border border-white shadow-2xs flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>

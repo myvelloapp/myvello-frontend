@@ -737,7 +737,7 @@ export default function DocumentDetailPage() {
                 type="button"
                 onClick={() => setIsManageOpen(false)}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#451A03] border border-white shadow-2xs flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-all"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -892,7 +892,8 @@ export default function DocumentDetailPage() {
               <button
                 type="button"
                 onClick={() => setFallbackDatePrompt(null)}
-                className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer shrink-0"
+                aria-label="Close"
+                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#451A03] border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
