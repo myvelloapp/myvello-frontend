@@ -85,26 +85,10 @@ export function SubscriptionDetailTopBar({
   const isPaused = status === "paused";
   const isInactive = status === "cancelled" || status === "archived";
   const showRenewResumeCta = isPaused && isPastDue;
-  const mobileStatusLabel = isPaused
-    ? "Paused"
-    : status === "cancelled"
-    ? "Cancelled"
-    : status === "archived"
-    ? "Archived"
-    : isPastDue
-    ? "Overdue"
-    : "Active";
-  const mobileStatusDot = isPaused
-    ? "bg-amber-500"
-    : isInactive
-    ? "bg-slate-400"
-    : isPastDue
-    ? "bg-rose-500"
-    : "bg-emerald-500";
 
   return (
-    <div className="relative flex items-center justify-between gap-3">
-      {/* Left: Mobile Back button + Desktop Vault Name & Privacy Badge */}
+    <div className="flex items-center justify-between gap-3">
+      {/* Left: Mobile Back button + Page Title / Desktop Vault Name & Privacy Badge */}
       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button
           type="button"
@@ -117,13 +101,16 @@ export function SubscriptionDetailTopBar({
           <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
 
-        <div className="hidden sm:flex items-center gap-2.5 min-w-0">
-          <span className="text-lg lg:text-[24px] font-black tracking-tight text-[#1E1042] truncate">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="sm:hidden text-[16px] font-black tracking-tight text-[#1E1042] truncate">
+            Subscriptions
+          </span>
+          <span className="hidden sm:inline text-lg lg:text-[24px] font-black tracking-tight text-[#1E1042] truncate">
             {vaultLabel}
           </span>
           <span
             className={cn(
-              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
+              "hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
               isFamilyShared
                 ? "bg-violet-50/90 text-[#5B21B6] border-violet-200/80"
                 : "bg-white/80 text-slate-600 border-slate-200/80"
@@ -137,25 +124,6 @@ export function SubscriptionDetailTopBar({
             <span>{isFamilyShared ? "Shared Group" : "Private"}</span>
           </span>
         </div>
-      </div>
-
-      {/* Mobile Center: Clean Floating Status Pill */}
-      <div className="sm:hidden absolute left-1/2 -translate-x-1/2 pointer-events-none">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold border shadow-[0_4px_14px_-6px_rgba(46,16,101,0.16)] backdrop-blur-md whitespace-nowrap",
-            isPaused
-              ? "bg-amber-50/95 text-amber-800 border-amber-200/90"
-              : isInactive
-              ? "bg-white/95 text-slate-600 border-slate-200/90"
-              : isPastDue
-              ? "bg-rose-50/95 text-rose-700 border-rose-200/90"
-              : "bg-emerald-50/95 text-emerald-700 border-emerald-200/90"
-          )}
-        >
-          <span className={cn("w-1.5 h-1.5 rounded-full", mobileStatusDot)} />
-          <span>{mobileStatusLabel}</span>
-        </span>
       </div>
 
       {/* Right: Primary Mark Paid / Renew & Resume + Edit + More Actions */}
@@ -487,25 +455,55 @@ export function SubscriptionDetailHeroCard({
             </span>
           </div>
 
-          {isForeign && subscription.converted_amount != null ? (
+          {isForeign && subscription.converted_amount != null && (
             <p className="mt-1 text-[11px] font-semibold text-[#7C6A9E]">
               &approx;{" "}
               {formatCurrency(
                 Math.round(subscription.converted_amount),
                 subscription.converted_currency || vaultCurrency
               )}{" "}
-              in {vaultCurrency} &bull; {subscription.payment_method || "Manual"}
+              in {vaultCurrency}
             </p>
-          ) : (
-            <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#7C6A9E]">
+          )}
+
+          {/* Aligned Status + Payment Mode Pill Row */}
+          <div className="mt-2.5 flex items-center justify-center gap-1.5 flex-wrap">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-extrabold border whitespace-nowrap",
+                subscription.status === "paused"
+                  ? "bg-amber-50/95 text-amber-800 border-amber-200/90"
+                  : isInactive
+                  ? "bg-white/95 text-slate-600 border-slate-200/90"
+                  : isOverdue
+                  ? "bg-rose-50/95 text-rose-700 border-rose-200/90"
+                  : "bg-emerald-50/95 text-emerald-700 border-emerald-200/90"
+              )}
+            >
+              <span
+                className={cn(
+                  "w-1.5 h-1.5 rounded-full",
+                  subscription.status === "paused"
+                    ? "bg-amber-500"
+                    : isInactive
+                    ? "bg-slate-400"
+                    : isOverdue
+                    ? "bg-rose-500"
+                    : "bg-emerald-500"
+                )}
+              />
+              <span>{statusLabel}</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-white/90 border border-violet-200/75 text-[11px] font-semibold text-[#5B21B6] whitespace-nowrap">
               {subscription.auto_renewal ? (
                 <RotateCcw className="w-3 h-3 text-[#7C3AED] shrink-0" />
               ) : (
                 <CreditCard className="w-3 h-3 text-[#7C3AED] shrink-0" />
               )}
               <span>{subscription.payment_method || "Manual Payment"}</span>
-            </p>
-          )}
+            </span>
+          </div>
 
           {/* Floating Inline Action Pill Row */}
           {(showPrimaryPayCta || portalHref) && (

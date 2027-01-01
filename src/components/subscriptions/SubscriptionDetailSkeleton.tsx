@@ -16,12 +16,11 @@ export function SubscriptionDetailSkeleton() {
 
       <div className="relative w-full max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-6 lg:pt-0 pb-8 space-y-3.5 sm:space-y-5 animate-pulse select-none">
         {/* Top Action Bar Skeleton */}
-        <div className="relative flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="lg:hidden w-10 h-10 rounded-[14px] bg-white/90 border border-violet-100 shadow-xs shrink-0" />
-            <div className="hidden sm:block h-5 lg:h-7 w-32 lg:w-44 rounded-md bg-violet-950/12" />
+            <div className="h-5 lg:h-7 w-28 lg:w-44 rounded-md bg-violet-950/12" />
           </div>
-          <div className="sm:hidden absolute left-1/2 -translate-x-1/2 h-6 w-20 rounded-full bg-white/90 border border-violet-100" />
           <div className="flex items-center gap-2 shrink-0">
             <div className="hidden sm:block h-10 w-24 rounded-[14px] bg-violet-500/20" />
             <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-violet-100 shadow-xs" />
@@ -36,7 +35,10 @@ export function SubscriptionDetailSkeleton() {
             <div className="h-5 w-32 rounded-md bg-violet-950/15" />
             <div className="h-3 w-44 rounded bg-violet-950/10" />
             <div className="h-9 w-28 rounded-md bg-violet-950/15 mt-1" />
-            <div className="h-3 w-24 rounded bg-violet-950/10" />
+            <div className="flex items-center justify-center gap-1.5">
+              <div className="h-6 w-16 rounded-full bg-white/90 border border-violet-100" />
+              <div className="h-6 w-24 rounded-full bg-white/90 border border-violet-100" />
+            </div>
             <div className="h-10 w-36 rounded-full bg-violet-500/20 mt-1" />
           </div>
 
