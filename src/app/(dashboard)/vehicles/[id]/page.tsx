@@ -47,6 +47,7 @@ import {
   type VehicleShareModalAction,
 } from "@/components/vehicles/VehicleShareDownloadModal";
 import { VehicleInspectionViewer } from "@/components/vehicles/VehicleInspectionViewer";
+import { VehicleDocumentThumbnail } from "@/components/vehicles/VehicleDocumentThumbnail";
 import { vehicleService } from "@/services/vehicleService";
 import {
   dedupeRequest,
@@ -1311,6 +1312,12 @@ export default function VehicleDetailPage() {
                   const isExpired = stats.status === "expired";
                   const isSoon = stats.status === "soon";
 
+                  const docThumbBorderClass = isExpired
+                    ? "border-rose-200"
+                    : isSoon
+                    ? "border-amber-200"
+                    : "border-emerald-200/90";
+
                   const docIconTileClass = !uploaded
                     ? "bg-white border-[#F0D5DC] text-[#881337]/75"
                     : isExpired
@@ -1355,20 +1362,31 @@ export default function VehicleDetailPage() {
                           : "bg-[#FDF6F7]/75 border-dashed border-[#E8C5CF]"
                       )}
                     >
-                      {/* Header Row: Icon Tile + Title/Date + Status Pill */}
+                      {/* Header Row: Real Doc Thumbnail (if uploaded) or Icon Tile + Title/Date + Status Pill */}
                       <div className="flex items-start gap-2.5">
-                        <div
-                          className={cn(
-                            "w-10 h-10 rounded-[14px] border flex items-center justify-center shrink-0",
-                            docIconTileClass
-                          )}
-                        >
-                          {docType === "insurance" ? (
-                            <ShieldCheck className="w-4.5 h-4.5" strokeWidth={2} />
-                          ) : (
-                            <FileText className="w-4.5 h-4.5" strokeWidth={2} />
-                          )}
-                        </div>
+                        {uploaded ? (
+                          <VehicleDocumentThumbnail
+                            vehicleId={vehicle.id}
+                            doc={uploaded}
+                            borderClass={docThumbBorderClass}
+                            fallbackTileClass={docIconTileClass}
+                            className="w-11 h-11 rounded-[14px]"
+                            onClick={() => setPreviewDoc(uploaded)}
+                          />
+                        ) : (
+                          <div
+                            className={cn(
+                              "w-11 h-11 rounded-[14px] border flex items-center justify-center shrink-0",
+                              docIconTileClass
+                            )}
+                          >
+                            {docType === "insurance" ? (
+                              <ShieldCheck className="w-4.5 h-4.5" strokeWidth={2} />
+                            ) : (
+                              <FileText className="w-4.5 h-4.5" strokeWidth={2} />
+                            )}
+                          </div>
+                        )}
 
                         <div className="min-w-0 flex-1 pt-0.5">
                           <div className="flex items-center justify-between gap-2">
@@ -1540,9 +1558,14 @@ export default function VehicleDetailPage() {
                         className="px-3.5 py-3 rounded-[18px] bg-[#FDF6F7] border border-[#F7E5E9] flex items-center justify-between gap-2.5"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8.5 h-8.5 rounded-xl bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0">
-                            <FileText className="w-4 h-4" />
-                          </div>
+                          <VehicleDocumentThumbnail
+                            vehicleId={vehicle.id}
+                            doc={doc}
+                            borderClass="border-[#F7E5E9]"
+                            fallbackTileClass="bg-white text-[#881337]"
+                            className="w-10 h-10 rounded-xl"
+                            onClick={() => setPreviewDoc(doc)}
+                          />
                           <div className="min-w-0">
                             <p className="text-xs font-extrabold text-[#4A0D1D] truncate">
                               {doc.title || VEHICLE_DOC_META[doc.doc_type]?.label || "Document"}
