@@ -1127,26 +1127,21 @@ export function VehicleFormWizard() {
     try {
       if (isEditMode && editId) {
         await vehicleService.updateVehicle(editId, payload);
-        // Upload custom photo + compressed staged documents in parallel (2-3x faster save)
-        const postSaveTasks: Array<Promise<unknown>> = [];
         if (customPhotoFile) {
-          postSaveTasks.push(vehicleService.uploadVehiclePhoto(editId, customPhotoFile));
+          await vehicleService.uploadVehiclePhoto(editId, customPhotoFile);
         }
         if (stagedDocs.length > 0) {
           const compressedDocs = await Promise.all(
             stagedDocs.map((doc) => compressDocumentFile(doc.file))
           );
-          stagedDocs.forEach((doc, idx) => {
-            postSaveTasks.push(
-              vehicleService.uploadDocument(editId, {
-                doc_type: doc.docType,
-                file: compressedDocs[idx],
-              })
-            );
-          });
-        }
-        if (postSaveTasks.length > 0) {
-          await Promise.all(postSaveTasks);
+          // Upload sequentially to preserve exact file order & version_number without race conditions
+          for (let idx = 0; idx < stagedDocs.length; idx++) {
+            const doc = stagedDocs[idx];
+            await vehicleService.uploadDocument(editId, {
+              doc_type: doc.docType,
+              file: compressedDocs[idx],
+            });
+          }
         }
         setSuccessCelebration({
           vehicleName:

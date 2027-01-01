@@ -541,7 +541,7 @@ export default function VehicleDetailPage() {
     []
   );
 
-  const loadVehicle = useCallback(async (isSilent = false) => {
+  const loadVehicle = useCallback(async (isSilent = false, forceFresh = false) => {
     if (!vehicleId || Number.isNaN(vehicleId)) {
       setErrorMsg("Invalid vehicle ID.");
       setIsLoading(false);
@@ -549,12 +549,14 @@ export default function VehicleDetailPage() {
     }
     const cacheKey = `veh_detail:${vehicleId}`;
     const cached = getQuickCache<Vehicle>(cacheKey);
-    if (cached && !isSilent) {
+    if (cached && !isSilent && !forceFresh) {
       setVehicle(cached);
       setIsLoading(false);
     }
     try {
-      const data = await dedupeRequest(cacheKey, () => vehicleService.getVehicle(vehicleId));
+      const data = forceFresh
+        ? await vehicleService.getVehicle(vehicleId)
+        : await dedupeRequest(cacheKey, () => vehicleService.getVehicle(vehicleId));
       setQuickCache(cacheKey, data);
       lastFetchAtRef.current = Date.now();
       setVehicle(data);
@@ -806,7 +808,7 @@ export default function VehicleDetailPage() {
           `${VEHICLE_DOC_META[targetDocType].shortLabel}${fileCountNote} encrypted & saved!`
         );
       }
-      await loadVehicle(true);
+      await loadVehicle(true, true);
     } catch {
       showToast("Failed to upload document");
     } finally {
@@ -919,7 +921,7 @@ export default function VehicleDetailPage() {
           : "Document deleted"
       );
       setDeleteDocsTarget(null);
-      await loadVehicle(true);
+      await loadVehicle(true, true);
     } catch {
       showToast("Failed to delete document");
     } finally {
