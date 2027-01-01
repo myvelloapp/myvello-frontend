@@ -12,7 +12,6 @@ import {
 import {
   ExternalLink,
   RefreshCw,
-  Loader2,
   Eye,
   EyeOff,
   Copy,
@@ -20,8 +19,7 @@ import {
   Link2,
   Download,
   Share2,
-  ChevronLeft,
-  ChevronRight,
+  Upload,
 } from "@/components/icons/SolarIcons";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import {
@@ -35,15 +33,13 @@ import type { DocumentFileMeta, VaultDocument } from "@/types/document";
 import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
-type DocumentDetailTab = "preview" | "files" | "details";
+type DocumentDetailTab = "papers" | "details";
 
 interface DocumentDetailTabsCardProps {
   doc: VaultDocument;
-  activeFile: DocumentFileMeta | null;
+  heroCoverFile: DocumentFileMeta | null;
   currentFiles: DocumentFileMeta[];
   archivedFiles: DocumentFileMeta[];
-  previewUrl: string | null;
-  loadingPreview: boolean;
   revealNumber: boolean;
   copiedField: string | null;
   onSelectFile: (fileId: number) => void;
@@ -81,18 +77,17 @@ function getDocumentFileLabel(
 }
 
 /**
- * Unified 3-tab card matching EmiDetailTabsCard structure in the Documents amber theme:
- * Tab 1: Preview (encrypted PDF/image viewer)
- * Tab 2: Files & Versions (active attachments + archived renewal history)
- * Tab 3: Details (2-column specifications + share history & revocable links)
+ * Unified 2-tab card matching My Garage's Vehicle Papers / Specs & Alerts uniformity
+ * in the Documents Vault warm amber palette:
+ * - Tab 1: Document Papers (Garage-style paper card + individual page rows + version history)
+ * - Tab 2: Details (2-column specifications + official portal + share history)
+ * - Contextual Docked Renewal Footer when expired / expiring soon / update due
  */
 export function DocumentDetailTabsCard({
   doc,
-  activeFile,
+  heroCoverFile,
   currentFiles,
   archivedFiles,
-  previewUrl,
-  loadingPreview,
   revealNumber,
   copiedField,
   onSelectFile,
@@ -104,51 +99,87 @@ export function DocumentDetailTabsCard({
   onRevokeShareLink,
   onOpenQuickView,
 }: DocumentDetailTabsCardProps) {
-  const [activeTab, setActiveTab] = useState<DocumentDetailTab>("preview");
+  const [activeTab, setActiveTab] = useState<DocumentDetailTab>("papers");
   const [nowMs] = useState(() => Date.now());
   const presetMeta = getPresetMeta(doc.preset_type);
-  const totalFilesCount = currentFiles.length + archivedFiles.length;
   const shareLogs = doc.share_logs || [];
-  const isPdf = activeFile?.mime_type === "application/pdf";
-  const activeCurrentIdx = activeFile
-    ? currentFiles.findIndex((f) => f.id === activeFile.id)
-    : -1;
-  const activeDisplayIdx = activeCurrentIdx >= 0 ? activeCurrentIdx : 0;
-  const activeRoleLabel = activeFile
-    ? getDocumentFileLabel(
-        activeFile,
-        activeDisplayIdx,
-        activeCurrentIdx >= 0 ? currentFiles : archivedFiles
-      )
-    : null;
+  const fileCount = currentFiles.length;
+  const coverFile = heroCoverFile || currentFiles[0] || null;
 
   const urgency = doc.lifecycle?.urgency_status;
   const isExpired = urgency === "expired";
   const isExpiringSoon = urgency === "expiring_soon" || urgency === "update_due";
+  const isLifetime = urgency === "lifetime";
+  const isArchived = urgency === "archived" || doc.status === "archived";
   const showDockedRenewal = Boolean(doc.can_edit && (isExpired || isExpiringSoon));
-  const expiryShortDate = doc.lifecycle?.target_date
+  const targetDateFormatted = doc.lifecycle?.target_date
     ? formatDocumentDate(doc.lifecycle.target_date)
     : null;
+
+  const paperTitle =
+    doc.preset_type && doc.preset_type !== "custom" ? presetMeta.label : doc.title;
+
+  const paperBadge =
+    fileCount === 0
+      ? {
+          text: "Missing",
+          cls: "bg-amber-50/90 text-amber-800 border-amber-200/85",
+          dot: "bg-amber-500",
+        }
+      : isExpired
+      ? {
+          text: "Expired",
+          cls: "bg-rose-100/90 text-rose-700 border-rose-200",
+          dot: "bg-rose-500",
+        }
+      : isExpiringSoon
+      ? {
+          text: urgency === "update_due" ? "Update Due" : "Soon",
+          cls: "bg-amber-50 text-amber-800 border-amber-200",
+          dot: "bg-amber-500",
+        }
+      : isArchived
+      ? {
+          text: "Archived",
+          cls: "bg-slate-100 text-slate-600 border-slate-200",
+          dot: "bg-slate-400",
+        }
+      : isLifetime
+      ? {
+          text: "Lifetime",
+          cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          dot: "bg-emerald-500",
+        }
+      : {
+          text: "Valid",
+          cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          dot: "bg-emerald-500",
+        };
+
+  const paperSubtitleTone =
+    fileCount === 0
+      ? "text-[#9A6B4C]"
+      : isExpired
+      ? "text-rose-600 font-bold"
+      : isExpiringSoon
+      ? "text-[#C2410C] font-bold"
+      : "text-emerald-700 font-bold";
+
+  const paperSubtitleText = (() => {
+    if (fileCount === 0) return "No file uploaded yet";
+    const filesSuffix = fileCount > 1 ? ` • ${fileCount} files` : "";
+    if (targetDateFormatted) {
+      if (isExpired) return `Expired on ${targetDateFormatted}${filesSuffix}`;
+      if (urgency === "update_due") return `Update due ${targetDateFormatted}${filesSuffix}`;
+      return `Valid till ${targetDateFormatted}${filesSuffix}`;
+    }
+    if (isLifetime) return `Lifetime validity${filesSuffix}`;
+    return `Encrypted in Vault${filesSuffix}`;
+  })();
 
   const alertDays = doc.reminder_enabled
     ? Array.from(new Set(doc.reminder_days_before || [])).sort((a, b) => b - a)
     : [];
-
-  const tabs: Array<{
-    key: DocumentDetailTab;
-    mobileLabel: string;
-    desktopLabel: string;
-    count?: number;
-  }> = [
-    { key: "preview", mobileLabel: "Preview", desktopLabel: "Document Preview" },
-    {
-      key: "files",
-      mobileLabel: "Files",
-      desktopLabel: "Files & Versions",
-      count: totalFilesCount,
-    },
-    { key: "details", mobileLabel: "Details", desktopLabel: "Document Details" },
-  ];
 
   const specRows: Array<{ label: string; value: React.ReactNode; fullWidth?: boolean }> = [
     { label: "Document Type", value: presetMeta.label },
@@ -222,7 +253,7 @@ export function DocumentDetailTabsCard({
     {
       label: "Reminder Alerts",
       value:
-        doc.reminder_enabled && doc.lifecycle.urgency_status !== "lifetime" ? (
+        doc.reminder_enabled && !isLifetime ? (
           <span className="inline-flex items-center gap-1.5 flex-wrap">
             <Bell className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
             <span>{formatReminderTimeDisplay(doc.reminder_time || "09:00")}</span>
@@ -235,9 +266,7 @@ export function DocumentDetailTabsCard({
         ) : (
           <span className="inline-flex items-center gap-1.5 text-slate-400">
             <BellOff className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              {doc.lifecycle.urgency_status === "lifetime" ? "No expiry alerts needed" : "Alerts Off"}
-            </span>
+            <span>{isLifetime ? "No expiry alerts needed" : "Alerts Off"}</span>
           </span>
         ),
     },
@@ -254,340 +283,285 @@ export function DocumentDetailTabsCard({
 
   return (
     <div className="w-full bg-white rounded-[24px] border border-[#F8DFB1]/90 shadow-[0_6px_26px_-8px_rgba(120,53,15,0.09)] overflow-hidden">
-      {/* Unified Pill Tab Bar (Refined compact typography matching Garage) */}
+      {/* Unified 2-Tab Pill Bar (Exact My Garage Uniformity) */}
       <ScrollFadeRow
         className="border-b border-amber-100/80"
         scrollClassName="px-3.5 sm:px-6 pt-3.5 pb-3"
       >
         <div role="tablist" aria-label="Document details tabs" className="inline-flex items-center gap-1.5">
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.key)}
-                className={cn(
-                  "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
-                  isActive
-                    ? "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] font-extrabold shadow-2xs"
-                    : "bg-transparent border-transparent text-slate-500 hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
-                )}
-              >
-                <span className="sm:hidden">{tab.mobileLabel}</span>
-                <span className="hidden sm:inline">{tab.desktopLabel}</span>
-                {tab.count !== undefined && (
-                  <span
-                    className={cn(
-                      "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[17px] text-center",
-                      isActive ? "bg-[#EA580C] text-white" : "bg-slate-100 text-slate-500"
-                    )}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "papers"}
+            onClick={() => setActiveTab("papers")}
+            className={cn(
+              "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+              activeTab === "papers"
+                ? "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] font-extrabold shadow-2xs"
+                : "bg-transparent border-transparent text-slate-500 hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
+            )}
+          >
+            <span>Document Papers</span>
+            <span
+              className={cn(
+                "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[17px] text-center tabular-nums",
+                activeTab === "papers"
+                  ? "bg-[#EA580C] text-white"
+                  : "bg-slate-100 text-slate-500"
+              )}
+            >
+              {fileCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "details"}
+            onClick={() => setActiveTab("details")}
+            className={cn(
+              "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+              activeTab === "details"
+                ? "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] font-extrabold shadow-2xs"
+                : "bg-transparent border-transparent text-slate-500 hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
+            )}
+          >
+            <span>Details</span>
+          </button>
         </div>
       </ScrollFadeRow>
 
-      {/* TAB 1: DOCUMENT PREVIEW */}
-      {activeTab === "preview" && (
-        <div className="w-full p-3.5 sm:p-6 space-y-3 animate-fade-in">
-          {/* Clean Segmented Role Switcher when multiple active files exist */}
-          {currentFiles.length > 1 && (
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center p-0.5 rounded-full bg-[#FFF6E8] border border-[#F8DFB1]/90 overflow-x-auto no-scrollbar max-w-full">
-                {currentFiles.map((f, idx) => {
-                  const isSelected = activeFile?.id === f.id;
-                  const roleLabel = getDocumentFileLabel(f, idx, currentFiles);
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => onSelectFile(f.id)}
-                      className={cn(
-                        "px-3 py-1 rounded-full text-[11px] whitespace-nowrap shrink-0 cursor-pointer transition-all active:scale-[0.98] touch-manipulation",
-                        isSelected
-                          ? "bg-white text-[#451A03] font-extrabold shadow-[0_1px_4px_rgba(120,53,15,0.12)]"
-                          : "text-[#9A6B4C] hover:text-[#451A03] font-bold"
-                      )}
+      {/* TAB 1: DOCUMENT PAPERS (My Garage Paper Card Uniformity) */}
+      {activeTab === "papers" && (
+        <div className="w-full p-3.5 sm:p-6 space-y-4 animate-fade-in">
+          {/* Primary Document Paper Card */}
+          <div
+            className={cn(
+              "rounded-[20px] border p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all",
+              fileCount > 0
+                ? isExpired
+                  ? "bg-rose-50/35 border-rose-200/90 shadow-[0_2px_14px_-4px_rgba(225,29,72,0.10)]"
+                  : "bg-white border-[#F8DFB1]/90 shadow-[0_2px_16px_-6px_rgba(120,53,15,0.08)]"
+                : "bg-[#FFFBF5]/80 border-dashed border-[#F3D5A5]"
+            )}
+          >
+            {/* Header Row: Real Thumbnail (+ count badge) + Title/Validity + Status Pill */}
+            <div className="flex items-start gap-2.5">
+              {fileCount > 0 && coverFile ? (
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpenQuickView?.(coverFile.id, false)}
+                    aria-label={`View ${paperTitle}`}
+                    className="w-11 h-11 rounded-[14px] overflow-hidden border border-[#F6D794] bg-white shadow-2xs block cursor-pointer transition-transform active:scale-95"
+                  >
+                    <EncryptedThumbnail
+                      documentId={doc.id}
+                      file={coverFile}
+                      presetType={doc.preset_type}
+                      title={paperTitle}
+                      showPdfTag={false}
+                      className="w-full h-full"
+                    />
+                  </button>
+                  {fileCount > 1 && (
+                    <span
+                      title={`${fileCount} files attached`}
+                      className="pointer-events-none absolute -bottom-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EA580C] text-white text-[9px] font-black flex items-center justify-center border-[1.5px] border-white shadow-xs tabular-nums"
                     >
-                      {roleLabel}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <span className="px-2 py-0.5 rounded-full bg-[#FFFBF5] border border-[#F8DFB1]/90 text-[10px] font-extrabold text-[#9A6B4C] tabular-nums shrink-0">
-                {activeDisplayIdx + 1} / {currentFiles.length}
-              </span>
-            </div>
-          )}
-
-          {/* Encrypted Viewer Frame */}
-          <div className="relative rounded-[18px] border border-amber-100/90 bg-[#FFFBF5] overflow-hidden min-h-[260px] sm:min-h-[420px] flex items-center justify-center">
-            {loadingPreview ? (
-              <div className="flex items-center gap-2 text-xs font-bold text-[#78350F]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#EA580C]" />
-                <span>Decrypting preview...</span>
-              </div>
-            ) : previewUrl && activeFile ? (
-              isPdf ? (
-                <iframe
-                  src={previewUrl}
-                  title={doc.title}
-                  className="w-full h-[460px] sm:h-[560px] border-0 bg-white"
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpenQuickView?.(activeFile.id, false)}
-                  aria-label="Open full-screen viewer"
-                  title="Tap to view full screen"
-                  className="w-full flex items-center justify-center cursor-zoom-in"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={previewUrl}
-                    alt={doc.title}
-                    className="w-full max-h-[500px] object-contain p-2.5"
-                  />
-                </button>
-              )
-            ) : (
-              <div className="text-center p-8 space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-[#EA580C] border border-amber-200/80 flex items-center justify-center mx-auto">
-                  <FileText className="w-6 h-6" />
-                </div>
-                <p className="text-xs sm:text-sm font-bold text-[#451A03]">No preview available</p>
-                <p className="text-[11px] text-slate-400">
-                  Attach a PDF or image to view it directly inside your vault.
-                </p>
-              </div>
-            )}
-
-            {/* Quick Prev/Next Chevrons for multi-page images */}
-            {currentFiles.length > 1 && !isPdf && activeCurrentIdx >= 0 && (
-              <>
-                {activeCurrentIdx > 0 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectFile(currentFiles[activeCurrentIdx - 1].id);
-                    }}
-                    aria-label="Previous page"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/92 hover:bg-white border border-[#F8DFB1] text-[#451A03] shadow-sm flex items-center justify-center cursor-pointer transition-all active:scale-95 touch-manipulation"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                )}
-                {activeCurrentIdx < currentFiles.length - 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectFile(currentFiles[activeCurrentIdx + 1].id);
-                    }}
-                    aria-label="Next page"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/92 hover:bg-white border border-[#F8DFB1] text-[#451A03] shadow-sm flex items-center justify-center cursor-pointer transition-all active:scale-95 touch-manipulation"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Preview Footer Info & Garage-Style Action Row */}
-          {activeFile && (
-            <div className="space-y-2.5 pt-0.5">
-              <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  {activeRoleLabel && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#FFF3DC] text-[#9A3412] border border-[#F6D794]/80 text-[10px] font-extrabold shrink-0">
-                      {activeRoleLabel}
+                      {fileCount}
                     </span>
                   )}
-                  <span className="font-semibold text-[#78350F]/85 truncate">
-                    {activeFile.original_filename}
+                </div>
+              ) : (
+                <div className="w-11 h-11 rounded-[14px] border border-[#F6D794] bg-white text-[#EA580C]/80 flex items-center justify-center shrink-0">
+                  <FileText className="w-4.5 h-4.5" strokeWidth={2} />
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1 pt-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[12px] sm:text-[13px] font-black text-[#451A03] truncate leading-snug">
+                    {paperTitle}
+                  </p>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border shrink-0",
+                      paperBadge.cls
+                    )}
+                  >
+                    <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", paperBadge.dot)} />
+                    <span>{paperBadge.text}</span>
                   </span>
                 </div>
-                <span className="text-[10.5px] text-[#9A6B4C] font-semibold shrink-0 tabular-nums">
-                  {formatFileSize(activeFile.file_size_bytes)}
-                </span>
+                <p className={cn("text-[10.5px] mt-0.5 truncate", paperSubtitleTone)}>
+                  {paperSubtitleText}
+                </p>
               </div>
+            </div>
 
-              <div className="pt-2.5 border-t border-amber-100/80 flex items-center gap-1.5">
-                {onOpenQuickView ? (
+            {/* Hairline-Separated Garage-Style Action Row */}
+            <div
+              className={cn(
+                "flex items-center gap-1.5 pt-2.5 border-t",
+                fileCount > 0
+                  ? isExpired
+                    ? "border-rose-200/70"
+                    : "border-amber-100/85"
+                  : "border-[#F6DFBC]/80"
+              )}
+            >
+              {fileCount > 0 ? (
+                <>
                   <button
                     type="button"
-                    onClick={() => onOpenQuickView(activeFile.id, false)}
+                    onClick={() => onOpenQuickView?.(coverFile?.id ?? currentFiles[0]?.id, false)}
                     className="flex-1 h-8.5 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98]"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>Open Full</span>
+                    <span>
+                      {fileCount > 1 ? `View Papers (${fileCount})` : "View Paper"}
+                    </span>
                   </button>
-                ) : (
-                  previewUrl && (
-                    <a
-                      href={previewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 h-8.5 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() => onDownload(coverFile || currentFiles[0])}
+                    title="Download"
+                    aria-label="Download"
+                    className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onShare}
+                    title="Share"
+                    aria-label="Share"
+                    className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                  </button>
+                  {doc.can_edit && !showDockedRenewal && (
+                    <button
+                      type="button"
+                      onClick={onOpenRenew}
+                      title="Upload renewed copy / new version"
+                      aria-label="Upload renewed copy"
+                      className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Open Full</span>
-                    </a>
-                  )
-                )}
-                <button
-                  type="button"
-                  onClick={() => onDownload(activeFile)}
-                  title="Download"
-                  aria-label="Download"
-                  className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onShare}
-                  title="Share"
-                  aria-label="Share"
-                  className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                </button>
+                      <Upload className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </>
+              ) : (
+                doc.can_edit && (
+                  <button
+                    type="button"
+                    onClick={onOpenRenew}
+                    className="flex-1 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F6D794] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98]"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload Paper</span>
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+
+          {/* Attached Pages List (ONLY shown when multiple pages exist, so user can jump directly to Main / Back) */}
+          {currentFiles.length > 1 && (
+            <div className="space-y-2 pt-3 border-t border-amber-100/80">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <h3 className="text-[10px] font-black uppercase tracking-wider text-[#9A6B4C]">
+                    Attached Pages
+                  </h3>
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#FFF3DC] text-[#9A3412] text-[9.5px] font-extrabold leading-none tabular-nums">
+                    {currentFiles.length}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {currentFiles.map((f, idx) => {
+                  const roleLabel = getDocumentFileLabel(f, idx, currentFiles);
+                  return (
+                    <div
+                      key={f.id}
+                      onClick={() => {
+                        onSelectFile(f.id);
+                        onOpenQuickView?.(f.id, false);
+                      }}
+                      className="p-2.5 rounded-[16px] border border-amber-100/90 bg-[#FFFBF5]/75 hover:bg-[#FFF6E8]/80 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-xl overflow-hidden border border-[#F6D794] bg-white shrink-0">
+                          <EncryptedThumbnail
+                            documentId={doc.id}
+                            file={f}
+                            presetType={doc.preset_type}
+                            title={roleLabel}
+                            showPdfTag={false}
+                            className="w-full h-full"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11.5px] font-extrabold text-[#451A03] truncate leading-tight">
+                            {roleLabel}
+                          </p>
+                          <p className="text-[10px] font-semibold text-[#9A6B4C] truncate mt-0.5 tabular-nums">
+                            {formatFileSize(f.file_size_bytes)}
+                            {f.created_at ? ` • ${formatDocumentDate(f.created_at)}` : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectFile(f.id);
+                            onOpenQuickView?.(f.id, false);
+                          }}
+                          title={`View ${roleLabel}`}
+                          aria-label={`View ${roleLabel}`}
+                          className="w-7.5 h-7.5 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDownload(f);
+                          }}
+                          title={`Download ${roleLabel}`}
+                          aria-label={`Download ${roleLabel}`}
+                          className="w-7.5 h-7.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
-        </div>
-      )}
 
-      {/* TAB 2: FILES & VERSIONS */}
-      {activeTab === "files" && (
-        <div className="w-full p-3.5 sm:p-6 space-y-4 animate-fade-in">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <h2 className="text-xs sm:text-sm font-black text-[#451A03]">
-                Active Files ({currentFiles.length})
-              </h2>
-              <p className="text-[10.5px] text-[#9A6B4C] font-medium">
-                Tap any page to open in full-screen viewer
-              </p>
-            </div>
-            {doc.can_edit && !showDockedRenewal && (
-              <button
-                type="button"
-                onClick={onOpenRenew}
-                className="h-8 px-3 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] border border-[#F6D794] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors active:scale-95"
-              >
-                <RefreshCw className="w-3 h-3" />
-                <span>New Version</span>
-              </button>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            {currentFiles.map((f, idx) => {
-              const isSelected = activeFile?.id === f.id;
-              const roleLabel = getDocumentFileLabel(f, idx, currentFiles);
-              return (
-                <div
-                  key={f.id}
-                  onClick={() => {
-                    onSelectFile(f.id);
-                    if (onOpenQuickView) {
-                      onOpenQuickView(f.id, false);
-                    } else {
-                      setActiveTab("preview");
-                    }
-                  }}
-                  className={cn(
-                    "p-2.5 sm:p-3 rounded-[18px] border flex items-center justify-between gap-2.5 cursor-pointer transition-all",
-                    isSelected
-                      ? "bg-[#FFFBF2] border-[#F6D794] shadow-2xs"
-                      : "bg-white hover:bg-[#FFFBF5] border-amber-100/90"
-                  )}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#F6D794] bg-white shrink-0">
-                      <EncryptedThumbnail
-                        documentId={doc.id}
-                        file={f}
-                        presetType={doc.preset_type}
-                        title={roleLabel}
-                        showPdfTag={false}
-                        className="w-full h-full"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-[12px] sm:text-[12.5px] font-black text-[#451A03] leading-tight">
-                          {roleLabel}
-                        </p>
-                        {f.version_number && f.version_number > 1 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#FFF3DC] text-[#9A3412] text-[9px] font-extrabold leading-none">
-                            v{f.version_number}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10.5px] font-semibold text-[#78350F]/75 truncate mt-0.5">
-                        {f.original_filename}
-                      </p>
-                      <p className="text-[9.5px] font-semibold text-[#9A6B4C] mt-0.5 tabular-nums">
-                        {formatFileSize(f.file_size_bytes)}
-                        {f.created_at ? ` • ${formatDocumentDate(f.created_at)}` : ""}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectFile(f.id);
-                        if (onOpenQuickView) {
-                          onOpenQuickView(f.id, false);
-                        } else {
-                          setActiveTab("preview");
-                        }
-                      }}
-                      title={`View ${roleLabel}`}
-                      aria-label={`View ${roleLabel}`}
-                      className="w-8 h-8 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDownload(f);
-                      }}
-                      title={`Download ${roleLabel}`}
-                      aria-label={`Download ${roleLabel}`}
-                      className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
+          {/* Archived Renewal Versions (ONLY shown when previous versions exist) */}
           {archivedFiles.length > 0 && (
             <div className="space-y-2 pt-3 border-t border-amber-100/80">
-              <h3 className="text-[10px] font-black uppercase tracking-wider text-[#9A6B4C]">
-                Version History ({archivedFiles.length})
-              </h3>
-              <div className="space-y-2">
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-[10px] font-black uppercase tracking-wider text-[#9A6B4C]">
+                  Previous Versions
+                </h3>
+                <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9.5px] font-extrabold leading-none tabular-nums">
+                  {archivedFiles.length}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {archivedFiles.map((f, idx) => {
                   const roleLabel = getDocumentFileLabel(f, idx, archivedFiles);
                   return (
@@ -595,11 +569,7 @@ export function DocumentDetailTabsCard({
                       key={f.id}
                       onClick={() => {
                         onSelectFile(f.id);
-                        if (onOpenQuickView) {
-                          onOpenQuickView(f.id, true);
-                        } else {
-                          setActiveTab("preview");
-                        }
+                        onOpenQuickView?.(f.id, true);
                       }}
                       className="p-2.5 rounded-[16px] border border-slate-200/80 bg-slate-50/60 hover:bg-slate-100/70 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                     >
@@ -619,7 +589,7 @@ export function DocumentDetailTabsCard({
                             {roleLabel}
                             {f.version_number ? ` · v${f.version_number}` : ""}
                           </p>
-                          <p className="text-[10px] font-medium text-slate-400 truncate">
+                          <p className="text-[10px] font-medium text-slate-400 truncate tabular-nums">
                             {formatFileSize(f.file_size_bytes)}
                             {f.created_at ? ` • ${formatDocumentDate(f.created_at)}` : ""}
                           </p>
@@ -637,7 +607,7 @@ export function DocumentDetailTabsCard({
         </div>
       )}
 
-      {/* TAB 3: DOCUMENT DETAILS & SHARE HISTORY */}
+      {/* TAB 2: DOCUMENT DETAILS & SHARE HISTORY */}
       {activeTab === "details" && (
         <div className="w-full p-3.5 sm:p-6 space-y-5 animate-fade-in">
           {/* Header + Reveal Toggle */}
@@ -777,8 +747,8 @@ export function DocumentDetailTabsCard({
         </div>
       )}
 
-      {/* Contextual Docked Renewal Bar — integrated cleanly inside the card ONLY when expired / expiring soon */}
-      {showDockedRenewal && activeTab !== "details" && (
+      {/* Contextual Docked Renewal Bar — kept sleek inside card ONLY when expired / expiring soon */}
+      {showDockedRenewal && activeTab === "papers" && (
         <div
           className={cn(
             "px-3.5 sm:px-6 py-3 border-t flex items-center justify-between gap-2.5",
@@ -802,15 +772,15 @@ export function DocumentDetailTabsCard({
                 )}
               >
                 {isExpired
-                  ? expiryShortDate
-                    ? `Expired · ${expiryShortDate}`
+                  ? targetDateFormatted
+                    ? `Expired · ${targetDateFormatted}`
                     : "Document Expired"
                   : urgency === "update_due"
-                  ? expiryShortDate
-                    ? `Update due · ${expiryShortDate}`
+                  ? targetDateFormatted
+                    ? `Update due · ${targetDateFormatted}`
                     : "Update Due"
-                  : expiryShortDate
-                  ? `Expiring · ${expiryShortDate}`
+                  : targetDateFormatted
+                  ? `Expiring · ${targetDateFormatted}`
                   : "Expiring Soon"}
               </p>
               <p

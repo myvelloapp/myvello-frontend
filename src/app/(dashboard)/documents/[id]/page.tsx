@@ -59,8 +59,6 @@ export default function DocumentDetailPage() {
   const lastFetchAtRef = useRef<number>(0);
 
   const [selectedFileId, setSelectedFileId] = useState<number | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [loadingPreview, setLoadingPreview] = useState(false);
 
   const [revealNumber, setRevealNumber] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -166,40 +164,6 @@ export default function DocumentDetailPage() {
     currentFiles[0] ||
     allFiles[0] ||
     null;
-
-  const activeDocId = doc?.id ?? null;
-  const activeFileId = activeFile?.id ?? null;
-
-  // Fetch decrypted full image / PDF preview blob ONLY when document or selected file ID actually changes
-  useEffect(() => {
-    let cancelled = false;
-    let createdUrl: string | null = null;
-
-    if (!activeDocId || !activeFileId) {
-      setPreviewUrl(null);
-      return;
-    }
-
-    setLoadingPreview(true);
-    documentService
-      .fetchFileBlob(activeDocId, activeFileId, false)
-      .then((blob) => {
-        if (cancelled) return;
-        createdUrl = URL.createObjectURL(blob);
-        setPreviewUrl(createdUrl);
-      })
-      .catch(() => {
-        if (!cancelled) setPreviewUrl(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingPreview(false);
-      });
-
-    return () => {
-      cancelled = true;
-      if (createdUrl) URL.revokeObjectURL(createdUrl);
-    };
-  }, [activeDocId, activeFileId]);
 
   const handleDownload = async (fileOverride?: DocumentFileMeta) => {
     const targetFile = fileOverride || activeFile;
@@ -437,16 +401,27 @@ export default function DocumentDetailPage() {
             ))}
           </div>
 
-          {/* Unified 3-Tab Card Skeleton */}
+          {/* Unified 2-Tab Card Skeleton (Matches Garage Vehicle Papers Card) */}
           <div className="bg-white rounded-[24px] border border-[#F8DFB1]/90 overflow-hidden">
             <div className="px-4 sm:px-6 pt-3.5 pb-3 border-b border-amber-100 flex items-center gap-2">
-              <div className="h-7 w-20 rounded-full bg-[#FFF3DC]" />
-              <div className="h-7 w-18 rounded-full bg-slate-100" />
+              <div className="h-7 w-32 rounded-full bg-[#FFF3DC]" />
               <div className="h-7 w-18 rounded-full bg-slate-100" />
             </div>
             <div className="p-4 sm:p-6 space-y-3">
-              <div className="h-[300px] sm:h-[400px] rounded-[18px] bg-[#FFFBF5] border border-amber-100" />
-              <div className="h-8.5 rounded-full bg-[#FFF3DC]" />
+              <div className="rounded-[20px] border border-amber-100 p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-[14px] bg-[#FFF3DC] shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-3.5 w-32 rounded bg-amber-100" />
+                    <div className="h-2.5 w-44 rounded bg-[#FFF3DC]" />
+                  </div>
+                </div>
+                <div className="pt-2.5 border-t border-amber-100/80 flex items-center gap-2">
+                  <div className="flex-1 h-8.5 rounded-full bg-[#FFF3DC]" />
+                  <div className="w-8.5 h-8.5 rounded-full bg-amber-50" />
+                  <div className="w-8.5 h-8.5 rounded-full bg-amber-50" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -549,14 +524,12 @@ export default function DocumentDetailPage() {
           archivedFilesCount={archivedFiles.length}
         />
 
-        {/* 4. Unified 3-Tab Card: Preview / Files & Versions / Details (Includes contextual docked renewal bar when due/expired) */}
+        {/* 4. Unified 2-Tab Card: Document Papers / Details (Garage Uniformity + Contextual Docked Renewal Bar) */}
         <DocumentDetailTabsCard
           doc={doc}
-          activeFile={activeFile}
+          heroCoverFile={heroCoverFile}
           currentFiles={currentFiles}
           archivedFiles={archivedFiles}
-          previewUrl={previewUrl}
-          loadingPreview={loadingPreview}
           revealNumber={revealNumber}
           copiedField={copiedField}
           onSelectFile={setSelectedFileId}
@@ -571,7 +544,7 @@ export default function DocumentDetailPage() {
             if (targetFiles.length === 0) return;
             setQuickViewState({
               files: targetFiles,
-              initialFileId: fileId ?? activeFile?.id ?? null,
+              initialFileId: fileId ?? heroCoverFile?.id ?? targetFiles[0]?.id ?? null,
             });
           }}
         />
