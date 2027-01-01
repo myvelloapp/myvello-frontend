@@ -269,8 +269,6 @@ export function VehicleInspectionViewer({
 
   useEffect(() => {
     mountedRef.current = true;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
 
     // Best-effort screen Wake Lock on mobile while showing papers to an inspector
     let wakeLockSentinel: { release: () => Promise<void> } | null = null;
@@ -288,7 +286,6 @@ export function VehicleInspectionViewer({
 
     return () => {
       mountedRef.current = false;
-      document.body.style.overflow = prevOverflow;
       wakeLockSentinel?.release().catch(() => {});
       for (const url of objectUrlsRef.current) {
         URL.revokeObjectURL(url);

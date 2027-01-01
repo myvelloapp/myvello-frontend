@@ -337,11 +337,11 @@ export function Header({
     <>
       <header
       className={cn(
-        "z-30 min-h-18 sm:min-h-18 lg:min-h-20 pt-[max(env(safe-area-inset-top,0px),0.625rem)] pb-1.5 sm:pt-0 sm:pb-0 px-3.5 sm:px-6 lg:px-8 items-center justify-between select-none pointer-events-none",
+        "min-h-18 sm:min-h-18 lg:min-h-20 pt-[max(env(safe-area-inset-top,0px),0.625rem)] pb-1.5 sm:pt-0 sm:pb-0 px-3.5 sm:px-6 lg:px-8 items-center justify-between select-none pointer-events-none",
         hideOnMobile ? "hidden lg:flex" : "flex",
         isHeroRootPage
-          ? "fixed top-0 left-0 right-0 lg:sticky lg:left-auto lg:right-auto"
-          : "sticky top-0"
+          ? "fixed top-0 left-0 right-0 z-[15] lg:z-30 lg:sticky lg:left-auto lg:right-auto"
+          : "sticky top-0 z-30"
       )}
     >
       {/* Left side: Mobile Back / Menu Button (Omitted in popup mode) */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * Checks whether an element is currently visible in the viewport layout
@@ -78,6 +79,7 @@ function findScrollableInsideOverlay(target: EventTarget | null, overlayRoot: HT
  * inside scrollable regions of the active modal/drawer.
  */
 export function GlobalScrollLock() {
+  const pathname = usePathname();
   const lockedRef = useRef(false);
   const activeOverlayRef = useRef<HTMLElement | null>(null);
   const savedStylesRef = useRef<{
@@ -86,6 +88,24 @@ export function GlobalScrollLock() {
     bodyOverflow: string;
     bodyOverscroll: string;
   } | null>(null);
+
+  // Safety net: on client-side route navigation, ensure no stale overflow:hidden lock remains
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    const raf = window.requestAnimationFrame(() => {
+      if (!getActiveOverlayElement()) {
+        if (document.documentElement.style.overflow === "hidden") {
+          document.documentElement.style.overflow = "";
+          document.documentElement.style.overscrollBehavior = "";
+        }
+        if (document.body.style.overflow === "hidden") {
+          document.body.style.overflow = "";
+          document.body.style.overscrollBehavior = "";
+        }
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [pathname]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") return;
@@ -129,11 +149,13 @@ export function GlobalScrollLock() {
       const html = document.documentElement;
       const body = document.body;
 
+      // Never snapshot "hidden" / "none" as the baseline to restore on unlock
+      // (prevents permanent scroll freeze if a modal also toggled body.style.overflow synchronously).
       savedStylesRef.current = {
-        htmlOverflow: html.style.overflow,
-        htmlOverscroll: html.style.overscrollBehavior,
-        bodyOverflow: body.style.overflow,
-        bodyOverscroll: body.style.overscrollBehavior,
+        htmlOverflow: html.style.overflow === "hidden" ? "" : html.style.overflow,
+        htmlOverscroll: html.style.overscrollBehavior === "none" ? "" : html.style.overscrollBehavior,
+        bodyOverflow: body.style.overflow === "hidden" ? "" : body.style.overflow,
+        bodyOverscroll: body.style.overscrollBehavior === "none" ? "" : body.style.overscrollBehavior,
       };
 
       html.style.overflow = "hidden";
@@ -149,26 +171,33 @@ export function GlobalScrollLock() {
 
     const unlock = () => {
       activeOverlayRef.current = null;
-      if (!lockedRef.current) return;
-
       const html = document.documentElement;
       const body = document.body;
+
+      if (!lockedRef.current) {
+        // Also clear any orphaned manual lock left after a modal unmounts
+        if (html.style.overflow === "hidden") {
+          html.style.overflow = "";
+          html.style.overscrollBehavior = "";
+        }
+        if (body.style.overflow === "hidden") {
+          body.style.overflow = "";
+          body.style.overscrollBehavior = "";
+        }
+        return;
+      }
+
       const prev = savedStylesRef.current;
 
       document.removeEventListener("touchstart", handleTouchStart);
       document.removeEventListener("touchmove", handleTouchMove);
 
-      if (prev) {
-        html.style.overflow = prev.htmlOverflow;
-        html.style.overscrollBehavior = prev.htmlOverscroll;
-        body.style.overflow = prev.bodyOverflow;
-        body.style.overscrollBehavior = prev.bodyOverscroll;
-      } else {
-        html.style.overflow = "";
-        html.style.overscrollBehavior = "";
-        body.style.overflow = "";
-        body.style.overscrollBehavior = "";
-      }
+      html.style.overflow = prev && prev.htmlOverflow !== "hidden" ? prev.htmlOverflow : "";
+      html.style.overscrollBehavior =
+        prev && prev.htmlOverscroll !== "none" ? prev.htmlOverscroll : "";
+      body.style.overflow = prev && prev.bodyOverflow !== "hidden" ? prev.bodyOverflow : "";
+      body.style.overscrollBehavior =
+        prev && prev.bodyOverscroll !== "none" ? prev.bodyOverscroll : "";
 
       lockedRef.current = false;
       savedStylesRef.current = null;

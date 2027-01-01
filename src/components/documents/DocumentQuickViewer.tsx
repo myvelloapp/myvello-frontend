@@ -150,8 +150,6 @@ export function DocumentQuickViewer({
 
   useEffect(() => {
     mountedRef.current = true;
-    const prevOverflow = window.document.body.style.overflow;
-    window.document.body.style.overflow = "hidden";
 
     let wakeLockSentinel: { release: () => Promise<void> } | null = null;
     if (typeof navigator !== "undefined" && "wakeLock" in navigator) {
@@ -168,7 +166,6 @@ export function DocumentQuickViewer({
 
     return () => {
       mountedRef.current = false;
-      window.document.body.style.overflow = prevOverflow;
       wakeLockSentinel?.release().catch(() => {});
       for (const url of objectUrlsRef.current) {
         URL.revokeObjectURL(url);
