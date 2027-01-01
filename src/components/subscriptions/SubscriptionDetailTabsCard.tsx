@@ -5,7 +5,6 @@ import {
   Clock,
   TrendingUp,
   AlertCircle,
-  Copy,
 } from "lucide-react";
 import {
   Check,
@@ -54,7 +53,6 @@ interface SpecRowItem {
   key: string;
   label: string;
   value: React.ReactNode;
-  copyValue?: string;
   subValue?: string;
 }
 
@@ -87,18 +85,6 @@ export function SubscriptionDetailTabsCard({
   onEditSpecs,
 }: SubscriptionDetailTabsCardProps) {
   const [activeTab, setActiveTab] = useState<SubscriptionDetailTab>("history");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  const handleCopySpec = async (key: string, text?: string) => {
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1800);
-    } catch {
-      // Ignore clipboard failures in restricted webviews
-    }
-  };
 
   const subCurrency = (subscription.currency || vaultCurrency || "INR").toUpperCase();
   const isForeign =
@@ -160,7 +146,6 @@ export function SubscriptionDetailTabsCard({
         key: "name",
         label: "Subscription Name",
         value: subscription.name,
-        copyValue: subscription.name,
       },
       {
         key: "merchant",
@@ -178,19 +163,16 @@ export function SubscriptionDetailTabsCard({
             <span className="truncate">{subscription.merchant}</span>
           </span>
         ),
-        copyValue: subscription.merchant,
       },
       {
         key: "category",
         label: "Category",
         value: categoryText,
-        copyValue: categoryText,
       },
       {
         key: "billing",
         label: "Billing Plan & Cycle",
         value: billingValue,
-        copyValue: billingValue,
         subValue: `${getBillingCycleLabel(subscription.billing_cycle)} • ${
           subscription.auto_renewal ? "Auto-Renewal Enabled" : "Manual Renewal"
         }`,
@@ -199,7 +181,6 @@ export function SubscriptionDetailTabsCard({
         key: "normalized",
         label: "Normalized Cost",
         value: normalizedMonthly,
-        copyValue: normalizedMonthly,
         subValue:
           isForeign && subscription.converted_monthly_equivalent != null
             ? `≈ ${formatCurrency(
@@ -215,25 +196,21 @@ export function SubscriptionDetailTabsCard({
         key: "start_date",
         label: "Start Date",
         value: startFormatted,
-        copyValue: startFormatted,
       },
       {
         key: "next_renewal",
         label: "Next Renewal Date",
         value: nextFormatted,
-        copyValue: nextFormatted,
       },
       {
         key: "payment_method",
         label: "Payment Method",
         value: paymentMethodText,
-        copyValue: subscription.payment_method || undefined,
       },
       {
         key: "vault",
         label: "Vault & Privacy",
         value: vaultPrivacyText,
-        copyValue: vaultPrivacyText,
       },
     ];
 
@@ -245,7 +222,6 @@ export function SubscriptionDetailTabsCard({
         key: "source",
         label: "Added Via",
         value: sourceText,
-        copyValue: sourceText,
       });
     }
 
@@ -598,35 +574,18 @@ export function SubscriptionDetailTabsCard({
               {specificationRows.map((row) => (
                 <div
                   key={row.key}
-                  className="rounded-2xl bg-[#FAF7FF] border border-violet-200/75 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                  className="rounded-2xl bg-[#FAF7FF] border border-violet-200/75 px-3.5 py-2.5 min-w-0"
                 >
-                  <div className="min-w-0">
-                    <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#7C6A9E]">
-                      {row.label}
-                    </p>
-                    <div className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#1E1042] truncate mt-0.5">
-                      {row.value}
-                    </div>
-                    {row.subValue && (
-                      <p className="text-[10.5px] font-medium text-[#6B5B8E] truncate mt-0.5">
-                        {row.subValue}
-                      </p>
-                    )}
+                  <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#7C6A9E]">
+                    {row.label}
+                  </p>
+                  <div className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#1E1042] truncate mt-0.5">
+                    {row.value}
                   </div>
-                  {row.copyValue && (
-                    <button
-                      type="button"
-                      onClick={() => handleCopySpec(row.key, row.copyValue)}
-                      title={`Copy ${row.label}`}
-                      aria-label={`Copy ${row.label}`}
-                      className="w-7.5 h-7.5 rounded-full bg-white hover:bg-[#EFEAFE] border border-violet-200/80 text-[#6D28D9] flex items-center justify-center shrink-0 cursor-pointer transition-colors active:scale-95"
-                    >
-                      {copiedKey === row.key ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
+                  {row.subValue && (
+                    <p className="text-[10.5px] font-medium text-[#6B5B8E] truncate mt-0.5">
+                      {row.subValue}
+                    </p>
                   )}
                 </div>
               ))}
