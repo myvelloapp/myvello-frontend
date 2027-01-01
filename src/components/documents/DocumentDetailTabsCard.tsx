@@ -18,6 +18,7 @@ import {
   Share2,
   Upload,
   Calendar,
+  Loader2,
 } from "@/components/icons/SolarIcons";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import {
@@ -45,12 +46,14 @@ interface DocumentDetailTabsCardProps {
   archivedFiles: DocumentFileMeta[];
   revealNumber: boolean;
   copiedField: string | null;
+  isUploading?: boolean;
   onSelectFile: (fileId: number) => void;
   onToggleReveal: () => void;
   onCopy: (label: string, val?: string | null) => void;
   onDownload: () => void;
   onDownloadFile?: (file: DocumentFileMeta) => void;
   onShare: () => void;
+  onOpenManage: () => void;
   onOpenRenew: () => void;
   onRevokeShareLink: (shareId: number) => void;
   onOpenQuickView?: (fileId?: number | null, isArchived?: boolean) => void;
@@ -94,12 +97,14 @@ export function DocumentDetailTabsCard({
   archivedFiles,
   revealNumber,
   copiedField,
+  isUploading = false,
   onSelectFile,
   onToggleReveal,
   onCopy,
   onDownload,
   onDownloadFile,
   onShare,
+  onOpenManage,
   onOpenRenew,
   onRevokeShareLink,
   onOpenQuickView,
@@ -371,6 +376,13 @@ export function DocumentDetailTabsCard({
       {/* TAB 1: DOCUMENT PAPERS (My Garage Paper Card Uniformity) */}
       {activeTab === "papers" && (
         <div className="w-full p-3.5 sm:p-6 space-y-4 animate-fade-in">
+          {isUploading && (
+            <div className="px-4 py-2.5 rounded-2xl bg-[#FFF3DC] border border-[#F6D794] flex items-center gap-2 text-[11px] font-bold text-[#9A3412]">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#EA580C]" />
+              <span>Scanning &amp; encrypting document...</span>
+            </div>
+          )}
+
           {/* Primary Document Paper Card */}
           <div
             className={cn(
@@ -478,13 +490,14 @@ export function DocumentDetailTabsCard({
                   >
                     <Share2 className="w-3.5 h-3.5" />
                   </button>
-                  {doc.can_edit && !showDockedRenewal && (
+                  {doc.can_edit && (
                     <button
                       type="button"
-                      onClick={onOpenRenew}
-                      title="Upload renewed copy / new version"
-                      aria-label="Upload renewed copy"
-                      className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
+                      disabled={isUploading}
+                      onClick={onOpenManage}
+                      title="Add more pages / Replace"
+                      aria-label="Manage or add pages"
+                      className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0 disabled:opacity-50"
                     >
                       <Upload className="w-3.5 h-3.5" />
                     </button>
@@ -494,8 +507,9 @@ export function DocumentDetailTabsCard({
                 doc.can_edit && (
                   <button
                     type="button"
-                    onClick={onOpenRenew}
-                    className="flex-1 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F6D794] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98]"
+                    disabled={isUploading}
+                    onClick={onOpenManage}
+                    className="flex-1 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F6D794] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98] disabled:opacity-50"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Upload Paper</span>

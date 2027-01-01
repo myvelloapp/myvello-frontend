@@ -10,6 +10,10 @@ import {
   X,
   Upload,
   RefreshCw,
+  Plus,
+  Eye,
+  Download,
+  Trash2,
 } from "@/components/icons/SolarIcons";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
@@ -20,10 +24,13 @@ import {
 } from "@/components/documents/DocumentDetailSections";
 import { DocumentDetailTabsCard } from "@/components/documents/DocumentDetailTabsCard";
 import { DocumentQuickViewer } from "@/components/documents/DocumentQuickViewer";
+import { DocumentPaperUploadSheet } from "@/components/documents/DocumentPaperUploadSheet";
+import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import {
   DocumentShareDownloadModal,
   type DocumentPackModalAction,
 } from "@/components/documents/DocumentShareDownloadModal";
+import { formatDocumentDate, getPresetMeta } from "@/lib/documents/presets";
 import { documentService } from "@/services/documentService";
 import {
   dedupeRequest,
@@ -66,7 +73,14 @@ export default function DocumentDetailPage() {
   const [isArchiving, setIsArchiving] = useState(false);
 
   const [packModalAction, setPackModalAction] = useState<DocumentPackModalAction | null>(null);
-  const [isRenewOpen, setIsRenewOpen] = useState(false);
+  const [isManageOpen, setIsManageOpen] = useState(false);
+  const [uploadSheetMode, setUploadSheetMode] = useState<"append" | "replace" | null>(null);
+  const [isUploadingFiles, setIsUploadingFiles] = useState(false);
+  const [deleteFileTarget, setDeleteFileTarget] = useState<{
+    file: DocumentFileMeta;
+    label: string;
+  } | null>(null);
+  const [isDeletingFile, setIsDeletingFile] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [quickViewState, setQuickViewState] = useState<{
@@ -74,16 +88,12 @@ export default function DocumentDetailPage() {
     initialFileId?: number | null;
   } | null>(null);
 
-  // Renew / Upload New Version State
-  const renewInputRef = useRef<HTMLInputElement>(null);
-  const [renewFile, setRenewFile] = useState<File | null>(null);
-  const [renewThumb, setRenewThumb] = useState<File | null>(null);
-  const [renewIssueDate, setRenewIssueDate] = useState("");
-  const [renewExpiryDate, setRenewExpiryDate] = useState("");
-  const [renewNextDate, setRenewNextDate] = useState("");
-  const [isScanningRenew, setIsScanningRenew] = useState(false);
-  const [renewExtractedUpdates, setRenewExtractedUpdates] = useState<Partial<VaultDocument>>({});
-  const [isRenewing, setIsRenewing] = useState(false);
+  // Smart fallback date confirm sheet — shown ONLY if AI couldn't read a new expiry date during renewal
+  const [fallbackDatePrompt, setFallbackDatePrompt] = useState<{
+    issueDate: string;
+    expiryDate: string;
+  } | null>(null);
+  const [isSavingFallbackDates, setIsSavingFallbackDates] = useState(false);
 
   const loadDoc = useCallback(async (isSilent = false, forceFresh = false) => {
     if (!docId || Number.isNaN(docId)) {
@@ -108,9 +118,6 @@ export default function DocumentDetailPage() {
         if (prev && data.all_files?.some((f) => f.id === prev)) return prev;
         return data.files?.[0]?.id ?? data.all_files?.[0]?.id ?? null;
       });
-      setRenewIssueDate((prev) => prev || new Date().toISOString().slice(0, 10));
-      setRenewExpiryDate((prev) => prev || data.expiry_date || "");
-      setRenewNextDate((prev) => prev || data.next_renewal_date || "");
     } catch {
       if (!cached) {
         setErrorMsg("Document not found or access denied.");
@@ -229,47 +236,216 @@ export default function DocumentDetailPage() {
     }
   };
 
-  const handleRenewSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!doc || !renewFile) return;
-    setIsRenewing(true);
+  const getManageFileLabel = (file: DocumentFileMeta, idx: number, group: DocumentFileMeta[]) => {
+    const sameRole = group.filter((f) => f.file_role === file.file_role);
+    const roleIdx = sameRole.findIndex((f) => f.id === file.id);
+    switch (file.file_role) {
+      case "front":
+        return sameRole.length > 1 ? `Front ${roleIdx + 1}` : "Front";
+      case "back":
+        return sameRole.length > 1 ? `Back ${roleIdx + 1}` : "Back";
+      case "primary":
+        if (sameRole.length > 1) return `Page ${roleIdx + 1}`;
+        return group.length > 1 ? "Main" : "Main Copy";
+      case "supporting":
+        return sameRole.length > 1 ? `Attachment ${roleIdx + 1}` : "Attachment";
+      default:
+        return group.length > 1 ? `Page ${idx + 1}` : "Main Copy";
+    }
+  };
+
+  const handleFilesSubmitted = async (rawFiles: File[], mode: "append" | "replace") => {
+    if (!doc || rawFiles.length === 0) return;
+
+    const validFiles: File[] = [];
+    for (const f of rawFiles.slice(0, 5)) {
+      const err = validateDocumentFile(f);
+      if (err) {
+        showToast(err);
+        continue;
+      }
+      validFiles.push(f);
+    }
+    if (validFiles.length === 0) return;
+
+    setIsUploadingFiles(true);
     try {
-      let updated = await documentService.uploadAdditionalFiles(doc.id, {
-        files: [renewFile],
-        thumbnails: [renewThumb],
-        file_roles: ["primary"],
-        is_renewal: true,
-        issue_date: renewIssueDate || undefined,
-        expiry_date: renewExpiryDate || undefined,
-        next_renewal_date: renewNextDate || undefined,
+      // Generate cover thumbnails in parallel
+      const thumbResults = await Promise.all(
+        validFiles.map((f) => generateDocumentThumbnail(f).catch(() => null))
+      );
+      const thumbnails = thumbResults.map((t) => t?.thumbnailFile ?? null);
+
+      // Assign smart file roles (Main / Back / Attachment)
+      const hasPrimary = currentFiles.some(
+        (f) => f.file_role === "primary" || f.file_role === "front"
+      );
+      const hasBack = currentFiles.some((f) => f.file_role === "back");
+      const fileRoles = validFiles.map((_, idx) => {
+        if (mode === "replace") {
+          if (idx === 0) return "primary";
+          if (idx === 1 && validFiles.length === 2) return "back";
+          return "supporting";
+        }
+        if (!hasPrimary && idx === 0) return "primary";
+        if (!hasBack && ((hasPrimary && idx === 0 && validFiles.length === 1) || (!hasPrimary && idx === 1 && validFiles.length === 2))) {
+          return "back";
+        }
+        return "supporting";
       });
 
-      const mergedUpdates: Partial<VaultDocument> = {
-        ...renewExtractedUpdates,
-        ...(renewIssueDate ? { issue_date: renewIssueDate } : {}),
-        ...(renewExpiryDate ? { expiry_date: renewExpiryDate } : {}),
-        ...(renewNextDate ? { next_renewal_date: renewNextDate } : {}),
-      };
-      if (Object.keys(renewExtractedUpdates).length > 0) {
-        updated = await documentService.updateDocument(doc.id, mergedUpdates);
+      if (mode === "append") {
+        const updated = await documentService.uploadAdditionalFiles(doc.id, {
+          files: validFiles,
+          thumbnails,
+          file_roles: fileRoles,
+          is_renewal: false,
+        });
+        setDoc(updated);
+        setQuickCache(`doc_detail:${doc.id}`, updated);
+        showToast(
+          validFiles.length === 1
+            ? "Page encrypted & added!"
+            : `${validFiles.length} pages encrypted & added!`
+        );
+        return;
+      }
+
+      // 1-Step Auto-AI Renewal (Exact Garage Flow)
+      let issueDate: string | undefined;
+      let expiryDate: string | undefined;
+      let nextRenewalDate: string | undefined;
+      const aiUpdates: Partial<VaultDocument> = {};
+
+      try {
+        const res = await documentService.analyzeDocumentsWithAi<Record<string, unknown>>(
+          validFiles
+        );
+        const ext = res?.data && typeof res.data === "object" ? res.data : null;
+        if (ext) {
+          const str = (key: string) => {
+            const v = ext[key];
+            return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+          };
+          const isIsoDate = (v: string | null) =>
+            Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
+
+          const extIssue = str("issue_date");
+          const extExpiry = str("expiry_date");
+          const extNext = str("next_renewal_date");
+          if (isIsoDate(extIssue)) {
+            issueDate = extIssue!;
+            aiUpdates.issue_date = extIssue!;
+          }
+          if (isIsoDate(extExpiry)) {
+            expiryDate = extExpiry!;
+            aiUpdates.expiry_date = extExpiry!;
+          }
+          if (isIsoDate(extNext)) {
+            nextRenewalDate = extNext!;
+            aiUpdates.next_renewal_date = extNext!;
+          }
+
+          const holderName = str("holder_name");
+          const authority = str("issuing_authority");
+          const docNo = str("document_number");
+          if (holderName) aiUpdates.holder_name = holderName;
+          if (authority) aiUpdates.issuing_authority = authority;
+          if (docNo) aiUpdates.document_number = docNo;
+          if (Array.isArray(ext.metadata) && ext.metadata.length > 0) {
+            aiUpdates.metadata = ext.metadata as VaultDocument["metadata"];
+          }
+        }
+      } catch {
+        // Graceful fallback when AI scan is unavailable
+      }
+
+      let updated = await documentService.uploadAdditionalFiles(doc.id, {
+        files: validFiles,
+        thumbnails,
+        file_roles: fileRoles,
+        is_renewal: true,
+        issue_date: issueDate,
+        expiry_date: expiryDate,
+        next_renewal_date: nextRenewalDate,
+      });
+
+      const nonDateKeys = Object.keys(aiUpdates).filter(
+        (k) => k !== "issue_date" && k !== "expiry_date" && k !== "next_renewal_date"
+      );
+      if (nonDateKeys.length > 0) {
+        updated = await documentService.updateDocument(doc.id, aiUpdates);
       }
 
       setDoc(updated);
       setQuickCache(`doc_detail:${doc.id}`, updated);
       setSelectedFileId(updated.files?.[0]?.id ?? null);
-      setIsRenewOpen(false);
-      setRenewFile(null);
-      setRenewThumb(null);
-      setRenewExtractedUpdates({});
-      showToast(
-        Object.keys(renewExtractedUpdates).length > 0
-          ? "Renewed copy saved & document details updated!"
-          : "Renewed copy saved & previous version archived!"
-      );
+
+      const newDetectedDate = expiryDate || nextRenewalDate;
+      if (newDetectedDate) {
+        showToast(
+          `Renewed copy saved & validity updated to ${formatDocumentDate(newDetectedDate)}!`
+        );
+      } else if (doc.validity_mode !== "lifetime") {
+        showToast("Renewed copy saved! Please confirm the new expiry date.");
+        setFallbackDatePrompt({
+          issueDate: issueDate || new Date().toISOString().slice(0, 10),
+          expiryDate: "",
+        });
+      } else {
+        showToast("Renewed copy saved & previous version archived!");
+      }
     } catch {
-      showToast("Failed to save renewed copy");
+      showToast(
+        mode === "replace"
+          ? "Failed to save renewed copy"
+          : "Failed to add document pages"
+      );
     } finally {
-      setIsRenewing(false);
+      setIsUploadingFiles(false);
+    }
+  };
+
+  const handleSaveFallbackDates = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!doc || !fallbackDatePrompt) return;
+    setIsSavingFallbackDates(true);
+    try {
+      const payload: Partial<VaultDocument> = {};
+      if (fallbackDatePrompt.issueDate) payload.issue_date = fallbackDatePrompt.issueDate;
+      if (fallbackDatePrompt.expiryDate) {
+        if (doc.validity_mode === "periodic_update") {
+          payload.next_renewal_date = fallbackDatePrompt.expiryDate;
+        } else {
+          payload.expiry_date = fallbackDatePrompt.expiryDate;
+        }
+      }
+      if (Object.keys(payload).length > 0) {
+        const updated = await documentService.updateDocument(doc.id, payload);
+        setDoc(updated);
+        setQuickCache(`doc_detail:${doc.id}`, updated);
+        showToast("Document dates updated!");
+      }
+      setFallbackDatePrompt(null);
+    } catch {
+      showToast("Failed to update dates");
+    } finally {
+      setIsSavingFallbackDates(false);
+    }
+  };
+
+  const handleConfirmDeleteFile = async () => {
+    if (!doc || !deleteFileTarget) return;
+    setIsDeletingFile(true);
+    try {
+      await documentService.deleteFile(doc.id, deleteFileTarget.file.id);
+      showToast(`${deleteFileTarget.label} removed`);
+      setDeleteFileTarget(null);
+      await loadDoc(true, true);
+    } catch {
+      showToast("Failed to remove file");
+    } finally {
+      setIsDeletingFile(false);
     }
   };
 
@@ -458,7 +634,7 @@ export default function DocumentDetailPage() {
           onDownload={() => handleOpenPackModal("download")}
           onCopyLink={handleCopyLink}
           onShare={() => handleOpenPackModal("share")}
-          onOpenRenew={() => setIsRenewOpen(true)}
+          onOpenRenew={() => setUploadSheetMode("replace")}
           onToggleArchive={handleArchiveRestore}
           onDelete={() => setIsDeleteOpen(true)}
         />
@@ -497,13 +673,21 @@ export default function DocumentDetailPage() {
           archivedFiles={archivedFiles}
           revealNumber={revealNumber}
           copiedField={copiedField}
+          isUploading={isUploadingFiles}
           onSelectFile={setSelectedFileId}
           onToggleReveal={() => setRevealNumber((v) => !v)}
           onCopy={handleCopy}
           onDownload={() => handleOpenPackModal("download")}
           onDownloadFile={handleDownloadSingleFile}
           onShare={() => handleOpenPackModal("share")}
-          onOpenRenew={() => setIsRenewOpen(true)}
+          onOpenManage={() => {
+            if (currentFiles.length === 0) {
+              setUploadSheetMode("append");
+            } else {
+              setIsManageOpen(true);
+            }
+          }}
+          onOpenRenew={() => setUploadSheetMode("replace")}
           onRevokeShareLink={handleRevokeShareLink}
           onOpenQuickView={(fileId, isArchived) => {
             const targetFiles = isArchived ? archivedFiles : currentFiles;
@@ -526,164 +710,268 @@ export default function DocumentDetailPage() {
         />
       )}
 
-      {/* Renew / Upload New Version Modal (Cream Sheet Standard) */}
-      {isRenewOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 select-none">
+      {/* Warm Amber Manage Document Papers Bottom Sheet (1:1 My Garage Parity) */}
+      {isManageOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/45 backdrop-blur-xs"
+          onClick={() => setIsManageOpen(false)}
+        >
           <div
-            className="fixed inset-0 bg-[#451A03]/45 backdrop-blur-xs animate-popup-backdrop"
-            onClick={() => setIsRenewOpen(false)}
-          />
-          <form
-            onSubmit={handleRenewSubmit}
-            className="relative z-10 w-full sm:max-w-md bg-[#FFF8F1] rounded-t-[28px] sm:rounded-[28px] border border-amber-200/70 shadow-2xl overflow-hidden animate-sheet-up max-h-[90dvh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md bg-white rounded-t-[26px] sm:rounded-[24px] border border-[#F8DFB1] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)] sm:pb-0"
           >
-            <div className="pt-2.5 pb-1 flex justify-center sm:hidden shrink-0">
-              <div className="w-10 h-1 rounded-full bg-amber-900/15" />
-            </div>
-
-            <div className="px-5 pt-3.5 sm:pt-5 pb-3 flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-[19px] font-black text-[#451A03] leading-tight">
-                  Upload Renewed Copy
+            <div className="px-4 py-3.5 bg-[#FFFBF5] border-b border-amber-100 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-black text-[#451A03] truncate">
+                  {doc.preset_type && doc.preset_type !== "custom"
+                    ? getPresetMeta(doc.preset_type).label
+                    : doc.title}
                 </h3>
-                <p className="text-[12px] font-medium text-slate-500 mt-0.5">
-                  Previous file is safely archived in version history
+                <p className="text-[10.5px] font-semibold text-[#9A6B4C] mt-0.5">
+                  {currentFiles.length} attached file{currentFiles.length === 1 ? "" : "s"} • Add multiple photos or PDFs
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setIsRenewOpen(false)}
-                className="w-9 h-9 rounded-full bg-white hover:bg-amber-50 border border-amber-200/70 text-[#78350F] flex items-center justify-center cursor-pointer shrink-0"
+                onClick={() => setIsManageOpen(false)}
+                aria-label="Close"
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="px-5 pb-4 space-y-3 overflow-y-auto">
-              <div className="bg-white rounded-[22px] border border-amber-100 p-4 space-y-3">
-                <button
-                  type="button"
-                  onClick={() => renewInputRef.current?.click()}
-                  className="w-full py-5 rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/40 hover:bg-amber-50 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <Upload className="w-5 h-5 text-[#EA580C]" />
-                  <span className="text-xs font-bold text-[#451A03]">
-                    {renewFile ? renewFile.name : "Choose PDF or Image"}
-                  </span>
-                </button>
-                <input
-                  ref={renewInputRef}
-                  type="file"
-                  accept="image/*,application/pdf"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    const err = validateDocumentFile(f);
-                    if (err) {
-                      showToast(err);
-                      return;
-                    }
-                    setRenewFile(f);
-                    setRenewExtractedUpdates({});
-                    const thumb = await generateDocumentThumbnail(f).catch(() => null);
-                    setRenewThumb(thumb?.thumbnailFile ?? null);
-
-                    // Auto-scan renewed copy with AI to fill new dates & update document details
-                    setIsScanningRenew(true);
-                    try {
-                      const res = await documentService.analyzeDocumentsWithAi<Record<string, unknown>>([f]);
-                      const ext = res?.data && typeof res.data === "object" ? res.data : null;
-                      if (ext) {
-                        const updates: Partial<VaultDocument> = {};
-                        const str = (key: string) => {
-                          const v = ext[key];
-                          return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
-                        };
-                        const isIsoDate = (v: string | null) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
-
-                        const issueDate = str("issue_date");
-                        const expiryDate = str("expiry_date");
-                        const nextDate = str("next_renewal_date");
-                        if (isIsoDate(issueDate)) {
-                          setRenewIssueDate(issueDate!);
-                          updates.issue_date = issueDate!;
-                        }
-                        if (isIsoDate(expiryDate)) {
-                          setRenewExpiryDate(expiryDate!);
-                          updates.expiry_date = expiryDate!;
-                        }
-                        if (isIsoDate(nextDate)) {
-                          setRenewNextDate(nextDate!);
-                          updates.next_renewal_date = nextDate!;
-                        }
-
-                        const holderName = str("holder_name");
-                        const authority = str("issuing_authority");
-                        const docNo = str("document_number");
-                        if (holderName) updates.holder_name = holderName;
-                        if (authority) updates.issuing_authority = authority;
-                        if (docNo) updates.document_number = docNo;
-                        if (Array.isArray(ext.metadata) && ext.metadata.length > 0) {
-                          updates.metadata = ext.metadata as VaultDocument["metadata"];
-                        }
-                        setRenewExtractedUpdates(updates);
-                      }
-                    } catch {
-                      // Graceful fallback when AI scan is unavailable
-                    } finally {
-                      setIsScanningRenew(false);
-                    }
-                  }}
-                />
-
-                {isScanningRenew && (
-                  <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center gap-2 text-[11px] font-bold text-[#9A3412]">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                    <span>Scanning with AI to auto-fill renewed details...</span>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="space-y-1">
-                    <label className="text-[10.5px] font-bold text-slate-500">Issue Date</label>
-                    <input
-                      type="date"
-                      value={renewIssueDate}
-                      onChange={(e) => setRenewIssueDate(e.target.value)}
-                      className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#451A03]"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10.5px] font-bold text-slate-500">New Expiry Date</label>
-                    <input
-                      type="date"
-                      value={renewExpiryDate}
-                      onChange={(e) => setRenewExpiryDate(e.target.value)}
-                      className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#451A03]"
-                    />
-                  </div>
-                </div>
-              </div>
+            <div className="p-4 space-y-2 max-h-[50vh] overflow-y-auto">
+              {currentFiles.length === 0 ? (
+                <p className="text-xs font-semibold text-[#9A6B4C] text-center py-6">
+                  No pages attached yet. Add photos or PDFs below.
+                </p>
+              ) : (
+                currentFiles.map((file, idx) => {
+                  const roleLabel = getManageFileLabel(file, idx, currentFiles);
+                  return (
+                    <div
+                      key={file.id}
+                      className="px-3 py-2.5 rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 flex items-center justify-between gap-2.5"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsManageOpen(false);
+                            setQuickViewState({
+                              files: currentFiles,
+                              initialFileId: file.id,
+                            });
+                          }}
+                          className="w-10 h-10 rounded-xl overflow-hidden border border-[#F6D794] bg-white shrink-0 cursor-pointer active:scale-95 transition-transform"
+                        >
+                          <EncryptedThumbnail
+                            documentId={doc.id}
+                            file={file}
+                            presetType={doc.preset_type}
+                            title={roleLabel}
+                            showPdfTag={false}
+                            className="w-full h-full"
+                          />
+                        </button>
+                        <div className="min-w-0">
+                          <p className="text-[11.5px] font-extrabold text-[#451A03] truncate">
+                            {roleLabel}
+                          </p>
+                          <p className="text-[10px] font-semibold text-[#9A6B4C] truncate">
+                            {file.original_filename ||
+                              (file.mime_type?.includes("pdf") ? "PDF file" : "Image file")}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsManageOpen(false);
+                            setQuickViewState({
+                              files: currentFiles,
+                              initialFileId: file.id,
+                            });
+                          }}
+                          title="View"
+                          className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadSingleFile(file)}
+                          title="Download"
+                          className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteFileTarget({ file, label: roleLabel })}
+                          title="Remove this file"
+                          className="w-8 h-8 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
-            <div className="px-5 py-3.5 border-t border-amber-200/60 bg-white/60">
+            <div className="p-4 pt-3 bg-[#FFFBF5] border-t border-amber-100 space-y-2">
               <button
-                type="submit"
-                disabled={!renewFile || isRenewing}
-                className="w-full h-11 rounded-full btn-gradient-amber text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50"
+                type="button"
+                disabled={isUploadingFiles}
+                onClick={() => {
+                  setIsManageOpen(false);
+                  setUploadSheetMode("append");
+                }}
+                className="w-full h-10 rounded-full btn-gradient-amber text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.99] disabled:opacity-50"
               >
-                {isRenewing ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="w-4 h-4" />
-                )}
-                <span>{isRenewing ? "Saving Version..." : "Save Renewed Copy"}</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add More Pages (Photos / PDFs)</span>
               </button>
+              {currentFiles.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isUploadingFiles}
+                  onClick={() => {
+                    setIsManageOpen(false);
+                    setUploadSheetMode("replace");
+                  }}
+                  className="w-full h-9 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F6D794] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <Upload className="w-3 h-3" />
+                  <span>Replace All with Renewed Copy</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unified Camera | Images/PDF | Add from a Link Upload Sheet */}
+      {uploadSheetMode && (
+        <DocumentPaperUploadSheet
+          isOpen={true}
+          mode={uploadSheetMode}
+          docTitle={doc.title}
+          isBusy={isUploadingFiles}
+          onClose={() => setUploadSheetMode(null)}
+          onFilesReady={(files) => handleFilesSubmitted(files, uploadSheetMode)}
+        />
+      )}
+
+      {/* Smart Fallback Date Confirmation — shown ONLY when AI couldn't read a new expiry date on renewal */}
+      {fallbackDatePrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/45 backdrop-blur-xs select-none"
+          onClick={() => !isSavingFallbackDates && setFallbackDatePrompt(null)}
+        >
+          <form
+            onSubmit={handleSaveFallbackDates}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-sm bg-[#FFF8F1] rounded-t-[26px] sm:rounded-[24px] border border-[#F8DFB1] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+          >
+            <div className="px-4 py-3.5 border-b border-[#F8DFB1]/90 flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black text-[#451A03]">Confirm New Dates</h3>
+                <p className="text-[11px] font-semibold text-[#9A6B4C] mt-0.5">
+                  AI couldn&apos;t detect the new expiry date automatically
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFallbackDatePrompt(null)}
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-[10.5px] font-bold text-[#9A6B4C]">Issue Date</label>
+                  <input
+                    type="date"
+                    value={fallbackDatePrompt.issueDate}
+                    onChange={(e) =>
+                      setFallbackDatePrompt((prev) =>
+                        prev ? { ...prev, issueDate: e.target.value } : null
+                      )
+                    }
+                    className="w-full h-9 px-2.5 rounded-xl bg-white border border-[#F8DFB1] text-xs font-semibold text-[#451A03]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10.5px] font-bold text-[#9A6B4C]">
+                    {doc.validity_mode === "periodic_update" ? "Next Renewal" : "New Expiry Date"}
+                  </label>
+                  <input
+                    type="date"
+                    value={fallbackDatePrompt.expiryDate}
+                    onChange={(e) =>
+                      setFallbackDatePrompt((prev) =>
+                        prev ? { ...prev, expiryDate: e.target.value } : null
+                      )
+                    }
+                    className="w-full h-9 px-2.5 rounded-xl bg-white border border-[#F8DFB1] text-xs font-semibold text-[#451A03]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setFallbackDatePrompt(null)}
+                  className="flex-1 h-9.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#78350F] text-xs font-bold cursor-pointer"
+                >
+                  Skip for now
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingFallbackDates || (!fallbackDatePrompt.expiryDate && !fallbackDatePrompt.issueDate)}
+                  className="flex-1 h-9.5 rounded-full btn-gradient-amber text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingFallbackDates ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  <span>Save Dates</span>
+                </button>
+              </div>
             </div>
           </form>
         </div>
       )}
+
+      {/* Single File Remove Confirmation (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(deleteFileTarget)}
+        onClose={() => setDeleteFileTarget(null)}
+        onConfirm={handleConfirmDeleteFile}
+        theme="amber"
+        title="Remove Page?"
+        description={
+          <>
+            Remove <strong className="text-[#451A03] font-bold">{deleteFileTarget?.label}</strong>{" "}
+            from this document? This permanently deletes the encrypted file.
+          </>
+        }
+        confirmLabel="Yes, Remove Page"
+        isDeleting={isDeletingFile}
+      />
 
       {/* Delete Confirmation Modal (Unified MyVello Standard) */}
       <DeleteConfirmationModal
