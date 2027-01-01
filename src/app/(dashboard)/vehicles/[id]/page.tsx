@@ -1472,7 +1472,7 @@ export default function VehicleDetailPage() {
           {/* Unified Pill Tab Bar */}
           <ScrollFadeRow
             fadeSize={36}
-            edgeShadowColor="rgba(74, 13, 29, 0.09)"
+            edgeShadowColor="rgba(255, 255, 255, 0.96)"
             className="border-b border-[#FCEEF1]"
             scrollClassName="px-3.5 sm:px-6 pt-3.5 pb-3"
           >

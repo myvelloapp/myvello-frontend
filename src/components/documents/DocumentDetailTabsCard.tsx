@@ -305,7 +305,7 @@ export function DocumentDetailTabsCard({
       {/* Unified Pill Tab Bar (Exact My Garage Uniformity) */}
       <ScrollFadeRow
         fadeSize={36}
-        edgeShadowColor="rgba(120, 53, 15, 0.09)"
+        edgeShadowColor="rgba(255, 255, 255, 0.96)"
         className="border-b border-amber-100/80"
         scrollClassName="px-3.5 sm:px-6 pt-3.5 pb-3"
       >
