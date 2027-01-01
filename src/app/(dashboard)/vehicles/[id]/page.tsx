@@ -57,6 +57,10 @@ import {
   shouldRefetchOnFocus,
 } from "@/lib/quickSync";
 import { autoFetchAndCutoutVehicleImage } from "@/lib/vehicles/autoCarImage";
+import {
+  buildCombinedVehiclePapersPdf,
+  triggerBrowserDownload,
+} from "@/lib/vehicles/pdfPack";
 import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";
 import { useToast } from "@/context/ToastContext";
 import { useAppNavigation } from "@/context/NavigationContext";
@@ -485,28 +489,57 @@ export default function VehicleDetailPage() {
   const [revealSensitive, setRevealSensitive] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Upload state
+  // Upload state (supports multi-file selection + append vs replace modes)
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const [uploadDocType, setUploadDocType] = useState<VehicleDocType>("rc");
+  const [uploadMode, setUploadMode] = useState<"append" | "replace">("append");
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [docTypeMismatch, setDocTypeMismatch] = useState<{
-    file: File;
+    files: File[];
+    mode: "append" | "replace";
     selectedType: VehicleDocType;
     detectedType: VehicleDocType;
     extracted: Record<string, string>;
   } | null>(null);
 
-  // Delete Doc Modal & Full-Screen Paper Viewer (Inspection Mode)
-  const [deleteDocTarget, setDeleteDocTarget] = useState<VehicleDocumentItem | null>(null);
-  const [isDeletingDoc, setIsDeletingDoc] = useState(false);
-  const [isInspectionOpen, setIsInspectionOpen] = useState(false);
-  const [inspectionInitialDocId, setInspectionInitialDocId] = useState<number | null>(null);
+  // Manage Files Sheet (for viewing/editing multiple photos/PDFs under one certificate)
+  const [manageDocType, setManageDocType] = useState<VehicleDocType | null>(null);
 
-  const openPaperViewer = useCallback((docId?: number | null) => {
-    setInspectionInitialDocId(docId ?? null);
-    setIsInspectionOpen(true);
+  // Delete Doc Modal & Dedicated Paper / MVD Full-Screen Viewer
+  const [deleteDocsTarget, setDeleteDocsTarget] = useState<{
+    docs: VehicleDocumentItem[];
+    label: string;
+  } | null>(null);
+  const [isDeletingDoc, setIsDeletingDoc] = useState(false);
+  const [viewerScope, setViewerScope] = useState<{
+    mode: "mvd" | "paper";
+    docs: VehicleDocumentItem[];
+    initialDocId?: number | null;
+    headerTitle?: string;
+  } | null>(null);
+
+  const openMvdViewer = useCallback((docs: VehicleDocumentItem[]) => {
+    if (docs.length === 0) return;
+    setViewerScope({
+      mode: "mvd",
+      docs,
+      initialDocId: null,
+    });
   }, []);
+
+  const openCertificateViewer = useCallback(
+    (docs: VehicleDocumentItem[], headerTitle: string, initialDocId?: number | null) => {
+      if (docs.length === 0) return;
+      setViewerScope({
+        mode: "paper",
+        docs,
+        initialDocId: initialDocId ?? docs[0]?.id ?? null,
+        headerTitle,
+      });
+    },
+    []
+  );
 
   const loadVehicle = useCallback(async (isSilent = false) => {
     if (!vehicleId || Number.isNaN(vehicleId)) {
@@ -573,10 +606,12 @@ export default function VehicleDetailPage() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (deleteDocTarget && !isDeletingDoc) {
-        setDeleteDocTarget(null);
-      } else if (isInspectionOpen) {
-        setIsInspectionOpen(false);
+      if (deleteDocsTarget && !isDeletingDoc) {
+        setDeleteDocsTarget(null);
+      } else if (viewerScope) {
+        setViewerScope(null);
+      } else if (manageDocType) {
+        setManageDocType(null);
       } else if (shareAction) {
         setShareAction(null);
       } else if (isDeleteOpen && !isDeleting) {
@@ -591,7 +626,7 @@ export default function VehicleDetailPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [deleteDocTarget, isDeletingDoc, isInspectionOpen, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
+  }, [deleteDocsTarget, isDeletingDoc, viewerScope, manageDocType, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
 
   // Close More popover on outside click
   useEffect(() => {
@@ -718,14 +753,16 @@ export default function VehicleDetailPage() {
     }
   };
 
-  const triggerUpload = (docType: VehicleDocType) => {
+  const triggerUpload = (docType: VehicleDocType, mode: "append" | "replace" = "append") => {
     setUploadDocType(docType);
+    setUploadMode(mode);
     uploadInputRef.current?.click();
   };
 
   const performDocUpload = async (
-    file: File,
+    files: File[],
     targetDocType: VehicleDocType,
+    mode: "append" | "replace" = "append",
     extraMeta?: {
       expiry?: string;
       issueDate?: string;
@@ -734,29 +771,40 @@ export default function VehicleDetailPage() {
       vehicleUpdates?: Record<string, string | number>;
     }
   ) => {
-    if (!vehicle) return;
+    if (!vehicle || files.length === 0) return;
     setIsUploadingDoc(true);
     try {
       const expiry = extraMeta?.expiry || getExpiryDateForDocType(vehicle, targetDocType) || undefined;
-      await vehicleService.uploadDocument(vehicle.id, {
-        doc_type: targetDocType,
-        file,
-        title: `${VEHICLE_DOC_META[targetDocType].shortLabel} — ${vehicle.formatted_plate}`,
-        issue_date: extraMeta?.issueDate,
-        expiry_date: expiry,
-        reference_number: extraMeta?.referenceNumber,
-        issuer_name: extraMeta?.issuerName,
-      });
+      for (let idx = 0; idx < files.length; idx++) {
+        const file = files[idx];
+        await vehicleService.uploadDocument(vehicle.id, {
+          doc_type: targetDocType,
+          file,
+          title: `${VEHICLE_DOC_META[targetDocType].shortLabel} — ${vehicle.formatted_plate}`,
+          issue_date: extraMeta?.issueDate,
+          expiry_date: expiry,
+          reference_number: extraMeta?.referenceNumber,
+          issuer_name: extraMeta?.issuerName,
+          // When replacing/renewing, only the first file replaces previous current copies;
+          // any additional files in the same batch attach alongside it.
+          replace_existing: mode === "replace" && idx === 0,
+        });
+      }
 
       const updates = extraMeta?.vehicleUpdates;
       const updatedCount = updates ? Object.keys(updates).length : 0;
+      const fileCountNote = files.length > 1 ? ` (${files.length} files)` : "";
       if (updates && updatedCount > 0) {
         const updatedVehicle = await vehicleService.updateVehicle(vehicle.id, updates);
         setVehicle(updatedVehicle);
         setQuickCache(`veh_detail:${vehicle.id}`, updatedVehicle);
-        showToast(`${VEHICLE_DOC_META[targetDocType].shortLabel} saved & vehicle details updated!`);
+        showToast(
+          `${VEHICLE_DOC_META[targetDocType].shortLabel}${fileCountNote} saved & vehicle details updated!`
+        );
       } else {
-        showToast(`${VEHICLE_DOC_META[targetDocType].shortLabel} encrypted & saved!`);
+        showToast(
+          `${VEHICLE_DOC_META[targetDocType].shortLabel}${fileCountNote} encrypted & saved!`
+        );
       }
       await loadVehicle(true);
     } catch {
@@ -769,14 +817,15 @@ export default function VehicleDetailPage() {
 
   const handleFileSelected = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0 || !vehicle) return;
-    const file = fileList[0];
+    const files = Array.from(fileList).slice(0, 8);
+    const activeMode = uploadMode;
     setIsUploadingDoc(true);
 
     try {
       const classMeta = VEHICLE_CLASS_META[vehicle.vehicle_class];
       if (classMeta.mandatoryDocs.includes(uploadDocType)) {
         try {
-          const analysis = await vehicleService.analyzeVehicleDocuments([file]);
+          const analysis = await vehicleService.analyzeVehicleDocuments(files);
           const ext = analysis.extracted || {};
           const rawDetected = (ext.doc_type || "").toLowerCase() as VehicleDocType;
           const isValidDetected =
@@ -786,7 +835,8 @@ export default function VehicleDetailPage() {
 
           if (isValidDetected && rawDetected !== uploadDocType) {
             setDocTypeMismatch({
-              file,
+              files,
+              mode: activeMode,
               selectedType: uploadDocType,
               detectedType: rawDetected,
               extracted: ext,
@@ -797,14 +847,14 @@ export default function VehicleDetailPage() {
           }
 
           const synced = buildReuploadSyncPayload(vehicle, uploadDocType, ext);
-          await performDocUpload(file, uploadDocType, synced);
+          await performDocUpload(files, uploadDocType, activeMode, synced);
           return;
         } catch {
           // Graceful fallback when AI scan unavailable
         }
       }
 
-      await performDocUpload(file, uploadDocType);
+      await performDocUpload(files, uploadDocType, activeMode);
     } finally {
       setIsUploadingDoc(false);
       if (uploadInputRef.current) uploadInputRef.current.value = "";
@@ -815,28 +865,61 @@ export default function VehicleDetailPage() {
     if (!vehicle) return;
     try {
       const blob = await vehicleService.fetchDocumentBlob(vehicle.id, doc.id, true);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = doc.original_filename || doc.title;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      triggerBrowserDownload(blob, doc.original_filename || doc.title);
       showToast("Document downloaded");
     } catch {
       showToast("Failed to download file");
     }
   };
 
-  const handleConfirmDeleteDoc = async () => {
-    if (!vehicle || !deleteDocTarget || isDeletingDoc) return;
+  const handleDownloadCertificateDocs = async (
+    docs: VehicleDocumentItem[],
+    docType: VehicleDocType
+  ) => {
+    if (!vehicle || docs.length === 0) return;
+    if (docs.length === 1) {
+      await handleDownloadSingleDoc(docs[0]);
+      return;
+    }
+    try {
+      const items = await Promise.all(
+        docs.map(async (doc, idx) => {
+          const blob = await vehicleService.fetchDocumentBlob(vehicle.id, doc.id, false);
+          const bytes = await blob.arrayBuffer();
+          return {
+            label: `${VEHICLE_DOC_META[docType]?.shortLabel || docType.toUpperCase()} #${idx + 1}`,
+            mimeType: doc.mime_type || blob.type || "application/octet-stream",
+            filename: doc.original_filename || `${docType}_${idx + 1}.pdf`,
+            bytes,
+          };
+        })
+      );
+      const combinedPdf = await buildCombinedVehiclePapersPdf(items);
+      const plateClean = (vehicle.registration_number || vehicle.formatted_plate || "Vehicle").replace(
+        /[^A-Za-z0-9]/g,
+        ""
+      );
+      triggerBrowserDownload(combinedPdf, `${plateClean}_${docType.toUpperCase()}.pdf`);
+      showToast(`${docs.length} files downloaded as 1 PDF`);
+    } catch {
+      showToast("Failed to download files");
+    }
+  };
+
+  const handleConfirmDeleteDocs = async () => {
+    if (!vehicle || !deleteDocsTarget || isDeletingDoc) return;
     setIsDeletingDoc(true);
     try {
-      await vehicleService.deleteDocument(vehicle.id, deleteDocTarget.id);
-      showToast("Document deleted");
-      setDeleteDocTarget(null);
-      loadVehicle();
+      for (const doc of deleteDocsTarget.docs) {
+        await vehicleService.deleteDocument(vehicle.id, doc.id);
+      }
+      showToast(
+        deleteDocsTarget.docs.length > 1
+          ? `${deleteDocsTarget.docs.length} files deleted`
+          : "Document deleted"
+      );
+      setDeleteDocsTarget(null);
+      await loadVehicle(true);
     } catch {
       showToast("Failed to delete document");
     } finally {
@@ -890,6 +973,10 @@ export default function VehicleDetailPage() {
   const currentDocs = (vehicle.documents || []).filter((d) => d.is_current !== false);
   const mandatoryDocTypes = classMeta.mandatoryDocs;
   const extraDocs = currentDocs.filter((d) => !mandatoryDocTypes.includes(d.doc_type));
+  const manageMeta = manageDocType ? VEHICLE_DOC_META[manageDocType] : null;
+  const managedDocs = manageDocType
+    ? currentDocs.filter((d) => d.doc_type === manageDocType)
+    : [];
 
   const statusTone =
     vehicle.status === "archived"
@@ -940,10 +1027,11 @@ export default function VehicleDetailPage() {
 
   return (
     <DashboardLayout hideHeader isPopup>
-      {/* Hidden File Input for Direct Mandatory Slot Upload */}
+      {/* Hidden File Input for Direct Mandatory Slot Upload (Multi-File Supported) */}
       <input
         ref={uploadInputRef}
         type="file"
+        multiple
         accept="image/*,application/pdf"
         className="hidden"
         onChange={(e) => handleFileSelected(e.target.files)}
@@ -1016,7 +1104,7 @@ export default function VehicleDetailPage() {
             <button
               type="button"
               disabled={!hasAnyUploadedDoc}
-              onClick={() => openPaperViewer(null)}
+              onClick={() => openMvdViewer(currentDocs)}
               title="Show all papers (MVD Inspection Mode)"
               aria-label="Open MVD Inspection Mode"
               className="w-10 h-10 rounded-[14px] bg-[#881337] hover:bg-[#6B0F2B] border border-[#881337] shadow-[0_4px_14px_-4px_rgba(136,19,55,0.45)] flex flex-col items-center justify-center gap-0.5 text-white transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-40"
@@ -1284,7 +1372,8 @@ export default function VehicleDetailPage() {
           {mandatoryDocTypes.map((docType) => {
             const meta = VEHICLE_DOC_META[docType];
             const expiry = getExpiryDateForDocType(vehicle, docType);
-            const hasFile = currentDocs.some((d) => d.doc_type === docType);
+            const docsForRing = currentDocs.filter((d) => d.doc_type === docType);
+            const hasFile = docsForRing.length > 0;
             const stats = computeValidityStats(expiry, DOC_CYCLE_DAYS[docType] || 365);
 
             return (
@@ -1292,11 +1381,10 @@ export default function VehicleDetailPage() {
                 key={docType}
                 type="button"
                 onClick={() => {
-                  const found = currentDocs.find((d) => d.doc_type === docType);
-                  if (found) {
-                    openPaperViewer(found.id);
+                  if (docsForRing.length > 0) {
+                    openCertificateViewer(docsForRing, meta.label);
                   } else {
-                    triggerUpload(docType);
+                    triggerUpload(docType, "append");
                   }
                 }}
                 className={cn(
@@ -1395,8 +1483,12 @@ export default function VehicleDetailPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {mandatoryDocTypes.map((docType) => {
                   const meta = VEHICLE_DOC_META[docType];
-                  const uploaded = currentDocs.find((d) => d.doc_type === docType);
-                  const expiry = uploaded?.expiry_date || getExpiryDateForDocType(vehicle, docType);
+                  const docsForType = currentDocs.filter((d) => d.doc_type === docType);
+                  const uploaded = docsForType[0];
+                  const fileCount = docsForType.length;
+                  const expiry =
+                    docsForType.find((d) => Boolean(d.expiry_date))?.expiry_date ||
+                    getExpiryDateForDocType(vehicle, docType);
                   const stats = computeValidityStats(expiry, DOC_CYCLE_DAYS[docType] || 365);
                   const isExpired = stats.status === "expired";
                   const isSoon = stats.status === "soon";
@@ -1450,14 +1542,24 @@ export default function VehicleDetailPage() {
                       {/* Header Row: Real Doc Thumbnail (if uploaded) or Icon Tile + Title/Date + Status Pill */}
                       <div className="flex items-start gap-2.5">
                         {uploaded ? (
-                          <VehicleDocumentThumbnail
-                            vehicleId={vehicle.id}
-                            doc={uploaded}
-                            borderClass={docThumbBorderClass}
-                            fallbackTileClass={docIconTileClass}
-                            className="w-11 h-11 rounded-[14px]"
-                            onClick={() => openPaperViewer(uploaded.id)}
-                          />
+                          <div className="relative shrink-0">
+                            <VehicleDocumentThumbnail
+                              vehicleId={vehicle.id}
+                              doc={uploaded}
+                              borderClass={docThumbBorderClass}
+                              fallbackTileClass={docIconTileClass}
+                              className="w-11 h-11 rounded-[14px]"
+                              onClick={() => openCertificateViewer(docsForType, meta.label)}
+                            />
+                            {fileCount > 1 && (
+                              <span
+                                title={`${fileCount} files attached`}
+                                className="pointer-events-none absolute -bottom-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#881337] text-white text-[9px] font-black flex items-center justify-center border-[1.5px] border-white shadow-xs tabular-nums"
+                              >
+                                {fileCount}
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <div
                             className={cn(
@@ -1503,6 +1605,7 @@ export default function VehicleDetailPage() {
                               : uploaded
                               ? "Uploaded • Expiry date not set"
                               : "Expiry date not set"}
+                            {fileCount > 1 ? ` • ${fileCount} files` : ""}
                           </p>
                         </div>
                       </div>
@@ -1523,7 +1626,7 @@ export default function VehicleDetailPage() {
                             <>
                               <button
                                 type="button"
-                                onClick={() => triggerUpload(docType)}
+                                onClick={() => triggerUpload(docType, "replace")}
                                 className="flex-1 h-8.5 rounded-full btn-gradient-maroon text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98] transition-all"
                               >
                                 <Upload className="w-3 h-3" />
@@ -1531,26 +1634,28 @@ export default function VehicleDetailPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => openPaperViewer(uploaded.id)}
-                                title="View expired file"
-                                aria-label="View expired file"
+                                onClick={() => openCertificateViewer(docsForType, meta.label)}
+                                title="View expired paper"
+                                aria-label="View expired paper"
                                 className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDownloadSingleDoc(uploaded)}
-                                title="Download"
-                                aria-label="Download"
+                                onClick={() => setManageDocType(docType)}
+                                title="Manage / Add files"
+                                aria-label="Manage or add files"
                                 className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
-                                <Download className="w-3.5 h-3.5" />
+                                <Pencil className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setDeleteDocTarget(uploaded)}
-                                title="Delete file"
+                                onClick={() =>
+                                  setDeleteDocsTarget({ docs: docsForType, label: meta.label })
+                                }
+                                title="Delete file(s)"
                                 aria-label="Delete file"
                                 className="w-8.5 h-8.5 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
@@ -1561,16 +1666,18 @@ export default function VehicleDetailPage() {
                             <>
                               <button
                                 type="button"
-                                onClick={() => openPaperViewer(uploaded.id)}
+                                onClick={() => openCertificateViewer(docsForType, meta.label)}
                                 className="flex-1 h-8.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98]"
                               >
                                 <Eye className="w-3.5 h-3.5" />
-                                <span>View Paper</span>
+                                <span>
+                                  {fileCount > 1 ? `View Papers (${fileCount})` : "View Paper"}
+                                </span>
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDownloadSingleDoc(uploaded)}
-                                title="Download"
+                                onClick={() => handleDownloadCertificateDocs(docsForType, docType)}
+                                title={fileCount > 1 ? `Download all ${fileCount} files` : "Download"}
                                 aria-label="Download"
                                 className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
@@ -1578,17 +1685,19 @@ export default function VehicleDetailPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => triggerUpload(docType)}
-                                title="Replace file"
-                                aria-label="Replace file"
+                                onClick={() => setManageDocType(docType)}
+                                title="Add more files / Replace"
+                                aria-label="Manage or add files"
                                 className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Upload className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setDeleteDocTarget(uploaded)}
-                                title="Delete file"
+                                onClick={() =>
+                                  setDeleteDocsTarget({ docs: docsForType, label: meta.label })
+                                }
+                                title="Delete file(s)"
                                 aria-label="Delete file"
                                 className="w-8.5 h-8.5 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
@@ -1600,7 +1709,7 @@ export default function VehicleDetailPage() {
                           <button
                             type="button"
                             disabled={isUploadingDoc}
-                            onClick={() => triggerUpload(docType)}
+                            onClick={() => triggerUpload(docType, "append")}
                             className="w-full h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#E5BCC8] text-[#881337] shadow-[0_2px_10px_-4px_rgba(74,13,29,0.12)] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99] disabled:opacity-50"
                           >
                             <Upload className="w-3 h-3" />
@@ -1627,7 +1736,7 @@ export default function VehicleDetailPage() {
                   <button
                     type="button"
                     disabled={isUploadingDoc}
-                    onClick={() => triggerUpload("other")}
+                    onClick={() => triggerUpload("other", "append")}
                     className="h-7.5 inline-flex items-center gap-1 px-3 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#ECCBD4] text-[#881337] text-[10.5px] font-extrabold cursor-pointer transition-colors active:scale-95 shrink-0"
                   >
                     <Plus className="w-3 h-3" />
@@ -1637,7 +1746,10 @@ export default function VehicleDetailPage() {
 
                 {extraDocs.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    {extraDocs.map((doc) => (
+                    {extraDocs.map((doc) => {
+                      const extraTitle =
+                        doc.title || VEHICLE_DOC_META[doc.doc_type]?.label || "Document";
+                      return (
                       <div
                         key={doc.id}
                         className="px-3.5 py-3 rounded-[18px] bg-[#FDF6F7] border border-[#F7E5E9] flex items-center justify-between gap-2.5"
@@ -1649,11 +1761,11 @@ export default function VehicleDetailPage() {
                             borderClass="border-[#F7E5E9]"
                             fallbackTileClass="bg-white text-[#881337]"
                             className="w-10 h-10 rounded-xl"
-                            onClick={() => openPaperViewer(doc.id)}
+                            onClick={() => openCertificateViewer([doc], extraTitle, doc.id)}
                           />
                           <div className="min-w-0">
                             <p className="text-[11.5px] font-extrabold text-[#4A0D1D] truncate">
-                              {doc.title || VEHICLE_DOC_META[doc.doc_type]?.label || "Document"}
+                              {extraTitle}
                             </p>
                             <p className="text-[10px] font-semibold text-[#8F5A66] truncate">
                               {doc.original_filename || "Encrypted file"}
@@ -1663,7 +1775,7 @@ export default function VehicleDetailPage() {
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() => openPaperViewer(doc.id)}
+                            onClick={() => openCertificateViewer([doc], extraTitle, doc.id)}
                             title="View"
                             aria-label="View"
                             className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
@@ -1681,7 +1793,9 @@ export default function VehicleDetailPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => setDeleteDocTarget(doc)}
+                            onClick={() =>
+                              setDeleteDocsTarget({ docs: [doc], label: extraTitle })
+                            }
                             title="Delete file"
                             aria-label="Delete file"
                             className="w-8 h-8 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
@@ -1690,7 +1804,8 @@ export default function VehicleDetailPage() {
                           </button>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1934,7 +2049,7 @@ export default function VehicleDetailPage() {
                   const m = docTypeMismatch;
                   setDocTypeMismatch(null);
                   const synced = buildReuploadSyncPayload(vehicle, m.detectedType, m.extracted);
-                  performDocUpload(m.file, m.detectedType, synced);
+                  performDocUpload(m.files, m.detectedType, m.mode, synced);
                 }}
                 className="w-full h-10 rounded-xl btn-gradient-maroon text-white text-xs font-extrabold cursor-pointer"
               >
@@ -1946,7 +2061,7 @@ export default function VehicleDetailPage() {
                   const m = docTypeMismatch;
                   setDocTypeMismatch(null);
                   const synced = buildReuploadSyncPayload(vehicle, m.selectedType, m.extracted);
-                  performDocUpload(m.file, m.selectedType, synced);
+                  performDocUpload(m.files, m.selectedType, m.mode, synced);
                 }}
                 className="w-full h-9 rounded-xl bg-[#FCEEF1] text-[#6B0F2B] text-xs font-bold cursor-pointer"
               >
@@ -1957,28 +2072,173 @@ export default function VehicleDetailPage() {
         </div>
       )}
 
+      {/* Manage / Add Multiple Files Bottom-Sheet for a Certificate */}
+      {manageDocType && manageMeta && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs"
+          onClick={() => setManageDocType(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md bg-white rounded-t-[26px] sm:rounded-[24px] border border-[#F7E5E9] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+          >
+            <div className="px-4 py-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-black text-[#4A0D1D] truncate">
+                  {manageMeta.label}
+                </h3>
+                <p className="text-[10.5px] font-semibold text-[#8F5A66] mt-0.5">
+                  {managedDocs.length} attached file{managedDocs.length === 1 ? "" : "s"} • Add multiple photos or PDFs
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setManageDocType(null)}
+                aria-label="Close"
+                className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-2 max-h-[50vh] overflow-y-auto">
+              {managedDocs.length === 0 ? (
+                <p className="text-xs font-semibold text-[#8F5A66] text-center py-6">
+                  No files attached yet. Add photos or PDFs below.
+                </p>
+              ) : (
+                managedDocs.map((doc, idx) => (
+                  <div
+                    key={doc.id}
+                    className="px-3 py-2.5 rounded-2xl bg-[#FDF6F7] border border-[#F7E5E9] flex items-center justify-between gap-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <VehicleDocumentThumbnail
+                        vehicleId={vehicle.id}
+                        doc={doc}
+                        borderClass="border-[#F0D5DC]"
+                        fallbackTileClass="bg-white text-[#881337]"
+                        className="w-10 h-10 rounded-xl"
+                        onClick={() => {
+                          setManageDocType(null);
+                          openCertificateViewer(managedDocs, manageMeta.label, doc.id);
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[11.5px] font-extrabold text-[#4A0D1D] truncate">
+                          {managedDocs.length > 1
+                            ? `${manageMeta.shortLabel} — File ${idx + 1}`
+                            : manageMeta.shortLabel}
+                        </p>
+                        <p className="text-[10px] font-semibold text-[#8F5A66] truncate">
+                          {doc.original_filename || (doc.mime_type?.includes("pdf") ? "PDF file" : "Image file")}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setManageDocType(null);
+                          openCertificateViewer(managedDocs, manageMeta.label, doc.id);
+                        }}
+                        title="View"
+                        className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadSingleDoc(doc)}
+                        title="Download"
+                        className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteDocsTarget({
+                            docs: [doc],
+                            label: `${manageMeta.shortLabel} (File ${idx + 1})`,
+                          })
+                        }
+                        title="Remove this file"
+                        className="w-8 h-8 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="p-4 pt-3 bg-[#FDF6F7] border-t border-[#F7E5E9] space-y-2">
+              <button
+                type="button"
+                disabled={isUploadingDoc}
+                onClick={() => {
+                  const dt = manageDocType;
+                  setManageDocType(null);
+                  triggerUpload(dt, "append");
+                }}
+                className="w-full h-10 rounded-full btn-gradient-maroon text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.99] disabled:opacity-50"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add More Files (Photos / PDFs)</span>
+              </button>
+              {managedDocs.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isUploadingDoc}
+                  onClick={() => {
+                    const dt = manageDocType;
+                    setManageDocType(null);
+                    triggerUpload(dt, "replace");
+                  }}
+                  className="w-full h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#E5BCC8] text-[#6B0F2B] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <Upload className="w-3 h-3" />
+                  <span>Replace All with Renewed Copy</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Delete Document Confirmation Modal (Unified MyVello Standard) */}
       <DeleteConfirmationModal
-        isOpen={Boolean(deleteDocTarget)}
-        onClose={() => setDeleteDocTarget(null)}
-        onConfirm={handleConfirmDeleteDoc}
+        isOpen={Boolean(deleteDocsTarget)}
+        onClose={() => setDeleteDocsTarget(null)}
+        onConfirm={handleConfirmDeleteDocs}
         theme="maroon"
-        title="Delete Document?"
+        title={
+          deleteDocsTarget && deleteDocsTarget.docs.length > 1
+            ? `Delete All ${deleteDocsTarget.docs.length} Files?`
+            : "Delete Document?"
+        }
         description={
-          deleteDocTarget ? (
+          deleteDocsTarget ? (
             <>
               Deleting{" "}
               <strong className="text-[#4A0D1D] font-bold">
-                {VEHICLE_DOC_META[deleteDocTarget.doc_type]?.label ||
-                  deleteDocTarget.title ||
-                  "this document"}
+                {deleteDocsTarget.label}
               </strong>{" "}
-              permanently removes this encrypted file from your garage vault and cannot be
-              undone.
+              permanently removes{" "}
+              {deleteDocsTarget.docs.length > 1
+                ? `all ${deleteDocsTarget.docs.length} encrypted files`
+                : "this encrypted file"}{" "}
+              from your garage vault and cannot be undone.
             </>
           ) : null
         }
-        confirmLabel="Yes, Delete Document"
+        confirmLabel={
+          deleteDocsTarget && deleteDocsTarget.docs.length > 1
+            ? `Yes, Delete All ${deleteDocsTarget.docs.length} Files`
+            : "Yes, Delete Document"
+        }
         isDeleting={isDeletingDoc}
       />
 
@@ -1999,16 +2259,15 @@ export default function VehicleDetailPage() {
         confirmLabel="Yes, Delete Vehicle"
         isDeleting={isDeleting}
       />
-      {/* Full-Screen Inspection Mode / Paper Viewer */}
-      {isInspectionOpen && (
+      {/* Full-Screen Inspection Mode (MVD) OR Dedicated Single-Paper Viewer */}
+      {viewerScope && (
         <VehicleInspectionViewer
           vehicle={vehicle}
-          documents={currentDocs}
-          initialDocId={inspectionInitialDocId}
-          onClose={() => {
-            setIsInspectionOpen(false);
-            setInspectionInitialDocId(null);
-          }}
+          documents={viewerScope.docs}
+          initialDocId={viewerScope.initialDocId}
+          mode={viewerScope.mode}
+          headerTitle={viewerScope.headerTitle}
+          onClose={() => setViewerScope(null)}
         />
       )}
     </DashboardLayout>

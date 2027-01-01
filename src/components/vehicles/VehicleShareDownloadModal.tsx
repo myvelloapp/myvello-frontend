@@ -302,49 +302,64 @@ export function VehicleShareDownloadModal({
               </div>
 
               <div className="space-y-1.5">
-                {docs.map((doc) => {
-                  const meta = VEHICLE_DOC_META[doc.doc_type];
-                  const isChecked = selectedIds.includes(doc.id);
-                  const tone = getDocExpiryTone(doc.expiry_date);
-                  return (
-                    <button
-                      key={doc.id}
-                      type="button"
-                      onClick={() => toggleDoc(doc.id)}
-                      className={cn(
-                        "w-full px-3 py-2.5 rounded-2xl border flex items-center justify-between gap-2.5 text-left transition-all cursor-pointer",
-                        isChecked
-                          ? "bg-[#FCEEF1]/75 border-[#881337]/40"
-                          : "bg-white hover:bg-[#FDF6F7] border-slate-200/80"
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={cn(
-                            "w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors",
-                            isChecked
-                              ? "bg-[#881337] border-[#881337] text-white"
-                              : "bg-white border-slate-300"
-                          )}
-                        >
-                          {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-xs font-extrabold text-[#4A0D1D] truncate">
-                            {meta?.label || doc.title || doc.doc_type.toUpperCase()}
-                          </p>
-                          <p className="text-[10.5px] font-semibold text-[#8F5A66] flex items-center gap-1.5 mt-0.5 truncate">
-                            <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", tone.dot)} />
-                            <span>{tone.label}</span>
-                          </p>
+                {(() => {
+                  const typeTotals: Record<string, number> = {};
+                  for (const item of docs) {
+                    typeTotals[item.doc_type] = (typeTotals[item.doc_type] || 0) + 1;
+                  }
+                  const typeSeen: Record<string, number> = {};
+                  return docs.map((doc) => {
+                    const meta = VEHICLE_DOC_META[doc.doc_type];
+                    const isChecked = selectedIds.includes(doc.id);
+                    const tone = getDocExpiryTone(doc.expiry_date);
+                    typeSeen[doc.doc_type] = (typeSeen[doc.doc_type] || 0) + 1;
+                    const isMulti = (typeTotals[doc.doc_type] || 0) > 1;
+                    const baseLabel = meta?.label || doc.title || doc.doc_type.toUpperCase();
+                    const rowTitle = isMulti ? `${baseLabel} #${typeSeen[doc.doc_type]}` : baseLabel;
+                    return (
+                      <button
+                        key={doc.id}
+                        type="button"
+                        onClick={() => toggleDoc(doc.id)}
+                        className={cn(
+                          "w-full px-3 py-2.5 rounded-2xl border flex items-center justify-between gap-2.5 text-left transition-all cursor-pointer",
+                          isChecked
+                            ? "bg-[#FCEEF1]/75 border-[#881337]/40"
+                            : "bg-white hover:bg-[#FDF6F7] border-slate-200/80"
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={cn(
+                              "w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors",
+                              isChecked
+                                ? "bg-[#881337] border-[#881337] text-white"
+                                : "bg-white border-slate-300"
+                            )}
+                          >
+                            {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold text-[#4A0D1D] truncate">
+                              {rowTitle}
+                            </p>
+                            <p className="text-[10.5px] font-semibold text-[#8F5A66] flex items-center gap-1.5 mt-0.5 truncate">
+                              <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", tone.dot)} />
+                              <span className="truncate">
+                                {isMulti && doc.original_filename
+                                  ? `${doc.original_filename} • ${tone.label}`
+                                  : tone.label}
+                              </span>
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                      <span className="text-[10px] font-bold text-slate-400 shrink-0 uppercase">
-                        {doc.mime_type?.includes("pdf") ? "PDF" : "IMG"}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span className="text-[10px] font-bold text-slate-400 shrink-0 uppercase">
+                          {doc.mime_type?.includes("pdf") ? "PDF" : "IMG"}
+                        </span>
+                      </button>
+                    );
+                  });
+                })()}
               </div>
 
               {selectedDocs.length > 1 && (

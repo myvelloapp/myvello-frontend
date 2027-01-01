@@ -45,6 +45,8 @@ interface VehicleInspectionViewerProps {
   vehicle: Vehicle;
   documents: VehicleDocumentItem[];
   initialDocId?: number | null;
+  mode?: "mvd" | "paper";
+  headerTitle?: string;
   onClose: () => void;
 }
 
@@ -143,16 +145,43 @@ export function VehicleInspectionViewer({
   vehicle,
   documents,
   initialDocId,
+  mode = "mvd",
+  headerTitle,
   onClose,
 }: VehicleInspectionViewerProps) {
+  const isPaperMode = mode === "paper";
+
   const orderedDocs = useMemo(() => {
     const mandatoryOrder = VEHICLE_CLASS_META[vehicle.vehicle_class].mandatoryDocs;
     const rank = (dt: VehicleDocType) => {
       const idx = mandatoryOrder.indexOf(dt);
       return idx >= 0 ? idx : mandatoryOrder.length + 1;
     };
-    return [...documents].sort((a, b) => rank(a.doc_type) - rank(b.doc_type));
+    return [...documents].sort((a, b) => {
+      const rDiff = rank(a.doc_type) - rank(b.doc_type);
+      if (rDiff !== 0) return rDiff;
+      return (a.version_number ?? 0) - (b.version_number ?? 0) || a.id - b.id;
+    });
   }, [documents, vehicle.vehicle_class]);
+
+  // Count how many files exist per doc_type so multi-file papers show clean numbered labels
+  const docTypeTotals = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const d of orderedDocs) {
+      counts[d.doc_type] = (counts[d.doc_type] || 0) + 1;
+    }
+    return counts;
+  }, [orderedDocs]);
+
+  const docTypeOrdinals = useMemo(() => {
+    const seen: Record<string, number> = {};
+    const map: Record<number, number> = {};
+    for (const d of orderedDocs) {
+      seen[d.doc_type] = (seen[d.doc_type] || 0) + 1;
+      map[d.id] = seen[d.doc_type];
+    }
+    return map;
+  }, [orderedDocs]);
 
   const initialIdx = useMemo(() => {
     if (!initialDocId) return 0;
@@ -413,8 +442,14 @@ export function VehicleInspectionViewer({
       <header className="px-3.5 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="hidden sm:flex w-9 h-9 rounded-xl bg-[#881337]/40 border border-rose-300/25 text-rose-200 flex-col items-center justify-center gap-0.5 shrink-0">
-            <Eye className="w-3.5 h-3.5 stroke-[2.2]" />
-            <span className="text-[6.5px] font-black tracking-wider leading-none">MVD</span>
+            {isPaperMode ? (
+              <FileText className="w-4 h-4 stroke-[2.1]" />
+            ) : (
+              <>
+                <Eye className="w-3.5 h-3.5 stroke-[2.2]" />
+                <span className="text-[6.5px] font-black tracking-wider leading-none">MVD</span>
+              </>
+            )}
           </div>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 flex-wrap">
@@ -428,7 +463,9 @@ export function VehicleInspectionViewer({
               </span>
             </div>
             <p className="text-[10.5px] font-semibold text-rose-200/75 truncate">
-              Inspection Mode • {orderedDocs.length} Paper{orderedDocs.length === 1 ? "" : "s"}
+              {isPaperMode
+                ? `${headerTitle || activeMeta?.label || activeDoc?.title || "Vehicle Paper"} • ${orderedDocs.length} File${orderedDocs.length === 1 ? "" : "s"}`
+                : `Inspection Mode • ${orderedDocs.length} Paper${orderedDocs.length === 1 ? "" : "s"}`}
             </p>
           </div>
         </div>
@@ -488,59 +525,68 @@ export function VehicleInspectionViewer({
         </div>
       </header>
 
-      {/* Quick One-Tap Paper Tabs */}
-      <nav
-        aria-label="Vehicle papers"
-        className="border-b border-white/10 shrink-0"
-      >
-        <ScrollFadeRow scrollClassName="px-3.5 sm:px-6 py-2.5 flex items-center gap-2">
-        {orderedDocs.map((doc, idx) => {
-          const meta = VEHICLE_DOC_META[doc.doc_type];
-          const expiry = getExpiryDateForDoc(vehicle, doc);
-          const status = getDocStatus(expiry);
-          const isActive = idx === activeDocIndex;
-          const dotColor =
-            status === "expired"
-              ? "bg-rose-400"
-              : status === "expiring"
-              ? "bg-amber-400"
-              : status === "valid"
-              ? "bg-emerald-400"
-              : "bg-slate-400";
+      {/* Quick One-Tap Paper / File Tabs (Hidden in single-file Paper Mode) */}
+      {(!isPaperMode || orderedDocs.length > 1) && (
+        <nav
+          aria-label={isPaperMode ? "Document files" : "Vehicle papers"}
+          className="border-b border-white/10 shrink-0"
+        >
+          <ScrollFadeRow scrollClassName="px-3.5 sm:px-6 py-2.5 flex items-center gap-2">
+          {orderedDocs.map((doc, idx) => {
+            const meta = VEHICLE_DOC_META[doc.doc_type];
+            const expiry = getExpiryDateForDoc(vehicle, doc);
+            const status = getDocStatus(expiry);
+            const isActive = idx === activeDocIndex;
+            const dotColor =
+              status === "expired"
+                ? "bg-rose-400"
+                : status === "expiring"
+                ? "bg-amber-400"
+                : status === "valid"
+                ? "bg-emerald-400"
+                : "bg-slate-400";
+            const sameTypeTotal = docTypeTotals[doc.doc_type] || 1;
+            const sameTypeOrdinal = docTypeOrdinals[doc.id] || 1;
+            const tabLabel = isPaperMode
+              ? `File ${idx + 1}`
+              : sameTypeTotal > 1
+              ? `${meta?.shortLabel || doc.doc_type.toUpperCase()} ${sameTypeOrdinal}`
+              : meta?.shortLabel || doc.doc_type.toUpperCase();
 
-          return (
-            <button
-              key={doc.id}
-              type="button"
-              onClick={() => {
-                resetZoom();
-                setActiveDocIndex(idx);
-                setActivePageIndex(0);
-              }}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all shrink-0 border",
-                isActive
-                  ? "bg-white text-[#4A0D1D] border-white shadow-sm"
-                  : "bg-white/10 text-rose-100/90 border-white/10 hover:bg-white/15"
-              )}
-            >
-              <span className={cn("w-2 h-2 rounded-full shrink-0", dotColor)} />
-              <span>{meta?.shortLabel || doc.doc_type.toUpperCase()}</span>
-              {docStates[doc.id]?.slides.length > 1 && (
-                <span
-                  className={cn(
-                    "text-[10px] font-black",
-                    isActive ? "text-[#881337]" : "text-rose-200/70"
-                  )}
-                >
-                  ({docStates[doc.id].slides.length}p)
-                </span>
-              )}
-            </button>
-          );
-        })}
-        </ScrollFadeRow>
-      </nav>
+            return (
+              <button
+                key={doc.id}
+                type="button"
+                onClick={() => {
+                  resetZoom();
+                  setActiveDocIndex(idx);
+                  setActivePageIndex(0);
+                }}
+                className={cn(
+                  "px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all shrink-0 border",
+                  isActive
+                    ? "bg-white text-[#4A0D1D] border-white shadow-sm"
+                    : "bg-white/10 text-rose-100/90 border-white/10 hover:bg-white/15"
+                )}
+              >
+                <span className={cn("w-2 h-2 rounded-full shrink-0", dotColor)} />
+                <span>{tabLabel}</span>
+                {docStates[doc.id]?.slides.length > 1 && (
+                  <span
+                    className={cn(
+                      "text-[10px] font-black",
+                      isActive ? "text-[#881337]" : "text-rose-200/70"
+                    )}
+                  >
+                    ({docStates[doc.id].slides.length}p)
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          </ScrollFadeRow>
+        </nav>
+      )}
 
       {/* Center One-by-One Slide Area (Supports Click-to-Zoom at Spot, Drag-to-Pan, Wheel Zoom & Pinch-to-Zoom) */}
       <main
@@ -816,6 +862,11 @@ export function VehicleInspectionViewer({
               <span className="text-xs sm:text-sm font-black text-white truncate">
                 {activeMeta?.label || activeDoc.title}
               </span>
+              {orderedDocs.length > 1 && isPaperMode && (
+                <span className="px-2 py-0.5 rounded-full bg-white/15 text-rose-100 text-[10px] font-bold">
+                  File {activeDocIndex + 1} of {orderedDocs.length}
+                </span>
+              )}
               {activeSlide && activeSlide.totalPages > 1 && (
                 <span className="px-2 py-0.5 rounded-full bg-white/15 text-rose-100 text-[10px] font-bold">
                   Page {activeSlide.pageNumber} of {activeSlide.totalPages}

@@ -140,6 +140,7 @@ export const vehicleService = {
       issue_date?: string;
       expiry_date?: string;
       notes?: string;
+      replace_existing?: boolean;
     }
   ): Promise<VehicleDocumentItem> {
     const optimizedFile = await compressDocumentFile(payload.file);
@@ -152,6 +153,7 @@ export const vehicleService = {
     if (payload.issue_date) form.append("issue_date", payload.issue_date);
     if (payload.expiry_date) form.append("expiry_date", payload.expiry_date);
     if (payload.notes) form.append("notes", payload.notes);
+    if (payload.replace_existing) form.append("replace_existing", "1");
 
     const response = await apiClient.post<ApiResponse<VehicleDocumentItem>>(
       `/vehicles/${vehicleId}/documents`,
