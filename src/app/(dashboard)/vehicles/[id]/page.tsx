@@ -37,6 +37,7 @@ import {
   Check,
   Camera,
   Calendar,
+  AlertTriangle,
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrandLogo } from "@/components/common/BrandLogo";
@@ -1934,7 +1935,7 @@ export default function VehicleDetailPage() {
         </div>
       )}
 
-      {/* Delete Document Confirmation Modal (MyVello Web Bottom-Sheet / Centered Standard) */}
+      {/* Delete Document Confirmation Bottom Sheet (Exact MyVello Delete Account Standard) */}
       {typeof document !== "undefined" &&
         deleteDocTarget &&
         createPortal(
@@ -1942,59 +1943,68 @@ export default function VehicleDetailPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-vehicle-doc-title"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs animate-popup-backdrop select-none"
             onClick={() => !isDeletingDoc && setDeleteDocTarget(null)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-full sm:max-w-md bg-white rounded-t-[28px] sm:rounded-[24px] border-t sm:border border-[#F7E5E9] shadow-2xl p-5 sm:p-6 space-y-4 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] animate-sheet-up sm:animate-popup-enter"
+              className="relative w-full max-w-md bg-[#FDF6F7] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-[#F7E5E9] overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter"
             >
-              <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mt-1 mb-2 sm:hidden shrink-0" />
+              <div className="w-10 h-1 bg-[#4A0D1D]/15 rounded-full mx-auto sm:hidden" />
 
-              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto shadow-2xs">
-                <Trash2 className="w-6 h-6" />
-              </div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-[14px] bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3
+                      id="delete-vehicle-doc-title"
+                      className="text-base font-black text-[#4A0D1D]"
+                    >
+                      Delete Document?
+                    </h3>
+                    <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-600">
+                      Permanent &amp; irreversible action
+                    </span>
+                  </div>
+                </div>
 
-              <div className="text-center space-y-1.5 pb-1">
-                <h3
-                  id="delete-vehicle-doc-title"
-                  className="text-base sm:text-lg font-black text-[#4A0D1D]"
-                >
-                  Delete Document?
-                </h3>
-                <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
-                  Are you sure you want to permanently delete{" "}
-                  <strong className="text-[#4A0D1D] font-bold">
-                    {VEHICLE_DOC_META[deleteDocTarget.doc_type]?.label ||
-                      deleteDocTarget.title ||
-                      "this document"}
-                  </strong>
-                  ? This encrypted file will be removed from your garage vault and cannot be undone.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-center gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  disabled={isDeletingDoc}
                   onClick={() => setDeleteDocTarget(null)}
-                  className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs active:scale-95 touch-manipulation transition-all cursor-pointer disabled:opacity-50"
+                  disabled={isDeletingDoc}
+                  aria-label="Close"
+                  className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-slate-800 border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 shrink-0 disabled:opacity-50"
                 >
-                  Cancel
+                  <X className="w-4 h-4" />
                 </button>
+              </div>
+
+              <div className="bg-white rounded-[18px] border border-rose-200/70 p-3.5 text-xs text-slate-600 leading-relaxed">
+                Deleting{" "}
+                <strong className="text-[#4A0D1D] font-bold">
+                  {VEHICLE_DOC_META[deleteDocTarget.doc_type]?.label ||
+                    deleteDocTarget.title ||
+                    "this document"}
+                </strong>{" "}
+                permanently removes this encrypted file from your garage vault and cannot be undone.
+              </div>
+
+              <div className="pt-1">
                 <button
                   type="button"
                   disabled={isDeletingDoc}
                   onClick={handleConfirmDeleteDoc}
-                  className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  className="w-full min-h-[46px] h-11.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   {isDeletingDoc ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       <span>Deleting...</span>
                     </>
                   ) : (
-                    <span>Yes, Delete</span>
+                    <span>Yes, Delete Document</span>
                   )}
                 </button>
               </div>
@@ -2003,7 +2013,7 @@ export default function VehicleDetailPage() {
           document.body
         )}
 
-      {/* Delete Vehicle Confirmation Modal (MyVello Web Bottom-Sheet / Centered Standard) */}
+      {/* Delete Vehicle Confirmation Bottom Sheet (Exact MyVello Delete Account Standard) */}
       {typeof document !== "undefined" &&
         isDeleteOpen &&
         createPortal(
@@ -2011,55 +2021,64 @@ export default function VehicleDetailPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-vehicle-title"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs animate-popup-backdrop select-none"
             onClick={() => !isDeleting && setIsDeleteOpen(false)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-full sm:max-w-md bg-white rounded-t-[28px] sm:rounded-[24px] border-t sm:border border-[#F7E5E9] shadow-2xl p-5 sm:p-6 space-y-4 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] animate-sheet-up sm:animate-popup-enter"
+              className="relative w-full max-w-md bg-[#FDF6F7] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-[#F7E5E9] overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter"
             >
-              <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mt-1 mb-2 sm:hidden shrink-0" />
+              <div className="w-10 h-1 bg-[#4A0D1D]/15 rounded-full mx-auto sm:hidden" />
 
-              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto shadow-2xs">
-                <Trash2 className="w-6 h-6" />
-              </div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-[14px] bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3
+                      id="delete-vehicle-title"
+                      className="text-base font-black text-[#4A0D1D]"
+                    >
+                      Delete Vehicle?
+                    </h3>
+                    <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-600">
+                      Permanent &amp; irreversible action
+                    </span>
+                  </div>
+                </div>
 
-              <div className="text-center space-y-1.5 pb-1">
-                <h3
-                  id="delete-vehicle-title"
-                  className="text-base sm:text-lg font-black text-[#4A0D1D]"
-                >
-                  Delete Vehicle?
-                </h3>
-                <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
-                  This permanently removes{" "}
-                  <strong className="text-[#4A0D1D] font-bold">{displayTitle}</strong> (
-                  {vehicle.formatted_plate}) along with all encrypted documents. This action cannot be undone.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-center gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  disabled={isDeleting}
                   onClick={() => setIsDeleteOpen(false)}
-                  className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs active:scale-95 touch-manipulation transition-all cursor-pointer disabled:opacity-50"
+                  disabled={isDeleting}
+                  aria-label="Close"
+                  className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-slate-800 border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 shrink-0 disabled:opacity-50"
                 >
-                  Cancel
+                  <X className="w-4 h-4" />
                 </button>
+              </div>
+
+              <div className="bg-white rounded-[18px] border border-rose-200/70 p-3.5 text-xs text-slate-600 leading-relaxed">
+                Deleting{" "}
+                <strong className="text-[#4A0D1D] font-bold">{displayTitle}</strong> (
+                {vehicle.formatted_plate}) permanently removes this vehicle along with all encrypted documents.
+              </div>
+
+              <div className="pt-1">
                 <button
                   type="button"
                   disabled={isDeleting}
                   onClick={handleDeleteConfirm}
-                  className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  className="w-full min-h-[46px] h-11.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   {isDeleting ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       <span>Deleting...</span>
                     </>
                   ) : (
-                    <span>Delete Permanently</span>
+                    <span>Yes, Delete Vehicle</span>
                   )}
                 </button>
               </div>
