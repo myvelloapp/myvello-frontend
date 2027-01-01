@@ -38,7 +38,9 @@ import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { ReminderTimePickerPanel } from "@/components/common/ReminderTimePickerPanel";
 import { MyVelloSuccessOverlay } from "@/components/common/MyVelloSuccessOverlay";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { CreateGroupModal } from "@/components/groups/CreateJoinGroupModals";
+import { setQuickCache } from "@/lib/quickSync";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -306,6 +308,7 @@ export function DocumentFormWizard() {
   const [existingThumbOverrides, setExistingThumbOverrides] = useState<Record<number, string>>({});
   const [thumbCacheBust, setThumbCacheBust] = useState(0);
   const [deletingExistingFileId, setDeletingExistingFileId] = useState<number | null>(null);
+  const [confirmDeleteExistingFile, setConfirmDeleteExistingFile] = useState<DocumentFileMeta | null>(null);
   const [updatingRoleFileId, setUpdatingRoleFileId] = useState<number | null>(null);
 
   // Step 2: Auto Updated Data (Document Type + Dynamic Schema Fields)
@@ -527,7 +530,20 @@ export function DocumentFormWizard() {
         setPhysicalLocation(doc.physical_location || "");
         setNotes(doc.notes || "");
         setSourceUrl(doc.source_url || null);
-        setExistingFiles(doc.files || doc.all_files || []);
+        const rawExisting = (doc.files || doc.all_files || []).filter(
+          (f) => f.is_current !== false
+        );
+        const roleRank = (role: DocumentFileMeta["file_role"]) => {
+          if (role === "primary" || role === "front") return 0;
+          if (role === "back") return 1;
+          if (role === "supporting") return 2;
+          return 3;
+        };
+        setExistingFiles(
+          [...rawExisting].sort(
+            (a, b) => roleRank(a.file_role) - roleRank(b.file_role) || a.id - b.id
+          )
+        );
         setOwnershipType(doc.ownership_type);
         setFamilyId(doc.family_id ?? null);
         setHasSelectedVault(true);
@@ -713,8 +729,10 @@ export function DocumentFormWizard() {
     setFormError(null);
     clearError("upload");
 
-    if (stagedFiles.length + incoming.length > 5) {
-      setScanError("Maximum 5 attachments allowed per document (10 MB each).");
+    const maxAllowed = isEditMode ? 8 : 5;
+    const currentTotal = (isEditMode ? existingFiles.length : 0) + stagedFiles.length;
+    if (currentTotal + incoming.length > maxAllowed) {
+      setScanError(`Maximum ${maxAllowed} attachments allowed per document (10 MB each).`);
       return;
     }
 
@@ -729,11 +747,29 @@ export function DocumentFormWizard() {
     setIsScanning(true);
     setScanStatus("Generating encrypted preview thumbnails...");
 
+    const hasPrimaryAlready =
+      (isEditMode &&
+        existingFiles.some(
+          (f) => f.file_role === "primary" || f.file_role === "front"
+        )) ||
+      stagedFiles.some((s) => s.role === "primary" || s.role === "front");
+    const hasBackAlready =
+      (isEditMode && existingFiles.some((f) => f.file_role === "back")) ||
+      stagedFiles.some((s) => s.role === "back");
+
     const newlyStaged: StagedFile[] = [];
     for (let idx = 0; idx < incoming.length; idx++) {
       const file = incoming[idx];
       const { thumbnailFile, previewDataUrl, pageCount } = await generateDocumentThumbnail(file);
-      const totalIdx = stagedFiles.length + idx;
+      let assignedRole: StagedFile["role"] = "supporting";
+      if (!hasPrimaryAlready && idx === 0) {
+        assignedRole = "primary";
+      } else if (
+        !hasBackAlready &&
+        ((hasPrimaryAlready && idx === 0) || (!hasPrimaryAlready && idx === 1))
+      ) {
+        assignedRole = "back";
+      }
       newlyStaged.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         file,
@@ -741,7 +777,7 @@ export function DocumentFormWizard() {
         previewDataUrl,
         objectUrl: URL.createObjectURL(file),
         pageCount,
-        role: totalIdx === 0 ? "primary" : totalIdx === 1 ? "back" : "supporting",
+        role: assignedRole,
       });
     }
 
@@ -1264,7 +1300,7 @@ export function DocumentFormWizard() {
     setIsSubmitting(true);
     try {
       if (isEditMode && editId) {
-        await documentService.updateDocument(editId, {
+        let latestDoc = await documentService.updateDocument(editId, {
           ownership_type: ownershipType,
           family_id: ownershipType === "family_shared" ? familyId : null,
           holder_name: holderName.trim() || null,
@@ -1288,12 +1324,14 @@ export function DocumentFormWizard() {
         });
 
         if (stagedFiles.length > 0) {
-          await documentService.uploadAdditionalFiles(editId, {
+          latestDoc = await documentService.uploadAdditionalFiles(editId, {
             files: stagedFiles.map((s) => s.file),
             thumbnails: stagedFiles.map((s) => s.thumbnailFile),
             file_roles: stagedFiles.map((s) => s.role),
           });
         }
+
+        setQuickCache(`doc_detail:${editId}`, latestDoc);
 
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("myvello:refresh_documents"));
@@ -1999,20 +2037,9 @@ export function DocumentFormWizard() {
                               <button
                                 type="button"
                                 disabled={isDeletingThis || isScanning || !editId}
-                                onClick={async () => {
+                                onClick={() => {
                                   if (!editId) return;
-                                  setDeletingExistingFileId(file.id);
-                                  try {
-                                    await documentService.deleteFile(editId, file.id);
-                                    setExistingFiles((prev) =>
-                                      prev.filter((item) => item.id !== file.id)
-                                    );
-                                    showToast("Attachment removed");
-                                  } catch {
-                                    showToast("Could not remove attachment");
-                                  } finally {
-                                    setDeletingExistingFileId(null);
-                                  }
+                                  setConfirmDeleteExistingFile(file);
                                 }}
                                 className="w-8 h-8 rounded-full hover:bg-rose-50 text-[#9A6B4C] hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors disabled:opacity-40"
                                 aria-label="Remove saved attachment"
@@ -3572,6 +3599,40 @@ export function DocumentFormWizard() {
           }}
         />
       )}
+      {/* Unified Delete Confirmation for Existing Saved File in Edit Mode */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(confirmDeleteExistingFile)}
+        onClose={() => setConfirmDeleteExistingFile(null)}
+        onConfirm={async () => {
+          if (!editId || !confirmDeleteExistingFile) return;
+          const target = confirmDeleteExistingFile;
+          setDeletingExistingFileId(target.id);
+          try {
+            await documentService.deleteFile(editId, target.id);
+            setExistingFiles((prev) => prev.filter((item) => item.id !== target.id));
+            setConfirmDeleteExistingFile(null);
+            showToast("Attachment removed");
+          } catch {
+            showToast("Could not remove attachment");
+          } finally {
+            setDeletingExistingFileId(null);
+          }
+        }}
+        theme="amber"
+        title="Remove Attachment?"
+        description={
+          <>
+            Remove{" "}
+            <strong className="text-[#451A03] font-bold">
+              {confirmDeleteExistingFile?.original_filename || "this file"}
+            </strong>{" "}
+            from your encrypted document? This permanently deletes the stored copy.
+          </>
+        }
+        confirmLabel="Yes, Remove File"
+        isDeleting={Boolean(deletingExistingFileId)}
+      />
+
       {/* Unified Refined Amber Success Overlay */}
       {successOverlay && (
         <MyVelloSuccessOverlay

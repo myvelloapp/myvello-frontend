@@ -31,7 +31,11 @@ import {
   DocumentShareDownloadModal,
   type DocumentPackModalAction,
 } from "@/components/documents/DocumentShareDownloadModal";
-import { formatDocumentDate, getPresetMeta } from "@/lib/documents/presets";
+import {
+  DOCUMENT_FIELD_SCHEMAS,
+  formatDocumentDate,
+  getPresetMeta,
+} from "@/lib/documents/presets";
 import { documentService } from "@/services/documentService";
 import {
   dedupeRequest,
@@ -46,7 +50,12 @@ import {
   generateDocumentThumbnail,
   validateDocumentFile,
 } from "@/lib/documents/documentThumbnail";
-import type { DocumentFileMeta, VaultDocument } from "@/types/document";
+import type {
+  DocumentFileMeta,
+  DocumentMetadataField,
+  DocumentPresetType,
+  VaultDocument,
+} from "@/types/document";
 
 export default function DocumentDetailPage() {
   const params = useParams();
@@ -95,6 +104,14 @@ export default function DocumentDetailPage() {
     expiryDate: string;
   } | null>(null);
   const [isSavingFallbackDates, setIsSavingFallbackDates] = useState(false);
+
+  // Document Type Mismatch guard during renewal (prevents accidentally replacing e.g. Passport with DL/RC)
+  const [renewMismatch, setRenewMismatch] = useState<{
+    files: File[];
+    thumbnails: (File | null)[];
+    fileRoles: string[];
+    detectedPreset: DocumentPresetType;
+  } | null>(null);
 
   const loadDoc = useCallback(async (isSilent = false, forceFresh = false) => {
     if (!docId || Number.isNaN(docId)) {
@@ -255,6 +272,122 @@ export default function DocumentDetailPage() {
     }
   };
 
+  const mergeExtractedMetadata = (
+    existing: DocumentMetadataField[] | undefined,
+    extMeta: unknown,
+    extExtraFields: unknown,
+    presetType: DocumentPresetType
+  ): DocumentMetadataField[] | null => {
+    const schemaLabels = new Map<string, string>(
+      (DOCUMENT_FIELD_SCHEMAS[presetType] || []).map((f) => [f.key, f.label])
+    );
+    const merged = new Map<string, DocumentMetadataField>();
+    for (const item of existing || []) {
+      if (item?.key && item?.label && item?.value) {
+        merged.set(item.key, { ...item });
+      }
+    }
+
+    let addedOrChanged = false;
+    if (extMeta && typeof extMeta === "object" && !Array.isArray(extMeta)) {
+      for (const [rawKey, rawVal] of Object.entries(extMeta as Record<string, unknown>)) {
+        const val = typeof rawVal === "string" ? rawVal.trim() : "";
+        if (!val) continue;
+        const label =
+          schemaLabels.get(rawKey) ||
+          rawKey
+            .replace(/_/g, " ")
+            .replace(/\b\w/g, (c) => c.toUpperCase());
+        merged.set(rawKey, { key: rawKey, label, value: val });
+        addedOrChanged = true;
+      }
+    } else if (Array.isArray(extMeta)) {
+      for (const item of extMeta) {
+        const obj = item as Partial<DocumentMetadataField>;
+        if (obj?.key && obj?.label && typeof obj?.value === "string" && obj.value.trim()) {
+          merged.set(obj.key, {
+            key: obj.key,
+            label: obj.label,
+            value: obj.value.trim(),
+          });
+          addedOrChanged = true;
+        }
+      }
+    }
+
+    if (Array.isArray(extExtraFields)) {
+      for (const ef of extExtraFields) {
+        const obj = ef as { label?: unknown; value?: unknown };
+        const lbl = typeof obj?.label === "string" ? obj.label.trim() : "";
+        const val = typeof obj?.value === "string" ? obj.value.trim() : "";
+        if (!lbl || !val) continue;
+        const key = `custom_${lbl.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 40)}`;
+        merged.set(key, { key, label: lbl, value: val });
+        addedOrChanged = true;
+      }
+    }
+
+    return addedOrChanged ? Array.from(merged.values()) : null;
+  };
+
+  const commitRenewalUpload = async (
+    validFiles: File[],
+    thumbnails: (File | null)[],
+    fileRoles: string[],
+    opts: {
+      issueDate?: string;
+      expiryDate?: string;
+      nextRenewalDate?: string;
+      aiUpdates?: Partial<VaultDocument>;
+    } = {}
+  ) => {
+    if (!doc) return;
+    const { issueDate, expiryDate, nextRenewalDate, aiUpdates = {} } = opts;
+
+    let updated = await documentService.uploadAdditionalFiles(doc.id, {
+      files: validFiles,
+      thumbnails,
+      file_roles: fileRoles,
+      is_renewal: true,
+      issue_date: issueDate,
+      expiry_date: expiryDate,
+      next_renewal_date: nextRenewalDate,
+    });
+
+    const extraUpdatePayload: Partial<VaultDocument> = { ...aiUpdates };
+    if (expiryDate && doc.validity_mode === "lifetime") {
+      extraUpdatePayload.validity_mode = "expirable";
+    } else if (!expiryDate && nextRenewalDate && doc.validity_mode === "lifetime") {
+      extraUpdatePayload.validity_mode = "periodic_update";
+    }
+
+    const keysToSync = Object.keys(extraUpdatePayload).filter(
+      (k) => k !== "issue_date" && k !== "expiry_date" && k !== "next_renewal_date"
+    );
+    if (keysToSync.length > 0) {
+      updated = await documentService.updateDocument(doc.id, extraUpdatePayload);
+    }
+
+    setDoc(updated);
+    setQuickCache(`doc_detail:${doc.id}`, updated);
+    setSelectedFileId(updated.files?.[0]?.id ?? null);
+
+    const newDetectedDate = expiryDate || nextRenewalDate;
+    if (newDetectedDate) {
+      showToast(
+        `Renewed copy saved & validity updated to ${formatDocumentDate(newDetectedDate)}!`
+      );
+    } else if (doc.validity_mode !== "lifetime") {
+      showToast("Renewed copy saved! Please confirm the new expiry date.");
+      setFallbackDatePrompt({
+        issueDate: issueDate || new Date().toISOString().slice(0, 10),
+        expiryDate: "",
+      });
+    } else {
+      showToast("Renewed copy saved & previous version archived!");
+    }
+  };
+
   const handleFilesSubmitted = async (rawFiles: File[], mode: "append" | "replace") => {
     if (!doc || rawFiles.length === 0) return;
 
@@ -312,7 +445,7 @@ export default function DocumentDetailPage() {
         return;
       }
 
-      // 1-Step Auto-AI Renewal (Exact Garage Flow)
+      // 1-Step Auto-AI Renewal (Exact Garage Flow + Mismatch Guard + Safe Metadata Merge)
       let issueDate: string | undefined;
       let expiryDate: string | undefined;
       let nextRenewalDate: string | undefined;
@@ -331,9 +464,28 @@ export default function DocumentDetailPage() {
           const isIsoDate = (v: string | null) =>
             Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
 
+          const detectedPreset = str("preset_type") as DocumentPresetType | null;
+          const confidence = typeof ext.confidence === "number" ? ext.confidence : 0;
+          if (
+            detectedPreset &&
+            detectedPreset !== "custom" &&
+            doc.preset_type !== "custom" &&
+            detectedPreset !== doc.preset_type &&
+            confidence >= 60
+          ) {
+            setRenewMismatch({
+              files: validFiles,
+              thumbnails,
+              fileRoles,
+              detectedPreset,
+            });
+            setIsUploadingFiles(false);
+            return;
+          }
+
           const extIssue = str("issue_date");
           const extExpiry = str("expiry_date");
-          const extNext = str("next_renewal_date");
+          const extNext = str("suggested_renewal_date") || str("next_renewal_date");
           if (isIsoDate(extIssue)) {
             issueDate = extIssue!;
             aiUpdates.issue_date = extIssue!;
@@ -353,49 +505,27 @@ export default function DocumentDetailPage() {
           if (holderName) aiUpdates.holder_name = holderName;
           if (authority) aiUpdates.issuing_authority = authority;
           if (docNo) aiUpdates.document_number = docNo;
-          if (Array.isArray(ext.metadata) && ext.metadata.length > 0) {
-            aiUpdates.metadata = ext.metadata as VaultDocument["metadata"];
+
+          const mergedMeta = mergeExtractedMetadata(
+            doc.metadata,
+            ext.metadata,
+            ext.extra_fields,
+            doc.preset_type
+          );
+          if (mergedMeta) {
+            aiUpdates.metadata = mergedMeta;
           }
         }
       } catch {
         // Graceful fallback when AI scan is unavailable
       }
 
-      let updated = await documentService.uploadAdditionalFiles(doc.id, {
-        files: validFiles,
-        thumbnails,
-        file_roles: fileRoles,
-        is_renewal: true,
-        issue_date: issueDate,
-        expiry_date: expiryDate,
-        next_renewal_date: nextRenewalDate,
+      await commitRenewalUpload(validFiles, thumbnails, fileRoles, {
+        issueDate,
+        expiryDate,
+        nextRenewalDate,
+        aiUpdates,
       });
-
-      const nonDateKeys = Object.keys(aiUpdates).filter(
-        (k) => k !== "issue_date" && k !== "expiry_date" && k !== "next_renewal_date"
-      );
-      if (nonDateKeys.length > 0) {
-        updated = await documentService.updateDocument(doc.id, aiUpdates);
-      }
-
-      setDoc(updated);
-      setQuickCache(`doc_detail:${doc.id}`, updated);
-      setSelectedFileId(updated.files?.[0]?.id ?? null);
-
-      const newDetectedDate = expiryDate || nextRenewalDate;
-      if (newDetectedDate) {
-        showToast(
-          `Renewed copy saved & validity updated to ${formatDocumentDate(newDetectedDate)}!`
-        );
-      } else if (doc.validity_mode !== "lifetime") {
-        showToast("Renewed copy saved! Please confirm the new expiry date.");
-        setFallbackDatePrompt({
-          issueDate: issueDate || new Date().toISOString().slice(0, 10),
-          expiryDate: "",
-        });
-      } else {
-        showToast("Renewed copy saved & previous version archived!");
-      }
     } catch {
       showToast(
         mode === "replace"
@@ -419,6 +549,9 @@ export default function DocumentDetailPage() {
           payload.next_renewal_date = fallbackDatePrompt.expiryDate;
         } else {
           payload.expiry_date = fallbackDatePrompt.expiryDate;
+          if (doc.validity_mode === "lifetime") {
+            payload.validity_mode = "expirable";
+          }
         }
       }
       if (Object.keys(payload).length > 0) {
@@ -967,6 +1100,96 @@ export default function DocumentDetailPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Document Type Mismatch Warning Sheet (Garage Parity — prevents overwriting e.g. Passport with DL/RC) */}
+      {renewMismatch && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/45 backdrop-blur-xs select-none animate-popup-backdrop"
+          onClick={() => !isUploadingFiles && setRenewMismatch(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full sm:max-w-md bg-[#FFF8F1] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-amber-200/70 shadow-2xl overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter"
+          >
+            <div className="w-10 h-1 rounded-full bg-[#451A03]/15 mx-auto sm:hidden" />
+
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-[14px] bg-amber-50 border border-amber-200/80 flex items-center justify-center text-[#EA580C] shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-black text-[#451A03] leading-snug">
+                    Different Document Detected
+                  </h3>
+                  <p className="mt-0.5 text-[11.5px] font-semibold text-[#9A6B4C] leading-snug">
+                    This looks like{" "}
+                    <strong className="text-[#451A03]">
+                      {getPresetMeta(renewMismatch.detectedPreset).label}
+                    </strong>
+                    , not{" "}
+                    <strong className="text-[#451A03]">
+                      {getPresetMeta(doc.preset_type).label}
+                    </strong>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={isUploadingFiles}
+                onClick={() => setRenewMismatch(null)}
+                aria-label="Close"
+                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#451A03] border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-white rounded-[18px] border border-[#F8DFB1] p-3.5 text-xs font-medium text-[#78350F] leading-relaxed">
+              Uploading anyway will archive your old files and save this copy without overwriting your existing{" "}
+              <strong className="font-bold text-[#451A03]">{doc.title}</strong> details.
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-0.5">
+              <button
+                type="button"
+                disabled={isUploadingFiles}
+                onClick={() => setRenewMismatch(null)}
+                className="flex-1 h-11 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#78350F] text-xs sm:text-sm font-extrabold cursor-pointer transition-colors active:scale-[0.98]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isUploadingFiles}
+                onClick={async () => {
+                  const pending = renewMismatch;
+                  setRenewMismatch(null);
+                  setIsUploadingFiles(true);
+                  try {
+                    await commitRenewalUpload(
+                      pending.files,
+                      pending.thumbnails,
+                      pending.fileRoles
+                    );
+                  } catch {
+                    showToast("Failed to save renewed copy");
+                  } finally {
+                    setIsUploadingFiles(false);
+                  }
+                }}
+                className="flex-1 h-11 rounded-full btn-gradient-amber text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-[0.98]"
+              >
+                <Upload className="w-4 h-4" />
+                <span>Save Anyway</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import {
   Calendar,
   Download,
@@ -22,6 +22,7 @@ import {
   Loader2,
   Link2,
 } from "@/components/icons/SolarIcons";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { DocumentDaysRing } from "@/components/documents/DocumentDaysRing";
 import { DocumentStatusBadge } from "@/components/documents/DocumentStatusBadge";
@@ -143,6 +144,7 @@ export function DocumentCard({
   onArchiveOrRestore,
   onDelete,
 }: DocumentCardProps) {
+  const menuTriggerRef = useRef<HTMLDivElement>(null);
   const preset = getPresetMeta(doc.preset_type);
   const hasFile = Boolean(doc.primary_file);
   const isDownloading = downloadingId === doc.id;
@@ -160,67 +162,89 @@ export function DocumentCard({
         .join(", ")}`
     : "Alerts enabled";
 
-  const renderMenu = () =>
-    isMenuOpen && (
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="absolute right-0 top-full mt-1.5 w-44 bg-white rounded-2xl shadow-xl border border-amber-200/90 p-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right"
+  const renderMenu = () => (
+    <StatusMenuPortal
+      isOpen={isMenuOpen}
+      onClose={() => onToggleMenu(doc.id)}
+      anchorRef={menuTriggerRef}
+      theme="amber"
+      widthClass="w-48"
+      triggerRoundedClass="rounded-full"
+    >
+      <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#9A6B4C]">
+        Document Actions
+      </div>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleMenu(doc.id);
+          onOpen(doc);
+        }}
+        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[#451A03] hover:bg-[#FFF3DC]/80 cursor-pointer text-left transition-colors"
       >
+        <Eye className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
+        <span>View Details</span>
+      </button>
+
+      {doc.can_edit && (
         <button
           type="button"
-          onClick={() => onOpen(doc)}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#451A03] hover:bg-amber-50 cursor-pointer text-left"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleMenu(doc.id);
+            onEdit(doc);
+          }}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[#78350F] hover:bg-[#FFF3DC]/80 cursor-pointer text-left transition-colors"
         >
-          <Eye className="w-3.5 h-3.5 text-[#EA580C]" />
-          <span>View Details</span>
+          <Edit2 className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+          <span>Edit &amp; Dates</span>
         </button>
+      )}
 
-        {doc.can_edit && (
+      {doc.can_edit && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleMenu(doc.id);
+            onArchiveOrRestore(doc);
+          }}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-[#78350F] hover:bg-[#FFF3DC]/80 cursor-pointer text-left transition-colors"
+        >
+          {doc.status === "archived" ? (
+            <>
+              <RotateCcw className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>Restore</span>
+            </>
+          ) : (
+            <>
+              <Archive className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+              <span>Archive</span>
+            </>
+          )}
+        </button>
+      )}
+
+      {doc.can_edit && (
+        <>
+          <div className="my-1 border-t border-[#F8DFB1]/80" />
           <button
             type="button"
-            onClick={() => onEdit(doc)}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer text-left"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleMenu(doc.id);
+              onDelete(doc);
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-100/70 cursor-pointer text-left transition-colors"
           >
-            <Edit2 className="w-3.5 h-3.5 text-slate-500" />
-            <span>Edit &amp; Dates</span>
+            <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+            <span>Delete</span>
           </button>
-        )}
-
-        {doc.can_edit && (
-          <button
-            type="button"
-            onClick={() => onArchiveOrRestore(doc)}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer text-left"
-          >
-            {doc.status === "archived" ? (
-              <>
-                <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
-                <span>Restore</span>
-              </>
-            ) : (
-              <>
-                <Archive className="w-3.5 h-3.5 text-slate-400" />
-                <span>Archive</span>
-              </>
-            )}
-          </button>
-        )}
-
-        {doc.can_edit && (
-          <>
-            <div className="my-1 border-t border-slate-100" />
-            <button
-              type="button"
-              onClick={() => onDelete(doc)}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer text-left"
-            >
-              <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-              <span>Delete</span>
-            </button>
-          </>
-        )}
-      </div>
-    );
+        </>
+      )}
+    </StatusMenuPortal>
+  );
 
   // Mobile 2-col & Desktop Grid card with Subscription-style circular DocumentDaysRing
   if (viewMode === "grid") {
@@ -263,7 +287,10 @@ export function DocumentCard({
               )}
             </div>
 
-            <div className="relative flex items-center justify-center shrink-0 pointer-events-auto">
+            <div
+              ref={menuTriggerRef}
+              className="relative flex items-center justify-center shrink-0 pointer-events-auto"
+            >
               <button
                 type="button"
                 onClick={(e) => {
@@ -488,7 +515,7 @@ export function DocumentCard({
               )}
             </div>
 
-            <div className="relative shrink-0">
+            <div ref={menuTriggerRef} className="relative shrink-0">
               <button
                 type="button"
                 onClick={(e) => {

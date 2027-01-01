@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Layers,
@@ -63,11 +62,6 @@ import type {
 } from "@/types/document";
 import { cn } from "@/lib/utils";
 
-const ShareDocumentModal = dynamic(
-  () => import("@/components/documents/ShareDocumentModal").then((m) => m.ShareDocumentModal),
-  { ssr: false }
-);
-
 const docWorkspaceCache = new Map<
   string,
   { documents: VaultDocument[]; stats: DocumentVaultStats }
@@ -96,7 +90,6 @@ export default function DocumentsPage() {
   const [isTabMenuOpen, setIsTabMenuOpen] = useState(false);
   const [activeMenuDocId, setActiveMenuDocId] = useState<number | null>(null);
 
-  const [shareTarget, setShareTarget] = useState<VaultDocument | null>(null);
   const [packModalTarget, setPackModalTarget] = useState<{
     doc: VaultDocument;
     action: DocumentPackModalAction;
@@ -216,14 +209,6 @@ export default function DocumentsPage() {
       window.removeEventListener("focus", onFocus);
     };
   }, [loadDocuments]);
-
-  useEffect(() => {
-    const closeMenus = () => setActiveMenuDocId(null);
-    if (activeMenuDocId !== null) {
-      document.addEventListener("click", closeMenus);
-      return () => document.removeEventListener("click", closeMenus);
-    }
-  }, [activeMenuDocId]);
 
   const isInitialLoading =
     (isLoading && documents.length === 0 && !stats) || isWorkspaceTransitioning;
@@ -1003,14 +988,7 @@ export default function DocumentsPage() {
         </div>
       </div>
 
-      {/* Share Modal (Download + Native Share + WhatsApp/Gmail Link + Email Attachment) */}
-      <ShareDocumentModal
-        document={shareTarget}
-        onClose={() => setShareTarget(null)}
-        onShared={() => loadDocuments(true)}
-      />
-
-      {/* Mobile Calendar Modal (matches EMI & Subscriptions bottom sheet) */}
+      {/* Mobile Calendar Modal (Unified Warm Amber Sheet Standard) */}
       {isMobileCalendarOpen && (
         <div
           role="dialog"
@@ -1019,17 +997,17 @@ export default function DocumentsPage() {
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden overscroll-none"
         >
           <div
-            className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs transition-opacity touch-none"
+            className="fixed inset-0 bg-[#451A03]/45 backdrop-blur-xs transition-opacity touch-none"
             onClick={() => setIsMobileCalendarOpen(false)}
           />
-          <div className="relative z-10 w-full sm:max-w-[400px] bg-[#FFFCF5] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-amber-200/80 shadow-2xl p-4 sm:p-5 animate-sheet-up max-h-[88dvh] overflow-y-auto overscroll-contain">
-            <div className="w-10 h-1 rounded-full bg-amber-300/60 mx-auto mb-3 sm:hidden" />
+          <div className="relative z-10 w-full sm:max-w-[400px] bg-[#FFF8F1] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-amber-200/80 shadow-2xl p-4 sm:p-5 pt-3 animate-sheet-up max-h-[88dvh] overflow-y-auto overscroll-contain">
+            <div className="w-10 h-1 rounded-full bg-[#451A03]/15 mx-auto mb-3 sm:hidden" />
             <div className="flex items-center justify-between mb-3.5 px-0.5">
               <div>
                 <h3 className="text-[15px] font-black text-[#451A03] leading-tight">
                   Document Calendar
                 </h3>
-                <p className="text-[11px] font-medium text-[#9A3412]/75 mt-0.5">
+                <p className="text-[11px] font-medium text-[#9A6B4C] mt-0.5">
                   Expiry &amp; renewal milestones
                 </p>
               </div>
@@ -1037,7 +1015,7 @@ export default function DocumentsPage() {
                 type="button"
                 onClick={() => setIsMobileCalendarOpen(false)}
                 aria-label="Close document calendar"
-                className="w-8 h-8 rounded-full bg-amber-100/75 hover:bg-amber-200/70 text-[#9A3412] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#451A03] border border-white shadow-2xs flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1052,36 +1030,43 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {/* Mobile Filter Drawer */}
+      {/* Mobile Filter Drawer (Unified Warm Amber Sheet Standard) */}
       {isMobileFilterOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-scroll-lock="true"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:hidden overscroll-none"
+        >
           <div
-            className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#451A03]/45 backdrop-blur-xs touch-none"
             onClick={() => setIsMobileFilterOpen(false)}
           />
-          <div className="relative z-10 w-full bg-white rounded-t-[26px] p-5 space-y-4 animate-sheet-up">
+          <div className="relative z-10 w-full bg-[#FFF8F1] rounded-t-[28px] border-t border-amber-200/80 p-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-4 animate-sheet-up">
+            <div className="w-10 h-1 rounded-full bg-[#451A03]/15 mx-auto" />
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-[#451A03]">Filter Documents</h3>
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="w-8 h-8 rounded-full bg-amber-50 text-[#9A3412] flex items-center justify-center"
+                aria-label="Close filter drawer"
+                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#451A03] border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-black text-[#946010] uppercase">Document Category</p>
+              <p className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">Document Category</p>
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => setCategoryFilter("all")}
                   className={cn(
-                    "px-3 py-1.5 rounded-full text-xs font-bold border",
+                    "px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer",
                     categoryFilter === "all"
                       ? "bg-[#EA580C] text-white border-[#C2410C]"
-                      : "bg-amber-50/60 text-[#78350F] border-[#FCE8B8]"
+                      : "bg-white text-[#78350F] border-[#F8DFB1]"
                   )}
                 >
                   All Docs
@@ -1094,10 +1079,10 @@ export default function DocumentsPage() {
                       type="button"
                       onClick={() => setCategoryFilter(opt.value)}
                       className={cn(
-                        "px-3 py-1.5 rounded-full text-xs font-bold border",
+                        "px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer",
                         categoryFilter === opt.value
                           ? "bg-[#EA580C] text-white border-[#C2410C]"
-                          : "bg-amber-50/60 text-[#78350F] border-[#FCE8B8]"
+                          : "bg-white text-[#78350F] border-[#F8DFB1]"
                       )}
                     >
                       {opt.label}
@@ -1107,7 +1092,7 @@ export default function DocumentsPage() {
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-black text-[#946010] uppercase">Expiry / Renewal Status</p>
+              <p className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">Expiry / Renewal Status</p>
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { key: "all", label: "All" },
@@ -1122,10 +1107,10 @@ export default function DocumentsPage() {
                     type="button"
                     onClick={() => setUrgencyFilter(u.key)}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-bold border",
+                      "px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer",
                       urgencyFilter === u.key
                         ? "bg-[#EA580C] text-white border-[#C2410C]"
-                        : "bg-amber-50/60 text-[#78350F] border-[#FCE8B8]"
+                        : "bg-white text-[#78350F] border-[#F8DFB1]"
                     )}
                   >
                     {u.label}
@@ -1141,14 +1126,14 @@ export default function DocumentsPage() {
                   resetFilters();
                   setIsMobileFilterOpen(false);
                 }}
-                className="flex-1 h-10 rounded-full border border-slate-200 text-xs font-bold text-slate-700"
+                className="flex-1 h-10 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-xs font-extrabold text-[#78350F] cursor-pointer"
               >
                 Reset
               </button>
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="flex-1 h-10 rounded-full btn-gradient-amber text-white text-xs font-black"
+                className="flex-1 h-10 rounded-full btn-gradient-amber text-white text-xs font-extrabold cursor-pointer"
               >
                 Apply Filters
               </button>
