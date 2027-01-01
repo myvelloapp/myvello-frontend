@@ -52,12 +52,12 @@ export function SubscriptionDetailSkeleton() {
           </div>
         </div>
 
-        {/* MOBILE (< sm): Swipeable Compact KPI Tiles Skeleton */}
-        <div className="sm:hidden flex overflow-x-hidden gap-2.5 -mx-3.5 px-3.5">
-          {[0, 1, 2, 3].map((idx) => (
+        {/* MOBILE (< sm): 3 Smart Insight Tiles Skeleton */}
+        <div className="sm:hidden grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((idx) => (
             <div
               key={idx}
-              className="shrink-0 w-[114px] bg-white/95 rounded-[18px] border border-violet-200/75 px-2.5 py-3 flex flex-col items-center gap-1.5"
+              className="bg-white/95 rounded-[18px] border border-violet-200/75 px-2.5 py-3 flex flex-col items-center gap-1.5"
             >
               <div className="w-8 h-8 rounded-full bg-violet-950/10" />
               <div className="h-3.5 w-14 rounded bg-violet-950/15" />

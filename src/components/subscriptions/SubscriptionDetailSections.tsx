@@ -899,31 +899,28 @@ export function SubscriptionKpiCardsRow({
       ? subscription.reminder_days_before.length
       : 3;
 
-  const mobileSwipeTiles = [
-    {
-      key: "plan",
-      icon: Repeat,
-      iconClass: "bg-violet-50 text-[#6D28D9] border-violet-200/80",
-      value: formatCurrency(subscription.amount, subCurrency),
-      sub: getBillingCycleLabel(subscription.billing_cycle),
-      label: "Plan Rate",
-    },
-    {
-      key: "monthly",
-      icon: Wallet,
-      iconClass: "bg-sky-50 text-sky-600 border-sky-200/80",
-      value: formatCurrency(Math.round(monthlyCost), subCurrency),
-      sub: "Per month",
-      label: "Monthly Cost",
-    },
-    {
-      key: "annual",
-      icon: TrendingUp,
-      iconClass: "bg-amber-50 text-amber-600 border-amber-200/80",
-      value: formatCurrency(Math.round(annualCost), subCurrency),
-      sub: "12-mo spend",
-      label: "Annual Cost",
-    },
+  const isMonthlyCycle =
+    subscription.billing_cycle === "monthly" &&
+    (!subscription.billing_interval || subscription.billing_interval === 1);
+
+  const mobileSmartTiles = [
+    isMonthlyCycle
+      ? {
+          key: "annual",
+          icon: TrendingUp,
+          iconClass: "bg-amber-50 text-amber-600 border-amber-200/80",
+          value: formatCurrency(Math.round(annualCost), subCurrency),
+          sub: "12-mo spend",
+          label: "Annual Cost",
+        }
+      : {
+          key: "monthly",
+          icon: Wallet,
+          iconClass: "bg-sky-50 text-sky-600 border-sky-200/80",
+          value: formatCurrency(Math.round(monthlyCost), subCurrency),
+          sub: "Effective /mo",
+          label: "Monthly Cost",
+        },
     {
       key: "paid",
       icon: CheckCircle2,
@@ -936,25 +933,10 @@ export function SubscriptionKpiCardsRow({
       label: "Total Paid",
     },
     {
-      key: "renewal",
-      icon: Calendar,
-      iconClass: "bg-rose-50 text-rose-500 border-rose-200/80",
-      value: formatSubscriptionDate(subscription.next_payment_date),
-      sub:
-        cycleMetrics.daysLeft !== null
-          ? cycleMetrics.daysLeft < 0
-            ? `${Math.abs(cycleMetrics.daysLeft)}d overdue`
-            : cycleMetrics.daysLeft === 0
-            ? "Due today"
-            : `In ${cycleMetrics.daysLeft}d`
-          : "Scheduled",
-      label: "Next Renewal",
-    },
-    {
       key: "alerts",
       icon: isRemindersOn ? Bell : BellOff,
       iconClass: isRemindersOn
-        ? "bg-indigo-50 text-indigo-600 border-indigo-200/80"
+        ? "bg-violet-50 text-[#6D28D9] border-violet-200/80"
         : "bg-slate-50 text-slate-400 border-slate-200/80",
       value: isRemindersOn
         ? formatReminderTimeDisplay(effectiveReminderTime)
@@ -968,15 +950,15 @@ export function SubscriptionKpiCardsRow({
 
   return (
     <div className="w-full">
-      {/* MOBILE (< sm): Swipeable Compact Centered KPI Tiles (All 6 Details) */}
-      <div className="sm:hidden flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-2.5 -mx-3.5 px-3.5 scroll-px-3.5 py-1 -my-1">
-        {mobileSwipeTiles.map((tile, idx) => {
+      {/* MOBILE (< sm): 3 Smart Zero-Duplicate Insight Tiles (Zero Clipping) */}
+      <div className="sm:hidden grid grid-cols-3 gap-2">
+        {mobileSmartTiles.map((tile, idx) => {
           const Icon = tile.icon;
           return (
             <div
               key={tile.key}
-              style={{ animationDelay: `${65 + idx * 45}ms` }}
-              className="shrink-0 w-[114px] snap-start last:snap-end bg-white/95 rounded-[18px] border border-violet-200/75 shadow-[0_6px_18px_-8px_rgba(46,16,101,0.1)] px-2.5 py-3 flex flex-col items-center text-center select-none animate-emi-stat-in"
+              style={{ animationDelay: `${65 + idx * 50}ms` }}
+              className="bg-white/95 rounded-[18px] border border-violet-200/75 shadow-[0_6px_18px_-8px_rgba(46,16,101,0.1)] px-2.5 py-3 flex flex-col items-center text-center select-none animate-emi-stat-in min-w-0"
             >
               <div
                 className={cn(
