@@ -51,6 +51,7 @@ import {
 import { VehicleInspectionViewer } from "@/components/vehicles/VehicleInspectionViewer";
 import { VehiclePaperUploadSheet } from "@/components/vehicles/VehiclePaperUploadSheet";
 import { VehicleDocumentThumbnail } from "@/components/vehicles/VehicleDocumentThumbnail";
+import { VehicleDetailSkeleton } from "@/components/vehicles/VehicleDetailSkeleton";
 import { vehicleService } from "@/services/vehicleService";
 import {
   dedupeRequest,
@@ -174,10 +175,10 @@ function computeValidityStats(dateStr: string | null, cycleDays: number) {
       centerText: "—",
       subLabel: "Add date",
       pct: 0,
-      strokeColor: "#CBD5E1",
-      trackColor: "#F1F5F9",
-      textClass: "text-slate-400",
-      cardClass: "border-slate-200/80 hover:border-[#F7E5E9]",
+      strokeColor: "#DFBAC4",
+      trackColor: "#FCEEF1",
+      textClass: "text-[#8F5A66]",
+      cardClass: "border-[#F0D5DC] hover:border-[#E5BCC8]",
     };
   }
 
@@ -188,10 +189,10 @@ function computeValidityStats(dateStr: string | null, cycleDays: number) {
       centerText: "—",
       subLabel: "Invalid",
       pct: 0,
-      strokeColor: "#CBD5E1",
-      trackColor: "#F1F5F9",
-      textClass: "text-slate-400",
-      cardClass: "border-slate-200/80",
+      strokeColor: "#DFBAC4",
+      trackColor: "#FCEEF1",
+      textClass: "text-[#8F5A66]",
+      cardClass: "border-[#F0D5DC]",
     };
   }
 
@@ -602,7 +603,7 @@ export default function VehicleDetailPage() {
 
   useEffect(() => {
     const tabParam = searchParams.get("tab");
-    if (tabParam === "specs" || tabParam === "documents") {
+    if (tabParam === "specs" || tabParam === "documents" || tabParam === "history") {
       setActiveTab(tabParam);
     }
   }, [searchParams]);
@@ -621,6 +622,8 @@ export default function VehicleDetailPage() {
       if (e.key !== "Escape") return;
       if (deleteDocsTarget && !isDeletingDoc) {
         setDeleteDocsTarget(null);
+      } else if (docTypeMismatch) {
+        setDocTypeMismatch(null);
       } else if (viewerScope) {
         setViewerScope(null);
       } else if (manageDocType) {
@@ -641,7 +644,7 @@ export default function VehicleDetailPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [deleteDocsTarget, isDeletingDoc, viewerScope, manageDocType, uploadSheetConfig, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
+  }, [deleteDocsTarget, isDeletingDoc, docTypeMismatch, viewerScope, manageDocType, uploadSheetConfig, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
 
   // Close More popover is handled by StatusMenuPortal (outside-click, Escape, resize)
 
@@ -905,86 +908,7 @@ export default function VehicleDetailPage() {
   };
 
   if (isLoading) {
-    return (
-      <DashboardLayout hideHeader isPopup>
-        <div className="relative w-full max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-6 lg:pt-8 pb-10 space-y-3.5 sm:space-y-5 animate-pulse">
-          {/* Top Bar Skeleton */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="lg:hidden w-10 h-10 rounded-[14px] bg-[#F7E5E9]/80" />
-              <div className="h-6 w-28 sm:w-36 rounded-lg bg-[#F2CBD5]/60" />
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-[14px] bg-[#F2CBD5]/60" />
-              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-[#F7E5E9]" />
-              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-[#F7E5E9]" />
-              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-[#F7E5E9]" />
-              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-[#F7E5E9]" />
-            </div>
-          </div>
-
-          {/* Showroom Hero Card Skeleton */}
-          <div className="bg-white rounded-[24px] border border-[#F7E5E9] overflow-hidden p-0 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-0 sm:gap-5">
-            <div className="w-full sm:w-44 h-52 sm:h-28 rounded-none sm:rounded-[20px] bg-gradient-to-b from-[#FDF6F7] to-[#F7DCE2]/75 shrink-0" />
-            <div className="px-4 pt-4 pb-4 sm:p-0 flex-1 flex flex-col items-center sm:items-start gap-2.5">
-              <div className="h-6 w-44 sm:w-60 rounded-lg bg-[#F7E5E9]" />
-              <div className="h-7 w-36 rounded-md bg-[#FCEEF1]" />
-              <div className="w-full sm:w-56 pt-2.5 mt-1 border-t border-[#FCEEF1] sm:border-0 sm:pt-0 sm:mt-0 flex items-center justify-center sm:justify-start gap-4">
-                <div className="h-3.5 w-14 rounded bg-[#FCEEF1]" />
-                <div className="h-3.5 w-12 rounded bg-[#FCEEF1]" />
-                <div className="h-3.5 w-12 rounded bg-[#FCEEF1]" />
-              </div>
-            </div>
-          </div>
-
-          {/* 3 Validity Progress Rings Skeleton */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="bg-white rounded-[16px] sm:rounded-[18px] border border-[#F7E5E9] p-3 flex flex-col sm:flex-row items-center gap-2"
-              >
-                <div className="w-11 h-11 rounded-full bg-[#FCEEF1] shrink-0" />
-                <div className="w-full flex flex-col items-center sm:items-start gap-1.5">
-                  <div className="h-3 w-12 rounded bg-[#F7E5E9]" />
-                  <div className="h-2.5 w-16 rounded bg-[#FCEEF1]" />
-                  <div className="h-2 w-10 rounded bg-slate-100" />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Unified 2-Tab Vehicle Papers Card Skeleton */}
-          <div className="bg-white rounded-[24px] border border-[#F7E5E9] overflow-hidden">
-            <div className="px-4 sm:px-6 pt-3.5 pb-3 border-b border-[#FCEEF1] flex items-center gap-2">
-              <div className="h-7 w-32 rounded-full bg-[#FCEEF1]" />
-              <div className="h-7 w-24 rounded-full bg-slate-100" />
-            </div>
-            <div className="p-3.5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="rounded-[20px] border border-[#F7E5E9] bg-[#FDF6F7]/50 p-3.5 space-y-3"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-11 h-11 rounded-[14px] bg-[#FCEEF1] shrink-0" />
-                    <div className="flex-1 space-y-1.5 pt-0.5">
-                      <div className="h-3.5 w-36 rounded bg-[#F7E5E9]" />
-                      <div className="h-3 w-24 rounded bg-[#FCEEF1]" />
-                    </div>
-                  </div>
-                  <div className="pt-2.5 border-t border-[#FCEEF1] flex items-center gap-1.5">
-                    <div className="h-8.5 flex-1 rounded-full bg-[#FCEEF1]" />
-                    <div className="w-8.5 h-8.5 rounded-full bg-[#FDF6F7] border border-[#F7E5E9]" />
-                    <div className="w-8.5 h-8.5 rounded-full bg-[#FDF6F7] border border-[#F7E5E9]" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
+    return <VehicleDetailSkeleton />;
   }
 
   if (errorMsg || !vehicle) {
@@ -1120,13 +1044,13 @@ export default function VehicleDetailPage() {
                   "hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
                   vehicle.ownership_type === "family_shared"
                     ? "bg-[#FCEEF1] text-[#881337] border-[#F7E5E9]"
-                    : "bg-white/80 text-slate-600 border-slate-200/80"
+                    : "bg-white/85 text-[#6B0F2B] border-[#F0D5DC]"
                 )}
               >
                 {vehicle.ownership_type === "family_shared" ? (
                   <Users className="w-3 h-3 text-[#881337]" />
                 ) : (
-                  <Lock className="w-3 h-3 text-slate-400" />
+                  <Lock className="w-3 h-3 text-[#8F5A66]" />
                 )}
                 <span>
                   {vehicle.ownership_type === "family_shared" ? "Shared Group" : "Private"}
@@ -2252,52 +2176,70 @@ export default function VehicleDetailPage() {
       {/* Document Type Mismatch Confirmation Modal */}
       {docTypeMismatch && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#4A0D1D]/45 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs"
           onClick={() => setDocTypeMismatch(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white rounded-[24px] border border-[#F7E5E9] shadow-2xl p-5 space-y-4"
+            className="w-full sm:max-w-sm bg-white rounded-t-[26px] sm:rounded-[24px] border border-[#F7E5E9] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
           >
-            <div className="space-y-1">
-              <h3 className="text-base font-black text-[#4A0D1D]">
+            {/* Mobile drag handle */}
+            <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-[#FDF6F7]">
+              <span className="w-10 h-1 rounded-full bg-[#4A0D1D]/15" />
+            </div>
+            <div className="px-4 py-3 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
+              <h3 className="text-sm font-black text-[#4A0D1D] truncate">
                 Different Document Detected
               </h3>
-              <p className="text-xs text-[#8F5A66]">
+              <button
+                type="button"
+                onClick={() => setDocTypeMismatch(null)}
+                aria-label="Close popup"
+                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#4A0D1D] border border-white shadow-2xs flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-all"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 space-y-4">
+              <p className="text-xs text-[#8F5A66] leading-relaxed">
                 You opened{" "}
-                <strong>{VEHICLE_DOC_META[docTypeMismatch.selectedType].shortLabel}</strong>, but AI
-                detected this file as{" "}
+                <strong className="text-[#4A0D1D]">
+                  {VEHICLE_DOC_META[docTypeMismatch.selectedType].shortLabel}
+                </strong>
+                , but AI detected this file as{" "}
                 <strong className="text-[#881337]">
                   {VEHICLE_DOC_META[docTypeMismatch.detectedType].label}
                 </strong>
                 . Where should we save it?
               </p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const m = docTypeMismatch;
-                  setDocTypeMismatch(null);
-                  const synced = buildReuploadSyncPayload(vehicle, m.detectedType, m.extracted);
-                  performDocUpload(m.files, m.detectedType, m.mode, synced);
-                }}
-                className="w-full h-10 rounded-xl btn-gradient-maroon text-white text-xs font-extrabold cursor-pointer"
-              >
-                Save as {VEHICLE_DOC_META[docTypeMismatch.detectedType].shortLabel} (Recommended)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const m = docTypeMismatch;
-                  setDocTypeMismatch(null);
-                  const synced = buildReuploadSyncPayload(vehicle, m.selectedType, m.extracted);
-                  performDocUpload(m.files, m.selectedType, m.mode, synced);
-                }}
-                className="w-full h-9 rounded-xl bg-[#FCEEF1] text-[#6B0F2B] text-xs font-bold cursor-pointer"
-              >
-                Save in {VEHICLE_DOC_META[docTypeMismatch.selectedType].shortLabel} anyway
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const m = docTypeMismatch;
+                    setDocTypeMismatch(null);
+                    const synced = buildReuploadSyncPayload(vehicle, m.detectedType, m.extracted);
+                    performDocUpload(m.files, m.detectedType, m.mode, synced);
+                  }}
+                  className="w-full h-10 rounded-full btn-gradient-maroon text-white text-xs font-extrabold cursor-pointer shadow-xs active:scale-[0.99]"
+                >
+                  Save as {VEHICLE_DOC_META[docTypeMismatch.detectedType].shortLabel} (Recommended)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const m = docTypeMismatch;
+                    setDocTypeMismatch(null);
+                    const synced = buildReuploadSyncPayload(vehicle, m.selectedType, m.extracted);
+                    performDocUpload(m.files, m.selectedType, m.mode, synced);
+                  }}
+                  className="w-full h-9 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#ECCBD4] text-[#6B0F2B] text-xs font-bold cursor-pointer transition-colors"
+                >
+                  Save in {VEHICLE_DOC_META[docTypeMismatch.selectedType].shortLabel} anyway
+                </button>
+              </div>
             </div>
           </div>
         </div>

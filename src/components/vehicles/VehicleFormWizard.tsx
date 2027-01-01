@@ -28,6 +28,7 @@ import {
   Trash2,
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
 import { VehiclePhotoPickerModal } from "@/components/vehicles/VehiclePhotoPickerModal";
@@ -395,6 +396,7 @@ export function VehicleFormWizard() {
   // Existing saved documents when editing a vehicle
   const [existingDocs, setExistingDocs] = useState<VehicleDocumentItem[]>([]);
   const [deletingExistingDocId, setDeletingExistingDocId] = useState<number | null>(null);
+  const [deleteExistingDocTarget, setDeleteExistingDocTarget] = useState<VehicleDocumentItem | null>(null);
 
   // Duplicate Vehicle Guard (matches EMI / Documents standard)
   const [allowDuplicateAnyway, setAllowDuplicateAnyway] = useState(false);
@@ -1131,18 +1133,18 @@ export function VehicleFormWizard() {
           await vehicleService.uploadVehiclePhoto(editId, customPhotoFile);
         }
         if (stagedDocs.length > 0) {
-          const compressedDocs = await Promise.all(
-            stagedDocs.map((doc) => compressDocumentFile(doc.file))
-          );
           // Upload sequentially to preserve exact file order & version_number without race conditions
+          // (vehicleService.uploadDocument already optimizes/compresses each file)
           for (let idx = 0; idx < stagedDocs.length; idx++) {
             const doc = stagedDocs[idx];
             await vehicleService.uploadDocument(editId, {
               doc_type: doc.docType,
-              file: compressedDocs[idx],
+              file: doc.file,
             });
           }
         }
+        // Refresh detail cache so returning to `/vehicles/${editId}` shows fresh files & photo instantly
+        await vehicleService.getVehicle(editId).catch(() => {});
         setSuccessCelebration({
           vehicleName:
             nickname.trim() ||
@@ -1265,7 +1267,7 @@ export function VehicleFormWizard() {
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          if (!isEditMode && e.dataTransfer.files?.length) {
+          if (e.dataTransfer.files?.length) {
             handleAiScanFiles(e.dataTransfer.files);
           }
         }}
@@ -1736,7 +1738,7 @@ export function VehicleFormWizard() {
                             "group relative flex items-center w-full max-w-[360px] h-13 rounded-[10px] border-2 overflow-hidden shadow-[0_6px_20px_-8px_rgba(74,13,29,0.22)] transition-all focus-within:ring-4",
                             isCommercial
                               ? "bg-[#FACC15] border-[#CA8A04] focus-within:ring-amber-400/30"
-                              : "bg-white border-slate-300 focus-within:border-[#881337] focus-within:ring-[#881337]/15",
+                              : "bg-white border-[#E5BCC8] focus-within:border-[#881337] focus-within:ring-[#881337]/15",
                             isBusyMedia && "opacity-60"
                           )}
                         >
@@ -1767,7 +1769,7 @@ export function VehicleFormWizard() {
                               "flex-1 h-full bg-transparent border-0 px-3 sm:px-4 text-center font-mono text-[19px] sm:text-[21px] font-black uppercase tracking-[0.14em] focus:outline-none select-text disabled:cursor-not-allowed",
                               isCommercial
                                 ? "text-[#1C1917] placeholder:text-[#1C1917]/35"
-                                : "text-slate-900 placeholder:text-slate-300"
+                                : "text-[#4A0D1D] placeholder:text-[#8F5A66]/40"
                             )}
                           />
 
@@ -1783,7 +1785,7 @@ export function VehicleFormWizard() {
                                 "w-7 h-7 mr-2 rounded-full flex items-center justify-center cursor-pointer transition-colors shrink-0",
                                 isCommercial
                                   ? "text-[#1C1917]/60 hover:bg-amber-300/70 hover:text-[#1C1917]"
-                                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                  : "text-[#8F5A66] hover:bg-[#FCEEF1] hover:text-[#4A0D1D]"
                               )}
                             >
                               <X className="w-3.5 h-3.5" />
@@ -1896,18 +1898,9 @@ export function VehicleFormWizard() {
                               <button
                                 type="button"
                                 disabled={isDeletingThis || isBusyMedia || !editId}
-                                onClick={async () => {
+                                onClick={() => {
                                   if (!editId) return;
-                                  setDeletingExistingDocId(doc.id);
-                                  try {
-                                    await vehicleService.deleteDocument(editId, doc.id);
-                                    setExistingDocs((prev) => prev.filter((item) => item.id !== doc.id));
-                                    showToast("Document removed");
-                                  } catch {
-                                    showToast("Could not remove document");
-                                  } finally {
-                                    setDeletingExistingDocId(null);
-                                  }
+                                  setDeleteExistingDocTarget(doc);
                                 }}
                                 className="w-8 h-8 rounded-full hover:bg-rose-50 text-[#8F5A66] hover:text-rose-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                 aria-label="Delete saved document"
@@ -3074,12 +3067,58 @@ export function VehicleFormWizard() {
         }}
       />
 
+      <DeleteConfirmationModal
+        isOpen={Boolean(deleteExistingDocTarget)}
+        onClose={() => {
+          if (deletingExistingDocId === null) setDeleteExistingDocTarget(null);
+        }}
+        onConfirm={async () => {
+          if (!editId || !deleteExistingDocTarget) return;
+          const target = deleteExistingDocTarget;
+          setDeletingExistingDocId(target.id);
+          try {
+            await vehicleService.deleteDocument(editId, target.id);
+            setExistingDocs((prev) => prev.filter((item) => item.id !== target.id));
+            setDeleteExistingDocTarget(null);
+            showToast("Document removed");
+          } catch {
+            showToast("Could not remove document");
+          } finally {
+            setDeletingExistingDocId(null);
+          }
+        }}
+        theme="maroon"
+        title="Delete Saved Document?"
+        description={
+          deleteExistingDocTarget ? (
+            <>
+              Deleting{" "}
+              <strong className="text-[#4A0D1D] font-bold">
+                {deleteExistingDocTarget.title ||
+                  deleteExistingDocTarget.original_filename ||
+                  VEHICLE_DOC_META[deleteExistingDocTarget.doc_type]?.label ||
+                  deleteExistingDocTarget.doc_type.toUpperCase()}
+              </strong>{" "}
+              permanently removes this encrypted file from your vehicle vault.
+            </>
+          ) : null
+        }
+        confirmLabel="Yes, Delete Document"
+        isDeleting={deletingExistingDocId !== null}
+      />
+
       {successCelebration && (
         <VehicleSuccessOverlay
           vehicleName={successCelebration.vehicleName}
           plateNumber={successCelebration.plateNumber}
           isEdit={successCelebration.isEdit}
-          onComplete={() => router.replace("/vehicles")}
+          onComplete={() =>
+            router.replace(
+              successCelebration.isEdit && editId
+                ? `/vehicles/${editId}`
+                : "/vehicles"
+            )
+          }
         />
       )}
     </DashboardLayout>

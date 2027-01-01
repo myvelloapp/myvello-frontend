@@ -591,8 +591,8 @@ export function GarageSwipeSection({
                 currency={currency}
                 isMenuOpen={false}
                 onOpen={(v) => router.push(`/vehicles/${v.id}`)}
-                onOpenDocs={(v) => router.push(`/vehicles/${v.id}?tab=documents`)}
                 onToggleMenu={() => router.push(`/vehicles/${vehicle.id}`)}
+                onCloseMenu={() => {}}
                 onEdit={(v) => router.push(`/vehicles/new?edit=${v.id}`)}
                 onArchive={() => router.push(`/vehicles/${vehicle.id}`)}
                 onDelete={() => router.push(`/vehicles/${vehicle.id}`)}

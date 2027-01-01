@@ -17,7 +17,6 @@ import {
   SlidersHorizontal,
   MoreHorizontal,
   Archive,
-  RotateCcw,
   RefreshCw,
 } from "@/components/icons/SolarIcons";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
@@ -96,8 +95,6 @@ export default function VehiclesPage() {
     vehicle: Vehicle;
     action: VehicleShareModalAction;
   } | null>(null);
-  const [copyingLinkVehicleId, setCopyingLinkVehicleId] = useState<number | null>(null);
-  const [copiedLinkVehicleId, setCopiedLinkVehicleId] = useState<number | null>(null);
   const [inspectTarget, setInspectTarget] = useState<Vehicle | null>(null);
   const [loadingInspectVehicleId, setLoadingInspectVehicleId] = useState<number | null>(null);
 
@@ -186,13 +183,7 @@ export default function VehiclesPage() {
     };
   }, [loadVehicles]);
 
-  // Close vehicle action menus on outside click (StatusMenuPortal manages its own)
-  useEffect(() => {
-    if (activeMenuVehicleId === null) return;
-    const handleClick = () => setActiveMenuVehicleId(null);
-    document.addEventListener("click", handleClick);
-    return () => document.removeEventListener("click", handleClick);
-  }, [activeMenuVehicleId]);
+  // StatusMenuPortal handles outside-click & Escape closing automatically for card action menus
 
   const tabVehicles = useMemo(() => {
     return vehicles.filter((v) =>
@@ -353,32 +344,6 @@ export default function VehiclesPage() {
       showToast("Failed to delete vehicle");
     } finally {
       setIsDeleting(false);
-    }
-  };
-
-  const handleCopyVehicleLink = async (v: Vehicle) => {
-    if (copyingLinkVehicleId === v.id) return;
-    setCopyingLinkVehicleId(v.id);
-    try {
-      const data = await vehicleService.createShareLink(v.id, {
-        expires_in_minutes: 1440,
-      });
-      await navigator.clipboard?.writeText(data.share_url);
-      setCopiedLinkVehicleId(v.id);
-      const expLabel = new Date(data.expires_at).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      showToast(`Secure link copied (expires ${expLabel})`);
-      setTimeout(() => {
-        setCopiedLinkVehicleId((prev) => (prev === v.id ? null : prev));
-      }, 2500);
-    } catch {
-      showToast("Failed to copy share link");
-    } finally {
-      setCopyingLinkVehicleId(null);
     }
   };
 
@@ -799,10 +764,10 @@ export default function VehiclesPage() {
                           currency={currency}
                           isMenuOpen={activeMenuVehicleId === vehicle.id}
                           onOpen={(v) => router.push(`/vehicles/${v.id}`)}
-                          onOpenDocs={(v) => router.push(`/vehicles/${v.id}?tab=documents`)}
                           onToggleMenu={(id) =>
                             setActiveMenuVehicleId((prev) => (prev === id ? null : id))
                           }
+                          onCloseMenu={() => setActiveMenuVehicleId(null)}
                           onEdit={(v) => {
                             setActiveMenuVehicleId(null);
                             router.push(`/vehicles/new?edit=${v.id}`);
@@ -826,15 +791,9 @@ export default function VehiclesPage() {
                               setLoadingInspectVehicleId(null);
                             }
                           }}
-                          isCopyingLink={copyingLinkVehicleId === vehicle.id}
-                          isLinkCopied={copiedLinkVehicleId === vehicle.id}
                           onShareAction={(v, action) => {
                             setActiveMenuVehicleId(null);
-                            if (action === "copy_link") {
-                              handleCopyVehicleLink(v);
-                            } else {
-                              setShareTarget({ vehicle: v, action });
-                            }
+                            setShareTarget({ vehicle: v, action });
                           }}
                         />
                         </div>
@@ -880,12 +839,16 @@ export default function VehiclesPage() {
             className="w-full max-w-md bg-[#FDF6F7] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-[#F7E5E9] shadow-2xl p-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] space-y-3 animate-sheet-up max-h-[88dvh] overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-2 pt-1">
+            {/* Mobile top drag handle */}
+            <div className="sm:hidden flex justify-center pt-0.5">
+              <span className="w-10 h-1 rounded-full bg-[#4A0D1D]/15" />
+            </div>
+            <div className="flex items-center justify-between px-2">
               <h3 className="text-sm font-black text-[#4A0D1D]">Vehicle Renewal Calendar</h3>
               <button
                 type="button"
                 onClick={() => setIsMobileCalendarOpen(false)}
-                className="w-8 h-8 rounded-full bg-white border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#4A0D1D] border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 transition-all"
                 aria-label="Close calendar"
               >
                 <X className="w-4 h-4" />
@@ -910,6 +873,7 @@ export default function VehiclesPage() {
         vehicle={shareTarget?.vehicle ?? null}
         action={shareTarget?.action ?? "download"}
         onClose={() => setShareTarget(null)}
+        onCompleted={() => loadVehicles(true)}
       />
 
       {/* Maroon Delete Confirmation Modal (Unified MyVello Standard) */}

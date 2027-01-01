@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import {
   Car as LucideCar,
   Bike as LucideBike,
@@ -15,11 +15,10 @@ import {
   Eye,
   Edit2,
   Download,
-  Link2,
   Share2,
-  Check,
   Loader2,
 } from "@/components/icons/SolarIcons";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
 import { VehicleDaysRing } from "@/components/vehicles/VehicleDaysRing";
 import {
@@ -35,16 +34,14 @@ interface VehicleCardProps {
   currency?: string;
   isMenuOpen: boolean;
   onOpen: (v: Vehicle) => void;
-  onOpenDocs?: (v: Vehicle) => void;
   onToggleMenu: (id: number) => void;
+  onCloseMenu: () => void;
   onEdit: (v: Vehicle) => void;
   onArchive: (v: Vehicle) => void;
   onDelete: (v: Vehicle) => void;
-  onShareAction?: (v: Vehicle, action: "download" | "share" | "copy_link") => void;
+  onShareAction?: (v: Vehicle, action: "download" | "share") => void;
   onInspect?: (v: Vehicle) => void;
   isInspectLoading?: boolean;
-  isCopyingLink?: boolean;
-  isLinkCopied?: boolean;
 }
 
 function VehicleClassIcon({ vehicleClass, className }: { vehicleClass: Vehicle["vehicle_class"]; className?: string }) {
@@ -63,10 +60,10 @@ function getValidityItem(
       shortLabel,
       statusText: "Missing",
       pct: 0,
-      barClass: "bg-slate-200",
-      dotClass: "bg-slate-300",
-      textClass: "text-slate-400",
-      pillBg: "bg-slate-50/90 border-slate-200/70",
+      barClass: "bg-[#F0D5DC]",
+      dotClass: "bg-[#DFBAC4]",
+      textClass: "text-[#8F5A66]",
+      pillBg: "bg-[#FDF6F7]/90 border-[#F0D5DC]/80",
     };
   }
 
@@ -76,10 +73,10 @@ function getValidityItem(
       shortLabel,
       statusText: "Invalid",
       pct: 0,
-      barClass: "bg-slate-200",
-      dotClass: "bg-slate-300",
-      textClass: "text-slate-400",
-      pillBg: "bg-slate-50/90 border-slate-200/70",
+      barClass: "bg-[#F0D5DC]",
+      dotClass: "bg-[#DFBAC4]",
+      textClass: "text-[#8F5A66]",
+      pillBg: "bg-[#FDF6F7]/90 border-[#F0D5DC]/80",
     };
   }
 
@@ -135,17 +132,16 @@ export function VehicleCard({
   vehicle,
   isMenuOpen,
   onOpen,
-  onOpenDocs,
   onToggleMenu,
+  onCloseMenu,
   onEdit,
   onArchive,
   onDelete,
   onShareAction,
   onInspect,
   isInspectLoading = false,
-  isCopyingLink = false,
-  isLinkCopied = false,
 }: VehicleCardProps) {
+  const menuAnchorRef = useRef<HTMLDivElement>(null);
   const classMeta = VEHICLE_CLASS_META[vehicle.vehicle_class];
   const displayTitle = getVehicleDisplayTitle(vehicle);
   const thumbGradient = buildVehicleThumbnailGradient(
@@ -206,7 +202,7 @@ export function VehicleCard({
             className="sm:h-7 sm:text-[11px]"
           />
 
-          <div className="relative shrink-0">
+          <div ref={menuAnchorRef} className="relative shrink-0">
             <button
               type="button"
               onClick={(e) => {
@@ -214,60 +210,75 @@ export function VehicleCard({
                 onToggleMenu(vehicle.id);
               }}
               aria-label="Vehicle actions"
+              aria-expanded={isMenuOpen}
               className="tap-target w-8.5 h-8.5 sm:w-7 sm:h-7 rounded-full bg-white/90 hover:bg-white text-[#8F5A66] hover:text-[#4A0D1D] flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
             >
               <MoreHorizontal className="w-3.5 h-3.5" />
             </button>
 
-            {isMenuOpen && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 top-full mt-1.5 w-44 bg-white rounded-2xl shadow-xl border border-[#F7E5E9] p-1.5 z-40 origin-top-right animate-in fade-in zoom-in-95 duration-150"
+            <StatusMenuPortal
+              isOpen={isMenuOpen}
+              onClose={onCloseMenu}
+              anchorRef={menuAnchorRef}
+              theme="maroon"
+              widthClass="w-48"
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCloseMenu();
+                  onOpen(vehicle);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#4A0D1D] hover:bg-[#FCEEF1] cursor-pointer text-left transition-colors"
               >
-                <button
-                  type="button"
-                  onClick={() => onOpen(vehicle)}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#4A0D1D] hover:bg-[#FCEEF1] cursor-pointer text-left"
-                >
-                  <Eye className="w-3.5 h-3.5 text-[#881337]" />
-                  <span>Open Garage Card</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onEdit(vehicle)}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer text-left"
-                >
-                  <Edit2 className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Edit Details</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onArchive(vehicle)}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer text-left"
-                >
-                  {vehicle.status === "archived" ? (
-                    <>
-                      <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Restore Vehicle</span>
-                    </>
-                  ) : (
-                    <>
-                      <Archive className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Archive Vehicle</span>
-                    </>
-                  )}
-                </button>
-                <div className="my-1 border-t border-slate-100" />
-                <button
-                  type="button"
-                  onClick={() => onDelete(vehicle)}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer text-left"
-                >
-                  <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                  <span>Delete</span>
-                </button>
-              </div>
-            )}
+                <Eye className="w-3.5 h-3.5 text-[#881337]" />
+                <span>Open Garage Card</span>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(vehicle);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#6B0F2B] hover:bg-[#FCEEF1] cursor-pointer text-left transition-colors"
+              >
+                <Edit2 className="w-3.5 h-3.5 text-[#881337]" />
+                <span>Edit Details</span>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onArchive(vehicle);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#6B0F2B] hover:bg-[#FCEEF1] cursor-pointer text-left transition-colors"
+              >
+                {vehicle.status === "archived" ? (
+                  <>
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Restore Vehicle</span>
+                  </>
+                ) : (
+                  <>
+                    <Archive className="w-3.5 h-3.5 text-[#881337]" />
+                    <span>Archive Vehicle</span>
+                  </>
+                )}
+              </button>
+              <div className="my-1 border-t border-[#F7E5E9]" />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(vehicle);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer text-left transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                <span>Delete</span>
+              </button>
+            </StatusMenuPortal>
           </div>
         </div>
 

@@ -115,6 +115,9 @@ export const vehicleService = {
 
   async updateVehicle(id: number, payload: Record<string, unknown>): Promise<Vehicle> {
     const response = await apiClient.put<ApiResponse<Vehicle>>(`/vehicles/${id}`, payload);
+    if (response.data.data) {
+      setQuickCache(`vehicle_detail:${id}`, response.data.data);
+    }
     emitQuickSync(["vehicles"], { broadcast: true });
     return response.data.data;
   },

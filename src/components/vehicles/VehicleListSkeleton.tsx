@@ -14,9 +14,9 @@ export function VehicleListSkeleton({ count = 6 }: { count?: number }) {
           <div className="px-2.5 sm:px-3.5 pt-2.5 sm:pt-3 pb-2 bg-[#FCEEF1]/60 border-b border-[#F7E5E9]/70 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="h-6 w-24 sm:w-28 rounded-[7px] bg-white/90" />
-              <div className="w-6.5 h-6.5 rounded-full bg-white/80" />
+              <div className="w-7 h-7 rounded-full bg-white/80" />
             </div>
-            <div className="h-18 sm:h-24 w-full rounded-xl bg-white/50" />
+            <div className="h-18 sm:h-24 w-full rounded-xl bg-white/55" />
           </div>
 
           {/* Title + RC ring */}
@@ -24,26 +24,30 @@ export function VehicleListSkeleton({ count = 6 }: { count?: number }) {
             <div className="flex items-center justify-between gap-2">
               <div className="flex-1 space-y-1.5 min-w-0">
                 <div className="h-3.5 w-3/4 rounded bg-[#F7E5E9]" />
-                <div className="h-2.5 w-1/2 rounded bg-slate-100" />
+                <div className="h-2.5 w-1/2 rounded bg-[#FCEEF1]" />
               </div>
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#FCEEF1] shrink-0" />
             </div>
 
-            {/* 3 validity progress pills */}
-            <div className="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-[#FCEEF1]">
-              <div className="h-10 rounded-[10px] bg-slate-50 border border-slate-100" />
-              <div className="h-10 rounded-[10px] bg-slate-50 border border-slate-100" />
-              <div className="h-10 rounded-[10px] bg-slate-50 border border-slate-100" />
+            {/* Mobile: 3 stacked compact rows (1:1 match with VehicleCard) */}
+            <div className="flex flex-col gap-1.5 sm:hidden pt-0.5">
+              <div className="h-6 rounded-lg bg-[#FDF6F7] border border-[#F7E5E9]" />
+              <div className="h-6 rounded-lg bg-[#FDF6F7] border border-[#F7E5E9]" />
+              <div className="h-6 rounded-lg bg-[#FDF6F7] border border-[#F7E5E9]" />
             </div>
 
-            {/* Footer docs pill + quick actions */}
-            <div className="pt-1.5 border-t border-[#FCEEF1] flex items-center justify-between gap-2">
-              <div className="h-5 w-16 rounded-full bg-[#FCEEF1]/90" />
-              <div className="flex items-center gap-1">
-                <div className="w-7 h-7 rounded-full bg-[#FCEEF1]/80" />
-                <div className="w-7 h-7 rounded-full bg-[#FCEEF1]/80" />
-                <div className="w-7 h-7 rounded-full bg-[#FCEEF1]/80" />
-              </div>
+            {/* Desktop / Tablet: 3-column validity pills */}
+            <div className="hidden sm:grid sm:grid-cols-3 gap-1.5 pt-1.5 border-t border-[#FCEEF1]">
+              <div className="h-10 rounded-[10px] bg-[#FDF6F7] border border-[#F7E5E9]" />
+              <div className="h-10 rounded-[10px] bg-[#FDF6F7] border border-[#F7E5E9]" />
+              <div className="h-10 rounded-[10px] bg-[#FDF6F7] border border-[#F7E5E9]" />
+            </div>
+
+            {/* Footer Quick Actions (Download, Share, MVD — matches VehicleCard) */}
+            <div className="flex items-center sm:justify-end gap-1.5">
+              <div className="w-9 h-9 sm:w-7.5 sm:h-7.5 rounded-full bg-[#FCEEF1] shrink-0" />
+              <div className="w-9 h-9 sm:w-7.5 sm:h-7.5 rounded-full bg-[#FCEEF1] shrink-0" />
+              <div className="flex-1 sm:flex-none h-9 sm:w-7.5 sm:h-7.5 rounded-full bg-[#881337]/20" />
             </div>
           </div>
         </div>
