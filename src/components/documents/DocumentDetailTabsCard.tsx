@@ -481,15 +481,6 @@ export function DocumentDetailTabsCard({
                   >
                     <Download className="w-3.5 h-3.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={onShare}
-                    title="Share"
-                    aria-label="Share"
-                    className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                  </button>
                   {doc.can_edit && (
                     <button
                       type="button"
