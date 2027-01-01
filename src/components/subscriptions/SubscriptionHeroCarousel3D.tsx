@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { ClockCircleIcon } from "@solar-icons/react/linear";
-import { Check, Plus, Calendar, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
+import { Check, Plus, ChevronLeft, ChevronRight } from "@/components/icons/SolarIcons";
 import { NavSubscriptionsIcon } from "@/components/icons/NavIcons";
 import type { Subscription } from "@/types/subscription";
 import { formatCurrency } from "@/lib/formatters";
@@ -61,9 +61,11 @@ export function SubscriptionHeroCarousel3D({
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     if (reducedMotion) {
-      setHasFannedOut(true);
-      setIsIntroComplete(true);
-      return;
+      const doneTimer = setTimeout(() => {
+        setHasFannedOut(true);
+        setIsIntroComplete(true);
+      }, 0);
+      return () => clearTimeout(doneTimer);
     }
 
     const fanTimer = setTimeout(() => setHasFannedOut(true), 45);

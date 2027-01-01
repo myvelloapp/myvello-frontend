@@ -14,8 +14,8 @@ function useCountUpOnMount(target: number, enabled: boolean, duration = 650): nu
   useEffect(() => {
     if (!enabled) return;
     if (hasPlayedRef.current) {
-      setDisplayValue(target);
-      return;
+      const raf = requestAnimationFrame(() => setDisplayValue(target));
+      return () => cancelAnimationFrame(raf);
     }
 
     const reducedMotion =
@@ -23,8 +23,8 @@ function useCountUpOnMount(target: number, enabled: boolean, duration = 650): nu
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion || target === 0) {
       hasPlayedRef.current = true;
-      setDisplayValue(target);
-      return;
+      const raf = requestAnimationFrame(() => setDisplayValue(target));
+      return () => cancelAnimationFrame(raf);
     }
 
     let rafId = 0;

@@ -176,17 +176,22 @@ export function MiniSubscriptionCalendar({
 
   useEffect(() => {
     if (!isWorkspaceReady) return;
-    if (prevWorkspaceIdRef.current !== activeWorkspace.id) {
+    const workspaceChanged = prevWorkspaceIdRef.current !== activeWorkspace.id;
+    if (workspaceChanged) {
       prevWorkspaceIdRef.current = activeWorkspace.id;
-      const now = new Date();
-      const cached = subCalendarCache.get(cacheKey);
-      setDaysMap(cached || {});
-      setIsLoading(!cached);
-      setSelectedDay(
-        year === now.getFullYear() && month === now.getMonth() + 1 ? now.getDate() : null
-      );
     }
-    loadCalendar();
+    queueMicrotask(() => {
+      if (workspaceChanged) {
+        const now = new Date();
+        const cached = subCalendarCache.get(cacheKey);
+        setDaysMap(cached || {});
+        setIsLoading(!cached);
+        setSelectedDay(
+          year === now.getFullYear() && month === now.getMonth() + 1 ? now.getDate() : null
+        );
+      }
+      void loadCalendar();
+    });
   }, [isWorkspaceReady, activeWorkspace.id, year, month, cacheKey, loadCalendar]);
 
   useEffect(() => {

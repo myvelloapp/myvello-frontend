@@ -15,12 +15,12 @@ export default function SubscriptionsLoading() {
 
       {/* Subscriptions Management Sheet Skeleton */}
       <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
-        {/* Overlapping Action Orb Placeholders: Calendar (Left) | Discoveries & + Add (Right) */}
+        {/* Overlapping Action Orb Placeholders: Discoveries (Left) | Calendar & + Add (Right) */}
         <div className="lg:hidden absolute -top-7 left-0 right-0 z-30 px-4 flex items-center justify-between gap-2.5 pointer-events-none">
-          <div className="w-11 h-11 rounded-full bg-indigo-800/85 border border-white/30 shadow-md animate-pulse" />
+          <div className="w-11 h-11 rounded-full btn-liquid-glass-aurora opacity-80 animate-pulse" />
           <div className="flex items-center gap-2.5">
-            <div className="w-11 h-11 rounded-full bg-sky-700/85 border border-white/30 shadow-md animate-pulse" />
-            <div className="w-14 h-14 rounded-full bg-violet-700/90 border border-white/35 shadow-lg animate-pulse" />
+            <div className="w-11 h-11 rounded-full btn-liquid-glass-indigo opacity-80 animate-pulse" />
+            <div className="w-14 h-14 rounded-full btn-liquid-glass-violet opacity-85 animate-pulse" />
           </div>
         </div>
 

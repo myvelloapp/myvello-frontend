@@ -56,6 +56,10 @@ function areSubscriptionsEqual(a: Subscription, b: Subscription): boolean {
     a.start_date !== b.start_date ||
     a.next_payment_date !== b.next_payment_date ||
     a.payment_method !== b.payment_method ||
+    a.debit_bank_name !== b.debit_bank_name ||
+    a.debit_account_number !== b.debit_account_number ||
+    a.website_url !== b.website_url ||
+    a.notes !== b.notes ||
     a.auto_renewal !== b.auto_renewal ||
     a.status !== b.status ||
     a.ownership_type !== b.ownership_type ||
@@ -63,6 +67,8 @@ function areSubscriptionsEqual(a: Subscription, b: Subscription): boolean {
     a.reminder_enabled !== b.reminder_enabled ||
     a.reminder_time !== b.reminder_time ||
     a.effective_reminder_time !== b.effective_reminder_time ||
+    a.payment_summary?.total_paid !== b.payment_summary?.total_paid ||
+    a.payment_summary?.paid_count !== b.payment_summary?.paid_count ||
     JSON.stringify(a.reminder_days_before || []) !==
       JSON.stringify(b.reminder_days_before || [])
   ) {
@@ -206,7 +212,9 @@ function SubscriptionDetailContent() {
 
   useEffect(() => {
     if (isAuthLoading || !user) return;
-    loadSubscription();
+    queueMicrotask(() => {
+      void loadSubscription();
+    });
   }, [isAuthLoading, user, loadSubscription]);
 
   useEffect(() => {

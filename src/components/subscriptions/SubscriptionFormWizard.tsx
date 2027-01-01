@@ -63,7 +63,6 @@ import {
 import {
   buildSubscriptionDraftFromEvent,
   clearScannedSubscriptionDraft,
-  omniParser,
   readScannedSubscriptionDraft,
   type ScannedSubscriptionDraft,
 } from "@/lib/omniParser";
@@ -265,6 +264,10 @@ export function SubscriptionFormWizard({
 
     for (const sub of existingSubscriptions) {
       if (sub.billing_cycle !== billingCycle) continue;
+      if (sub.ownership_type !== ownershipType) continue;
+      if (ownershipType === "family_shared" && (sub.family_id ?? null) !== (familyId ?? null)) {
+        continue;
+      }
       const exM = norm(sub.merchant);
       const exN = norm(sub.name);
       const sameNameAndMerchant =
@@ -277,7 +280,7 @@ export function SubscriptionFormWizard({
       }
     }
     return null;
-  }, [isEditMode, existingSubscriptions, merchant, name, billingCycle, amount]);
+  }, [isEditMode, existingSubscriptions, merchant, name, billingCycle, amount, ownershipType, familyId]);
   const [scanError, setScanError] = useState<string | null>(null);
   const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
   const hasAppliedDraftRef = useRef(false);
@@ -426,7 +429,9 @@ export function SubscriptionFormWizard({
     const draft = readScannedSubscriptionDraft();
     if (draft) {
       hasAppliedDraftRef.current = true;
-      applyScannedDraft(draft);
+      queueMicrotask(() => {
+        applyScannedDraft(draft);
+      });
     }
   }, [applyScannedDraft, isEditMode]);
 
@@ -718,10 +723,6 @@ export function SubscriptionFormWizard({
       }
 
       if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("myvello:refresh_subscriptions"));
-        window.dispatchEvent(
-          new CustomEvent("myvello:refresh_subscription_calendar")
-        );
         window.dispatchEvent(new CustomEvent("myvello:live_data_update"));
         if (linkedDiscoveryId) {
           window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));

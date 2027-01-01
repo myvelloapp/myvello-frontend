@@ -14,14 +14,12 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Layers,
-  Layers as LucideLayers,
   AlertCircle,
   Clock,
   LayoutGrid,
   PauseCircle,
   PlayCircle,
   XCircle,
-  Repeat,
   Sparkles,
   CreditCard,
 } from "lucide-react";
@@ -40,7 +38,6 @@ import {
   Trash2,
   SlidersHorizontal,
   CheckCircle2,
-  ChevronDown,
   Eye,
   ArrowUpRight,
 } from "@/components/icons/SolarIcons";
@@ -479,10 +476,6 @@ export default function SubscriptionsPage() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
 
-  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-  const [openFilterSection, setOpenFilterSection] = useState<
-    "category" | "cycle" | "status" | null
-  >(null);
   const [isMobileCalendarOpen, setIsMobileCalendarOpen] = useState(false);
   const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
   const [isDropzoneOpen, setIsDropzoneOpen] = useState(false);
@@ -490,6 +483,7 @@ export default function SubscriptionsPage() {
   const [isDesktopFilterOpen, setIsDesktopFilterOpen] = useState(false);
   const [isTabMenuOpen, setIsTabMenuOpen] = useState(false);
   const [activeActionMenuId, setActiveActionMenuId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -534,22 +528,16 @@ export default function SubscriptionsPage() {
   const isWorkspaceTransitioning =
     loadedWorkspaceId !== null && loadedWorkspaceId !== activeWorkspace.id;
 
-  const closeMobileFilters = useCallback(() => {
-    setIsMobileFilterOpen(false);
-    setOpenFilterSection(null);
-  }, []);
-
   useEffect(() => {
-    if (!isMobileCalendarOpen && !isMobileFilterOpen) return;
+    if (!isMobileCalendarOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsMobileCalendarOpen(false);
-        closeMobileFilters();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMobileCalendarOpen, isMobileFilterOpen, closeMobileFilters]);
+  }, [isMobileCalendarOpen]);
 
   useEffect(() => {
     const handleClickOutside = () => setActiveActionMenuId(null);
@@ -666,7 +654,10 @@ export default function SubscriptionsPage() {
 
   useEffect(() => {
     if (!isWorkspaceReady) return;
-    loadSubscriptions();
+    const timer = queueMicrotask(() => {
+      void loadSubscriptions();
+    });
+    void timer;
   }, [isWorkspaceReady, loadSubscriptions]);
 
   useEffect(() => {
@@ -789,7 +780,7 @@ export default function SubscriptionsPage() {
         label: "All Categories",
         icon: (
           <div className="w-4 h-4 rounded-[5px] bg-violet-50 flex items-center justify-center text-violet-600 shrink-0">
-            <LucideLayers className="w-2.5 h-2.5" strokeWidth={2.2} />
+            <Layers className="w-2.5 h-2.5" strokeWidth={2.2} />
           </div>
         ),
       },
@@ -800,13 +791,12 @@ export default function SubscriptionsPage() {
     ];
   }, [safeSubscriptions]);
 
-  useEffect(() => {
-    if (categoryFilter !== "All" && safeSubscriptions.length > 0) {
-      const exists = safeSubscriptions.some(
-        (s) => (s.category?.name || "").trim().toLowerCase() === categoryFilter.toLowerCase()
-      );
-      if (!exists) setCategoryFilter("All");
-    }
+  const effectiveCategoryFilter = useMemo(() => {
+    if (categoryFilter === "All" || safeSubscriptions.length === 0) return categoryFilter;
+    const exists = safeSubscriptions.some(
+      (s) => (s.category?.name || "").trim().toLowerCase() === categoryFilter.toLowerCase()
+    );
+    return exists ? categoryFilter : "All";
   }, [safeSubscriptions, categoryFilter]);
 
   // Dynamic billing cycle filter options
@@ -823,11 +813,10 @@ export default function SubscriptionsPage() {
     ];
   }, [safeSubscriptions]);
 
-  useEffect(() => {
-    if (cycleFilter !== "All" && safeSubscriptions.length > 0) {
-      const exists = safeSubscriptions.some((s) => s.billing_cycle === cycleFilter);
-      if (!exists) setCycleFilter("All");
-    }
+  const effectiveCycleFilter = useMemo(() => {
+    if (cycleFilter === "All" || safeSubscriptions.length === 0) return cycleFilter;
+    const exists = safeSubscriptions.some((s) => s.billing_cycle === cycleFilter);
+    return exists ? cycleFilter : "All";
   }, [safeSubscriptions, cycleFilter]);
 
   // Dynamic due status filter options
@@ -869,11 +858,10 @@ export default function SubscriptionsPage() {
     ];
   }, [safeSubscriptions]);
 
-  useEffect(() => {
-    if (statusFilter !== "All" && safeSubscriptions.length > 0) {
-      const exists = statusFilterOptions.some((opt) => opt.value === statusFilter);
-      if (!exists) setStatusFilter("All");
-    }
+  const effectiveStatusFilter = useMemo(() => {
+    if (statusFilter === "All" || safeSubscriptions.length === 0) return statusFilter;
+    const exists = statusFilterOptions.some((opt) => opt.value === statusFilter);
+    return exists ? statusFilter : "All";
   }, [safeSubscriptions, statusFilter, statusFilterOptions]);
 
   const filteredSubscriptions = useMemo(() => {
@@ -890,13 +878,13 @@ export default function SubscriptionsPage() {
         }
 
         if (
-          categoryFilter !== "All" &&
-          (sub.category?.name || "").trim().toLowerCase() !== categoryFilter.toLowerCase()
+          effectiveCategoryFilter !== "All" &&
+          (sub.category?.name || "").trim().toLowerCase() !== effectiveCategoryFilter.toLowerCase()
         ) {
           return false;
         }
 
-        if (cycleFilter !== "All" && sub.billing_cycle !== cycleFilter) {
+        if (effectiveCycleFilter !== "All" && sub.billing_cycle !== effectiveCycleFilter) {
           return false;
         }
 
@@ -910,13 +898,13 @@ export default function SubscriptionsPage() {
           if (!hit) return false;
         }
 
-        if (statusFilter !== "All") {
+        if (effectiveStatusFilter !== "All") {
           const days = computeSubscriptionDaysUntil(sub.next_payment_date, sub.days_until_due);
           const isOverdue = days !== null && days < 0;
           const isDueSoon = days !== null && days >= 0 && days <= 5;
-          if (statusFilter === "Overdue" && !isOverdue) return false;
-          if (statusFilter === "Due Soon" && !isDueSoon) return false;
-          if (statusFilter === "Upcoming" && (isOverdue || isDueSoon)) return false;
+          if (effectiveStatusFilter === "Overdue" && !isOverdue) return false;
+          if (effectiveStatusFilter === "Due Soon" && !isDueSoon) return false;
+          if (effectiveStatusFilter === "Upcoming" && (isOverdue || isDueSoon)) return false;
         }
 
         return true;
@@ -927,18 +915,18 @@ export default function SubscriptionsPage() {
         if (tb !== ta) return tb - ta;
         return b.id - a.id;
       });
-  }, [safeSubscriptions, activeTab, categoryFilter, cycleFilter, searchQuery, statusFilter]);
+  }, [safeSubscriptions, activeTab, effectiveCategoryFilter, effectiveCycleFilter, searchQuery, effectiveStatusFilter]);
 
   const hasActiveFilters =
     searchQuery.trim() !== "" ||
-    categoryFilter !== "All" ||
-    cycleFilter !== "All" ||
-    statusFilter !== "All";
+    effectiveCategoryFilter !== "All" ||
+    effectiveCycleFilter !== "All" ||
+    effectiveStatusFilter !== "All";
 
   const activeFiltersCount =
-    (categoryFilter !== "All" ? 1 : 0) +
-    (cycleFilter !== "All" ? 1 : 0) +
-    (statusFilter !== "All" ? 1 : 0);
+    (effectiveCategoryFilter !== "All" ? 1 : 0) +
+    (effectiveCycleFilter !== "All" ? 1 : 0) +
+    (effectiveStatusFilter !== "All" ? 1 : 0);
 
   const resetAllFilters = () => {
     setSearchQuery("");
@@ -974,49 +962,65 @@ export default function SubscriptionsPage() {
     sub: Subscription,
     action: "pause" | "resume" | "cancel"
   ) => {
+    setActionError(null);
     try {
       if (action === "pause") await subscriptionService.pauseSubscription(sub.id);
       else if (action === "resume") await subscriptionService.resumeSubscription(sub.id);
       else await subscriptionService.cancelSubscription(sub.id);
       refreshAfterMutation();
-    } catch (err) {
-      console.error(`Failed to ${action} subscription:`, err);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || `Failed to ${action} ${sub.name}. Please try again.`;
+      setActionError(msg);
     }
   };
 
   const handlePauseLapsedSubs = async () => {
     if (lapsedActiveSubs.length === 0 || isPausingLapsed) return;
     setIsPausingLapsed(true);
+    setActionError(null);
     try {
       await Promise.all(
         lapsedActiveSubs.map((sub) => subscriptionService.pauseSubscription(sub.id))
       );
       refreshAfterMutation();
-    } catch (err) {
-      console.error("Failed to pause lapsed subscriptions:", err);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || "Failed to pause lapsed subscriptions. Please try again.";
+      setActionError(msg);
     } finally {
       setIsPausingLapsed(false);
     }
   };
 
   const handleArchive = async (sub: Subscription) => {
+    setActionError(null);
     try {
       await subscriptionService.archiveSubscription(sub.id);
       refreshAfterMutation();
-    } catch (err) {
-      console.error("Failed to archive subscription:", err);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || `Failed to archive ${sub.name}. Please try again.`;
+      setActionError(msg);
     }
   };
 
   const handleDeleteConfirm = async () => {
     if (!subToDelete) return;
     setIsDeleting(true);
+    setActionError(null);
     try {
       await subscriptionService.deleteSubscription(subToDelete.id);
       setSubToDelete(null);
       refreshAfterMutation();
-    } catch (err) {
-      console.error("Failed to delete subscription:", err);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || `Failed to delete ${subToDelete.name}. Please try again.`;
+      setActionError(msg);
     } finally {
       setIsDeleting(false);
     }
@@ -1473,7 +1477,7 @@ export default function SubscriptionsPage() {
                                 className="flex items-center gap-1.5 flex-1 min-w-0 sm:overflow-visible sm:flex-none sm:flex-wrap"
                               >
                                 <CustomDropdown
-                                  value={categoryFilter}
+                                  value={effectiveCategoryFilter}
                                   onChange={setCategoryFilter}
                                   options={categoryFilterOptions}
                                   theme="violet"
@@ -1482,7 +1486,7 @@ export default function SubscriptionsPage() {
                                   triggerClassName="rounded-full border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#1E1042] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
                                 />
                                 <CustomDropdown
-                                  value={cycleFilter}
+                                  value={effectiveCycleFilter}
                                   onChange={setCycleFilter}
                                   options={cycleFilterOptions}
                                   theme="violet"
@@ -1491,7 +1495,7 @@ export default function SubscriptionsPage() {
                                   triggerClassName="rounded-full border-[#DDD0F8] bg-[#F9F6FE] hover:bg-[#EAE2FB] text-[#1E1042] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
                                 />
                                 <CustomDropdown
-                                  value={statusFilter}
+                                  value={effectiveStatusFilter}
                                   onChange={setStatusFilter}
                                   options={statusFilterOptions}
                                   theme="violet"
@@ -1532,6 +1536,23 @@ export default function SubscriptionsPage() {
                             </div>
                           )}
                         </div>
+                      </div>
+                    )}
+
+                    {actionError && (
+                      <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-xs font-semibold text-rose-700 animate-fade-in">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                          <span className="truncate">{actionError}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActionError(null)}
+                          aria-label="Dismiss error"
+                          className="w-6 h-6 rounded-full hover:bg-rose-100 text-rose-500 flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     )}
 
@@ -2268,191 +2289,6 @@ export default function SubscriptionsPage() {
                     if (target) setSelectedSubForPayment(target);
                   }}
                 />
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
-
-      {/* Mobile Bottom Sheet Filters Tray */}
-      {isMobileFilterOpen &&
-        mounted &&
-        createPortal(
-          <div
-            onClick={closeMobileFilters}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mobile-sub-filters-title"
-            className="fixed inset-0 z-[100] flex items-end sm:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full bg-[#F3EFFC] rounded-t-[28px] border-t border-violet-200/80 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] animate-sheet-up"
-            >
-              <div className="px-4 pt-2.5 pb-3 shrink-0">
-                <div className="w-10 h-1 bg-violet-950/15 rounded-full mx-auto mb-3" />
-
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3
-                      id="mobile-sub-filters-title"
-                      className="text-[20px] font-black tracking-tight text-[#1E1042] leading-tight"
-                    >
-                      Filters &amp; Refinements
-                    </h3>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
-                      Filter plans by category, billing cycle, or due status.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={closeMobileFilters}
-                    className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white text-[#1E1042] hover:text-violet-700 border border-white/90 shadow-[0_4px_14px_-4px_rgba(46,16,101,0.16)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
-                    aria-label="Close filters"
-                  >
-                    <X className="w-4.5 h-4.5 stroke-[2.2]" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-4 pb-3">
-                <div className="bg-white rounded-[22px] border border-violet-100/90 shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)] divide-y divide-slate-100 px-4 animate-emi-loan-in">
-                  {[
-                    {
-                      key: "category" as const,
-                      label: "Category",
-                      value: categoryFilter,
-                      onChange: setCategoryFilter,
-                      options: categoryFilterOptions,
-                    },
-                    {
-                      key: "cycle" as const,
-                      label: "Billing Cycle",
-                      value: cycleFilter,
-                      onChange: setCycleFilter,
-                      options: cycleFilterOptions,
-                    },
-                    {
-                      key: "status" as const,
-                      label: "Due Status",
-                      value: statusFilter,
-                      onChange: setStatusFilter,
-                      options: statusFilterOptions,
-                    },
-                  ].map((section) => {
-                    const isSectionOpen = openFilterSection === section.key;
-                    const selectedOption = section.options.find(
-                      (opt) => opt.value === section.value
-                    );
-                    const isFiltered = section.value !== "All";
-
-                    return (
-                      <div key={section.key}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenFilterSection((prev) =>
-                              prev === section.key ? null : section.key
-                            )
-                          }
-                          aria-expanded={isSectionOpen}
-                          className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer touch-manipulation"
-                        >
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-xs font-medium text-slate-500">
-                              {section.label}
-                            </span>
-                            {isFiltered && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] shrink-0" />
-                            )}
-                          </div>
-
-                          <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1">
-                            {selectedOption?.icon && (
-                              <span className="shrink-0 flex items-center">
-                                {selectedOption.icon}
-                              </span>
-                            )}
-                            <span
-                              className={cn(
-                                "text-[13.5px] font-bold truncate",
-                                isFiltered ? "text-[#5B21B6]" : "text-[#1E1042]"
-                              )}
-                            >
-                              {selectedOption?.label || section.value}
-                            </span>
-                            <ChevronDown
-                              className={cn(
-                                "w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0",
-                                isSectionOpen && "rotate-180 text-[#5B21B6]"
-                              )}
-                            />
-                          </div>
-                        </button>
-
-                        {isSectionOpen && (
-                          <div className="pb-3.5 pt-0.5 flex flex-wrap gap-1.5 max-h-44 overflow-y-auto animate-in fade-in duration-150">
-                            {section.options.map((opt) => {
-                              const isSelected = section.value === opt.value;
-                              return (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  onClick={() => {
-                                    section.onChange(opt.value);
-                                    setOpenFilterSection(null);
-                                  }}
-                                  className={cn(
-                                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95 touch-manipulation",
-                                    isSelected
-                                      ? "bg-[#EFEAFE] border-[#C4B5FD] text-[#1E1042] shadow-2xs"
-                                      : "bg-[#FAF8FF] hover:bg-violet-50/70 border-slate-200/80 text-slate-600"
-                                  )}
-                                >
-                                  {opt.icon && (
-                                    <span className="shrink-0 flex items-center">
-                                      {opt.icon}
-                                    </span>
-                                  )}
-                                  <span>{opt.label}</span>
-                                  {isSelected && (
-                                    <Check className="w-3 h-3 text-[#7C3AED] stroke-[2.6] shrink-0" />
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="px-4 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 shrink-0">
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetAllFilters();
-                      closeMobileFilters();
-                    }}
-                    className="h-11.5 px-5 rounded-full border border-violet-200/80 bg-white text-[#1E1042] text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer touch-manipulation"
-                  >
-                    Reset
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={closeMobileFilters}
-                  className="flex-1 min-h-[46px] h-11.5 rounded-full btn-gradient-violet text-white text-xs sm:text-sm font-bold shadow-lg shadow-violet-600/25 active:scale-[0.98] transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 touch-manipulation"
-                >
-                  <Check className="w-4 h-4 stroke-[2.5]" />
-                  <span>
-                    Apply Filters{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
-                  </span>
-                </button>
               </div>
             </div>
           </div>,
