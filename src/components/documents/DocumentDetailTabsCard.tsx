@@ -5,9 +5,6 @@ import {
   FileText,
   Clock,
   XCircle,
-  Lock,
-  Bell,
-  BellOff,
 } from "lucide-react";
 import {
   ExternalLink,
@@ -20,6 +17,7 @@ import {
   Download,
   Share2,
   Upload,
+  Calendar,
 } from "@/components/icons/SolarIcons";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import {
@@ -28,7 +26,12 @@ import {
   formatFileSize,
   getPresetMeta,
 } from "@/lib/documents/presets";
-import { formatReminderTimeDisplay } from "@/lib/reminderTimes";
+import {
+  DEFAULT_REMINDER_TIME,
+  formatReminderDaysSummary,
+  formatReminderTimeDisplay,
+  normalizeReminderTime,
+} from "@/lib/reminderTimes";
 import type { DocumentFileMeta, VaultDocument } from "@/types/document";
 import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
@@ -177,109 +180,116 @@ export function DocumentDetailTabsCard({
     return `Encrypted in Vault${filesSuffix}`;
   })();
 
-  const alertDays = doc.reminder_enabled
-    ? Array.from(new Set(doc.reminder_days_before || [])).sort((a, b) => b - a)
-    : [];
-
-  const specRows: Array<{ label: string; value: React.ReactNode; fullWidth?: boolean }> = [
-    { label: "Document Type", value: presetMeta.label },
-    { label: "Category", value: DOCUMENT_CATEGORY_LABELS[doc.category] },
-    ...(doc.holder_name ? [{ label: "Holder Name", value: doc.holder_name }] : []),
+  const coreSpecFields: Array<{
+    key: string;
+    label: string;
+    displayValue: string;
+    copyValue: string;
+    mono?: boolean;
+  }> = [
+    {
+      key: "doc-type",
+      label: "Document Type",
+      displayValue: presetMeta.label,
+      copyValue: presetMeta.label,
+    },
+    {
+      key: "category",
+      label: "Category",
+      displayValue: DOCUMENT_CATEGORY_LABELS[doc.category],
+      copyValue: DOCUMENT_CATEGORY_LABELS[doc.category],
+    },
+    ...(doc.holder_name
+      ? [
+          {
+            key: "holder",
+            label: "Holder Name",
+            displayValue: doc.holder_name,
+            copyValue: doc.holder_name,
+          },
+        ]
+      : []),
     ...(doc.issuing_authority
-      ? [{ label: "Issuing Authority", value: doc.issuing_authority }]
+      ? [
+          {
+            key: "authority",
+            label: "Issuing Authority",
+            displayValue: doc.issuing_authority,
+            copyValue: doc.issuing_authority,
+          },
+        ]
       : []),
     ...(doc.document_number_masked || doc.document_number
       ? [
           {
+            key: "doc-number",
             label: presetMeta.numberLabel || "Document Number",
-            value: (
-              <span className="inline-flex items-center gap-2 font-mono">
-                <span>
-                  {revealNumber
-                    ? doc.document_number || doc.document_number_masked
-                    : doc.document_number_masked || doc.document_number}
-                </span>
-                {doc.document_number && (
-                  <button
-                    type="button"
-                    onClick={onToggleReveal}
-                    className="text-slate-400 hover:text-[#EA580C] cursor-pointer"
-                    aria-label={revealNumber ? "Hide number" : "Reveal number"}
-                  >
-                    {revealNumber ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    onCopy("Document Number", doc.document_number || doc.document_number_masked)
-                  }
-                  className="text-slate-400 hover:text-[#EA580C] cursor-pointer"
-                  aria-label="Copy document number"
-                >
-                  {copiedField === "Document Number" ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                </button>
-              </span>
-            ),
+            displayValue: revealNumber
+              ? doc.document_number || doc.document_number_masked || ""
+              : doc.document_number_masked || doc.document_number || "",
+            copyValue: doc.document_number || doc.document_number_masked || "",
+            mono: true,
           },
         ]
       : []),
     ...(doc.issue_date
-      ? [{ label: presetMeta.issueDateLabel, value: formatDocumentDate(doc.issue_date) }]
+      ? [
+          {
+            key: "issue-date",
+            label: presetMeta.issueDateLabel,
+            displayValue: formatDocumentDate(doc.issue_date),
+            copyValue: formatDocumentDate(doc.issue_date),
+          },
+        ]
       : []),
     ...(doc.expiry_date
-      ? [{ label: presetMeta.expiryDateLabel, value: formatDocumentDate(doc.expiry_date) }]
+      ? [
+          {
+            key: "expiry-date",
+            label: presetMeta.expiryDateLabel,
+            displayValue: formatDocumentDate(doc.expiry_date),
+            copyValue: formatDocumentDate(doc.expiry_date),
+          },
+        ]
       : []),
     ...(doc.next_renewal_date
-      ? [{ label: presetMeta.renewalDateLabel, value: formatDocumentDate(doc.next_renewal_date) }]
+      ? [
+          {
+            key: "renewal-date",
+            label: presetMeta.renewalDateLabel,
+            displayValue: formatDocumentDate(doc.next_renewal_date),
+            copyValue: formatDocumentDate(doc.next_renewal_date),
+          },
+        ]
       : []),
     {
+      key: "vault",
       label: "Vault & Privacy",
-      value: (
-        <span className="inline-flex items-center gap-1.5">
-          <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-          <span>
-            {doc.ownership_type === "family_shared"
-              ? `Shared Group${doc.family?.name ? ` (${doc.family.name})` : ""}`
-              : "Personal Vault (AES-256 Encrypted)"}
-          </span>
-        </span>
-      ),
+      displayValue:
+        doc.ownership_type === "family_shared"
+          ? `Shared Group${doc.family?.name ? ` (${doc.family.name})` : ""}`
+          : "Personal Vault (AES-256)",
+      copyValue:
+        doc.ownership_type === "family_shared"
+          ? `Shared Group${doc.family?.name ? ` (${doc.family.name})` : ""}`
+          : "Personal Vault (AES-256 Encrypted)",
     },
-    {
-      label: "Reminder Alerts",
-      value:
-        doc.reminder_enabled && !isLifetime ? (
-          <span className="inline-flex items-center gap-1.5 flex-wrap">
-            <Bell className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
-            <span>{formatReminderTimeDisplay(doc.reminder_time || "09:00")}</span>
-            {alertDays.length > 0 && (
-              <span className="text-[11px] font-semibold text-slate-400">
-                ({alertDays.map((d) => (d === 0 ? "Due day" : `${d}d before`)).join(", ")})
-              </span>
-            )}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 text-slate-400">
-            <BellOff className="w-3.5 h-3.5 shrink-0" />
-            <span>{isLifetime ? "No expiry alerts needed" : "Alerts Off"}</span>
-          </span>
-        ),
-    },
-    ...(doc.metadata || []).map((mf) => ({
-      label: mf.label,
-      value: mf.value,
-    })),
-    ...(doc.custom_dates || []).map((cd) => ({
-      label: cd.label,
-      value: formatDocumentDate(cd.date),
-    })),
-    ...(doc.notes ? [{ label: "Notes", value: doc.notes, fullWidth: true }] : []),
   ];
+
+  const extraMetadataFields = (doc.metadata || []).filter(
+    (mf) => Boolean(mf?.label && mf?.value)
+  );
+  const customDates = (doc.custom_dates || []).filter(
+    (cd) => Boolean(cd?.label && cd?.date)
+  );
+
+  const normalizedDocTime = normalizeReminderTime(doc.reminder_time);
+  const isCustomReminderTime = Boolean(
+    normalizedDocTime && normalizedDocTime !== DEFAULT_REMINDER_TIME
+  );
+  const effectiveReminderTime = normalizedDocTime || DEFAULT_REMINDER_TIME;
+  const isRemindersOn = Boolean(doc.reminder_enabled && !isLifetime);
+  const reminderDaysSummary = formatReminderDaysSummary(doc.reminder_days_before);
 
   return (
     <div className="w-full bg-white rounded-[24px] border border-[#F8DFB1]/90 shadow-[0_6px_26px_-8px_rgba(120,53,15,0.09)] overflow-hidden">
@@ -607,73 +617,219 @@ export function DocumentDetailTabsCard({
         </div>
       )}
 
-      {/* TAB 2: DOCUMENT DETAILS & SHARE HISTORY */}
+      {/* TAB 2: DOCUMENT DETAILS & ALERTS (Exact My Garage Specs & Alerts Uniformity) */}
       {activeTab === "details" && (
-        <div className="w-full p-3.5 sm:p-6 space-y-5 animate-fade-in">
-          {/* Header + Reveal Toggle */}
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
-              Document Specifications
-            </h3>
-            {doc.document_number && (
-              <button
-                type="button"
-                onClick={onToggleReveal}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] text-[#9A3412] text-[10.5px] font-extrabold cursor-pointer transition-colors"
-              >
-                {revealNumber ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                <span>{revealNumber ? "Mask Number" : "Reveal Number"}</span>
-              </button>
-            )}
-          </div>
+        <div className="w-full p-4 sm:p-6 space-y-5 animate-fade-in">
+          {/* Section 1: Core Specifications + Sensitive Reveal Bar */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
+                Document Specifications
+              </h3>
+              {doc.document_number && (
+                <button
+                  type="button"
+                  onClick={onToggleReveal}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] text-[#9A3412] text-[10.5px] font-extrabold cursor-pointer transition-colors"
+                >
+                  {revealNumber ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                  <span>{revealNumber ? "Mask Number" : "Reveal Number"}</span>
+                </button>
+              )}
+            </div>
 
-          {/* 2-Column Warm Amber Spec Cards (Matching Garage Specs & Alerts) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {specRows.map((row) => (
-              <div
-                key={row.label}
-                className={cn(
-                  "rounded-2xl border border-amber-100/90 bg-[#FFFBF5] px-3.5 py-2.5 space-y-0.5",
-                  row.fullWidth && "sm:col-span-2"
-                )}
-              >
-                <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#9A6B4C]">
-                  {row.label}
-                </p>
-                <div className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#451A03] break-words">
-                  {row.value}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+              {coreSpecFields.map((field) => (
+                <div
+                  key={field.key}
+                  className="rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#9A6B4C]">
+                      {field.label}
+                    </p>
+                    <p
+                      className={cn(
+                        "text-[11.5px] sm:text-[12.5px] font-extrabold text-[#451A03] truncate mt-0.5",
+                        field.mono && "font-mono"
+                      )}
+                    >
+                      {field.displayValue}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onCopy(field.label, field.copyValue)}
+                    className="w-7.5 h-7.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center shrink-0 cursor-pointer transition-colors active:scale-95"
+                    title={`Copy ${field.label}`}
+                    aria-label={`Copy ${field.label}`}
+                  >
+                    {copiedField === field.label ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
-          {/* Official Government Portal Link (if preset has one) */}
-          {(doc.source_url || presetMeta.officialPortalUrl) && (
-            <div className="rounded-2xl bg-[#FFFBF2] border border-amber-200/80 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-              <div className="min-w-0">
-                <p className="text-xs font-extrabold text-[#451A03]">
-                  {presetMeta.officialPortalLabel || "Official Portal / Source"}
-                </p>
-                {presetMeta.indianRuleHint && (
-                  <p className="text-[11px] font-medium text-slate-500 mt-0.5">
-                    {presetMeta.indianRuleHint}
-                  </p>
-                )}
+          {/* Section 2: Additional Extracted / Custom Fields (White cards — Garage Parity) */}
+          {extraMetadataFields.length > 0 && (
+            <div className="pt-3.5 border-t border-amber-100/80 space-y-2.5">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
+                Additional Fields
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {extraMetadataFields.map((mf, idx) => {
+                  const formattedVal = /^\d{4}-\d{2}-\d{2}$/.test(mf.value.trim())
+                    ? formatDocumentDate(mf.value.trim())
+                    : mf.value;
+                  return (
+                    <div
+                      key={`${mf.key || mf.label}-${idx}`}
+                      className="rounded-2xl bg-white border border-[#F8DFB1]/90 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#9A6B4C]">
+                          {mf.label}
+                        </p>
+                        <p className="text-[11.5px] sm:text-[12px] font-extrabold text-[#451A03] truncate mt-0.5">
+                          {formattedVal}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onCopy(mf.label, formattedVal)}
+                        className="w-7.5 h-7.5 rounded-full bg-[#FFFBF5] hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center shrink-0 cursor-pointer transition-colors active:scale-95"
+                        title={`Copy ${mf.label}`}
+                        aria-label={`Copy ${mf.label}`}
+                      >
+                        {copiedField === mf.label ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
-              <a
-                href={doc.source_url || presetMeta.officialPortalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-8 px-3.5 rounded-full bg-white hover:bg-amber-50 border border-amber-200 text-[#9A3412] text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-              >
-                <span>Open Portal</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
             </div>
           )}
 
-          {/* Share History & Active Revocable Links */}
-          <div className="space-y-3 pt-3 border-t border-amber-100/80">
+          {/* Section 3: Custom Milestone Dates (Exact Garage Extra Milestone Dates) */}
+          {customDates.length > 0 && (
+            <div className="pt-3.5 border-t border-amber-100/80 space-y-2.5">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
+                Milestone Dates
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {customDates.map((cd, idx) => (
+                  <div
+                    key={`${cd.id || cd.label}-${idx}`}
+                    className="rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Calendar className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
+                      <span className="text-[11.5px] font-extrabold text-[#451A03] truncate">
+                        {cd.label}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold text-[#9A3412] shrink-0 tabular-nums">
+                      {formatDocumentDate(cd.date)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Section 4: Automated Renewal Alerts (Exact Garage / EMI Detail Reference Style) */}
+          <div className="pt-3.5 border-t border-amber-100/80">
+            <div className="space-y-1">
+              <p className="text-[10.5px] font-semibold text-[#9A6B4C]">
+                Automated Renewal Alerts
+              </p>
+              {isRemindersOn ? (
+                <>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Clock className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
+                    <span className="text-[13px] font-black text-[#451A03] tabular-nums">
+                      {formatReminderTimeDisplay(effectiveReminderTime)}
+                    </span>
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-[9.5px] font-bold border",
+                        isCustomReminderTime
+                          ? "bg-[#FFF3DC] text-[#9A3412] border-[#F6D794]"
+                          : "bg-slate-50 text-slate-500 border-slate-200"
+                      )}
+                    >
+                      {isCustomReminderTime ? "Custom" : "Default"}
+                    </span>
+                  </div>
+                  <p className="text-[10.5px] font-medium text-slate-500">
+                    {isCustomReminderTime ? "Custom time for this document" : "From Reminder Settings"} • {reminderDaysSummary}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[13px] font-bold text-slate-400">
+                    {isLifetime ? "No Expiry" : "Disabled"}
+                  </p>
+                  <p className="text-[10.5px] font-medium text-slate-400">
+                    {isLifetime
+                      ? "Lifetime documents do not require renewal alerts"
+                      : "Renewal notifications are turned off for this document"}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Section 5: Notes (when present) */}
+          {doc.notes && (
+            <div className="pt-3.5 border-t border-amber-100/80 space-y-1.5">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
+                Notes
+              </h3>
+              <p className="rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 px-3.5 py-2.5 text-[11.5px] font-semibold text-[#451A03] leading-relaxed whitespace-pre-wrap">
+                {doc.notes}
+              </p>
+            </div>
+          )}
+
+          {/* Section 6: Official Government Portal Link */}
+          {(doc.source_url || presetMeta.officialPortalUrl) && (
+            <div className="pt-3.5 border-t border-amber-100/80">
+              <div className="rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 px-3.5 py-3 flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11.5px] sm:text-xs font-extrabold text-[#451A03]">
+                    {presetMeta.officialPortalLabel || "Official Portal / Source"}
+                  </p>
+                  {presetMeta.indianRuleHint && (
+                    <p className="text-[10.5px] font-medium text-[#9A6B4C] mt-0.5 leading-snug">
+                      {presetMeta.indianRuleHint}
+                    </p>
+                  )}
+                </div>
+                <a
+                  href={doc.source_url || presetMeta.officialPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-8 px-3.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F6D794] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <span>Open Portal</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          )}
+
+          {/* Section 7: Share History & Active Revocable Links */}
+          <div className="space-y-2.5 pt-3.5 border-t border-amber-100/80">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
                 Share History ({shareLogs.length})
@@ -689,11 +845,11 @@ export function DocumentDetailTabsCard({
             </div>
 
             {shareLogs.length === 0 ? (
-              <p className="text-[11.5px] text-[#9A6B4C]/80 font-medium bg-[#FFFBF5] border border-amber-100/90 rounded-2xl px-4 py-3">
+              <p className="text-[11px] text-[#9A6B4C]/80 font-medium bg-[#FFFBF5] border border-[#F8DFB1]/90 rounded-2xl px-3.5 py-2.5">
                 No share activity yet.
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {shareLogs.map((log) => {
                   const isLink = log.share_channel === "secure_link";
                   const isRevoked = Boolean(log.revoked_at);
@@ -704,18 +860,18 @@ export function DocumentDetailTabsCard({
                   return (
                     <div
                       key={log.id}
-                      className="rounded-2xl border border-amber-100/90 bg-[#FFFBF5] px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      className="rounded-2xl border border-[#F8DFB1]/90 bg-[#FFFBF5] px-3.5 py-2.5 flex items-center justify-between gap-2.5"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-xl bg-amber-50 text-[#EA580C] border border-amber-200/70 flex items-center justify-center shrink-0">
-                          {isLink ? <Link2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                        <span className="w-8 h-8 rounded-full bg-white text-[#EA580C] border border-[#F8DFB1] flex items-center justify-center shrink-0">
+                          {isLink ? <Link2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#451A03] capitalize truncate">
+                          <p className="text-[11.5px] font-extrabold text-[#451A03] capitalize truncate">
                             {log.share_channel.replace(/_/g, " ")}
                             {log.recipient_email ? ` • ${log.recipient_email}` : ""}
                           </p>
-                          <p className="text-[10.5px] font-medium text-slate-400">
+                          <p className="text-[10px] font-semibold text-[#9A6B4C]">
                             {formatDocumentDate(log.created_at)}
                             {isRevoked
                               ? " • Revoked"
@@ -732,7 +888,7 @@ export function DocumentDetailTabsCard({
                         <button
                           type="button"
                           onClick={() => onRevokeShareLink(log.id)}
-                          className="h-7 px-2.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          className="h-7 px-2.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
                         >
                           <XCircle className="w-3 h-3" />
                           <span>Revoke</span>
