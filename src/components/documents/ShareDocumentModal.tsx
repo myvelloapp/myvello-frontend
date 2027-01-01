@@ -234,7 +234,7 @@ export function ShareDocumentModal({
             type="button"
             onClick={onClose}
             aria-label="Close share dialog"
-            className="w-9 h-9 rounded-full bg-white hover:bg-amber-50 border border-amber-200/70 text-[#78350F] shadow-2xs flex items-center justify-center cursor-pointer transition-colors shrink-0"
+            className="w-9 h-9 rounded-[12px] bg-white hover:bg-amber-50 border border-white text-[#78350F] shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

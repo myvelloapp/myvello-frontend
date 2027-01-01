@@ -193,7 +193,7 @@ export function AddEmailModal({ isOpen, onClose, onVerified }: AddEmailModalProp
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Close"
-            className="w-8 h-8 rounded-full bg-white text-slate-400 hover:text-slate-700 border border-slate-200/80 flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
+            className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-slate-800 border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

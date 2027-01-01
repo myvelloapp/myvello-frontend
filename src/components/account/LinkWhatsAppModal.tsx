@@ -367,7 +367,7 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Close"
-            className="w-8 h-8 rounded-full bg-white text-stone-400 hover:text-[#141210] border border-[#E7E5E0] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
+            className="w-9 h-9 rounded-[12px] bg-white text-stone-500 hover:text-[#141210] border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

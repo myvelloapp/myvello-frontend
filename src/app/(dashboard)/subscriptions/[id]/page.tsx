@@ -625,9 +625,9 @@ function SubscriptionDetailContent() {
                       disabled={isDeletingPayment}
                       onClick={() => setPaymentToDelete(null)}
                       aria-label="Close modal"
-                      className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-[#451A03] hover:text-[#C2410C] border border-orange-200/80 shadow-[0_4px_14px_-4px_rgba(124,45,18,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50"
+                      className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white text-[#451A03] hover:text-[#C2410C] border border-white/90 shadow-[0_4px_14px_-4px_rgba(124,45,18,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50"
                     >
-                      <X className="w-4 h-4 stroke-[2.2]" />
+                      <X className="w-4.5 h-4.5 stroke-[2.2]" />
                     </button>
                   </div>
                 </div>
