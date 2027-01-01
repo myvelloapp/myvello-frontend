@@ -48,7 +48,8 @@ interface DocumentDetailTabsCardProps {
   onSelectFile: (fileId: number) => void;
   onToggleReveal: () => void;
   onCopy: (label: string, val?: string | null) => void;
-  onDownload: (file?: DocumentFileMeta) => void;
+  onDownload: () => void;
+  onDownloadFile?: (file: DocumentFileMeta) => void;
   onShare: () => void;
   onOpenRenew: () => void;
   onRevokeShareLink: (shareId: number) => void;
@@ -97,6 +98,7 @@ export function DocumentDetailTabsCard({
   onToggleReveal,
   onCopy,
   onDownload,
+  onDownloadFile,
   onShare,
   onOpenRenew,
   onRevokeShareLink,
@@ -435,7 +437,7 @@ export function DocumentDetailTabsCard({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onDownload(coverFile || currentFiles[0])}
+                    onClick={onDownload}
                     title="Download"
                     aria-label="Download"
                     className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
@@ -543,7 +545,11 @@ export function DocumentDetailTabsCard({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onDownload(f);
+                            if (onDownloadFile) {
+                              onDownloadFile(f);
+                            } else {
+                              onDownload();
+                            }
                           }}
                           title={`Download ${roleLabel}`}
                           aria-label={`Download ${roleLabel}`}

@@ -7,7 +7,6 @@ import {
   Share2,
   Check,
   Loader2,
-  FileText,
   ShieldCheck,
   AlertCircle,
 } from "@/components/icons/SolarIcons";
@@ -28,6 +27,41 @@ interface DocumentShareDownloadModalProps {
   action: DocumentPackModalAction;
   isBlurred?: boolean;
   onClose: () => void;
+  onCompleted?: () => void;
+}
+
+function sortModalFiles(list: DocumentFileMeta[]): DocumentFileMeta[] {
+  const rank = (role: DocumentFileMeta["file_role"]) => {
+    if (role === "primary" || role === "front") return 0;
+    if (role === "back") return 1;
+    if (role === "supporting") return 2;
+    return 3;
+  };
+  return [...list].sort(
+    (a, b) => rank(a.file_role) - rank(b.file_role) || a.id - b.id
+  );
+}
+
+function getModalPageLabel(
+  file: DocumentFileMeta,
+  idx: number,
+  all: DocumentFileMeta[]
+): string {
+  const sameRole = all.filter((f) => f.file_role === file.file_role);
+  const roleIdx = sameRole.findIndex((f) => f.id === file.id);
+  switch (file.file_role) {
+    case "front":
+      return sameRole.length > 1 ? `Front ${roleIdx + 1}` : "Front";
+    case "back":
+      return sameRole.length > 1 ? `Back ${roleIdx + 1}` : "Back";
+    case "primary":
+      if (sameRole.length > 1) return `Page ${roleIdx + 1}`;
+      return all.length > 1 ? "Main" : "Main Copy";
+    case "supporting":
+      return sameRole.length > 1 ? `Attachment ${roleIdx + 1}` : "Attachment";
+    default:
+      return `Page ${idx + 1}`;
+  }
 }
 
 export function DocumentShareDownloadModal({
@@ -35,6 +69,7 @@ export function DocumentShareDownloadModal({
   action,
   isBlurred = false,
   onClose,
+  onCompleted,
 }: DocumentShareDownloadModalProps) {
   const { showToast } = useToast();
   const [files, setFiles] = useState<DocumentFileMeta[]>([]);
@@ -48,10 +83,17 @@ export function DocumentShareDownloadModal({
     const load = async () => {
       setIsLoadingFiles(true);
       try {
-        const currentFiles =
-          doc.files && doc.files.length > 1
-            ? doc.files
-            : (await documentService.getDocument(doc.id)).files || [];
+        const expectedCount = doc.files_count ?? 0;
+        const hasLoadedAllCurrent =
+          Array.isArray(doc.files) &&
+          doc.files.length > 0 &&
+          (expectedCount === 0 || doc.files.length >= expectedCount);
+        const rawFiles = hasLoadedAllCurrent
+          ? doc.files!
+          : (await documentService.getDocument(doc.id)).files || [];
+        const currentFiles = sortModalFiles(
+          rawFiles.filter((f) => f.is_current !== false)
+        );
         if (!active) return;
         setFiles(currentFiles);
         setSelectedIds(currentFiles.map((f) => f.id));
@@ -136,6 +178,7 @@ export function DocumentShareDownloadModal({
           ? `Downloaded ${doc.title}`
           : `${selectedFiles.length} pages downloaded as 1 PDF`
       );
+      onCompleted?.();
       onClose();
     } catch {
       showToast("Failed to download document");
@@ -162,6 +205,7 @@ export function DocumentShareDownloadModal({
             share_channel: "native_share",
           })
           .catch(() => {});
+        onCompleted?.();
         onClose();
         return;
       }
@@ -180,6 +224,7 @@ export function DocumentShareDownloadModal({
         await navigator.clipboard?.writeText(res.share_url);
         showToast("Share link copied (valid 24 hours)");
       }
+      onCompleted?.();
       onClose();
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
@@ -191,6 +236,8 @@ export function DocumentShareDownloadModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/45 backdrop-blur-xs"
       onClick={() => !isBusy && onClose()}
     >
@@ -286,7 +333,7 @@ export function DocumentShareDownloadModal({
                         </span>
                         <div className="min-w-0">
                           <p className="text-xs font-extrabold text-[#451A03] truncate">
-                            Page {idx + 1}
+                            {getModalPageLabel(f, idx, files)}
                           </p>
                           <p className="text-[10.5px] font-semibold text-amber-800/70 truncate">
                             {f.original_filename || (isPdf ? "PDF Document" : "Image file")}

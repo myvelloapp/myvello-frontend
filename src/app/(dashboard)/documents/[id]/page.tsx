@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useState, useRef } from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
@@ -21,6 +20,10 @@ import {
 } from "@/components/documents/DocumentDetailSections";
 import { DocumentDetailTabsCard } from "@/components/documents/DocumentDetailTabsCard";
 import { DocumentQuickViewer } from "@/components/documents/DocumentQuickViewer";
+import {
+  DocumentShareDownloadModal,
+  type DocumentPackModalAction,
+} from "@/components/documents/DocumentShareDownloadModal";
 import { documentService } from "@/services/documentService";
 import {
   dedupeRequest,
@@ -36,11 +39,6 @@ import {
   validateDocumentFile,
 } from "@/lib/documents/documentThumbnail";
 import type { DocumentFileMeta, VaultDocument } from "@/types/document";
-
-const ShareDocumentModal = dynamic(
-  () => import("@/components/documents/ShareDocumentModal").then((m) => m.ShareDocumentModal),
-  { ssr: false }
-);
 
 export default function DocumentDetailPage() {
   const params = useParams();
@@ -65,10 +63,9 @@ export default function DocumentDetailPage() {
   const [downloading, setDownloading] = useState(false);
   const [copyingLink, setCopyingLink] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [sharing, setSharing] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
 
-  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [packModalAction, setPackModalAction] = useState<DocumentPackModalAction | null>(null);
   const [isRenewOpen, setIsRenewOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -165,9 +162,20 @@ export default function DocumentDetailPage() {
     allFiles[0] ||
     null;
 
-  const handleDownload = async (fileOverride?: DocumentFileMeta) => {
-    const targetFile = fileOverride || activeFile;
-    if (!doc || !targetFile) return;
+  const handleOpenPackModal = (action: DocumentPackModalAction) => {
+    if (!doc || currentFiles.length === 0) {
+      showToast(
+        action === "download"
+          ? "No attached file to download"
+          : "No attached file to share"
+      );
+      return;
+    }
+    setPackModalAction(action);
+  };
+
+  const handleDownloadSingleFile = async (targetFile: DocumentFileMeta) => {
+    if (!doc) return;
     setDownloading(true);
     try {
       const blob = await documentService.fetchFileBlob(doc.id, targetFile.id, true);
@@ -180,7 +188,7 @@ export default function DocumentDetailPage() {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       showToast("Document downloaded");
-      loadDoc();
+      loadDoc(true, true);
     } catch {
       showToast("Failed to download document");
     } finally {
@@ -206,61 +214,18 @@ export default function DocumentDetailPage() {
     try {
       const res = await documentService.createShareLink(doc.id, {
         file_id: activeFile.id,
-        expires_in_minutes: 60,
+        expires_in_minutes: 1440,
         share_channel: "secure_link",
       });
       await navigator.clipboard.writeText(res.share_url);
       setLinkCopied(true);
       showToast("Secure share link copied");
-      loadDoc();
+      loadDoc(true, true);
       setTimeout(() => setLinkCopied(false), 2200);
     } catch {
       showToast("Failed to copy secure link");
     } finally {
       setCopyingLink(false);
-    }
-  };
-
-  const handleDirectShare = async () => {
-    if (!doc || !activeFile) return;
-    setSharing(true);
-    try {
-      const blob = await documentService.fetchFileBlob(doc.id, activeFile.id, false);
-      const fileObj = new File(
-        [blob],
-        activeFile.original_filename || `${doc.title}.pdf`,
-        { type: activeFile.mime_type || "application/octet-stream" }
-      );
-
-      if (
-        typeof navigator !== "undefined" &&
-        typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [fileObj] })
-      ) {
-        await navigator.share({ title: doc.title, files: [fileObj] });
-        await documentService
-          .logClientShare(doc.id, { file_id: activeFile.id, share_channel: "native_share" })
-          .catch(() => {});
-        loadDoc();
-      } else if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        const res = await documentService.createShareLink(doc.id, {
-          file_id: activeFile.id,
-          expires_in_minutes: 60,
-          share_channel: "secure_link",
-        });
-        await navigator.share({ title: doc.title, url: res.share_url });
-        loadDoc();
-      } else {
-        setIsShareOpen(true);
-      }
-    } catch (err: unknown) {
-      const e = err as { name?: string };
-      if (e?.name !== "AbortError") {
-        setIsShareOpen(true);
-      }
-    } finally {
-      setSharing(false);
     }
   };
 
@@ -480,19 +445,19 @@ export default function DocumentDetailPage() {
           isDownloading={downloading}
           isCopyingLink={copyingLink}
           linkCopied={linkCopied}
-          isSharing={sharing}
+          isSharing={false}
           isArchiving={isArchiving}
           onBack={() => goBack({ fallback: "/documents" })}
           onQuickView={() =>
             setQuickViewState({
               files: currentFiles,
-              initialFileId: activeFile?.id ?? null,
+              initialFileId: heroCoverFile?.id ?? currentFiles[0]?.id ?? null,
             })
           }
           onEdit={() => router.push(`/documents/new?edit=${doc.id}`)}
-          onDownload={handleDownload}
+          onDownload={() => handleOpenPackModal("download")}
           onCopyLink={handleCopyLink}
-          onShare={handleDirectShare}
+          onShare={() => handleOpenPackModal("share")}
           onOpenRenew={() => setIsRenewOpen(true)}
           onToggleArchive={handleArchiveRestore}
           onDelete={() => setIsDeleteOpen(true)}
@@ -535,8 +500,9 @@ export default function DocumentDetailPage() {
           onSelectFile={setSelectedFileId}
           onToggleReveal={() => setRevealNumber((v) => !v)}
           onCopy={handleCopy}
-          onDownload={handleDownload}
-          onShare={handleDirectShare}
+          onDownload={() => handleOpenPackModal("download")}
+          onDownloadFile={handleDownloadSingleFile}
+          onShare={() => handleOpenPackModal("share")}
           onOpenRenew={() => setIsRenewOpen(true)}
           onRevokeShareLink={handleRevokeShareLink}
           onOpenQuickView={(fileId, isArchived) => {
@@ -550,13 +516,13 @@ export default function DocumentDetailPage() {
         />
       </div>
 
-      {/* Share Fallback Modal (only for browsers without Web Share API) */}
-      {isShareOpen && (
-        <ShareDocumentModal
-          document={doc}
-          initialFileId={activeFile?.id}
-          onClose={() => setIsShareOpen(false)}
-          onShared={loadDoc}
+      {/* Unified Focused Download / Share Sheet (Matches Documents Main Page 1:1) */}
+      {packModalAction && (
+        <DocumentShareDownloadModal
+          doc={doc}
+          action={packModalAction}
+          onClose={() => setPackModalAction(null)}
+          onCompleted={() => loadDoc(true, true)}
         />
       )}
 
