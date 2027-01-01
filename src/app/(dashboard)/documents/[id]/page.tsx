@@ -201,15 +201,16 @@ export default function DocumentDetailPage() {
     };
   }, [activeDocId, activeFileId]);
 
-  const handleDownload = async () => {
-    if (!doc || !activeFile) return;
+  const handleDownload = async (fileOverride?: DocumentFileMeta) => {
+    const targetFile = fileOverride || activeFile;
+    if (!doc || !targetFile) return;
     setDownloading(true);
     try {
-      const blob = await documentService.fetchFileBlob(doc.id, activeFile.id, true);
+      const blob = await documentService.fetchFileBlob(doc.id, targetFile.id, true);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = activeFile.original_filename || doc.title;
+      a.download = targetFile.original_filename || doc.title;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -548,34 +549,7 @@ export default function DocumentDetailPage() {
           archivedFilesCount={archivedFiles.length}
         />
 
-        {/* Prominent Renew Action — shown ONLY when document has expired */}
-        {doc.can_edit && doc.lifecycle?.urgency_status === "expired" && (
-          <div className="rounded-[20px] border border-rose-200 bg-rose-50/75 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-[0_2px_14px_-4px_rgba(225,29,72,0.12)]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-rose-100 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-4.5 h-4.5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-[13px] font-black text-rose-800 leading-tight">
-                  Document Expired
-                </p>
-                <p className="text-[11px] font-semibold text-rose-700/85 truncate mt-0.5">
-                  Upload the renewed copy to automatically update details &amp; archive the old file
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsRenewOpen(true)}
-              className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-[0.98] shrink-0"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Renew &amp; Upload</span>
-            </button>
-          </div>
-        )}
-
-        {/* 4. Unified 3-Tab Card: Preview / Files & Versions / Details (Matches EmiDetailTabsCard) */}
+        {/* 4. Unified 3-Tab Card: Preview / Files & Versions / Details (Includes contextual docked renewal bar when due/expired) */}
         <DocumentDetailTabsCard
           doc={doc}
           activeFile={activeFile}
