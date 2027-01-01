@@ -510,8 +510,8 @@ export function DocumentDetailTabsCard({
             </div>
           </div>
 
-          {/* Attached Pages List (ONLY shown when multiple pages exist, so user can jump directly to Main / Back) */}
-          {currentFiles.length > 1 && (
+          {/* Attached Pages List (Always shown when active files exist so newly uploaded / renewed files are clearly listed) */}
+          {currentFiles.length > 0 && (
             <div className="space-y-2 pt-3 border-t border-amber-100/80">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -534,7 +534,7 @@ export function DocumentDetailTabsCard({
                         onSelectFile(f.id);
                         onOpenQuickView?.(f.id, false);
                       }}
-                      className="p-2.5 rounded-[16px] border border-amber-100/90 bg-[#FFFBF5]/75 hover:bg-[#FFF6E8]/80 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                      className="p-2.5 rounded-[16px] border border-[#F8DFB1]/90 bg-[#FFFBF5]/85 hover:bg-[#FFF6E8]/90 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-9 h-9 rounded-xl overflow-hidden border border-[#F6D794] bg-white shrink-0">
@@ -548,9 +548,16 @@ export function DocumentDetailTabsCard({
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[11.5px] font-extrabold text-[#451A03] truncate leading-tight">
-                            {roleLabel}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-[11.5px] font-extrabold text-[#451A03] truncate leading-tight">
+                              {roleLabel}
+                            </p>
+                            {f.version_number && f.version_number > 1 && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-[#FFF3DC] text-[#9A3412] border border-[#F6D794] text-[8.5px] font-extrabold leading-none shrink-0">
+                                v{f.version_number}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[10px] font-semibold text-[#9A6B4C] truncate mt-0.5 tabular-nums">
                             {formatFileSize(f.file_size_bytes)}
                             {f.created_at ? ` • ${formatDocumentDate(f.created_at)}` : ""}
