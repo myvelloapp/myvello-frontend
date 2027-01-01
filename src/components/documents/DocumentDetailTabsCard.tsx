@@ -816,7 +816,46 @@ export function DocumentDetailTabsCard({
             </div>
           )}
 
-          {/* Section 4: Automated Renewal Alerts (Exact Garage / EMI Detail Reference Style) */}
+          {/* Section 4: Notes (when present) */}
+          {doc.notes && (
+            <div className="pt-3.5 border-t border-amber-100/80 space-y-1.5">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
+                Notes
+              </h3>
+              <p className="rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 px-3.5 py-2.5 text-[11.5px] font-semibold text-[#451A03] leading-relaxed whitespace-pre-wrap">
+                {doc.notes}
+              </p>
+            </div>
+          )}
+
+          {/* Section 5: Official Government Portal Link */}
+          {(doc.source_url || presetMeta.officialPortalUrl) && (
+            <div className="pt-3.5 border-t border-amber-100/80">
+              <div className="rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 px-3.5 py-3 flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11.5px] sm:text-xs font-extrabold text-[#451A03]">
+                    {presetMeta.officialPortalLabel || "Official Portal / Source"}
+                  </p>
+                  {presetMeta.indianRuleHint && (
+                    <p className="text-[10.5px] font-medium text-[#9A6B4C] mt-0.5 leading-snug">
+                      {presetMeta.indianRuleHint}
+                    </p>
+                  )}
+                </div>
+                <a
+                  href={doc.source_url || presetMeta.officialPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-8 px-3.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F6D794] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <span>Open Portal</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          )}
+
+          {/* Section 6: Automated Renewal Alerts (Always Last — Exact Garage / EMI Detail Continuity) */}
           <div className="pt-3.5 border-t border-amber-100/80">
             <div className="space-y-1">
               <p className="text-[10.5px] font-semibold text-[#9A6B4C]">
@@ -858,45 +897,6 @@ export function DocumentDetailTabsCard({
               )}
             </div>
           </div>
-
-          {/* Section 5: Notes (when present) */}
-          {doc.notes && (
-            <div className="pt-3.5 border-t border-amber-100/80 space-y-1.5">
-              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
-                Notes
-              </h3>
-              <p className="rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 px-3.5 py-2.5 text-[11.5px] font-semibold text-[#451A03] leading-relaxed whitespace-pre-wrap">
-                {doc.notes}
-              </p>
-            </div>
-          )}
-
-          {/* Section 6: Official Government Portal Link */}
-          {(doc.source_url || presetMeta.officialPortalUrl) && (
-            <div className="pt-3.5 border-t border-amber-100/80">
-              <div className="rounded-2xl bg-[#FFFBF5] border border-[#F8DFB1]/90 px-3.5 py-3 flex items-center justify-between gap-3 flex-wrap">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11.5px] sm:text-xs font-extrabold text-[#451A03]">
-                    {presetMeta.officialPortalLabel || "Official Portal / Source"}
-                  </p>
-                  {presetMeta.indianRuleHint && (
-                    <p className="text-[10.5px] font-medium text-[#9A6B4C] mt-0.5 leading-snug">
-                      {presetMeta.indianRuleHint}
-                    </p>
-                  )}
-                </div>
-                <a
-                  href={doc.source_url || presetMeta.officialPortalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="h-8 px-3.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F6D794] text-[#9A3412] text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors"
-                >
-                  <span>Open Portal</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
-          )}
         </div>
       )}
 

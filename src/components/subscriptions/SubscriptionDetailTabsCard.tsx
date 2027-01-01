@@ -5,6 +5,7 @@ import {
   Clock,
   TrendingUp,
   AlertCircle,
+  Copy,
 } from "lucide-react";
 import {
   Check,
@@ -50,10 +51,11 @@ interface SubscriptionDetailTabsCardProps {
 }
 
 interface SpecRowItem {
+  key: string;
   label: string;
   value: React.ReactNode;
+  copyValue?: string;
   subValue?: string;
-  fullWidth?: boolean;
 }
 
 function groupByYear<T>(items: T[], getYear: (item: T) => string): Array<[string, T[]]> {
@@ -85,6 +87,18 @@ export function SubscriptionDetailTabsCard({
   onEditSpecs,
 }: SubscriptionDetailTabsCardProps) {
   const [activeTab, setActiveTab] = useState<SubscriptionDetailTab>("history");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleCopySpec = async (key: string, text?: string) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1800);
+    } catch {
+      // Ignore clipboard failures in restricted webviews
+    }
+  };
 
   const subCurrency = (subscription.currency || vaultCurrency || "INR").toUpperCase();
   const isForeign =
@@ -127,15 +141,32 @@ export function SubscriptionDetailTabsCard({
       );
     const annualNorm = subscription.annual_equivalent ?? monthlyNorm * 12;
 
+    const billingValue = `${formatCurrency(subscription.amount, subCurrency)} ${getBillingCycleLabel(
+      subscription.billing_cycle,
+      true
+    )}`;
+    const normalizedMonthly = `${formatCurrency(Math.round(monthlyNorm), subCurrency)} / month`;
+    const startFormatted = formatSubscriptionDate(subscription.start_date);
+    const nextFormatted = formatSubscriptionDate(subscription.next_payment_date);
+    const paymentMethodText = subscription.payment_method || "Not Specified";
+    const vaultPrivacyText =
+      subscription.ownership_type === "family_shared"
+        ? `Shared Group (${subscription.family?.name || "Group Vault"})`
+        : "Personal Vault (Private)";
+    const categoryText = subscription.category?.name || brandTheme.shortLabel;
+
     const rows: SpecRowItem[] = [
       {
+        key: "name",
         label: "Subscription Name",
         value: subscription.name,
+        copyValue: subscription.name,
       },
       {
+        key: "merchant",
         label: "Service / Platform",
         value: (
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 min-w-0">
             <SubscriptionLogo
               name={subscription.name}
               merchant={subscription.merchant}
@@ -144,27 +175,31 @@ export function SubscriptionDetailTabsCard({
               categoryName={subscription.category?.name}
               size="xs"
             />
-            <span>{subscription.merchant}</span>
+            <span className="truncate">{subscription.merchant}</span>
           </span>
         ),
+        copyValue: subscription.merchant,
       },
       {
+        key: "category",
         label: "Category",
-        value: subscription.category?.name || brandTheme.shortLabel,
+        value: categoryText,
+        copyValue: categoryText,
       },
       {
+        key: "billing",
         label: "Billing Plan & Cycle",
-        value: `${formatCurrency(subscription.amount, subCurrency)} ${getBillingCycleLabel(
-          subscription.billing_cycle,
-          true
-        )}`,
+        value: billingValue,
+        copyValue: billingValue,
         subValue: `${getBillingCycleLabel(subscription.billing_cycle)} • ${
           subscription.auto_renewal ? "Auto-Renewal Enabled" : "Manual Renewal"
         }`,
       },
       {
+        key: "normalized",
         label: "Normalized Cost",
-        value: `${formatCurrency(Math.round(monthlyNorm), subCurrency)} / month`,
+        value: normalizedMonthly,
+        copyValue: normalizedMonthly,
         subValue:
           isForeign && subscription.converted_monthly_equivalent != null
             ? `≈ ${formatCurrency(
@@ -177,90 +212,40 @@ export function SubscriptionDetailTabsCard({
             : `${formatCurrency(Math.round(annualNorm), subCurrency)} / year projected`,
       },
       {
+        key: "start_date",
         label: "Start Date",
-        value: formatSubscriptionDate(subscription.start_date),
+        value: startFormatted,
+        copyValue: startFormatted,
       },
       {
+        key: "next_renewal",
         label: "Next Renewal Date",
-        value: formatSubscriptionDate(subscription.next_payment_date),
+        value: nextFormatted,
+        copyValue: nextFormatted,
       },
       {
+        key: "payment_method",
         label: "Payment Method",
-        value: subscription.payment_method || "Not Specified",
+        value: paymentMethodText,
+        copyValue: subscription.payment_method || undefined,
       },
       {
+        key: "vault",
         label: "Vault & Privacy",
-        value:
-          subscription.ownership_type === "family_shared"
-            ? `Shared Group (${subscription.family?.name || "Group Vault"})`
-            : "Personal Vault (Private)",
+        value: vaultPrivacyText,
+        copyValue: vaultPrivacyText,
       },
     ];
 
-    const userDefaultReminderTime =
-      normalizeReminderTime(currentUser?.notification_preferences?.default_reminder_time) ||
-      DEFAULT_REMINDER_TIME;
-    const customReminderTime = normalizeReminderTime(subscription.reminder_time);
-    const effectiveReminderTime =
-      customReminderTime ||
-      normalizeReminderTime(subscription.effective_reminder_time) ||
-      userDefaultReminderTime;
-    const isRemindersOn = subscription.reminder_enabled !== false;
-    const daysSummary = formatReminderDaysSummary(subscription.reminder_days_before);
-
-    rows.push({
-      label: "Automated Reminder Alerts",
-      value: isRemindersOn ? (
-        <span className="inline-flex items-center gap-1.5 flex-wrap">
-          <Clock className="w-4 h-4 text-[#6D28D9] shrink-0" />
-          <span>{formatReminderTimeDisplay(effectiveReminderTime)}</span>
-          <span
-            className={cn(
-              "px-2 py-0.5 rounded-full text-[10px] font-bold border",
-              customReminderTime
-                ? "bg-violet-50 text-[#5B21B6] border-violet-200"
-                : "bg-slate-50 text-slate-500 border-slate-200"
-            )}
-          >
-            {customReminderTime ? "Custom" : "Default"}
-          </span>
-        </span>
-      ) : (
-        <span className="text-slate-400">Disabled</span>
-      ),
-      subValue: isRemindersOn
-        ? `${customReminderTime ? "Custom time for this subscription" : "From Reminder Settings"} • ${daysSummary}`
-        : "Enable alerts in Edit Subscription to receive reminders",
-    });
-
-    if (subscription.website_url) {
-      const cleanHref = subscription.website_url.startsWith("http")
-        ? subscription.website_url
-        : `https://${subscription.website_url}`;
-      rows.push({
-        label: "Service Portal",
-        value: (
-          <a
-            href={cleanHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-[#6D28D9] hover:underline break-all"
-          >
-            <span>{subscription.website_url.replace(/^https?:\/\//i, "")}</span>
-            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-          </a>
-        ),
-      });
-    }
-
     if (subscription.source) {
+      const sourceText = subscription.source
+        .replace(/_/g, " ")
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
       rows.push({
+        key: "source",
         label: "Added Via",
-        value: (
-          <span className="capitalize">
-            {subscription.source.replace(/_/g, " ")}
-          </span>
-        ),
+        value: sourceText,
+        copyValue: sourceText,
       });
     }
 
@@ -271,8 +256,23 @@ export function SubscriptionDetailTabsCard({
     isForeign,
     vaultCurrency,
     brandTheme.shortLabel,
-    currentUser?.notification_preferences?.default_reminder_time,
   ]);
+
+  const userDefaultReminderTime =
+    normalizeReminderTime(currentUser?.notification_preferences?.default_reminder_time) ||
+    DEFAULT_REMINDER_TIME;
+  const customReminderTime = normalizeReminderTime(subscription.reminder_time);
+  const effectiveReminderTime =
+    customReminderTime ||
+    normalizeReminderTime(subscription.effective_reminder_time) ||
+    userDefaultReminderTime;
+  const isRemindersOn = subscription.reminder_enabled !== false;
+  const reminderDaysSummary = formatReminderDaysSummary(subscription.reminder_days_before);
+  const portalHref = subscription.website_url
+    ? subscription.website_url.startsWith("http")
+      ? subscription.website_url
+      : `https://${subscription.website_url}`
+    : null;
 
   return (
     <div
@@ -575,46 +575,140 @@ export function SubscriptionDetailTabsCard({
         </div>
       )}
 
-      {/* TAB 3: SUBSCRIPTION SPECIFICATIONS */}
+      {/* TAB 3: SUBSCRIPTION SPECIFICATIONS (1:1 Garage & Documents Standard) */}
       {activeTab === "specs" && (
-        <div className="animate-fade-in">
-          <div className="px-4 sm:px-6 py-3.5 border-b border-violet-100/80 flex items-center justify-between gap-2">
-            <h2 className="text-[13.5px] sm:text-base font-black text-[#1E1042] tracking-tight">
-              Subscription Specifications
-            </h2>
-            <button
-              type="button"
-              onClick={onEditSpecs}
-              aria-label="Edit subscription specifications"
-              title="Edit Subscription"
-              className="w-8 h-8 rounded-full bg-violet-50 hover:bg-violet-100 text-[#6D28D9] border border-violet-200/70 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+        <div className="p-4 sm:p-6 space-y-5 animate-fade-in">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[12px] font-extrabold text-[#4C1D95]">
+                Subscription Specifications
+              </h2>
+              <button
+                type="button"
+                onClick={onEditSpecs}
+                aria-label="Edit subscription specifications"
+                title="Edit Subscription"
+                className="w-7.5 h-7.5 rounded-full bg-[#EFEAFE] hover:bg-[#E4DCFC] text-[#6D28D9] flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+              {specificationRows.map((row) => (
+                <div
+                  key={row.key}
+                  className="rounded-2xl bg-[#FAF7FF] border border-violet-200/75 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#7C6A9E]">
+                      {row.label}
+                    </p>
+                    <div className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#1E1042] truncate mt-0.5">
+                      {row.value}
+                    </div>
+                    {row.subValue && (
+                      <p className="text-[10.5px] font-medium text-[#6B5B8E] truncate mt-0.5">
+                        {row.subValue}
+                      </p>
+                    )}
+                  </div>
+                  {row.copyValue && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopySpec(row.key, row.copyValue)}
+                      title={`Copy ${row.label}`}
+                      aria-label={`Copy ${row.label}`}
+                      className="w-7.5 h-7.5 rounded-full bg-white hover:bg-[#EFEAFE] border border-violet-200/80 text-[#6D28D9] flex items-center justify-center shrink-0 cursor-pointer transition-colors active:scale-95"
+                    >
+                      {copiedKey === row.key ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="p-3.5 space-y-2 sm:p-0 sm:space-y-0 sm:grid sm:grid-cols-2 sm:px-6">
-            {specificationRows.map((row) => (
-              <div
-                key={row.label}
-                className={cn(
-                  "rounded-[16px] border border-violet-100/90 bg-[#FCF9FF]/70 px-3.5 py-2.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-3.5 sm:border-b sm:border-slate-100 sm:last:border-b-0 sm:odd:pr-6 sm:even:pl-6 sm:even:border-l sm:even:border-slate-100",
-                  row.fullWidth && "sm:col-span-2 sm:!pl-0 sm:!border-l-0"
-                )}
-              >
-                <span className="text-[11px] sm:text-xs text-[#7C6A9E] sm:text-slate-400 font-semibold sm:font-medium block">
-                  {row.label}
-                </span>
-                <div className="text-[13.5px] sm:text-[15px] font-bold text-[#1E1042] mt-0.5 break-words">
-                  {row.value}
+          {/* Notes (when present) */}
+          {subscription.notes && (
+            <div className="pt-3.5 border-t border-violet-100/85 space-y-1.5">
+              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#7C6A9E]">
+                Notes
+              </h3>
+              <p className="rounded-2xl bg-[#FAF7FF] border border-violet-200/75 px-3.5 py-2.5 text-[11.5px] font-semibold text-[#1E1042] leading-relaxed whitespace-pre-wrap">
+                {subscription.notes}
+              </p>
+            </div>
+          )}
+
+          {/* Service Portal Card (Above Automated Renewal Alerts — Exact Documents Continuity) */}
+          {portalHref && (
+            <div className="pt-3.5 border-t border-violet-100/85">
+              <div className="rounded-2xl bg-[#FAF7FF] border border-violet-200/75 px-3.5 py-3 flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11.5px] sm:text-xs font-extrabold text-[#1E1042]">
+                    {subscription.merchant || subscription.name} Portal
+                  </p>
+                  <p className="text-[10.5px] font-medium text-[#7C6A9E] mt-0.5 truncate">
+                    {subscription.website_url?.replace(/^https?:\/\//i, "")}
+                  </p>
                 </div>
-                {row.subValue && (
-                  <span className="text-[11px] sm:text-xs text-[#6B5B8E] sm:text-slate-500 font-medium block mt-0.5">
-                    {row.subValue}
-                  </span>
-                )}
+                <a
+                  href={portalHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-8 px-3.5 rounded-full bg-white hover:bg-[#EFEAFE] border border-violet-200/90 text-[#5B21B6] text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <span>Open Portal</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
               </div>
-            ))}
+            </div>
+          )}
+
+          {/* Automated Renewal Alerts (Always Last — Exact Garage / Documents Reference Style) */}
+          <div className="pt-3.5 border-t border-violet-100/85">
+            <div className="space-y-1">
+              <p className="text-[10.5px] font-semibold text-[#7C6A9E]">
+                Automated Renewal Alerts
+              </p>
+              {isRemindersOn ? (
+                <>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Clock className="w-3.5 h-3.5 text-[#6D28D9] shrink-0" />
+                    <span className="text-[13px] font-black text-[#1E1042] tabular-nums">
+                      {formatReminderTimeDisplay(effectiveReminderTime)}
+                    </span>
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-[9.5px] font-bold border",
+                        customReminderTime
+                          ? "bg-[#EFEAFE] text-[#5B21B6] border-[#C4B5FD]"
+                          : "bg-[#FAF7FF] text-[#7C6A9E] border-violet-200/80"
+                      )}
+                    >
+                      {customReminderTime ? "Custom" : "Default"}
+                    </span>
+                  </div>
+                  <p className="text-[10.5px] font-medium text-[#7C6A9E]">
+                    {customReminderTime ? "Custom time for this subscription" : "From Reminder Settings"} • {reminderDaysSummary}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[13px] font-bold text-[#7C6A9E]">
+                    Disabled
+                  </p>
+                  <p className="text-[10.5px] font-medium text-[#7C6A9E]/80">
+                    Enable alerts in Edit Subscription to receive reminders
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
