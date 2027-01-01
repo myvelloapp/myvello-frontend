@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-export type MyVelloSuccessTheme = "emerald" | "maroon" | "amber" | "violet";
+export type MyVelloSuccessTheme = "emerald" | "teal" | "maroon" | "amber" | "violet";
 
 interface ThemeTokens {
   bg: string;
@@ -20,6 +20,13 @@ const THEMES: Record<MyVelloSuccessTheme, ThemeTokens> = {
     glow: "rgba(110, 231, 183, 0.28)",
     shadow: "0 8px 18px -2px rgba(2, 54, 27, 0.36)",
     sparks: ["#FDE68A", "#FFFFFF", "#BBF7D0"],
+  },
+  teal: {
+    bg: "radial-gradient(circle at 50% 48%, #0D9488 0%, #0F766E 48%, #042F2E 100%)",
+    check: "#0F766E",
+    glow: "rgba(94, 234, 212, 0.28)",
+    shadow: "0 8px 18px -2px rgba(4, 47, 46, 0.38)",
+    sparks: ["#FDE68A", "#FFFFFF", "#99F6E4"],
   },
   maroon: {
     bg: "radial-gradient(circle at 50% 48%, #BE123C 0%, #881337 48%, #4A0D1D 100%)",
@@ -78,7 +85,9 @@ export function MyVelloSuccessOverlay({
   durationMs = 1900,
 }: MyVelloSuccessOverlayProps) {
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
   const closedRef = useRef(false);
 
   const triggerComplete = () => {
@@ -99,7 +108,6 @@ export function MyVelloSuccessOverlay({
       window.clearTimeout(timer);
       document.body.style.overflow = prevOverflow;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [durationMs]);
 
   if (typeof document === "undefined") {

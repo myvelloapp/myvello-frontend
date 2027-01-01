@@ -3728,7 +3728,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
       {/* Compact Unified Success Overlay (1:1 Mobile Standard) */}
       {successOverlay && (
         <MyVelloSuccessOverlay
-          theme="emerald"
+          theme="teal"
           headline={successOverlay.headline}
           subtitle={successOverlay.subtitle}
           caption={successOverlay.caption}

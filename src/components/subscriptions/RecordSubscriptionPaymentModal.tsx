@@ -204,7 +204,7 @@ function MarkSubscriptionPaidSheetBody({
     );
     return (
       <MyVelloSuccessOverlay
-        theme="violet"
+        theme="emerald"
         headline={formatCurrency(Number(amount) || subscription.amount, currency)}
         subtitle={doneSubtitle}
         caption={`${subscription.name} · Next: ${nextDateFormatted}`}
