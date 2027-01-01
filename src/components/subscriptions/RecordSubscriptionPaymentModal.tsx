@@ -261,10 +261,10 @@ function MarkSubscriptionPaidSheetBody({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white text-[#1E1042] hover:text-[#6D28D9] border border-white/80 shadow-[0_4px_14px_-4px_rgba(46,16,101,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50"
+              className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-[#1E1042] hover:text-[#6D28D9] border border-violet-200/80 shadow-[0_4px_14px_-4px_rgba(46,16,101,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50"
               aria-label="Close modal"
             >
-              <X className="w-4.5 h-4.5 stroke-[2.2]" />
+              <X className="w-4 h-4 stroke-[2.2]" />
             </button>
           </div>
         </div>

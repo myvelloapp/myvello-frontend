@@ -267,14 +267,14 @@ export function SubscriptionDetailTabsCard({
   return (
     <div
       style={{ animationDelay: "120ms" }}
-      className="bg-white rounded-[22px] border border-violet-100/90 shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)] overflow-hidden animate-emi-calendar-in"
+      className="bg-white rounded-[24px] sm:rounded-[22px] border border-violet-200/80 sm:border-violet-100/90 shadow-[0_8px_26px_-8px_rgba(46,16,101,0.1)] overflow-hidden animate-emi-calendar-in"
     >
-      {/* Top Pill Tab Bar matching EmiDetailTabsCard */}
+      {/* Top Pill Tab Bar matching unified MyVello detail standard */}
       <ScrollFadeRow
         fadeSize={36}
-        edgeShadowColor="rgba(255, 255, 255, 0.96)"
-        className="border-b border-slate-100"
-        scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
+        edgeShadowColor="#ffffff"
+        className="border-b border-violet-100/90"
+        scrollClassName="px-3.5 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
       >
         <div
           role="tablist"
@@ -311,10 +311,10 @@ export function SubscriptionDetailTabsCard({
                 aria-selected={isActive}
                 onClick={() => setActiveTab(tab.key)}
                 className={cn(
-                  "shrink-0 px-3 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                  "shrink-0 h-8 sm:h-auto px-3 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                   isActive
                     ? "bg-[#EFEAFE] text-[#1E1042] border-[#C4B5FD] font-bold shadow-2xs"
-                    : "bg-transparent border-transparent text-slate-600 hover:text-[#1E1042] hover:bg-slate-50 font-semibold"
+                    : "bg-transparent border-transparent text-[#6B5B8E] hover:text-[#1E1042] hover:bg-violet-50/50 font-semibold"
                 )}
               >
                 <span className="sm:hidden">{tab.mobileLabel}</span>
@@ -322,10 +322,10 @@ export function SubscriptionDetailTabsCard({
                 {"count" in tab && (
                   <span
                     className={cn(
-                      "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center",
+                      "min-w-[20px] h-[20px] px-1 rounded-full text-[10px] font-extrabold leading-none inline-flex items-center justify-center tabular-nums",
                       isActive
                         ? "bg-[#6D28D9] text-white"
-                        : "bg-slate-100 text-slate-500"
+                        : "bg-violet-100/80 text-[#6B5B8E]"
                     )}
                   >
                     {tab.count}
@@ -568,38 +568,38 @@ export function SubscriptionDetailTabsCard({
       {/* TAB 3: SUBSCRIPTION SPECIFICATIONS */}
       {activeTab === "specs" && (
         <div className="animate-fade-in">
-          <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
-            <h2 className="text-sm sm:text-base font-black text-[#1E1042] tracking-tight">
-              Complete Subscription Specifications
+          <div className="px-4 sm:px-6 py-3.5 border-b border-violet-100/80 flex items-center justify-between gap-2">
+            <h2 className="text-[13.5px] sm:text-base font-black text-[#1E1042] tracking-tight">
+              Subscription Specifications
             </h2>
             <button
               type="button"
               onClick={onEditSpecs}
               aria-label="Edit subscription specifications"
               title="Edit Subscription"
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-violet-50 text-slate-500 hover:text-[#6D28D9] flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
+              className="w-8 h-8 rounded-full bg-violet-50 hover:bg-violet-100 text-[#6D28D9] border border-violet-200/70 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 px-4 sm:px-6">
+          <div className="p-3.5 space-y-2 sm:p-0 sm:space-y-0 sm:grid sm:grid-cols-2 sm:px-6">
             {specificationRows.map((row) => (
               <div
                 key={row.label}
                 className={cn(
-                  "py-3.5 border-b border-slate-100 last:border-b-0 sm:odd:pr-6 sm:even:pl-6 sm:even:border-l sm:even:border-slate-100",
+                  "rounded-[16px] border border-violet-100/90 bg-[#FCF9FF]/70 px-3.5 py-2.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-3.5 sm:border-b sm:border-slate-100 sm:last:border-b-0 sm:odd:pr-6 sm:even:pl-6 sm:even:border-l sm:even:border-slate-100",
                   row.fullWidth && "sm:col-span-2 sm:!pl-0 sm:!border-l-0"
                 )}
               >
-                <span className="text-xs text-slate-400 font-medium block">
+                <span className="text-[11px] sm:text-xs text-[#7C6A9E] sm:text-slate-400 font-semibold sm:font-medium block">
                   {row.label}
                 </span>
-                <div className="text-sm sm:text-[15px] font-bold text-[#1E1042] mt-0.5 break-words">
+                <div className="text-[13.5px] sm:text-[15px] font-bold text-[#1E1042] mt-0.5 break-words">
                   {row.value}
                 </div>
                 {row.subValue && (
-                  <span className="text-xs text-slate-500 font-medium block mt-0.5">
+                  <span className="text-[11px] sm:text-xs text-[#6B5B8E] sm:text-slate-500 font-medium block mt-0.5">
                     {row.subValue}
                   </span>
                 )}

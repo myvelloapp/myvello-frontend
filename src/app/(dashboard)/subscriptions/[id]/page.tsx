@@ -553,6 +553,7 @@ function SubscriptionDetailContent() {
         {/* Hero Overview Card */}
         <SubscriptionDetailHeroCard
           subscription={subscription}
+          vaultCurrency={vaultCurrency}
           defaultReminderTime={
             user?.notification_preferences?.default_reminder_time ||
             DEFAULT_REMINDER_TIME
@@ -561,10 +562,14 @@ function SubscriptionDetailContent() {
           onRecordPayment={() => setIsPaymentModalOpen(true)}
         />
 
-        {/* Swipeable 5-Card KPI Strip */}
+        {/* Mini Dashboard (3-tile Bento on Mobile, 5-card KPI strip on Desktop) */}
         <SubscriptionKpiCardsRow
           subscription={subscription}
           vaultCurrency={vaultCurrency}
+          defaultReminderTime={
+            user?.notification_preferences?.default_reminder_time ||
+            DEFAULT_REMINDER_TIME
+          }
         />
 
         {/* Main 3-Tab Detail Card: Payment History, Price History, Specifications */}
@@ -621,9 +626,9 @@ function SubscriptionDetailContent() {
                       disabled={isDeletingPayment}
                       onClick={() => setPaymentToDelete(null)}
                       aria-label="Close modal"
-                      className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white text-[#1E1042] hover:text-amber-700 border border-white/90 shadow-[0_4px_14px_-4px_rgba(124,45,18,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50"
+                      className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-[#1E1042] hover:text-amber-700 border border-orange-200/80 shadow-[0_4px_14px_-4px_rgba(124,45,18,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50"
                     >
-                      <X className="w-4.5 h-4.5 stroke-[2.2]" />
+                      <X className="w-4 h-4 stroke-[2.2]" />
                     </button>
                   </div>
                 </div>
