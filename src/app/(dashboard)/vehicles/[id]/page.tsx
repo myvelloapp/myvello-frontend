@@ -1262,7 +1262,6 @@ export default function VehicleDetailPage() {
                     : "bg-transparent border-transparent text-slate-500 hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
                 )}
               >
-                <FileText className="w-3.5 h-3.5 shrink-0" />
                 <span>Vehicle Papers</span>
                 <span
                   className={cn(
@@ -1288,7 +1287,6 @@ export default function VehicleDetailPage() {
                     : "bg-transparent border-transparent text-slate-500 hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
                 )}
               >
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>Specs &amp; Alerts</span>
               </button>
             </div>
