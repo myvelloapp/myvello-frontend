@@ -331,6 +331,23 @@ export function DocumentShareDownloadModal({
                         >
                           {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                         </span>
+                        <div
+                          className={cn(
+                            "w-9 h-9 rounded-xl overflow-hidden border bg-white shrink-0",
+                            isChecked ? "border-[#F6D794]" : "border-amber-100"
+                          )}
+                        >
+                          <EncryptedThumbnail
+                            documentId={doc.id}
+                            file={f}
+                            presetType={doc.preset_type}
+                            title={getModalPageLabel(f, idx, files)}
+                            isBlurred={isBlurred}
+                            showPdfTag={false}
+                            iconClassName="w-4 h-4"
+                            className="w-full h-full"
+                          />
+                        </div>
                         <div className="min-w-0">
                           <p className="text-xs font-extrabold text-[#451A03] truncate">
                             {getModalPageLabel(f, idx, files)}

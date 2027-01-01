@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from "@/components/icons/SolarIcons";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
+import { VehicleDocumentThumbnail } from "@/components/vehicles/VehicleDocumentThumbnail";
 import { vehicleService } from "@/services/vehicleService";
 import {
   buildCombinedVehiclePapersPdf,
@@ -223,6 +224,8 @@ export function VehicleShareDownloadModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs"
       onClick={() => !isBusy && onClose()}
     >
@@ -339,6 +342,13 @@ export function VehicleShareDownloadModal({
                           >
                             {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                           </span>
+                          <VehicleDocumentThumbnail
+                            vehicleId={vehicle.id}
+                            doc={doc}
+                            borderClass={isChecked ? "border-[#E5BAC5]" : "border-[#F7E5E9]"}
+                            fallbackTileClass="bg-[#FDF6F7] text-[#881337]/75"
+                            className="w-9 h-9 rounded-xl"
+                          />
                           <div className="min-w-0">
                             <p className="text-xs font-extrabold text-[#4A0D1D] truncate">
                               {rowTitle}
