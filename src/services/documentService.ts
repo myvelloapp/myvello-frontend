@@ -302,6 +302,7 @@ export const documentService = {
     id: number,
     options: {
       file_id?: number;
+      file_ids?: number[];
       expires_in_minutes?: 15 | 60 | 1440 | 10080;
       max_views?: number | null;
       share_channel?: "secure_link" | "whatsapp" | "gmail";
@@ -321,7 +322,11 @@ export const documentService = {
 
   async logClientShare(
     id: number,
-    payload: { file_id?: number; share_channel: "native_share" | "whatsapp" | "gmail" | "download" }
+    payload: {
+      file_id?: number;
+      file_ids?: number[];
+      share_channel: "native_share" | "whatsapp" | "gmail" | "download";
+    }
   ): Promise<void> {
     await apiClient.post(`/documents/${id}/share-log`, payload);
   },

@@ -173,6 +173,15 @@ export function DocumentShareDownloadModal({
     try {
       const { blob, filename } = await prepareSelectedFile();
       triggerBrowserDownload(blob, filename);
+      if (selectedFiles.length > 1) {
+        await documentService
+          .logClientShare(doc.id, {
+            file_id: selectedFiles[0].id,
+            file_ids: selectedFiles.map((f) => f.id),
+            share_channel: "download",
+          })
+          .catch(() => {});
+      }
       showToast(
         selectedFiles.length === 1
           ? `Downloaded ${doc.title}`
@@ -193,6 +202,7 @@ export function DocumentShareDownloadModal({
     try {
       const { blob, filename, mimeType } = await prepareSelectedFile();
       const fileObj = new File([blob], filename, { type: mimeType });
+      const selectedFileIds = selectedFiles.map((f) => f.id);
 
       if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [fileObj] })) {
         await navigator.share({
@@ -202,6 +212,7 @@ export function DocumentShareDownloadModal({
         await documentService
           .logClientShare(doc.id, {
             file_id: selectedFiles[0].id,
+            file_ids: selectedFileIds,
             share_channel: "native_share",
           })
           .catch(() => {});
@@ -212,6 +223,7 @@ export function DocumentShareDownloadModal({
 
       const res = await documentService.createShareLink(doc.id, {
         file_id: selectedFiles[0].id,
+        file_ids: selectedFileIds,
         expires_in_minutes: 1440,
         share_channel: "secure_link",
       });

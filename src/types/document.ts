@@ -59,6 +59,8 @@ export interface DocumentFileMeta {
 
 export interface DocumentShareLog {
   id: number;
+  document_file_id?: number | null;
+  shared_file_ids?: number[];
   share_channel: "native_share" | "whatsapp" | "gmail" | "email_dispatch" | "secure_link" | "download";
   recipient_email?: string | null;
   expires_at?: string | null;

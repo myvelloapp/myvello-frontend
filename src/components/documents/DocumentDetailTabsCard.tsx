@@ -913,13 +913,59 @@ export function DocumentDetailTabsCard({
                   log.expires_at ? new Date(log.expires_at).getTime() < nowMs : false;
                 const canRevoke = isLink && !isRevoked && !isExpiredLog && doc.can_edit;
 
+                const allKnownFiles = [...currentFiles, ...archivedFiles];
+                const rawFileIds =
+                  log.shared_file_ids && log.shared_file_ids.length > 0
+                    ? log.shared_file_ids
+                    : log.document_file_id
+                    ? [log.document_file_id]
+                    : [];
+                const resolvedPages = rawFileIds
+                  .map((fid) => {
+                    const currentIdx = currentFiles.findIndex((f) => f.id === fid);
+                    if (currentIdx >= 0) {
+                      const f = currentFiles[currentIdx];
+                      return {
+                        id: f.id,
+                        label: getDocumentFileLabel(f, currentIdx, currentFiles),
+                        archived: false,
+                      };
+                    }
+                    const archIdx = archivedFiles.findIndex((f) => f.id === fid);
+                    if (archIdx >= 0) {
+                      const f = archivedFiles[archIdx];
+                      return {
+                        id: f.id,
+                        label: `${getDocumentFileLabel(f, archIdx, archivedFiles)} (Old)`,
+                        archived: true,
+                      };
+                    }
+                    const fallback = allKnownFiles.find((f) => f.id === fid);
+                    return fallback
+                      ? { id: fallback.id, label: fallback.original_filename || "File", archived: false }
+                      : null;
+                  })
+                  .filter(Boolean) as Array<{ id: number; label: string; archived: boolean }>;
+
+                const timeLabel = (() => {
+                  const d = new Date(log.created_at);
+                  if (Number.isNaN(d.getTime())) return formatDocumentDate(log.created_at);
+                  const datePart = formatDocumentDate(log.created_at);
+                  const timePart = d.toLocaleTimeString("en-IN", {
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                  });
+                  return `${datePart} • ${timePart}`;
+                })();
+
                 return (
                   <div
                     key={log.id}
                     className="rounded-2xl border border-[#F8DFB1]/90 bg-[#FFFBF5] px-3.5 py-2.5 flex items-center justify-between gap-2.5"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-8 h-8 rounded-full bg-white text-[#EA580C] border border-[#F8DFB1] flex items-center justify-center shrink-0">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-full bg-white text-[#EA580C] border border-[#F8DFB1] flex items-center justify-center shrink-0 mt-0.5">
                         {isLink ? (
                           <Link2 className="w-3.5 h-3.5" />
                         ) : isDownload ? (
@@ -930,13 +976,33 @@ export function DocumentDetailTabsCard({
                           <Clock className="w-3.5 h-3.5" />
                         )}
                       </span>
-                      <div className="min-w-0">
-                        <p className="text-[11.5px] font-extrabold text-[#451A03] capitalize truncate">
-                          {log.share_channel.replace(/_/g, " ")}
-                          {log.recipient_email ? ` • ${log.recipient_email}` : ""}
-                        </p>
-                        <p className="text-[10px] font-semibold text-[#9A6B4C]">
-                          {formatDocumentDate(log.created_at)}
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center flex-wrap gap-1.5">
+                          <p className="text-[11.5px] font-extrabold text-[#451A03] capitalize truncate leading-tight">
+                            {log.share_channel.replace(/_/g, " ")}
+                            {log.recipient_email ? ` • ${log.recipient_email}` : ""}
+                          </p>
+                          {resolvedPages.map((pg) => (
+                            <span
+                              key={pg.id}
+                              className={cn(
+                                "px-1.5 py-0.5 rounded-full text-[9px] font-extrabold border leading-none shrink-0",
+                                pg.archived
+                                  ? "bg-slate-100 text-slate-600 border-slate-200"
+                                  : "bg-[#FFF3DC] text-[#9A3412] border-[#F6D794]"
+                              )}
+                            >
+                              {pg.label}
+                            </span>
+                          ))}
+                          {resolvedPages.length > 1 && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 leading-none shrink-0">
+                              Combined PDF
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] font-semibold text-[#9A6B4C] leading-tight">
+                          {timeLabel}
                           {isRevoked
                             ? " • Revoked"
                             : isExpiredLog
