@@ -1822,7 +1822,7 @@ export default function VehicleDetailPage() {
             <div className="p-4 sm:p-6 space-y-5">
               {/* Sensitive Reveal Bar */}
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#8F5A66]">
+                <h3 className="text-[12px] font-extrabold text-[#6B0F2B]">
                   RC Specifications &amp; Ownership
                 </h3>
                 <button
@@ -1889,7 +1889,7 @@ export default function VehicleDetailPage() {
               {/* Extra Custom Fields */}
               {Array.isArray(vehicle.extra_fields) && vehicle.extra_fields.length > 0 && (
                 <div className="pt-3 border-t border-[#FCEEF1] space-y-2.5">
-                  <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#8F5A66]">
+                  <h3 className="text-[12px] font-extrabold text-[#6B0F2B]">
                     Additional Fields
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -1909,7 +1909,7 @@ export default function VehicleDetailPage() {
               {/* Extra Milestone Dates */}
               {Array.isArray(vehicle.milestone_dates) && vehicle.milestone_dates.length > 0 && (
                 <div className="pt-3 border-t border-[#FCEEF1] space-y-2.5">
-                  <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#8F5A66]">
+                  <h3 className="text-[12px] font-extrabold text-[#6B0F2B]">
                     Extra Milestone Dates
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">

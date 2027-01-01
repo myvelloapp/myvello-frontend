@@ -748,7 +748,7 @@ export function DocumentDetailTabsCard({
           {/* Section 2: Additional Extracted / Custom Fields (White cards — Garage Parity) */}
           {extraMetadataFields.length > 0 && (
             <div className="pt-3.5 border-t border-amber-100/80 space-y-2.5">
-              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
+              <h3 className="text-[12px] font-extrabold text-[#78350F]">
                 Additional Fields
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
