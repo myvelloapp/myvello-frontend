@@ -271,6 +271,181 @@ function formatFuelLabel(raw?: string | null): string | null {
     .join("");
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function pickValidIsoDate(...candidates: Array<string | null | undefined>): string | undefined {
+  for (const raw of candidates) {
+    const clean = typeof raw === "string" ? raw.trim() : "";
+    if (clean && ISO_DATE_RE.test(clean)) return clean;
+  }
+  return undefined;
+}
+
+function isMaskedIdentityValue(val?: string | null): boolean {
+  return Boolean(val && /[*•]{2,}|X{4,}/i.test(val));
+}
+
+function isNewerDate(nextIso: string, prevIso?: string | null): boolean {
+  if (!prevIso || !ISO_DATE_RE.test(prevIso.trim())) return true;
+  return nextIso > prevIso.trim();
+}
+
+/**
+ * Builds the strict certificate-scoped document metadata & parent vehicle update payload
+ * when uploading or renewing RC, Insurance, PUC, Fitness, Permit, or Road Tax.
+ * Each certificate strictly updates ONLY the fields that belong to that certificate.
+ */
+function buildReuploadSyncPayload(
+  vehicle: Vehicle,
+  targetDocType: VehicleDocType,
+  ext: Record<string, string>
+): {
+  expiry?: string;
+  issueDate?: string;
+  referenceNumber?: string;
+  issuerName?: string;
+  vehicleUpdates: Record<string, string | number>;
+} {
+  const cleanStr = (key: string) => {
+    const v = ext[key];
+    return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
+  };
+
+  const expiry =
+    targetDocType === "insurance"
+      ? pickValidIsoDate(ext.insurance_valid_upto, ext.expiry_date)
+      : targetDocType === "puc"
+      ? pickValidIsoDate(ext.puc_valid_upto, ext.expiry_date)
+      : targetDocType === "fitness"
+      ? pickValidIsoDate(ext.fitness_valid_upto, ext.expiry_date)
+      : targetDocType === "permit"
+      ? pickValidIsoDate(ext.permit_valid_upto, ext.expiry_date)
+      : targetDocType === "tax"
+      ? pickValidIsoDate(ext.tax_valid_upto, ext.expiry_date)
+      : targetDocType === "rc"
+      ? pickValidIsoDate(ext.rc_valid_upto, ext.fitness_valid_upto, ext.expiry_date)
+      : pickValidIsoDate(ext.expiry_date);
+
+  const issueDate = pickValidIsoDate(
+    ext.issue_date,
+    targetDocType === "rc" ? ext.registration_date : undefined
+  );
+
+  const referenceNumber =
+    targetDocType === "insurance"
+      ? cleanStr("insurance_policy_number") || cleanStr("reference_number")
+      : cleanStr("reference_number");
+
+  const issuerName =
+    targetDocType === "insurance"
+      ? cleanStr("insurance_provider")
+      : targetDocType === "rc" ||
+        targetDocType === "fitness" ||
+        targetDocType === "permit" ||
+        targetDocType === "tax"
+      ? cleanStr("rto_office")
+      : undefined;
+
+  const vehicleUpdates: Record<string, string | number> = {};
+
+  switch (targetDocType) {
+    case "insurance": {
+      if (expiry) vehicleUpdates.insurance_valid_upto = expiry;
+      const provider = cleanStr("insurance_provider");
+      const policyNo = cleanStr("insurance_policy_number") || cleanStr("reference_number");
+      if (provider) vehicleUpdates.insurance_provider = provider;
+      if (policyNo) vehicleUpdates.insurance_policy_number = policyNo;
+      break;
+    }
+
+    case "puc": {
+      if (expiry) vehicleUpdates.puc_valid_upto = expiry;
+      break;
+    }
+
+    case "fitness": {
+      if (expiry) vehicleUpdates.fitness_valid_upto = expiry;
+      // For private vehicles renewing RC via Fitness after 15 years, also keep RC validity synced
+      if (!vehicle.is_commercial && expiry && isNewerDate(expiry, vehicle.rc_valid_upto)) {
+        vehicleUpdates.rc_valid_upto = expiry;
+      }
+      break;
+    }
+
+    case "permit": {
+      if (expiry) vehicleUpdates.permit_valid_upto = expiry;
+      const permitType = cleanStr("permit_type");
+      if (permitType) vehicleUpdates.permit_type = permitType;
+      break;
+    }
+
+    case "tax": {
+      if (expiry) vehicleUpdates.tax_valid_upto = expiry;
+      break;
+    }
+
+    case "rc": {
+      if (expiry) vehicleUpdates.rc_valid_upto = expiry;
+      const fitDate = pickValidIsoDate(ext.fitness_valid_upto);
+      if (fitDate) vehicleUpdates.fitness_valid_upto = fitDate;
+
+      const rcSpecFields: Array<{ key: keyof Vehicle; extKey: string; sensitive?: boolean }> = [
+        { key: "registration_date", extKey: "registration_date" },
+        { key: "owner_name", extKey: "owner_name" },
+        { key: "financier_name", extKey: "financier_name" },
+        { key: "chassis_number", extKey: "chassis_number", sensitive: true },
+        { key: "engine_number", extKey: "engine_number", sensitive: true },
+        { key: "rto_office", extKey: "rto_office" },
+        { key: "fuel_type", extKey: "fuel_type" },
+        { key: "color", extKey: "color" },
+        { key: "maker", extKey: "maker" },
+        { key: "model", extKey: "model" },
+        { key: "variant", extKey: "variant" },
+      ];
+
+      for (const field of rcSpecFields) {
+        const val =
+          field.extKey === "registration_date"
+            ? pickValidIsoDate(ext[field.extKey])
+            : cleanStr(field.extKey);
+        if (!val) continue;
+
+        const existingRaw = vehicle[field.key];
+        const existingStr = typeof existingRaw === "string" ? existingRaw.trim() : "";
+        if (
+          field.sensitive &&
+          existingStr &&
+          !isMaskedIdentityValue(existingStr) &&
+          isMaskedIdentityValue(val)
+        ) {
+          continue;
+        }
+        vehicleUpdates[field.extKey] = val;
+      }
+
+      const yearStr = cleanStr("manufacture_year");
+      if (yearStr && /^\d{4}$/.test(yearStr)) {
+        const yr = Number(yearStr);
+        if (yr >= 1960 && yr <= 2035) {
+          vehicleUpdates.manufacture_year = yr;
+        }
+      }
+      break;
+    }
+
+    default:
+      break;
+  }
+
+  return {
+    expiry,
+    issueDate,
+    referenceNumber,
+    issuerName,
+    vehicleUpdates,
+  };
+}
+
 export default function VehicleDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -319,10 +494,7 @@ export default function VehicleDetailPage() {
     file: File;
     selectedType: VehicleDocType;
     detectedType: VehicleDocType;
-    extractedExpiry?: string;
-    referenceNumber?: string;
-    issuerName?: string;
-    vehicleUpdates?: Record<string, string | number>;
+    extracted: Record<string, string>;
   } | null>(null);
 
   // Delete Doc Modal & Full-Screen Paper Viewer (Inspection Mode)
@@ -556,6 +728,7 @@ export default function VehicleDetailPage() {
     targetDocType: VehicleDocType,
     extraMeta?: {
       expiry?: string;
+      issueDate?: string;
       referenceNumber?: string;
       issuerName?: string;
       vehicleUpdates?: Record<string, string | number>;
@@ -569,6 +742,7 @@ export default function VehicleDetailPage() {
         doc_type: targetDocType,
         file,
         title: `${VEHICLE_DOC_META[targetDocType].shortLabel} — ${vehicle.formatted_plate}`,
+        issue_date: extraMeta?.issueDate,
         expiry_date: expiry,
         reference_number: extraMeta?.referenceNumber,
         issuer_name: extraMeta?.issuerName,
@@ -577,12 +751,14 @@ export default function VehicleDetailPage() {
       const updates = extraMeta?.vehicleUpdates;
       const updatedCount = updates ? Object.keys(updates).length : 0;
       if (updates && updatedCount > 0) {
-        await vehicleService.updateVehicle(vehicle.id, updates);
+        const updatedVehicle = await vehicleService.updateVehicle(vehicle.id, updates);
+        setVehicle(updatedVehicle);
+        setQuickCache(`veh_detail:${vehicle.id}`, updatedVehicle);
         showToast(`${VEHICLE_DOC_META[targetDocType].shortLabel} saved & vehicle details updated!`);
       } else {
         showToast(`${VEHICLE_DOC_META[targetDocType].shortLabel} encrypted & saved!`);
       }
-      loadVehicle();
+      await loadVehicle(true);
     } catch {
       showToast("Failed to upload document");
     } finally {
@@ -608,79 +784,20 @@ export default function VehicleDetailPage() {
             rawDetected !== "other" &&
             Object.prototype.hasOwnProperty.call(VEHICLE_DOC_META, rawDetected);
 
-          const detectedExpiry =
-            rawDetected === "insurance"
-              ? ext.insurance_valid_upto
-              : rawDetected === "puc"
-              ? ext.puc_valid_upto
-              : rawDetected === "fitness"
-              ? ext.fitness_valid_upto
-              : rawDetected === "permit"
-              ? ext.permit_valid_upto
-              : rawDetected === "tax"
-              ? ext.tax_valid_upto
-              : rawDetected === "rc"
-              ? ext.rc_valid_upto
-              : ext.expiry_date;
-
-          const refNo =
-            rawDetected === "insurance" ? ext.insurance_policy_number : ext.reference_number;
-          const issuer =
-            rawDetected === "insurance" ? ext.insurance_provider : ext.rto_office;
-
-          // Collect all extracted details to keep existing vehicle record synchronized
-          const updatableKeys = [
-            "rc_valid_upto",
-            "insurance_valid_upto",
-            "insurance_provider",
-            "insurance_policy_number",
-            "puc_valid_upto",
-            "registration_date",
-            "owner_name",
-            "financier_name",
-            "chassis_number",
-            "engine_number",
-            "rto_office",
-            "fuel_type",
-            "color",
-            "variant",
-            ...(vehicle.is_commercial
-              ? ["fitness_valid_upto", "permit_type", "permit_valid_upto", "tax_valid_upto"]
-              : []),
-          ] as const;
-
-          const vehicleUpdates: Record<string, string | number> = {};
-          for (const key of updatableKeys) {
-            const val = ext[key];
-            if (typeof val === "string" && val.trim() !== "") {
-              vehicleUpdates[key] = val.trim();
-            }
-          }
-          if (ext.manufacture_year && /^\d{4}$/.test(String(ext.manufacture_year).trim())) {
-            vehicleUpdates.manufacture_year = Number(String(ext.manufacture_year).trim());
-          }
-
           if (isValidDetected && rawDetected !== uploadDocType) {
             setDocTypeMismatch({
               file,
               selectedType: uploadDocType,
               detectedType: rawDetected,
-              extractedExpiry: detectedExpiry || undefined,
-              referenceNumber: refNo || undefined,
-              issuerName: issuer || undefined,
-              vehicleUpdates,
+              extracted: ext,
             });
             setIsUploadingDoc(false);
             if (uploadInputRef.current) uploadInputRef.current.value = "";
             return;
           }
 
-          await performDocUpload(file, uploadDocType, {
-            expiry: detectedExpiry || undefined,
-            referenceNumber: refNo || undefined,
-            issuerName: issuer || undefined,
-            vehicleUpdates,
-          });
+          const synced = buildReuploadSyncPayload(vehicle, uploadDocType, ext);
+          await performDocUpload(file, uploadDocType, synced);
           return;
         } catch {
           // Graceful fallback when AI scan unavailable
@@ -1284,11 +1401,7 @@ export default function VehicleDetailPage() {
                   const isExpired = stats.status === "expired";
                   const isSoon = stats.status === "soon";
 
-                  const docThumbBorderClass = isExpired
-                    ? "border-rose-200"
-                    : isSoon
-                    ? "border-amber-200"
-                    : "border-emerald-200/90";
+                  const docThumbBorderClass = "border-[#F0D5DC]";
 
                   const docIconTileClass = !uploaded
                     ? "bg-white border-[#F0D5DC] text-[#881337]/75"
@@ -1820,12 +1933,8 @@ export default function VehicleDetailPage() {
                 onClick={() => {
                   const m = docTypeMismatch;
                   setDocTypeMismatch(null);
-                  performDocUpload(m.file, m.detectedType, {
-                    expiry: m.extractedExpiry,
-                    referenceNumber: m.referenceNumber,
-                    issuerName: m.issuerName,
-                    vehicleUpdates: m.vehicleUpdates,
-                  });
+                  const synced = buildReuploadSyncPayload(vehicle, m.detectedType, m.extracted);
+                  performDocUpload(m.file, m.detectedType, synced);
                 }}
                 className="w-full h-10 rounded-xl btn-gradient-maroon text-white text-xs font-extrabold cursor-pointer"
               >
@@ -1836,12 +1945,8 @@ export default function VehicleDetailPage() {
                 onClick={() => {
                   const m = docTypeMismatch;
                   setDocTypeMismatch(null);
-                  performDocUpload(m.file, m.selectedType, {
-                    expiry: m.extractedExpiry,
-                    referenceNumber: m.referenceNumber,
-                    issuerName: m.issuerName,
-                    vehicleUpdates: m.vehicleUpdates,
-                  });
+                  const synced = buildReuploadSyncPayload(vehicle, m.selectedType, m.extracted);
+                  performDocUpload(m.file, m.selectedType, synced);
                 }}
                 className="w-full h-9 rounded-xl bg-[#FCEEF1] text-[#6B0F2B] text-xs font-bold cursor-pointer"
               >
