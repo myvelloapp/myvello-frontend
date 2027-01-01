@@ -233,8 +233,13 @@ export function VehicleShareDownloadModal({
         onClick={(e) => e.stopPropagation()}
         className="w-full sm:max-w-md bg-white rounded-t-[26px] sm:rounded-[24px] border border-[#F7E5E9] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
       >
+        {/* Mobile drag handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-[#FDF6F7]">
+          <span className="w-10 h-1 rounded-full bg-[#4A0D1D]/15" />
+        </div>
+
         {/* Header */}
-        <div className="px-4 py-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
+        <div className="px-4 py-3 sm:py-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-white border border-[#F7E5E9] flex items-center justify-center shrink-0 overflow-hidden p-1">
               {vehicle.image_url ? (

@@ -319,8 +319,13 @@ export function VehiclePhotoPickerModal({
         className="w-full sm:max-w-xl max-h-[92dvh] sm:max-h-[88vh] bg-white rounded-t-[26px] sm:rounded-[24px] border border-b-0 sm:border-b border-[#F7E5E9] shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile drag handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-[#FDF6F7]">
+          <span className="w-10 h-1 rounded-full bg-[#4A0D1D]/15" />
+        </div>
+
         {/* Header — exact match to VehicleShareDownloadModal & CustomTimeBottomSheet */}
-        <div className="px-4 py-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
+        <div className="px-4 py-3 sm:py-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0">
               <Wand2 className="w-4.5 h-4.5 stroke-[2]" />
@@ -338,10 +343,10 @@ export function VehiclePhotoPickerModal({
             type="button"
             disabled={isProcessing || isSaving}
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer shrink-0 transition-colors disabled:opacity-50"
+            className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#4A0D1D] border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 shrink-0 transition-all disabled:opacity-50"
             aria-label="Close popup"
           >
-            <X className="w-4 h-4 stroke-[2.2]" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 

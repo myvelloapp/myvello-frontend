@@ -721,7 +721,12 @@ export default function DocumentDetailPage() {
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-md bg-white rounded-t-[26px] sm:rounded-[24px] border border-[#F8DFB1] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)] sm:pb-0"
           >
-            <div className="px-4 py-3.5 bg-[#FFFBF5] border-b border-amber-100 flex items-center justify-between gap-3">
+            {/* Mobile drag handle */}
+            <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-[#FFFBF5]">
+              <span className="w-10 h-1 rounded-full bg-[#451A03]/15" />
+            </div>
+
+            <div className="px-4 py-3 sm:py-3.5 bg-[#FFFBF5] border-b border-amber-100 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-black text-[#451A03] truncate">
                   {doc.preset_type && doc.preset_type !== "custom"
@@ -871,7 +876,12 @@ export default function DocumentDetailPage() {
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-sm bg-[#FFF8F1] rounded-t-[26px] sm:rounded-[24px] border border-[#F8DFB1] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
           >
-            <div className="px-4 py-3.5 border-b border-[#F8DFB1]/90 flex items-center justify-between gap-2">
+            {/* Mobile drag handle */}
+            <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
+              <span className="w-10 h-1 rounded-full bg-[#451A03]/15" />
+            </div>
+
+            <div className="px-4 py-3 sm:py-3.5 border-b border-[#F8DFB1]/90 flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-black text-[#451A03]">Confirm New Dates</h3>
                 <p className="text-[11px] font-semibold text-[#9A6B4C] mt-0.5">

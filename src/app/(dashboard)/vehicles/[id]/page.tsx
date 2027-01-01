@@ -2154,7 +2154,12 @@ export default function VehicleDetailPage() {
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-md bg-white rounded-t-[26px] sm:rounded-[24px] border border-[#F7E5E9] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
           >
-            <div className="px-4 py-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
+            {/* Mobile drag handle */}
+            <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-[#FDF6F7]">
+              <span className="w-10 h-1 rounded-full bg-[#4A0D1D]/15" />
+            </div>
+
+            <div className="px-4 py-3 sm:py-3.5 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-black text-[#4A0D1D] truncate">
                   {manageMeta.label}
