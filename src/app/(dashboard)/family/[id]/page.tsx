@@ -34,6 +34,7 @@ import {
   X,
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { GroupDetailSkeleton } from "@/components/groups/GroupDetailSkeleton";
 import { FeatureScopeSelector } from "@/components/groups/GroupFormFields";
 import {
@@ -1177,32 +1178,6 @@ function GroupDetailContent() {
                 })}
               </div>
 
-              {memberToRemove && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
-                  <p className="text-xs font-bold text-rose-800">
-                    Remove {memberToRemove.name} from {detail.name}?
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isRemovingMember}
-                      onClick={handleConfirmRemoveMember}
-                      className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                    >
-                      {isRemovingMember ? "Removing..." : "Confirm Remove"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isRemovingMember}
-                      onClick={() => setMemberToRemove(null)}
-                      className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-
               {detail.pending_invitations &&
                 detail.pending_invitations.length > 0 && (
                   <div className="pt-3 border-t border-slate-100 space-y-2">
@@ -1241,88 +1216,109 @@ function GroupDetailContent() {
 
             {/* 5. Privacy Status & Delete / Leave Group Control Card */}
             <div ref={dangerSectionRef}>
-              {confirmMode ? (
-                <div className="p-4 sm:p-5 rounded-[20px] bg-rose-50 border border-rose-200 space-y-3 animate-in fade-in duration-150">
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle className="w-4.5 h-4.5 text-rose-600 shrink-0 mt-0.5" />
-                    <div className="text-xs">
-                      <p className="font-black text-rose-900">
-                        {confirmMode === "delete"
-                          ? `Delete '${detail.name}' permanently?`
-                          : `Leave '${detail.name}'?`}
-                      </p>
-                      <p className="text-rose-700 mt-0.5 leading-relaxed">
-                        {confirmMode === "delete"
-                          ? "Shared EMIs and subscriptions will safely revert back to each creator's personal vault."
-                          : "You will lose access to shared commitments inside this group."}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isProcessingConfirm}
-                      onClick={handleConfirmGroupAction}
-                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                    >
-                      {isProcessingConfirm
-                        ? "Processing..."
-                        : confirmMode === "delete"
-                        ? "Delete Group"
-                        : "Leave Group"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isProcessingConfirm}
-                      onClick={() => setConfirmMode(null)}
-                      className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className={cn(
-                    "bg-white rounded-[20px] border px-4 py-3.5 flex items-center justify-between gap-2",
-                    isAmberTheme ? "border-amber-100/85 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.05)]" : isVioletTheme ? "border-violet-100/85 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.05)]" : "border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.05)]"
-                  )}
-                >
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                    <ShieldCheck
-                      className={cn(
-                        "w-3.5 h-3.5 shrink-0",
-                        isAmberTheme ? "text-[#EA580C]" : isVioletTheme ? "text-[#6D28D9]" : "text-emerald-600"
-                      )}
-                    />
-                    <span>Private to group members</span>
-                  </span>
+              <div
+                className={cn(
+                  "bg-white rounded-[20px] border px-4 py-3.5 flex items-center justify-between gap-2",
+                  isAmberTheme ? "border-amber-100/85 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.05)]" : isVioletTheme ? "border-violet-100/85 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.05)]" : "border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.05)]"
+                )}
+              >
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                  <ShieldCheck
+                    className={cn(
+                      "w-3.5 h-3.5 shrink-0",
+                      isAmberTheme ? "text-[#EA580C]" : isVioletTheme ? "text-[#6D28D9]" : "text-emerald-600"
+                    )}
+                  />
+                  <span>Private to group members</span>
+                </span>
 
-                  {detail.is_owner ? (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmMode("delete")}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Delete Group</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmMode("leave")}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>Leave Group</span>
-                    </button>
-                  )}
-                </div>
-              )}
+                {detail.is_owner ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmMode("delete")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete Group</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmMode("leave")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Leave Group</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Remove Member Confirmation Modal (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(memberToRemove)}
+        onClose={() => setMemberToRemove(null)}
+        onConfirm={handleConfirmRemoveMember}
+        theme={
+          isVehicleTheme
+            ? "maroon"
+            : isAmberTheme
+            ? "amber"
+            : isVioletTheme
+            ? "violet"
+            : "emerald"
+        }
+        title="Remove Member?"
+        description={
+          memberToRemove ? (
+            <>
+              Removing <strong>{memberToRemove.name}</strong> from{" "}
+              <strong>{detail.name}</strong> immediately revokes their access to shared
+              records in this group.
+            </>
+          ) : null
+        }
+        confirmLabel="Yes, Remove Member"
+        loadingLabel="Removing..."
+        isDeleting={isRemovingMember}
+      />
+
+      {/* Delete / Leave Group Confirmation Modal (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(confirmMode)}
+        onClose={() => setConfirmMode(null)}
+        onConfirm={handleConfirmGroupAction}
+        theme={
+          isVehicleTheme
+            ? "maroon"
+            : isAmberTheme
+            ? "amber"
+            : isVioletTheme
+            ? "violet"
+            : "emerald"
+        }
+        title={confirmMode === "delete" ? "Delete Group?" : "Leave Group?"}
+        description={
+          confirmMode === "delete" ? (
+            <>
+              Deleting <strong>{detail.name}</strong> permanently removes this group.
+              Shared EMIs, subscriptions, and records will safely revert back to each
+              creator&apos;s personal vault.
+            </>
+          ) : (
+            <>
+              Leaving <strong>{detail.name}</strong> will immediately remove your access to
+              shared commitments inside this group.
+            </>
+          )
+        }
+        confirmLabel={confirmMode === "delete" ? "Yes, Delete Group" : "Yes, Leave Group"}
+        loadingLabel="Processing..."
+        isDeleting={isProcessingConfirm}
+      />
 
       {/* Email Invite Modal (Rendered cleanly above page) */}
       <InviteMemberModal

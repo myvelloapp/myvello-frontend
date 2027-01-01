@@ -11,8 +11,8 @@ import {
   X,
   Upload,
   RefreshCw,
-  Trash2,
 } from "@/components/icons/SolarIcons";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import {
@@ -677,61 +677,23 @@ export default function DocumentDetailPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal (Cream Sheet Standard) */}
-      {isDeleteOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 select-none">
-          <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-popup-backdrop"
-            onClick={() => setIsDeleteOpen(false)}
-          />
-          <div className="relative z-10 w-full sm:max-w-sm bg-[#FFF8F1] rounded-t-[28px] sm:rounded-[28px] border border-amber-200/70 shadow-2xl overflow-hidden animate-sheet-up">
-            <div className="pt-2.5 pb-1 flex justify-center sm:hidden">
-              <div className="w-10 h-1 rounded-full bg-amber-900/15" />
-            </div>
-
-            <div className="px-5 pt-4 pb-3 flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-[19px] font-black text-[#451A03]">Delete Document?</h3>
-                <p className="text-[12px] font-medium text-slate-500 mt-0.5">
-                  Permanently remove <span className="font-bold text-[#C2410C]">{doc.title}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsDeleteOpen(false)}
-                className="w-9 h-9 rounded-full bg-white hover:bg-amber-50 border border-amber-200/70 text-[#78350F] flex items-center justify-center cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="px-5 pb-4">
-              <div className="bg-white rounded-[20px] border border-rose-100 p-3.5 text-xs font-medium text-slate-600">
-                All encrypted files, archived versions, and active share links for this document will be permanently deleted.
-              </div>
-            </div>
-
-            <div className="px-5 py-3.5 border-t border-amber-200/60 bg-white/60 flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsDeleteOpen(false)}
-                className="flex-1 h-10 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleDelete}
-                className="flex-1 h-10 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                <span>{isDeleting ? "Deleting..." : "Yes, Delete"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Delete Confirmation Modal (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteOpen}
+        onClose={() => setIsDeleteOpen(false)}
+        onConfirm={handleDelete}
+        theme="amber"
+        title="Delete Document?"
+        description={
+          <>
+            Deleting <strong className="text-[#451A03] font-bold">{doc.title}</strong>{" "}
+            permanently removes all encrypted files, archived versions, and active share
+            links for this document.
+          </>
+        }
+        confirmLabel="Yes, Delete Document"
+        isDeleting={isDeleting}
+      />
 
       {isQuickViewOpen && (
         <DocumentQuickViewer

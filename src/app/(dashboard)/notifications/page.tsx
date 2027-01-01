@@ -23,6 +23,7 @@ import {
   navigateFromNotificationAction,
 } from "@/components/notifications/NotificationFeedRow";
 import { NotificationPreferencesModal } from "@/components/common/NotificationPreferencesModal";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { useNotifications } from "@/context/NotificationContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/context/ToastContext";
@@ -52,121 +53,36 @@ function ClearReadConfirmModal({
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  if (!isOpen) return null;
-  const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T, obs?: T): T =>
-    isDashboardTheme && obs !== undefined
-      ? obs
-      : isVehicleTheme && veh !== undefined
-      ? veh
-      : isDocumentTheme
-      ? doc
-      : isSubscriptionTheme
-      ? sub
-      : emi;
+  const modalTheme = isDashboardTheme
+    ? "obsidian"
+    : isVehicleTheme
+    ? "maroon"
+    : isDocumentTheme
+    ? "amber"
+    : isSubscriptionTheme
+    ? "violet"
+    : "emerald";
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="clear-read-title"
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
-      onClick={() => !isClearing && onClose()}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={cn(
-          "relative w-full max-w-md rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-hidden flex flex-col max-h-[92dvh] animate-sheet-up sm:animate-popup-enter",
-          isDashboardTheme ? "bg-[#FAF8F4] border-[#E7E5E0]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF8F1] border-amber-100/80" : isSubscriptionTheme ? "bg-[#F3EFFC] border-violet-100/80" : "bg-[#EDF8F2] border-emerald-100/80"
-        )}
-      >
-        <div className="px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0">
-          <div
-            className={cn(
-              "w-10 h-1 rounded-full mx-auto mb-3 sm:hidden",
-              isDashboardTheme ? "bg-[#141210]/15" : isVehicleTheme ? "bg-[#4A0D1D]/15" : isDocumentTheme ? "bg-amber-950/15" : isSubscriptionTheme ? "bg-violet-950/15" : "bg-emerald-950/15"
-            )}
-          />
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3
-                id="clear-read-title"
-                className={cn(
-                  "text-[20px] font-black tracking-tight leading-tight",
-                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                )}
-              >
-                Clear Read Reminders?
-              </h3>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Remove {count} read notification{count === 1 ? "" : "s"} from your feed.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={isClearing}
-              onClick={onClose}
-              aria-label="Close modal"
-              className={cn(
-                "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/90 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0 disabled:opacity-50",
-                isDashboardTheme ? "text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)]" : isVehicleTheme ? "text-[#4A0D1D] shadow-[0_4px_14px_-4px_rgba(74,13,29,0.12)]" : isDocumentTheme ? "text-[#451A03] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)]" : isSubscriptionTheme ? "text-[#1E1042] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.12)]" : "text-[#02361B] shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)]"
-              )}
-            >
-              <X className="w-4.5 h-4.5 stroke-[2.2]" />
-            </button>
-          </div>
-        </div>
-
-        <div className="px-4 sm:px-6 pb-5">
-          <div
-            className={cn(
-              "bg-white rounded-[20px] border border-rose-100/90 p-4 flex items-start gap-3",
-              isDashboardTheme ? "shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)]" : isVehicleTheme ? "shadow-[0_4px_20px_-6px_rgba(74,13,29,0.06)]" : isDocumentTheme ? "shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)]" : isSubscriptionTheme ? "shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)]" : "shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]"
-            )}
-          >
-            <div className="w-10 h-10 rounded-[12px] bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
-              <Trash2 className="w-4.5 h-4.5" />
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed pt-0.5">
-              Dismissed read reminders will be permanently removed from your activity list.
-            </p>
-          </div>
-        </div>
-
-        <div
-          className={cn(
-            "px-4 sm:px-6 py-3.5 bg-white/95 backdrop-blur-md border-t pb-[max(0.875rem,env(safe-area-inset-bottom))] flex items-center gap-2.5",
-            isDashboardTheme ? "border-[#E7E5E0]" : isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
-          )}
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isClearing}
-            className="flex-1 sm:flex-initial min-h-[44px] h-11 px-5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all cursor-pointer active:scale-95 disabled:opacity-50 touch-manipulation"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={isClearing}
-            className="flex-1 min-h-[44px] h-11 px-5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.99] touch-manipulation disabled:opacity-60"
-          >
-            {isClearing ? (
-              <>
-                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Clearing...</span>
-              </>
-            ) : (
-              <>
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Clear All Read</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
+    <DeleteConfirmationModal
+      isOpen={isOpen}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      theme={modalTheme}
+      title="Clear Read Reminders?"
+      description={
+        <>
+          This will permanently remove{" "}
+          <strong>
+            {count} read notification{count === 1 ? "" : "s"}
+          </strong>{" "}
+          from your activity feed.
+        </>
+      }
+      confirmLabel="Yes, Clear All Read"
+      loadingLabel="Clearing..."
+      isDeleting={isClearing}
+    />
   );
 }
 

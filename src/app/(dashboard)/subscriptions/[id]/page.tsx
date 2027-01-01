@@ -11,9 +11,9 @@ import {
   Check,
   Plus,
   RotateCcw,
-  Trash2,
   X,
 } from "@/components/icons/SolarIcons";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { SubscriptionDetailSkeleton } from "@/components/subscriptions/SubscriptionDetailSkeleton";
 import {
@@ -746,61 +746,26 @@ function SubscriptionDetailContent() {
             document.body
           )}
 
-        {/* Delete Subscription Confirmation Modal */}
-        {typeof document !== "undefined" &&
-          isDeleteModalOpen &&
-          createPortal(
-            <div
-              role="dialog"
-              aria-modal="true"
-              className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
-              onClick={() => !isDeleting && setIsDeleteModalOpen(false)}
-            >
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-sm sm:max-w-md bg-white rounded-t-[28px] sm:rounded-[24px] border-t sm:border border-slate-200/90 shadow-2xl p-5 sm:p-6 space-y-4 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] animate-sheet-up"
-              >
-                <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mt-1 mb-2 sm:hidden shrink-0" />
-
-                <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto shadow-2xs">
-                  <Trash2 className="w-6 h-6" />
-                </div>
-
-                <div className="text-center space-y-1.5 pb-1">
-                  <h3 className="text-base sm:text-lg font-black text-[#1E1042]">
-                    Delete Subscription?
-                  </h3>
-                  <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
-                    Are you sure you want to delete{" "}
-                    <strong className="text-slate-900 font-bold">
-                      {subscription.name}
-                    </strong>
-                    ? All payment logs and automated alerts for this subscription will be removed.
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-center gap-3 pt-3 border-t border-slate-100">
-                  <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={() => setIsDeleteModalOpen(false)}
-                    className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs active:scale-95 touch-manipulation transition-all cursor-pointer disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={handleDeleteSubscription}
-                    className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
-                  >
-                    {isDeleting ? "Deleting..." : "Yes, Delete"}
-                  </button>
-                </div>
-              </div>
-            </div>,
-            document.body
-          )}
+        {/* Delete Subscription Confirmation Modal (Unified MyVello Standard) */}
+        <DeleteConfirmationModal
+          isOpen={isDeleteModalOpen}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onConfirm={handleDeleteSubscription}
+          theme="violet"
+          title="Delete Subscription?"
+          description={
+            <>
+              Are you sure you want to delete{" "}
+              <strong className="text-[#1E1042] font-bold">
+                {subscription.name}
+              </strong>
+              ? All payment logs and automated alerts for this subscription will be
+              removed.
+            </>
+          }
+          confirmLabel="Yes, Delete Subscription"
+          isDeleting={isDeleting}
+        />
 
         {/* Record Renewal / Payment Modal */}
         <RecordSubscriptionPaymentModal

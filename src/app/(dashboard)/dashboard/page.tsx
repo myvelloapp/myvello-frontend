@@ -5,8 +5,8 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Trash2, Loader2 } from "lucide-react";
 import { Calendar, Crown, Menu, X } from "@/components/icons/SolarIcons";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { normalizePlanId } from "@/components/admin/PlanBadge";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
@@ -1067,56 +1067,25 @@ function DashboardContent() {
         />
       )}
 
-      {/* Delete Confirmation Modal (EMI / Subscription) */}
-      {deleteTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          data-scroll-lock="true"
-          className="fixed inset-0 z-[9998] bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150 overscroll-none"
-          onClick={() => !isDeleting && setDeleteTarget(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white rounded-3xl border border-slate-200/80 shadow-2xl p-5 space-y-4 animate-in zoom-in-95 duration-150"
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                <Trash2 className="w-5 h-5" strokeWidth={2} />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-base font-black text-slate-900">
-                  Delete {deleteTarget.type === "emi" ? "EMI" : "Subscription"}?
-                </h3>
-                <p className="text-xs font-medium text-slate-500 mt-1 leading-relaxed">
-                  Are you sure you want to delete{" "}
-                  <span className="font-bold text-slate-800">{deleteTarget.name}</span>?
-                  This will free up your slot immediately.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setDeleteTarget(null)}
-                className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer transition-colors disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleConfirmDelete}
-                className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
-              >
-                {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Delete</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Delete Confirmation Modal (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        theme="obsidian"
+        title={`Delete ${deleteTarget?.type === "emi" ? "EMI" : "Subscription"}?`}
+        description={
+          deleteTarget ? (
+            <>
+              Are you sure you want to permanently delete{" "}
+              <strong className="text-[#141210] font-bold">{deleteTarget.name}</strong>?
+              This will remove all related records and free up your slot immediately.
+            </>
+          ) : null
+        }
+        confirmLabel={`Yes, Delete ${deleteTarget?.type === "emi" ? "EMI" : "Subscription"}`}
+        isDeleting={isDeleting}
+      />
     </DashboardLayout>
   );
 }

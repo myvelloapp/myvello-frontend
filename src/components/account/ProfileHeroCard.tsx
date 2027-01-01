@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ShieldCheck } from "lucide-react";
-import { Calendar, Camera, Trash2, X } from "@/components/icons/SolarIcons";
+import { Calendar, Camera, Trash2 } from "@/components/icons/SolarIcons";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import {
   CrownIcon as Crown,
   LetterIcon as Mail,
@@ -22,8 +22,6 @@ const AvatarCropModal = dynamic(
   () => import("@/components/common/AvatarCropModal").then((mod) => mod.AvatarCropModal),
   { ssr: false }
 );
-
-const emptySubscribe = () => () => {};
 
 /**
  * Confirmation bottom sheet/modal for removing the user's profile photo.
@@ -47,94 +45,28 @@ function RemovePhotoConfirmModal({
   isVehicleTheme?: boolean;
   isDashboardTheme?: boolean;
 }) {
-  const pickTheme = <T,>(emi: T, sub: T, doc: T, veh?: T, obs?: T): T =>
-    isDashboardTheme && obs !== undefined
-      ? obs
-      : isVehicleTheme && veh !== undefined
-      ? veh
-      : isDocumentTheme
-      ? doc
-      : isSubscriptionTheme
-      ? sub
-      : emi;
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
+  const modalTheme = isDashboardTheme
+    ? "obsidian"
+    : isVehicleTheme
+    ? "maroon"
+    : isDocumentTheme
+    ? "amber"
+    : isSubscriptionTheme
+    ? "violet"
+    : "emerald";
 
-  if (!isOpen || !mounted) return null;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
-      onClick={() => !isRemoving && onClose()}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={cn(
-          "relative w-full max-w-sm rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 animate-sheet-up sm:animate-popup-enter space-y-4",
-          pickTheme(
-            "bg-[#EDF8F2] border-emerald-100/80", "bg-[#F3EFFC] border-violet-100/80", "bg-[#FFF8F1] border-amber-100/80", "bg-[#FDF6F7] border-[#F7E5E9]", "bg-[#FAF8F4] border-[#E7E5E0]"
-          )
-        )}
-      >
-        <div
-          className={cn(
-            "w-10 h-1 rounded-full mx-auto sm:hidden",
-            pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
-          )}
-        />
-
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-[14px] bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
-              <Trash2 className="w-4.5 h-4.5" />
-            </div>
-            <div>
-              <h3
-                className={cn(
-                  "text-[15px] font-black",
-                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                )}
-              >
-                Remove Profile Photo?
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                Your avatar will revert to your initials.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isRemoving}
-            aria-label="Close"
-            className="w-8 h-8 rounded-full bg-white text-slate-400 hover:text-slate-700 border border-slate-200/80 flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={isRemoving}
-          className="w-full min-h-[44px] h-11 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60"
-        >
-          {isRemoving ? (
-            <>
-              <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span>Removing...</span>
-            </>
-          ) : (
-            <span>Remove Photo</span>
-          )}
-        </button>
-      </div>
-    </div>,
-    document.body
+  return (
+    <DeleteConfirmationModal
+      isOpen={isOpen}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      theme={modalTheme}
+      title="Remove Profile Photo?"
+      description="Removing your profile photo will revert your account avatar back to your initials."
+      confirmLabel="Yes, Remove Photo"
+      loadingLabel="Removing..."
+      isDeleting={isRemoving}
+    />
   );
 }
 

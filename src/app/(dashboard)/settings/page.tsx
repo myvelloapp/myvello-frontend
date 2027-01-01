@@ -24,6 +24,7 @@ import {
   X,
 } from "@/components/icons/SolarIcons";
 import { InlineSelectorDrawer } from "@/components/common/InlineSelectorDrawer";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { SettingsSkeleton } from "@/components/account/AccountSkeleton";
 import { AddEmailModal } from "@/components/account/AddEmailModal";
 import { LinkWhatsAppModal } from "@/components/account/LinkWhatsAppModal";
@@ -365,8 +366,7 @@ function SettingsPageContent() {
     }
   };
 
-  const handleDeleteAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleDeleteAccount = async () => {
     setIsDeleting(true);
     setDeleteError(null);
     try {
@@ -961,94 +961,28 @@ function SettingsPageContent() {
         </div>
       </div>
 
-      {/* Delete Account Confirmation Bottom Sheet (Portaled to document.body to escape transform containing block) */}
-      {isDeleteModalOpen &&
-        mounted &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-account-title"
-            onClick={() => !isDeleting && setIsDeleteModalOpen(false)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className={cn(
-                "relative w-full max-w-md rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter",
-                isDashboardTheme ? "bg-[#FAF8F4] border-[#E7E5E0]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF8F1] border-amber-100/80" : isSubscriptionTheme ? "bg-[#F3EFFC] border-violet-100/80" : "bg-[#EDF8F2] border-emerald-100/80"
-              )}
-            >
-              <div
-                className={cn(
-                  "w-10 h-1 rounded-full mx-auto sm:hidden",
-                  pickTheme("bg-emerald-950/15", "bg-violet-950/15", "bg-amber-950/15", "bg-[#4A0D1D]/15", "bg-[#141210]/15")
-                )}
-              />
-
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-[14px] bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
-                    <AlertTriangle className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3
-                      id="delete-account-title"
-                      className={cn(
-                        "text-base font-black",
-                        pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                      )}
-                    >
-                      Delete Account?
-                    </h3>
-                    <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-600">
-                      Permanent &amp; irreversible action
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsDeleteModalOpen(false)}
-                  disabled={isDeleting}
-                  aria-label="Close"
-                  className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-slate-800 border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="bg-white rounded-[18px] border border-rose-200/70 p-3.5 text-xs text-slate-600 leading-relaxed">
-                Deleting your account permanently removes your profile, all personal EMI records, and removes your access from shared groups.
-              </div>
-
-              {deleteError && (
-                <div className="p-3 rounded-[14px] bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-                  <span>{deleteError}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleDeleteAccount} className="pt-1">
-                <button
-                  type="submit"
-                  disabled={isDeleting}
-                  className="w-full min-h-[46px] h-11.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60 flex items-center justify-center gap-2"
-                >
-                  {isDeleting ? (
-                    <>
-                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Deleting...</span>
-                    </>
-                  ) : (
-                    <span>Yes, Delete My Account</span>
-                  )}
-                </button>
-              </form>
-            </div>
-          </div>,
-          document.body
-        )}
+      {/* Delete Account Confirmation Modal (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDeleteAccount}
+        theme={
+          isDashboardTheme
+            ? "obsidian"
+            : isVehicleTheme
+            ? "maroon"
+            : isDocumentTheme
+            ? "amber"
+            : isSubscriptionTheme
+            ? "violet"
+            : "emerald"
+        }
+        title="Delete Account?"
+        description="Deleting your account permanently removes your profile, all personal EMI records, and removes your access from shared groups."
+        confirmLabel="Yes, Delete My Account"
+        isDeleting={isDeleting}
+        errorMessage={deleteError}
+      />
       {/* Add & Verify Email Modal (WhatsApp-only users) */}
       <AddEmailModal
         isOpen={isAddEmailOpen}

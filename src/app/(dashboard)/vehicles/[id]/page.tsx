@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -37,8 +36,8 @@ import {
   Check,
   Camera,
   Calendar,
-  AlertTriangle,
 } from "@/components/icons/SolarIcons";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
@@ -1935,157 +1934,48 @@ export default function VehicleDetailPage() {
         </div>
       )}
 
-      {/* Delete Document Confirmation Bottom Sheet (Exact MyVello Delete Account Standard) */}
-      {typeof document !== "undefined" &&
-        deleteDocTarget &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-vehicle-doc-title"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs animate-popup-backdrop select-none"
-            onClick={() => !isDeletingDoc && setDeleteDocTarget(null)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md bg-[#FDF6F7] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-[#F7E5E9] overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter"
-            >
-              <div className="w-10 h-1 bg-[#4A0D1D]/15 rounded-full mx-auto sm:hidden" />
+      {/* Delete Document Confirmation Modal (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(deleteDocTarget)}
+        onClose={() => setDeleteDocTarget(null)}
+        onConfirm={handleConfirmDeleteDoc}
+        theme="maroon"
+        title="Delete Document?"
+        description={
+          deleteDocTarget ? (
+            <>
+              Deleting{" "}
+              <strong className="text-[#4A0D1D] font-bold">
+                {VEHICLE_DOC_META[deleteDocTarget.doc_type]?.label ||
+                  deleteDocTarget.title ||
+                  "this document"}
+              </strong>{" "}
+              permanently removes this encrypted file from your garage vault and cannot be
+              undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Yes, Delete Document"
+        isDeleting={isDeletingDoc}
+      />
 
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-[14px] bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
-                    <AlertTriangle className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3
-                      id="delete-vehicle-doc-title"
-                      className="text-base font-black text-[#4A0D1D]"
-                    >
-                      Delete Document?
-                    </h3>
-                    <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-600">
-                      Permanent &amp; irreversible action
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setDeleteDocTarget(null)}
-                  disabled={isDeletingDoc}
-                  aria-label="Close"
-                  className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-slate-800 border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 shrink-0 disabled:opacity-50"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="bg-white rounded-[18px] border border-rose-200/70 p-3.5 text-xs text-slate-600 leading-relaxed">
-                Deleting{" "}
-                <strong className="text-[#4A0D1D] font-bold">
-                  {VEHICLE_DOC_META[deleteDocTarget.doc_type]?.label ||
-                    deleteDocTarget.title ||
-                    "this document"}
-                </strong>{" "}
-                permanently removes this encrypted file from your garage vault and cannot be undone.
-              </div>
-
-              <div className="pt-1">
-                <button
-                  type="button"
-                  disabled={isDeletingDoc}
-                  onClick={handleConfirmDeleteDoc}
-                  className="w-full min-h-[46px] h-11.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60 flex items-center justify-center gap-2"
-                >
-                  {isDeletingDoc ? (
-                    <>
-                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Deleting...</span>
-                    </>
-                  ) : (
-                    <span>Yes, Delete Document</span>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
-
-      {/* Delete Vehicle Confirmation Bottom Sheet (Exact MyVello Delete Account Standard) */}
-      {typeof document !== "undefined" &&
-        isDeleteOpen &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-vehicle-title"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#4A0D1D]/45 backdrop-blur-xs animate-popup-backdrop select-none"
-            onClick={() => !isDeleting && setIsDeleteOpen(false)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md bg-[#FDF6F7] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-[#F7E5E9] overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter"
-            >
-              <div className="w-10 h-1 bg-[#4A0D1D]/15 rounded-full mx-auto sm:hidden" />
-
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-[14px] bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0">
-                    <AlertTriangle className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3
-                      id="delete-vehicle-title"
-                      className="text-base font-black text-[#4A0D1D]"
-                    >
-                      Delete Vehicle?
-                    </h3>
-                    <span className="inline-block mt-0.5 text-[11px] font-bold text-rose-600">
-                      Permanent &amp; irreversible action
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsDeleteOpen(false)}
-                  disabled={isDeleting}
-                  aria-label="Close"
-                  className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-slate-800 border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 shrink-0 disabled:opacity-50"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="bg-white rounded-[18px] border border-rose-200/70 p-3.5 text-xs text-slate-600 leading-relaxed">
-                Deleting{" "}
-                <strong className="text-[#4A0D1D] font-bold">{displayTitle}</strong> (
-                {vehicle.formatted_plate}) permanently removes this vehicle along with all encrypted documents.
-              </div>
-
-              <div className="pt-1">
-                <button
-                  type="button"
-                  disabled={isDeleting}
-                  onClick={handleDeleteConfirm}
-                  className="w-full min-h-[46px] h-11.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60 flex items-center justify-center gap-2"
-                >
-                  {isDeleting ? (
-                    <>
-                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Deleting...</span>
-                    </>
-                  ) : (
-                    <span>Yes, Delete Vehicle</span>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      {/* Delete Vehicle Confirmation Modal (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={isDeleteOpen}
+        onClose={() => setIsDeleteOpen(false)}
+        onConfirm={handleDeleteConfirm}
+        theme="maroon"
+        title="Delete Vehicle?"
+        description={
+          <>
+            Deleting <strong className="text-[#4A0D1D] font-bold">{displayTitle}</strong> (
+            {vehicle.formatted_plate}) permanently removes this vehicle along with all
+            encrypted documents.
+          </>
+        }
+        confirmLabel="Yes, Delete Vehicle"
+        isDeleting={isDeleting}
+      />
       {/* Full-Screen Inspection Mode Viewer */}
       {isInspectionOpen && (
         <VehicleInspectionViewer

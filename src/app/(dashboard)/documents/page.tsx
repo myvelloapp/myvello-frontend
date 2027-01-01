@@ -55,6 +55,7 @@ import {
 } from "@/lib/quickSync";
 import { CustomDropdown, type DropdownOption } from "@/components/ui/CustomDropdown";
 import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
+import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { getPresetMeta } from "@/lib/documents/presets";
 import type {
   DocumentVaultStats,
@@ -1156,47 +1157,24 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs"
-            onClick={() => !isDeleting && setDeleteTarget(null)}
-          />
-          <div className="relative z-10 w-full max-w-sm bg-white rounded-[24px] p-5 border border-amber-200 shadow-2xl space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
-                <Trash2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-black text-[#451A03]">Delete Document Permanently?</h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  This removes <strong>{deleteTarget.title}</strong> and wipes all encrypted attachments from private storage.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setDeleteTarget(null)}
-                className="flex-1 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleDeleteConfirm}
-                className="flex-1 h-10 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-black cursor-pointer disabled:opacity-50"
-              >
-                {isDeleting ? "Deleting..." : "Delete Forever"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Delete Confirmation Modal (Unified MyVello Standard) */}
+      <DeleteConfirmationModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteConfirm}
+        theme="amber"
+        title="Delete Document?"
+        description={
+          <>
+            Deleting{" "}
+            <strong className="text-[#451A03] font-bold">{deleteTarget?.title}</strong>{" "}
+            permanently removes this record and wipes all encrypted attachments from private
+            storage.
+          </>
+        }
+        confirmLabel="Yes, Delete Document"
+        isDeleting={isDeleting}
+      />
       {quickViewDoc && (
         <DocumentQuickViewer
           document={quickViewDoc}
