@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Plus,
   Eye,
-  Download,
   Trash2,
 } from "@/components/icons/SolarIcons";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
@@ -760,7 +759,6 @@ export default function DocumentDetailPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            setIsManageOpen(false);
                             setQuickViewState({
                               files: currentFiles,
                               initialFileId: file.id,
@@ -791,7 +789,6 @@ export default function DocumentDetailPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            setIsManageOpen(false);
                             setQuickViewState({
                               files: currentFiles,
                               initialFileId: file.id,
@@ -801,14 +798,6 @@ export default function DocumentDetailPage() {
                           className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#9A3412] flex items-center justify-center cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadSingleFile(file)}
-                          title="Download"
-                          className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"

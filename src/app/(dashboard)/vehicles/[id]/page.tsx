@@ -2192,7 +2192,6 @@ export default function VehicleDetailPage() {
                         fallbackTileClass="bg-white text-[#881337]"
                         className="w-10 h-10 rounded-xl"
                         onClick={() => {
-                          setManageDocType(null);
                           openCertificateViewer(managedDocs, manageMeta.label, doc.id);
                         }}
                       />
@@ -2211,21 +2210,12 @@ export default function VehicleDetailPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setManageDocType(null);
                           openCertificateViewer(managedDocs, manageMeta.label, doc.id);
                         }}
                         title="View"
                         className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadSingleDoc(doc)}
-                        title="Download"
-                        className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer"
-                      >
-                        <Download className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
