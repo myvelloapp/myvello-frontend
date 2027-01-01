@@ -36,7 +36,7 @@ import type { DocumentFileMeta, VaultDocument } from "@/types/document";
 import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
-type DocumentDetailTab = "papers" | "details";
+type DocumentDetailTab = "papers" | "details" | "history";
 
 interface DocumentDetailTabsCardProps {
   doc: VaultDocument;
@@ -339,6 +339,31 @@ export function DocumentDetailTabsCard({
             )}
           >
             <span>Details</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "history"}
+            onClick={() => setActiveTab("history")}
+            className={cn(
+              "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+              activeTab === "history"
+                ? "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] font-extrabold shadow-2xs"
+                : "bg-transparent border-transparent text-slate-500 hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
+            )}
+          >
+            <span>Share History</span>
+            <span
+              className={cn(
+                "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[17px] text-center tabular-nums",
+                activeTab === "history"
+                  ? "bg-[#EA580C] text-white"
+                  : "bg-slate-100 text-slate-500"
+              )}
+            >
+              {shareLogs.length}
+            </span>
           </button>
         </div>
       </ScrollFadeRow>
@@ -833,79 +858,97 @@ export function DocumentDetailTabsCard({
               </div>
             </div>
           )}
+        </div>
+      )}
 
-          {/* Section 7: Share History & Active Revocable Links */}
-          <div className="space-y-2.5 pt-3.5 border-t border-amber-100/80">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
-                Share History ({shareLogs.length})
-              </h3>
-              <button
-                type="button"
-                onClick={onShare}
-                className="h-7.5 px-3 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] border border-[#F6D794] text-[#9A3412] text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <Share2 className="w-3 h-3" />
-                <span>Share</span>
-              </button>
-            </div>
-
-            {shareLogs.length === 0 ? (
-              <p className="text-[11px] text-[#9A6B4C]/80 font-medium bg-[#FFFBF5] border border-[#F8DFB1]/90 rounded-2xl px-3.5 py-2.5">
-                No share activity yet.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {shareLogs.map((log) => {
-                  const isLink = log.share_channel === "secure_link";
-                  const isRevoked = Boolean(log.revoked_at);
-                  const isExpiredLog =
-                    log.expires_at ? new Date(log.expires_at).getTime() < nowMs : false;
-                  const canRevoke = isLink && !isRevoked && !isExpiredLog && doc.can_edit;
-
-                  return (
-                    <div
-                      key={log.id}
-                      className="rounded-2xl border border-[#F8DFB1]/90 bg-[#FFFBF5] px-3.5 py-2.5 flex items-center justify-between gap-2.5"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-full bg-white text-[#EA580C] border border-[#F8DFB1] flex items-center justify-center shrink-0">
-                          {isLink ? <Link2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[11.5px] font-extrabold text-[#451A03] capitalize truncate">
-                            {log.share_channel.replace(/_/g, " ")}
-                            {log.recipient_email ? ` • ${log.recipient_email}` : ""}
-                          </p>
-                          <p className="text-[10px] font-semibold text-[#9A6B4C]">
-                            {formatDocumentDate(log.created_at)}
-                            {isRevoked
-                              ? " • Revoked"
-                              : isExpiredLog
-                              ? " • Expired"
-                              : log.view_count > 0
-                              ? ` • ${log.view_count} views`
-                              : ""}
-                          </p>
-                        </div>
-                      </div>
-
-                      {canRevoke && (
-                        <button
-                          type="button"
-                          onClick={() => onRevokeShareLink(log.id)}
-                          className="h-7 px-2.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                        >
-                          <XCircle className="w-3 h-3" />
-                          <span>Revoke</span>
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+      {/* TAB 3: DEDICATED SHARE & DOWNLOAD HISTORY */}
+      {activeTab === "history" && (
+        <div className="w-full p-4 sm:p-6 space-y-3.5 animate-fade-in">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
+              Share &amp; Download Activity ({shareLogs.length})
+            </h3>
+            <button
+              type="button"
+              onClick={onShare}
+              className="h-7.5 px-3 rounded-full bg-[#FFF3DC] hover:bg-[#FFE6BC] border border-[#F6D794] text-[#9A3412] text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors active:scale-95"
+            >
+              <Share2 className="w-3 h-3" />
+              <span>Share</span>
+            </button>
           </div>
+
+          {shareLogs.length === 0 ? (
+            <div className="rounded-[20px] border border-dashed border-[#F3D5A5] bg-[#FFFBF5]/80 px-5 py-8 text-center space-y-2">
+              <div className="w-10 h-10 rounded-full bg-white border border-[#F8DFB1] text-[#EA580C] flex items-center justify-center mx-auto">
+                <Share2 className="w-4.5 h-4.5" />
+              </div>
+              <p className="text-xs font-extrabold text-[#451A03]">No share activity yet</p>
+              <p className="text-[11px] font-medium text-[#9A6B4C]">
+                Downloads, native shares, and secure links will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {shareLogs.map((log) => {
+                const isLink = log.share_channel === "secure_link";
+                const isDownload = log.share_channel === "download";
+                const isNativeShare = log.share_channel === "native_share";
+                const isRevoked = Boolean(log.revoked_at);
+                const isExpiredLog =
+                  log.expires_at ? new Date(log.expires_at).getTime() < nowMs : false;
+                const canRevoke = isLink && !isRevoked && !isExpiredLog && doc.can_edit;
+
+                return (
+                  <div
+                    key={log.id}
+                    className="rounded-2xl border border-[#F8DFB1]/90 bg-[#FFFBF5] px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-full bg-white text-[#EA580C] border border-[#F8DFB1] flex items-center justify-center shrink-0">
+                        {isLink ? (
+                          <Link2 className="w-3.5 h-3.5" />
+                        ) : isDownload ? (
+                          <Download className="w-3.5 h-3.5" />
+                        ) : isNativeShare ? (
+                          <Share2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <Clock className="w-3.5 h-3.5" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11.5px] font-extrabold text-[#451A03] capitalize truncate">
+                          {log.share_channel.replace(/_/g, " ")}
+                          {log.recipient_email ? ` • ${log.recipient_email}` : ""}
+                        </p>
+                        <p className="text-[10px] font-semibold text-[#9A6B4C]">
+                          {formatDocumentDate(log.created_at)}
+                          {isRevoked
+                            ? " • Revoked"
+                            : isExpiredLog
+                            ? " • Expired"
+                            : log.view_count > 0
+                            ? ` • ${log.view_count} views`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    {canRevoke && (
+                      <button
+                        type="button"
+                        onClick={() => onRevokeShareLink(log.id)}
+                        className="h-7 px-2.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors active:scale-95"
+                      >
+                        <XCircle className="w-3 h-3" />
+                        <span>Revoke</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
