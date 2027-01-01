@@ -540,6 +540,7 @@ function SubscriptionDetailContent() {
           status={subscription.status}
           isPastDue={isPastDue}
           isMutating={isMutating}
+          portalUrl={subscription.website_url}
           onBack={handleClosePopup}
           onEdit={handleOpenEdit}
           onRecordPayment={() => setIsPaymentModalOpen(true)}
@@ -588,7 +589,6 @@ function SubscriptionDetailContent() {
           currentUser={user}
           canManagePayments={canManagePayments}
           onDeletePayment={handleSelectPaymentForRevert}
-          onEditSpecs={handleOpenEdit}
         />
 
         {/* Revert / Remove Renewal Payment Modal (Matches EMI Mark Unpaid UX) */}

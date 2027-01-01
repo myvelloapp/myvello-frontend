@@ -10,7 +10,6 @@ import {
   Check,
   ChevronRight,
   Receipt,
-  Pencil,
   ExternalLink,
 } from "@/components/icons/SolarIcons";
 import type {
@@ -46,7 +45,6 @@ interface SubscriptionDetailTabsCardProps {
   currentUser: User | null;
   canManagePayments: boolean;
   onDeletePayment: (payment: SubscriptionPayment) => void;
-  onEditSpecs: () => void;
 }
 
 interface SpecRowItem {
@@ -82,7 +80,6 @@ export function SubscriptionDetailTabsCard({
   currentUser,
   canManagePayments,
   onDeletePayment,
-  onEditSpecs,
 }: SubscriptionDetailTabsCardProps) {
   const [activeTab, setActiveTab] = useState<SubscriptionDetailTab>("history");
 
@@ -555,20 +552,9 @@ export function SubscriptionDetailTabsCard({
       {activeTab === "specs" && (
         <div className="p-4 sm:p-6 space-y-5 animate-fade-in">
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[12px] font-extrabold text-[#4C1D95]">
-                Subscription Specifications
-              </h2>
-              <button
-                type="button"
-                onClick={onEditSpecs}
-                aria-label="Edit subscription specifications"
-                title="Edit Subscription"
-                className="w-7.5 h-7.5 rounded-full bg-[#EFEAFE] hover:bg-[#E4DCFC] text-[#6D28D9] flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <h2 className="text-[12px] font-extrabold text-[#4C1D95]">
+              Subscription Specifications
+            </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
               {specificationRows.map((row) => (

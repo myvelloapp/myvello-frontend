@@ -52,6 +52,7 @@ interface SubscriptionDetailTopBarProps {
   status: Subscription["status"];
   isPastDue?: boolean;
   isMutating: boolean;
+  portalUrl?: string | null;
   onBack: () => void;
   onEdit: () => void;
   onRecordPayment: () => void;
@@ -72,6 +73,7 @@ export function SubscriptionDetailTopBar({
   status,
   isPastDue = false,
   isMutating,
+  portalUrl,
   onBack,
   onEdit,
   onRecordPayment,
@@ -85,6 +87,12 @@ export function SubscriptionDetailTopBar({
   const isPaused = status === "paused";
   const isInactive = status === "cancelled" || status === "archived";
   const showRenewResumeCta = isPaused && isPastDue;
+  const trimmedPortal = portalUrl?.trim() || "";
+  const portalHref = trimmedPortal
+    ? trimmedPortal.startsWith("http")
+      ? trimmedPortal
+      : `https://${trimmedPortal}`
+    : null;
 
   return (
     <div className="flex items-center justify-between gap-3">
@@ -137,6 +145,19 @@ export function SubscriptionDetailTopBar({
             <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.4]" />
             <span>{showRenewResumeCta ? "Renew & Resume" : "Mark Paid"}</span>
           </button>
+        )}
+
+        {portalHref && (
+          <a
+            href={portalHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open subscription portal"
+            title="Open Portal"
+            className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-violet-200/80 shadow-[0_4px_14px_-4px_rgba(46,16,101,0.14)] flex items-center justify-center text-[#1E1042] hover:text-[#6D28D9] transition-all cursor-pointer active:scale-95 touch-manipulation"
+          >
+            <ExternalLink className="w-4 h-4 stroke-[2.1]" />
+          </a>
         )}
 
         <button
@@ -384,12 +405,6 @@ export function SubscriptionDetailHeroCard({
     !isInactive &&
     (subscription.status !== "paused" || (daysLeft !== null && daysLeft < 0));
 
-  const portalHref = subscription.website_url
-    ? subscription.website_url.startsWith("http")
-      ? subscription.website_url
-      : `https://${subscription.website_url}`
-    : null;
-
   const categoryText = subscription.category?.name || brandTheme.shortLabel;
   const showDistinctMerchant =
     Boolean(subscription.merchant) &&
@@ -505,35 +520,21 @@ export function SubscriptionDetailHeroCard({
             </span>
           </div>
 
-          {/* Floating Inline Action Pill Row */}
-          {(showPrimaryPayCta || portalHref) && (
-            <div className="mt-4 flex items-center justify-center gap-2.5 w-full">
-              {showPrimaryPayCta && (
-                <button
-                  type="button"
-                  onClick={onRecordPayment}
-                  className="h-10 px-6 rounded-full btn-gradient-violet text-white text-[13px] font-extrabold shadow-[0_10px_22px_-8px_rgba(109,40,217,0.52)] inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.97] touch-manipulation transition-all"
-                >
-                  <CheckCircle2 className="w-4 h-4 stroke-[2.3]" />
-                  <span>
-                    {subscription.status === "paused"
-                      ? "Renew & Resume"
-                      : "Mark Paid"}
-                  </span>
-                </button>
-              )}
-
-              {portalHref && (
-                <a
-                  href={portalHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="h-10 px-4 rounded-full bg-white/95 hover:bg-white border border-violet-200/80 text-[#5B21B6] text-[12.5px] font-bold shadow-[0_6px_16px_-8px_rgba(46,16,101,0.16)] inline-flex items-center justify-center gap-1.5 active:scale-[0.97] touch-manipulation transition-all"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                  <span>Portal</span>
-                </a>
-              )}
+          {/* Floating Inline Action Pill */}
+          {showPrimaryPayCta && (
+            <div className="mt-4 flex items-center justify-center w-full">
+              <button
+                type="button"
+                onClick={onRecordPayment}
+                className="h-10 px-6 rounded-full btn-gradient-violet text-white text-[13px] font-extrabold shadow-[0_10px_22px_-8px_rgba(109,40,217,0.52)] inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.97] touch-manipulation transition-all"
+              >
+                <CheckCircle2 className="w-4 h-4 stroke-[2.3]" />
+                <span>
+                  {subscription.status === "paused"
+                    ? "Renew & Resume"
+                    : "Mark Paid"}
+                </span>
+              </button>
             </div>
           )}
         </div>
