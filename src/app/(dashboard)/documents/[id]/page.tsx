@@ -160,6 +160,12 @@ export default function DocumentDetailPage() {
   const activeFile = allFiles.find((f) => f.id === selectedFileId) || allFiles[0] || null;
   const currentFiles = allFiles.filter((f) => f.is_current !== false);
   const archivedFiles = allFiles.filter((f) => f.is_current === false);
+  const heroCoverFile =
+    doc?.primary_file ||
+    currentFiles.find((f) => f.has_thumbnail) ||
+    currentFiles[0] ||
+    allFiles[0] ||
+    null;
 
   const activeDocId = doc?.id ?? null;
   const activeFileId = activeFile?.id ?? null;
@@ -516,10 +522,10 @@ export default function DocumentDetailPage() {
           onDelete={() => setIsDeleteOpen(true)}
         />
 
-        {/* 2. Hero Summary Card (Matches EmiDetailHeroCard) */}
+        {/* 2. Hero Summary Card (Locked to primary/cropped cover thumbnail — never changes on preview tab switch) */}
         <DocumentDetailHeroCard
           doc={doc}
-          activeFile={activeFile}
+          activeFile={heroCoverFile}
           revealNumber={revealNumber}
           copiedField={copiedField}
           onToggleReveal={() => setRevealNumber((v) => !v)}
@@ -529,7 +535,7 @@ export default function DocumentDetailPage() {
               ? () =>
                   setQuickViewState({
                     files: currentFiles,
-                    initialFileId: activeFile?.id ?? null,
+                    initialFileId: heroCoverFile?.id ?? currentFiles[0]?.id ?? null,
                   })
               : undefined
           }
