@@ -13,8 +13,10 @@ import {
   Plus,
   Eye,
   Trash2,
+  Calendar,
 } from "@/components/icons/SolarIcons";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
+import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import {
   DocumentDetailTopBar,
@@ -863,94 +865,106 @@ export default function DocumentDetailPage() {
         />
       )}
 
-      {/* Smart Fallback Date Confirmation — shown ONLY when AI couldn't read a new expiry date on renewal */}
+      {/* Smart Fallback Date Confirmation — Unified MyVello Cream Sheet + Grouped Amber CustomDatePicker */}
       {fallbackDatePrompt && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/45 backdrop-blur-xs select-none"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#451A03]/45 backdrop-blur-xs select-none animate-popup-backdrop"
           onClick={() => !isSavingFallbackDates && setFallbackDatePrompt(null)}
         >
           <form
             onSubmit={handleSaveFallbackDates}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-sm bg-[#FFF8F1] rounded-t-[26px] sm:rounded-[24px] border border-[#F8DFB1] shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+            className="relative w-full sm:max-w-md bg-[#FFF8F1] rounded-t-[28px] sm:rounded-[26px] border-t sm:border border-amber-200/70 shadow-2xl overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter"
           >
-            {/* Mobile drag handle */}
-            <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
-              <span className="w-10 h-1 rounded-full bg-[#451A03]/15" />
-            </div>
+            {/* Mobile Drag Handle */}
+            <div className="w-10 h-1 rounded-full bg-[#451A03]/15 mx-auto sm:hidden" />
 
-            <div className="px-4 py-3 sm:py-3.5 border-b border-[#F8DFB1]/90 flex items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-black text-[#451A03]">Confirm New Dates</h3>
-                <p className="text-[11px] font-semibold text-[#9A6B4C] mt-0.5">
-                  AI couldn&apos;t detect the new expiry date automatically
-                </p>
+            {/* Header: Warm Amber Calendar Icon + Title/Subtitle + Standard Box Close Button */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-[14px] bg-amber-50 border border-amber-200/80 flex items-center justify-center text-[#EA580C] shrink-0">
+                  <Calendar className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-black text-[#451A03] leading-snug">
+                    Confirm New Dates
+                  </h3>
+                  <p className="mt-0.5 text-[11.5px] font-semibold text-[#9A6B4C] leading-snug">
+                    AI couldn&apos;t detect the new expiry date automatically
+                  </p>
+                </div>
               </div>
+
               <button
                 type="button"
+                disabled={isSavingFallbackDates}
                 onClick={() => setFallbackDatePrompt(null)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#451A03] border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
+                className="w-9 h-9 rounded-[12px] bg-white text-slate-500 hover:text-[#451A03] border border-white shadow-2xs flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0 disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 space-y-3">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="text-[10.5px] font-bold text-[#9A6B4C]">Issue Date</label>
-                  <input
-                    type="date"
-                    value={fallbackDatePrompt.issueDate}
-                    onChange={(e) =>
-                      setFallbackDatePrompt((prev) =>
-                        prev ? { ...prev, issueDate: e.target.value } : null
-                      )
-                    }
-                    className="w-full h-9 px-2.5 rounded-xl bg-white border border-[#F8DFB1] text-xs font-semibold text-[#451A03]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10.5px] font-bold text-[#9A6B4C]">
-                    {doc.validity_mode === "periodic_update" ? "Next Renewal" : "New Expiry Date"}
-                  </label>
-                  <input
-                    type="date"
-                    value={fallbackDatePrompt.expiryDate}
-                    onChange={(e) =>
-                      setFallbackDatePrompt((prev) =>
-                        prev ? { ...prev, expiryDate: e.target.value } : null
-                      )
-                    }
-                    className="w-full h-9 px-2.5 rounded-xl bg-white border border-[#F8DFB1] text-xs font-semibold text-[#451A03]"
-                  />
-                </div>
-              </div>
+            {/* Inner White Grouped Card with Standard Warm-Amber CustomDatePicker */}
+            <div className="bg-white rounded-[20px] border border-[#FDE68A] shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)] divide-y divide-[#FEF3C7]">
+              <CustomDatePicker
+                variant="grouped"
+                theme="amber"
+                label={getPresetMeta(doc.preset_type).issueDateLabel || "Issue Date"}
+                value={fallbackDatePrompt.issueDate}
+                onChange={(val) =>
+                  setFallbackDatePrompt((prev) =>
+                    prev ? { ...prev, issueDate: val } : null
+                  )
+                }
+                placeholder="Select date"
+              />
+              <CustomDatePicker
+                variant="grouped"
+                theme="amber"
+                label={
+                  doc.validity_mode === "periodic_update"
+                    ? getPresetMeta(doc.preset_type).renewalDateLabel || "Next Renewal Date"
+                    : getPresetMeta(doc.preset_type).expiryDateLabel || "New Expiry Date"
+                }
+                value={fallbackDatePrompt.expiryDate}
+                onChange={(val) =>
+                  setFallbackDatePrompt((prev) =>
+                    prev ? { ...prev, expiryDate: val } : null
+                  )
+                }
+                placeholder="Select new date"
+              />
+            </div>
 
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setFallbackDatePrompt(null)}
-                  className="flex-1 h-9.5 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#78350F] text-xs font-bold cursor-pointer"
-                >
-                  Skip for now
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingFallbackDates || (!fallbackDatePrompt.expiryDate && !fallbackDatePrompt.issueDate)}
-                  className="flex-1 h-9.5 rounded-full btn-gradient-amber text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                >
-                  {isSavingFallbackDates ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <RefreshCw className="w-3.5 h-3.5" />
-                  )}
-                  <span>Save Dates</span>
-                </button>
-              </div>
+            {/* Footer Action Pills */}
+            <div className="flex items-center gap-2.5 pt-0.5">
+              <button
+                type="button"
+                disabled={isSavingFallbackDates}
+                onClick={() => setFallbackDatePrompt(null)}
+                className="flex-1 h-11 rounded-full bg-white hover:bg-[#FFF3DC] border border-[#F8DFB1] text-[#78350F] text-xs sm:text-sm font-extrabold cursor-pointer transition-colors active:scale-[0.98] disabled:opacity-50"
+              >
+                Skip for now
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  isSavingFallbackDates ||
+                  (!fallbackDatePrompt.expiryDate && !fallbackDatePrompt.issueDate)
+                }
+                className="flex-1 h-11 rounded-full btn-gradient-amber text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-[0.98] disabled:opacity-50"
+              >
+                {isSavingFallbackDates ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4" />
+                )}
+                <span>Save Dates</span>
+              </button>
             </div>
           </form>
         </div>
