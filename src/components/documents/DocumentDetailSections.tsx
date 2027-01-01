@@ -770,7 +770,7 @@ export function DocumentKpiCardsRow({
               <p className="text-[10px] font-bold text-[#451A03] leading-tight truncate w-full">
                 {m.title}
               </p>
-              <p className="text-[9px] font-semibold text-slate-400 leading-tight truncate w-full">
+              <p className="text-[9px] font-semibold text-[#9A6B4C]/85 leading-tight truncate w-full">
                 {m.sub}
               </p>
             </div>

@@ -315,7 +315,7 @@ export function DocumentDetailTabsCard({
               "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
               activeTab === "papers"
                 ? "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] font-extrabold shadow-2xs"
-                : "bg-transparent border-transparent text-slate-500 hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
+                : "bg-transparent border-transparent text-[#9A6B4C] hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
             )}
           >
             <span>Document Papers</span>
@@ -324,7 +324,7 @@ export function DocumentDetailTabsCard({
                 "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[17px] text-center tabular-nums",
                 activeTab === "papers"
                   ? "bg-[#EA580C] text-white"
-                  : "bg-slate-100 text-slate-500"
+                  : "bg-[#FFF3DC]/85 text-[#9A6B4C]"
               )}
             >
               {fileCount}
@@ -340,7 +340,7 @@ export function DocumentDetailTabsCard({
               "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
               activeTab === "details"
                 ? "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] font-extrabold shadow-2xs"
-                : "bg-transparent border-transparent text-slate-500 hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
+                : "bg-transparent border-transparent text-[#9A6B4C] hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
             )}
           >
             <span>Details</span>
@@ -355,7 +355,7 @@ export function DocumentDetailTabsCard({
               "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
               activeTab === "history"
                 ? "bg-[#FFF3DC] text-[#451A03] border-[#F6D794] font-extrabold shadow-2xs"
-                : "bg-transparent border-transparent text-slate-500 hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
+                : "bg-transparent border-transparent text-[#9A6B4C] hover:text-[#451A03] hover:bg-amber-50/50 font-semibold"
             )}
           >
             <span>Share History</span>
@@ -364,7 +364,7 @@ export function DocumentDetailTabsCard({
                 "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[17px] text-center tabular-nums",
                 activeTab === "history"
                   ? "bg-[#EA580C] text-white"
-                  : "bg-slate-100 text-slate-500"
+                  : "bg-[#FFF3DC]/85 text-[#9A6B4C]"
               )}
             >
               {shareLogs.length}
@@ -602,7 +602,7 @@ export function DocumentDetailTabsCard({
                 <h3 className="text-[10px] font-black uppercase tracking-wider text-[#9A6B4C]">
                   Previous Versions
                 </h3>
-                <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9.5px] font-extrabold leading-none tabular-nums">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#FFF3DC] text-[#9A6B4C] text-[9.5px] font-extrabold leading-none tabular-nums">
                   {archivedFiles.length}
                 </span>
               </div>
@@ -617,10 +617,10 @@ export function DocumentDetailTabsCard({
                         onSelectFile(f.id);
                         onOpenQuickView?.(f.id, true);
                       }}
-                      className="p-2.5 rounded-[16px] border border-slate-200/80 bg-slate-50/60 hover:bg-slate-100/70 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                      className="p-2.5 rounded-[16px] border border-[#F8DFB1]/75 bg-[#FFFBF5]/70 hover:bg-[#FFF6E8]/80 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0 opacity-80">
+                        <div className="w-9 h-9 rounded-xl overflow-hidden border border-[#F8DFB1] bg-white shrink-0 opacity-85">
                           <EncryptedThumbnail
                             documentId={doc.id}
                             file={f}
@@ -631,17 +631,17 @@ export function DocumentDetailTabsCard({
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[11.5px] font-bold text-slate-700 truncate">
+                          <p className="text-[11.5px] font-bold text-[#78350F] truncate">
                             {roleLabel}
                             {f.version_number ? ` · v${f.version_number}` : ""}
                           </p>
-                          <p className="text-[10px] font-medium text-slate-400 truncate tabular-nums">
+                          <p className="text-[10px] font-medium text-[#9A6B4C]/80 truncate tabular-nums">
                             {formatFileSize(f.file_size_bytes)}
                             {f.created_at ? ` • ${formatDocumentDate(f.created_at)}` : ""}
                           </p>
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-slate-200/70 text-slate-600 shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#FFF3DC] text-[#9A6B4C] border border-[#F8DFB1]/90 shrink-0">
                         Archived
                       </span>
                     </div>
@@ -800,22 +800,22 @@ export function DocumentDetailTabsCard({
                         "px-2 py-0.5 rounded-full text-[9.5px] font-bold border",
                         isCustomReminderTime
                           ? "bg-[#FFF3DC] text-[#9A3412] border-[#F6D794]"
-                          : "bg-slate-50 text-slate-500 border-slate-200"
+                          : "bg-[#FFFBF5] text-[#9A6B4C] border-[#F8DFB1]"
                       )}
                     >
                       {isCustomReminderTime ? "Custom" : "Default"}
                     </span>
                   </div>
-                  <p className="text-[10.5px] font-medium text-slate-500">
+                  <p className="text-[10.5px] font-medium text-[#9A6B4C]">
                     {isCustomReminderTime ? "Custom time for this document" : "From Reminder Settings"} • {reminderDaysSummary}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-[13px] font-bold text-slate-400">
+                  <p className="text-[13px] font-bold text-[#9A6B4C]">
                     {isLifetime ? "No Expiry" : "Disabled"}
                   </p>
-                  <p className="text-[10.5px] font-medium text-slate-400">
+                  <p className="text-[10.5px] font-medium text-[#9A6B4C]/80">
                     {isLifetime
                       ? "Lifetime documents do not require renewal alerts"
                       : "Renewal notifications are turned off for this document"}
@@ -979,7 +979,7 @@ export function DocumentDetailTabsCard({
                               className={cn(
                                 "px-1.5 py-0.5 rounded-full text-[9px] font-extrabold border leading-none shrink-0",
                                 pg.archived
-                                  ? "bg-slate-100 text-slate-600 border-slate-200"
+                                  ? "bg-[#FFFBF5] text-[#9A6B4C] border-[#F8DFB1]"
                                   : "bg-[#FFF3DC] text-[#9A3412] border-[#F6D794]"
                               )}
                             >
