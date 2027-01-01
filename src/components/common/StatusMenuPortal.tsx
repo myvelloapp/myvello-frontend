@@ -48,6 +48,7 @@ interface StatusMenuPortalProps {
   anchorRef: React.RefObject<HTMLElement | null>;
   theme: StatusMenuTheme;
   widthClass?: string;
+  triggerRoundedClass?: string;
   children: React.ReactNode;
 }
 
@@ -64,6 +65,7 @@ export function StatusMenuPortal({
   anchorRef,
   theme,
   widthClass = "w-60",
+  triggerRoundedClass = "rounded-full",
   children,
 }: StatusMenuPortalProps) {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -174,7 +176,8 @@ export function StatusMenuPortal({
           zIndex: 90,
         }}
         className={cn(
-          "rounded-full border flex items-center justify-center cursor-pointer active:scale-95 transition-all touch-manipulation",
+          "border flex items-center justify-center cursor-pointer active:scale-95 transition-all touch-manipulation",
+          triggerRoundedClass,
           styles.trigger
         )}
       >

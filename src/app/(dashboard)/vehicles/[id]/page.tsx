@@ -38,6 +38,7 @@ import {
   Calendar,
 } from "@/components/icons/SolarIcons";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
@@ -630,17 +631,7 @@ export default function VehicleDetailPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [deleteDocsTarget, isDeletingDoc, viewerScope, manageDocType, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
 
-  // Close More popover on outside click
-  useEffect(() => {
-    if (!isMoreOpen) return;
-    const onClick = (e: MouseEvent) => {
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
-        setIsMoreOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [isMoreOpen]);
+  // Close More popover is handled by StatusMenuPortal (outside-click, Escape, resize)
 
   const vehicleIdLoaded = vehicle?.id ?? null;
   const vehicleImageUrl = vehicle?.image_url ?? null;
@@ -1149,85 +1140,96 @@ export default function VehicleDetailPage() {
               <Pencil className="w-4 h-4 stroke-[2.1]" />
             </Link>
 
-            {/* More Menu */}
+            {/* More Menu (Portaled with blurred maroon backdrop, highlighted trigger & pointer arrow) */}
             <div className="relative" ref={moreMenuRef}>
               <button
                 type="button"
-                onClick={() => setIsMoreOpen((prev) => !prev)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsMoreOpen((prev) => !prev);
+                }}
                 aria-label="More vehicle options"
                 aria-expanded={isMoreOpen}
                 title="More Actions"
                 className={cn(
                   "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(74,13,29,0.12)] flex items-center justify-center text-[#4A0D1D] hover:text-[#881337] transition-all cursor-pointer active:scale-95 touch-manipulation",
-                  isMoreOpen && "ring-2 ring-[#881337]/15 border-[#ECCBD4] text-[#881337]"
+                  isMoreOpen && "bg-[#FAE6EB] border-[#EDB7C4] text-[#4A0D1D]"
                 )}
               >
                 <MoreHorizontal className="w-5 h-5" />
               </button>
 
-              {isMoreOpen && (
-                <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl shadow-xl border border-[#F7E5E9] p-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right space-y-0.5">
-                  <button
-                    type="button"
-                    disabled={!hasAnyUploadedDoc || isCopyingLink}
-                    onClick={() => {
-                      setIsMoreOpen(false);
-                      handleCopyShareLink();
-                    }}
-                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#4A0D1D] hover:bg-[#FCEEF1] flex items-center gap-2 cursor-pointer text-left disabled:opacity-40"
-                  >
-                    {isCopyingLink ? (
-                      <Loader2 className="w-3.5 h-3.5 text-[#881337] animate-spin" />
-                    ) : isLinkCopied ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <Link2 className="w-3.5 h-3.5 text-[#881337]" />
-                    )}
-                    <span>{isLinkCopied ? "Link Copied!" : "Copy Secure Link"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreOpen(false);
-                      setIsPhotoPickerOpen(true);
-                    }}
-                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#4A0D1D] hover:bg-[#FCEEF1] flex items-center gap-2 cursor-pointer text-left"
-                  >
-                    <Camera className="w-3.5 h-3.5 text-[#881337]" />
-                    <span>Change Vehicle Photo</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isArchiving}
-                    onClick={handleArchiveToggle}
-                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer text-left"
-                  >
-                    {vehicle.status === "archived" ? (
-                      <>
-                        <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Restore Vehicle</span>
-                      </>
-                    ) : (
-                      <>
-                        <Archive className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Archive Vehicle</span>
-                      </>
-                    )}
-                  </button>
-                  <div className="my-1 border-t border-slate-100" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreOpen(false);
-                      setIsDeleteOpen(true);
-                    }}
-                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer text-left"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Delete Vehicle</span>
-                  </button>
+              <StatusMenuPortal
+                isOpen={isMoreOpen}
+                onClose={() => setIsMoreOpen(false)}
+                anchorRef={moreMenuRef}
+                theme="maroon"
+                widthClass="w-56"
+                triggerRoundedClass="rounded-[14px]"
+              >
+                <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#9F6B78]">
+                  Vehicle Actions
                 </div>
-              )}
+                <button
+                  type="button"
+                  disabled={!hasAnyUploadedDoc || isCopyingLink}
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    handleCopyShareLink();
+                  }}
+                  className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#4A0D1D] hover:bg-[#FAE6EB]/80 flex items-center gap-2.5 cursor-pointer text-left transition-colors disabled:opacity-40 touch-manipulation"
+                >
+                  {isCopyingLink ? (
+                    <Loader2 className="w-3.5 h-3.5 text-[#881337] animate-spin shrink-0" />
+                  ) : isLinkCopied ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <Link2 className="w-3.5 h-3.5 text-[#881337] shrink-0" />
+                  )}
+                  <span>{isLinkCopied ? "Link Copied!" : "Copy Secure Link"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    setIsPhotoPickerOpen(true);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#4A0D1D] hover:bg-[#FAE6EB]/80 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
+                >
+                  <Camera className="w-3.5 h-3.5 text-[#881337] shrink-0" />
+                  <span>Change Vehicle Photo</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isArchiving}
+                  onClick={handleArchiveToggle}
+                  className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#6B0F2B] hover:bg-[#FAE6EB]/80 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
+                >
+                  {vehicle.status === "archived" ? (
+                    <>
+                      <RotateCcw className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>Restore Vehicle</span>
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="w-3.5 h-3.5 text-[#881337] shrink-0" />
+                      <span>Archive Vehicle</span>
+                    </>
+                  )}
+                </button>
+                <div className="my-1 border-t border-[#F2CBD5]/80" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    setIsDeleteOpen(true);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-100/70 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                  <span>Delete Vehicle</span>
+                </button>
+              </StatusMenuPortal>
             </div>
           </div>
         </div>
