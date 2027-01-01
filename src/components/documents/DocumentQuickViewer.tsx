@@ -124,13 +124,14 @@ export function DocumentQuickViewer({
 }: DocumentQuickViewerProps) {
   const orderedFiles = useMemo(() => {
     const rank = (role: DocumentFileMeta["file_role"]) => {
-      if (role === "front") return 0;
+      if (role === "primary" || role === "front") return 0;
       if (role === "back") return 1;
-      if (role === "primary") return 2;
-      if (role === "supporting") return 3;
-      return 4;
+      if (role === "supporting") return 2;
+      return 3;
     };
-    return [...files].sort((a, b) => rank(a.file_role) - rank(b.file_role));
+    return [...files].sort(
+      (a, b) => rank(a.file_role) - rank(b.file_role) || a.id - b.id
+    );
   }, [files]);
 
   const initialIdx = useMemo(() => {
@@ -227,15 +228,21 @@ export function DocumentQuickViewer({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      for (const file of orderedFiles) {
+      if (orderedFiles.length === 0) return;
+      const firstFile = orderedFiles[initialIdx] ?? orderedFiles[0];
+      if (firstFile && !cancelled) {
+        await loadFile(firstFile);
+      }
+      const rest = orderedFiles.filter((f) => f.id !== firstFile?.id);
+      for (let i = 0; i < rest.length; i += 2) {
         if (cancelled) break;
-        await loadFile(file);
+        await Promise.all(rest.slice(i, i + 2).map((f) => loadFile(f)));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [orderedFiles, loadFile]);
+  }, [orderedFiles, initialIdx, loadFile]);
 
   const activeFile = orderedFiles[activeFileIndex];
   const activeState = activeFile ? fileStates[activeFile.id] : undefined;

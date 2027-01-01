@@ -145,7 +145,18 @@ export default function DocumentDetailPage() {
     };
   }, [loadDoc]);
 
-  const allFiles: DocumentFileMeta[] = doc?.all_files || doc?.files || [];
+  const sortDocumentFiles = (list: DocumentFileMeta[]) => {
+    const rank = (role: DocumentFileMeta["file_role"]) => {
+      if (role === "primary" || role === "front") return 0;
+      if (role === "back") return 1;
+      if (role === "supporting") return 2;
+      return 3;
+    };
+    return [...list].sort(
+      (a, b) => rank(a.file_role) - rank(b.file_role) || a.id - b.id
+    );
+  };
+  const allFiles: DocumentFileMeta[] = sortDocumentFiles(doc?.all_files || doc?.files || []);
   const activeFile = allFiles.find((f) => f.id === selectedFileId) || allFiles[0] || null;
   const currentFiles = allFiles.filter((f) => f.is_current !== false);
   const archivedFiles = allFiles.filter((f) => f.is_current === false);
