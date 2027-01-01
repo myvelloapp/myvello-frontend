@@ -688,7 +688,7 @@ export function DocumentDetailTabsCard({
           {/* Section 1: Core Specifications + Sensitive Reveal Bar */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#9A6B4C]">
+              <h3 className="text-[12px] font-extrabold text-[#78350F]">
                 Document Specifications
               </h3>
               {doc.document_number && (
