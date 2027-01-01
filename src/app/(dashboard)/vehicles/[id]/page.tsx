@@ -1346,7 +1346,7 @@ export default function VehicleDetailPage() {
                 aria-selected={activeTab === "documents"}
                 onClick={() => setActiveTab("documents")}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                  "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                   activeTab === "documents"
                     ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-extrabold shadow-2xs"
                     : "bg-transparent border-transparent text-slate-500 hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
@@ -1355,7 +1355,7 @@ export default function VehicleDetailPage() {
                 <span>Vehicle Papers</span>
                 <span
                   className={cn(
-                    "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center",
+                    "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[17px] text-center",
                     activeTab === "documents"
                       ? "bg-[#881337] text-white"
                       : "bg-slate-100 text-slate-500"
@@ -1371,7 +1371,7 @@ export default function VehicleDetailPage() {
                 aria-selected={activeTab === "specs"}
                 onClick={() => setActiveTab("specs")}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                  "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                   activeTab === "specs"
                     ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-extrabold shadow-2xs"
                     : "bg-transparent border-transparent text-slate-500 hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
@@ -1386,8 +1386,8 @@ export default function VehicleDetailPage() {
           {activeTab === "documents" && (
             <div className="p-3.5 sm:p-6 space-y-4">
               {isUploadingDoc && (
-                <div className="px-4 py-2.5 rounded-2xl bg-[#FCEEF1] border border-[#F7E5E9] flex items-center gap-2 text-xs font-bold text-[#6B0F2B]">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#881337]" />
+                <div className="px-4 py-2.5 rounded-2xl bg-[#FCEEF1] border border-[#F7E5E9] flex items-center gap-2 text-[11px] font-bold text-[#6B0F2B]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#881337]" />
                   <span>Scanning &amp; encrypting document...</span>
                 </div>
               )}
@@ -1475,12 +1475,12 @@ export default function VehicleDetailPage() {
 
                         <div className="min-w-0 flex-1 pt-0.5">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-[13px] font-black text-[#4A0D1D] truncate leading-snug">
+                            <p className="text-[12px] sm:text-[12.5px] font-black text-[#4A0D1D] truncate leading-snug">
                               {meta.label}
                             </p>
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold border shrink-0",
+                                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border shrink-0",
                                 docBadgeClass
                               )}
                             >
@@ -1490,7 +1490,7 @@ export default function VehicleDetailPage() {
                           </div>
                           <p
                             className={cn(
-                              "text-[11px] mt-0.5 truncate",
+                              "text-[10.5px] mt-0.5 truncate",
                               expiry
                                 ? cn("font-bold", stats.textClass)
                                 : "font-semibold text-[#8F5A66]/80"
@@ -1524,9 +1524,9 @@ export default function VehicleDetailPage() {
                               <button
                                 type="button"
                                 onClick={() => triggerUpload(docType)}
-                                className="flex-1 h-9 rounded-full btn-gradient-maroon text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98] transition-all"
+                                className="flex-1 h-8.5 rounded-full btn-gradient-maroon text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98] transition-all"
                               >
-                                <Upload className="w-3.5 h-3.5" />
+                                <Upload className="w-3 h-3" />
                                 <span>Renew &amp; Upload</span>
                               </button>
                               <button
@@ -1534,7 +1534,7 @@ export default function VehicleDetailPage() {
                                 onClick={() => openPaperViewer(uploaded.id)}
                                 title="View expired file"
                                 aria-label="View expired file"
-                                className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
@@ -1543,7 +1543,7 @@ export default function VehicleDetailPage() {
                                 onClick={() => handleDownloadSingleDoc(uploaded)}
                                 title="Download"
                                 aria-label="Download"
-                                className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </button>
@@ -1552,7 +1552,7 @@ export default function VehicleDetailPage() {
                                 onClick={() => setDeleteDocTarget(uploaded)}
                                 title="Delete file"
                                 aria-label="Delete file"
-                                className="w-9 h-9 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1562,7 +1562,7 @@ export default function VehicleDetailPage() {
                               <button
                                 type="button"
                                 onClick={() => openPaperViewer(uploaded.id)}
-                                className="flex-1 h-9 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98]"
+                                className="flex-1 h-8.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98]"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 <span>View Paper</span>
@@ -1572,7 +1572,7 @@ export default function VehicleDetailPage() {
                                 onClick={() => handleDownloadSingleDoc(uploaded)}
                                 title="Download"
                                 aria-label="Download"
-                                className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </button>
@@ -1581,7 +1581,7 @@ export default function VehicleDetailPage() {
                                 onClick={() => triggerUpload(docType)}
                                 title="Replace file"
                                 aria-label="Replace file"
-                                className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Upload className="w-3.5 h-3.5" />
                               </button>
@@ -1590,7 +1590,7 @@ export default function VehicleDetailPage() {
                                 onClick={() => setDeleteDocTarget(uploaded)}
                                 title="Delete file"
                                 aria-label="Delete file"
-                                className="w-9 h-9 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1601,9 +1601,9 @@ export default function VehicleDetailPage() {
                             type="button"
                             disabled={isUploadingDoc}
                             onClick={() => triggerUpload(docType)}
-                            className="w-full h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#E5BCC8] text-[#881337] shadow-[0_2px_10px_-4px_rgba(74,13,29,0.12)] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99] disabled:opacity-50"
+                            className="w-full h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#E5BCC8] text-[#881337] shadow-[0_2px_10px_-4px_rgba(74,13,29,0.12)] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99] disabled:opacity-50"
                           >
-                            <Upload className="w-3.5 h-3.5" />
+                            <Upload className="w-3 h-3" />
                             <span>Upload {meta.shortLabel}</span>
                           </button>
                         )}
@@ -1617,10 +1617,10 @@ export default function VehicleDetailPage() {
               <div className="pt-3.5 border-t border-[#FCEEF1] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <h3 className="text-[11px] font-black uppercase tracking-wider text-[#8F5A66] truncate">
+                    <h3 className="text-[10px] font-black uppercase tracking-wider text-[#8F5A66] truncate">
                       Additional Documents
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCEEF1] text-[#881337] shrink-0">
+                    <span className="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-[#FCEEF1] text-[#881337] shrink-0">
                       {extraDocs.length}
                     </span>
                   </div>
@@ -1628,9 +1628,9 @@ export default function VehicleDetailPage() {
                     type="button"
                     disabled={isUploadingDoc}
                     onClick={() => triggerUpload("other")}
-                    className="h-8 inline-flex items-center gap-1 px-3.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#ECCBD4] text-[#881337] text-[11px] font-extrabold cursor-pointer transition-colors active:scale-95 shrink-0"
+                    className="h-7.5 inline-flex items-center gap-1 px-3 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#ECCBD4] text-[#881337] text-[10.5px] font-extrabold cursor-pointer transition-colors active:scale-95 shrink-0"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3 h-3" />
                     <span>Add Paper</span>
                   </button>
                 </div>
@@ -1652,10 +1652,10 @@ export default function VehicleDetailPage() {
                             onClick={() => openPaperViewer(doc.id)}
                           />
                           <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-[#4A0D1D] truncate">
+                            <p className="text-[11.5px] font-extrabold text-[#4A0D1D] truncate">
                               {doc.title || VEHICLE_DOC_META[doc.doc_type]?.label || "Document"}
                             </p>
-                            <p className="text-[10.5px] font-semibold text-[#8F5A66] truncate">
+                            <p className="text-[10px] font-semibold text-[#8F5A66] truncate">
                               {doc.original_filename || "Encrypted file"}
                             </p>
                           </div>
@@ -1702,15 +1702,15 @@ export default function VehicleDetailPage() {
             <div className="p-4 sm:p-6 space-y-5">
               {/* Sensitive Reveal Bar */}
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-black uppercase tracking-wider text-[#8F5A66]">
+                <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#8F5A66]">
                   RC Specifications &amp; Ownership
                 </h3>
                 <button
                   type="button"
                   onClick={() => setRevealSensitive((p) => !p)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#881337] text-[11px] font-extrabold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#881337] text-[10.5px] font-extrabold cursor-pointer"
                 >
-                  {revealSensitive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {revealSensitive ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                   <span>{revealSensitive ? "Mask Numbers" : "Reveal Numbers"}</span>
                 </button>
               </div>
@@ -1742,10 +1742,10 @@ export default function VehicleDetailPage() {
                         className="rounded-2xl bg-[#FDF6F7] border border-[#F7E5E9] px-3.5 py-2.5 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#8F5A66]">
+                          <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#8F5A66]">
                             {field.label}
                           </p>
-                          <p className="text-xs sm:text-[13px] font-extrabold text-[#4A0D1D] truncate mt-0.5">
+                          <p className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#4A0D1D] truncate mt-0.5">
                             {shown}
                           </p>
                         </div>
@@ -1769,7 +1769,7 @@ export default function VehicleDetailPage() {
               {/* Extra Custom Fields */}
               {Array.isArray(vehicle.extra_fields) && vehicle.extra_fields.length > 0 && (
                 <div className="pt-3 border-t border-[#FCEEF1] space-y-2.5">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-[#8F5A66]">
+                  <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#8F5A66]">
                     Additional Fields
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -1778,8 +1778,8 @@ export default function VehicleDetailPage() {
                         key={`${ef.label}-${idx}`}
                         className="rounded-2xl bg-white border border-[#F7E5E9] px-3.5 py-2.5"
                       >
-                        <p className="text-[10px] font-bold uppercase text-[#8F5A66]">{ef.label}</p>
-                        <p className="text-xs font-extrabold text-[#4A0D1D] mt-0.5">{ef.value}</p>
+                        <p className="text-[9.5px] font-bold uppercase text-[#8F5A66]">{ef.label}</p>
+                        <p className="text-[11.5px] font-extrabold text-[#4A0D1D] mt-0.5">{ef.value}</p>
                       </div>
                     ))}
                   </div>
@@ -1789,7 +1789,7 @@ export default function VehicleDetailPage() {
               {/* Extra Milestone Dates */}
               {Array.isArray(vehicle.milestone_dates) && vehicle.milestone_dates.length > 0 && (
                 <div className="pt-3 border-t border-[#FCEEF1] space-y-2.5">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-[#8F5A66]">
+                  <h3 className="text-[10.5px] font-black uppercase tracking-wider text-[#8F5A66]">
                     Extra Milestone Dates
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -1799,12 +1799,12 @@ export default function VehicleDetailPage() {
                         className="rounded-2xl bg-[#FDF6F7] border border-[#F7E5E9] px-3.5 py-2.5 flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <Calendar className="w-4 h-4 text-[#881337] shrink-0" />
-                          <span className="text-xs font-extrabold text-[#4A0D1D] truncate">
+                          <Calendar className="w-3.5 h-3.5 text-[#881337] shrink-0" />
+                          <span className="text-[11.5px] font-extrabold text-[#4A0D1D] truncate">
                             {m.label}
                           </span>
                         </div>
-                        <span className="text-xs font-bold text-[#881337] shrink-0">
+                        <span className="text-[11px] font-bold text-[#881337] shrink-0">
                           {formatVehicleDate(m.date)}
                         </span>
                       </div>
@@ -1828,19 +1828,19 @@ export default function VehicleDetailPage() {
                 return (
                   <div className="pt-3 border-t border-[#FCEEF1]">
                     <div className="space-y-1">
-                      <p className="text-[11.5px] font-semibold text-[#8F5A66]">
+                      <p className="text-[10.5px] font-semibold text-[#8F5A66]">
                         Automated Renewal Alerts
                       </p>
                       {isRemindersOn ? (
                         <>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <Clock className="w-4 h-4 text-[#881337] shrink-0" />
-                            <span className="text-sm font-black text-[#4A0D1D] tabular-nums">
+                            <Clock className="w-3.5 h-3.5 text-[#881337] shrink-0" />
+                            <span className="text-[13px] font-black text-[#4A0D1D] tabular-nums">
                               {formatReminderTimeDisplay(effectiveReminderTime)}
                             </span>
                             <span
                               className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                                "px-2 py-0.5 rounded-full text-[9.5px] font-bold border",
                                 isCustomTime
                                   ? "bg-[#FCEEF1] text-[#881337] border-[#F7E5E9]"
                                   : "bg-slate-50 text-slate-500 border-slate-200"
@@ -1849,14 +1849,14 @@ export default function VehicleDetailPage() {
                               {isCustomTime ? "Custom" : "Default"}
                             </span>
                           </div>
-                          <p className="text-[11.5px] font-medium text-slate-500">
+                          <p className="text-[10.5px] font-medium text-slate-500">
                             {isCustomTime ? "Custom time for this vehicle" : "From Reminder Settings"} • {daysSummary}
                           </p>
                         </>
                       ) : (
                         <>
-                          <p className="text-sm font-bold text-slate-400">Disabled</p>
-                          <p className="text-[11.5px] font-medium text-slate-400">
+                          <p className="text-[13px] font-bold text-slate-400">Disabled</p>
+                          <p className="text-[10.5px] font-medium text-slate-400">
                             Enable alerts in Edit Vehicle to receive reminders
                           </p>
                         </>
