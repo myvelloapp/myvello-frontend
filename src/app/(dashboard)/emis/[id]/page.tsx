@@ -384,6 +384,35 @@ function EmiDetailContent() {
     return Math.max(0, Math.round(loanTotalPayable - effectivePrincipal));
   }, [loanTotalPayable, effectivePrincipal]);
 
+  const paidTotalAmount = useMemo(() => {
+    if (schedules.length > 0) {
+      return schedules
+        .filter((s) => s.status === "paid")
+        .reduce(
+          (sum, s) =>
+            sum + (Number(s.paid_amount) > 0 ? Number(s.paid_amount) : Number(s.due_amount) || 0),
+          0
+        );
+    }
+    return Math.max(0, effectivePrincipal - estimatedRemainingPrincipal);
+  }, [schedules, effectivePrincipal, estimatedRemainingPrincipal]);
+
+  const handlePayNextSchedule = useCallback(() => {
+    if (!loan || !nextPendingSchedule) return;
+    setPayTarget({
+      id: loan.id,
+      loanName: loan.loan_name,
+      bankName: loan.lender_name,
+      loanCategory: loan.loan_category,
+      currency,
+      emiAmount: Number(nextPendingSchedule.due_amount),
+      nextDueDate: nextPendingSchedule.due_date,
+      scheduleId: nextPendingSchedule.id,
+      paymentMethod: loan.payment_method,
+      familyMembers: loan.family?.members,
+    });
+  }, [loan, nextPendingSchedule, currency]);
+
   const loanStartDate = loan?.loan_start_date;
   const maturityDateStr = useMemo(() => {
     if (!totalCount || totalCount <= 0) return "—";
@@ -497,8 +526,10 @@ function EmiDetailContent() {
         isCompleted={Boolean(isCompleted)}
         canForeclose={Number(loan.outstanding_principal) > 0}
         isArchiving={isArchiving}
+        hasNextDue={Boolean(nextPendingSchedule)}
         onBack={handleClosePopup}
         onEdit={handleOpenEdit}
+        onPayNext={handlePayNextSchedule}
         onForeclose={() => setIsForecloseModalOpen(true)}
         onExportCsv={handleExportCsv}
         onToggleArchive={handleToggleArchive}
@@ -512,17 +543,23 @@ function EmiDetailContent() {
         </div>
       )}
 
-      {/* Hero Loan Card: Category Artwork + Active Pill + Details + Progress */}
+      {/* Hero Loan Card: Mobile Payoff Cockpit / Desktop Overview Card */}
       <EmiDetailHeroCard
         loan={loan}
         paidCount={paidCount}
         totalCount={totalCount}
         progressPercent={progressPercent}
+        outstandingPrincipal={estimatedRemainingPrincipal}
+        sanctionedAmount={effectivePrincipal}
+        paidTotalAmount={paidTotalAmount}
         nextDueDate={nextPendingSchedule?.due_date ?? null}
+        nextSchedule={nextPendingSchedule}
+        currency={currency}
         defaultReminderTime={
           user?.notification_preferences?.default_reminder_time || DEFAULT_REMINDER_TIME
         }
         saveSuccess={saveSuccess}
+        onPayNext={handlePayNextSchedule}
       />
 
       {/* Swipeable KPI Dashboard Row (5 Cards) */}
@@ -566,7 +603,6 @@ function EmiDetailContent() {
           })
         }
         onMarkAsUnpaid={(item) => setUnpayTarget(item)}
-        onEditTerms={handleOpenEdit}
       />
 
       {/* MARK AS UNPAID CONFIRMATION MODAL (Matches Mark EMI as Paid shell with existing amber colors) */}

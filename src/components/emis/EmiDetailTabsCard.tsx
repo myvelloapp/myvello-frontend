@@ -8,7 +8,6 @@ import {
   MoreHorizontal,
   Calendar,
   Receipt,
-  Pencil,
 } from "@/components/icons/SolarIcons";
 import { Emi, EmiPayment, EmiSchedule, User } from "@/types";
 import { BankLogo } from "@/components/ui/BankLogo";
@@ -39,7 +38,6 @@ interface EmiDetailTabsCardProps {
   isClosed: boolean;
   onMarkAsPaid: (schedule: EmiSchedule) => void;
   onMarkAsUnpaid?: (schedule: ScheduleWithBreakdown) => void;
-  onEditTerms: () => void;
 }
 
 interface SpecRowItem {
@@ -78,7 +76,6 @@ export function EmiDetailTabsCard({
   isClosed,
   onMarkAsPaid,
   onMarkAsUnpaid,
-  onEditTerms,
 }: EmiDetailTabsCardProps) {
   const [activeTab, setActiveTab] = useState<DetailTabType>("schedule");
   const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilterType>("all");
@@ -130,6 +127,11 @@ export function EmiDetailTabsCard({
         return match ? match[1] : String(new Date().getFullYear());
       }),
     [payments]
+  );
+
+  const nextPendingScheduleId = useMemo(
+    () => schedulesWithBreakdown.find((s) => s.status !== "paid")?.id ?? null,
+    [schedulesWithBreakdown]
   );
 
   const scheduleMapById = useMemo(() => {
@@ -220,42 +222,6 @@ export function EmiDetailTabsCard({
       },
     ];
 
-    const userDefaultReminderTime =
-      normalizeReminderTime(currentUser?.notification_preferences?.default_reminder_time) ||
-      DEFAULT_REMINDER_TIME;
-    const customReminderTime = normalizeReminderTime(loan.reminder_time);
-    const effectiveReminderTime =
-      customReminderTime ||
-      normalizeReminderTime(loan.effective_reminder_time) ||
-      userDefaultReminderTime;
-    const isRemindersOn = loan.reminder_enabled !== false;
-    const daysSummary = formatReminderDaysSummary(loan.reminder_days_before);
-
-    rows.push({
-      label: "Automated Reminder Alerts",
-      value: isRemindersOn ? (
-        <span className="inline-flex items-center gap-1.5 flex-wrap">
-          <Clock className="w-4 h-4 text-[#1C9E30] shrink-0" />
-          <span>{formatReminderTimeDisplay(effectiveReminderTime)}</span>
-          <span
-            className={cn(
-              "px-2 py-0.5 rounded-full text-[10px] font-bold border",
-              customReminderTime
-                ? "bg-emerald-50 text-[#0E6A39] border-emerald-200"
-                : "bg-slate-50 text-slate-500 border-slate-200"
-            )}
-          >
-            {customReminderTime ? "Custom" : "Default"}
-          </span>
-        </span>
-      ) : (
-        <span className="text-slate-400">Disabled</span>
-      ),
-      subValue: isRemindersOn
-        ? `${customReminderTime ? "Custom time for this loan" : "From Reminder Settings"} • ${daysSummary}`
-        : "Enable alerts in Edit Loan to receive reminders",
-    });
-
     if (loan.loan_reference) {
       rows.push({
         label: "Loan Account / Reference No.",
@@ -287,8 +253,18 @@ export function EmiDetailTabsCard({
     rawSchedules.length,
     currency,
     maturityDateStr,
-    currentUser?.notification_preferences?.default_reminder_time,
   ]);
+
+  const userDefaultReminderTime =
+    normalizeReminderTime(currentUser?.notification_preferences?.default_reminder_time) ||
+    DEFAULT_REMINDER_TIME;
+  const customReminderTime = normalizeReminderTime(loan.reminder_time);
+  const effectiveReminderTime =
+    customReminderTime ||
+    normalizeReminderTime(loan.effective_reminder_time) ||
+    userDefaultReminderTime;
+  const isRemindersOn = loan.reminder_enabled !== false;
+  const daysSummary = formatReminderDaysSummary(loan.reminder_days_before);
 
   return (
     <div
@@ -454,11 +430,17 @@ export function EmiDetailTabsCard({
                       const isOverdue = item.status === "overdue";
                       const isDueToday = item.status === "due_today";
                       const isDueSoon = item.status === "due_soon";
+                      const isNextUp = !isPaid && !isClosed && item.id === nextPendingScheduleId;
                       const canMarkPaid = !isPaid && !isClosed;
                       const canMarkUnpaid = isPaid && !isClosed && Boolean(onMarkAsUnpaid);
 
                       const paidAmountVal =
-                        Number(item.paid_amount) > 0 ? item.paid_amount : item.due_amount;
+                        Number(item.paid_amount) > 0
+                          ? Number(item.paid_amount)
+                          : Number(item.due_amount);
+                      const hasDiffPaidAmt =
+                        Math.abs(paidAmountVal - Number(item.due_amount)) >= 0.5;
+                      const hasInterestPart = Number(item.interestPart) > 0;
 
                       return (
                         <div
@@ -485,7 +467,9 @@ export function EmiDetailTabsCard({
                           }
                           className={cn(
                             "px-4 sm:px-6 py-3 flex items-center gap-3 transition-colors group",
-                            canMarkPaid && "cursor-pointer hover:bg-emerald-50/45 active:bg-emerald-50/70"
+                            isNextUp && !isOverdue && "bg-[#F3FCF6]",
+                            isNextUp && isOverdue && "bg-rose-50/55",
+                            canMarkPaid && "cursor-pointer hover:bg-emerald-50/60 active:bg-emerald-50/80"
                           )}
                         >
                           {/* Left Status Circle: Clickable green check on paid rows to undo back to unpaid */}
@@ -550,12 +534,25 @@ export function EmiDetailTabsCard({
 
                           {/* Right Full-Width Content Block */}
                           <div className="min-w-0 flex-1">
-                            {/* Line 1: Title (+ Paid By on shared loans) | Inline Status/Amount */}
+                            {/* Line 1: Title (+ Next/Paid By) | Status/Amount */}
                             <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                                 <span className="text-[13px] sm:text-sm font-bold text-[#02361B] leading-snug">
                                   EMI {item.installment_number} – {formatDate(item.due_date)}
                                 </span>
+
+                                {isNextUp && (
+                                  <span
+                                    className={cn(
+                                      "px-1.5 py-[1px] rounded-full text-[9.5px] font-extrabold border leading-tight",
+                                      isOverdue
+                                        ? "bg-rose-100 text-rose-700 border-rose-200"
+                                        : "bg-emerald-100 text-emerald-800 border-emerald-200"
+                                    )}
+                                  >
+                                    Next
+                                  </span>
+                                )}
 
                                 {loan.ownership_type === "family_shared" &&
                                   isPaid &&
@@ -566,9 +563,9 @@ export function EmiDetailTabsCard({
                                   )}
                               </div>
 
-                              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                              <div className="flex items-center gap-2 shrink-0">
                                 {isPaid && (
-                                  <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#E7F8EE] text-[#1C9E30] border border-[#BDEBD0]">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E7F8EE] text-[#1C9E30] border border-[#BDEBD0]">
                                     Paid
                                   </span>
                                 )}
@@ -578,38 +575,51 @@ export function EmiDetailTabsCard({
                               </div>
                             </div>
 
-                            {/* Line 2: Full-width breakdown (Paid spans edge-to-edge; Unpaid aligns Upcoming pill right) */}
+                            {/* Line 2: Smart clutter-free sub-line (only shows P/I split when interest > 0 & Paid Amount when different) */}
                             {isPaid ? (
-                              <p className="w-full text-[10.5px] sm:text-[11.5px] text-slate-400 font-medium mt-1 leading-relaxed">
+                              <p className="w-full text-[10.5px] sm:text-[11.5px] text-slate-400 font-medium mt-0.5 leading-snug truncate">
                                 <span className="whitespace-nowrap">
-                                  Principal : {formatCurrency(item.principalPart, currency)}
+                                  Paid {formatDate(item.paid_date || item.due_date)}
                                 </span>
-                                {" • "}
-                                <span className="whitespace-nowrap">
-                                  Interest : {formatCurrency(item.interestPart, currency)}
-                                </span>
-                                {" • "}
-                                <span className="whitespace-nowrap">
-                                  Paid Amount : {formatCurrency(paidAmountVal, currency)}
-                                </span>
-                                {" • "}
-                                <span className="whitespace-nowrap">
-                                  Paid Date : {formatDate(item.paid_date || item.due_date)}
-                                </span>
+                                {hasDiffPaidAmt && (
+                                  <>
+                                    {" • "}
+                                    <span className="whitespace-nowrap text-slate-500 font-semibold">
+                                      Paid {formatCurrency(paidAmountVal, currency)}
+                                    </span>
+                                  </>
+                                )}
+                                {hasInterestPart && (
+                                  <>
+                                    {" • "}
+                                    <span className="whitespace-nowrap">
+                                      P: {formatCurrency(item.principalPart, currency)} · I:{" "}
+                                      {formatCurrency(item.interestPart, currency)}
+                                    </span>
+                                  </>
+                                )}
                               </p>
                             ) : (
-                              <div className="flex items-center justify-between gap-2 mt-1">
-                                <p className="text-[10.5px] sm:text-[11.5px] text-slate-400 font-medium leading-relaxed min-w-0">
-                                  Principal : {formatCurrency(item.principalPart, currency)}
-                                  {" • "}Interest : {formatCurrency(item.interestPart, currency)}
+                              <div className="flex items-center justify-between gap-2 mt-0.5">
+                                <p className="text-[10.5px] sm:text-[11.5px] text-slate-400 font-medium leading-snug min-w-0 truncate">
+                                  {hasInterestPart ? (
+                                    <>
+                                      P: {formatCurrency(item.principalPart, currency)}
+                                      {" • "}I: {formatCurrency(item.interestPart, currency)}
+                                    </>
+                                  ) : (
+                                    <span>0% interest instalment</span>
+                                  )}
                                 </p>
                                 <span
                                   className={cn(
-                                    "shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold border",
+                                    "shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border leading-tight",
                                     isOverdue
                                       ? "bg-rose-50 text-rose-700 border-rose-200"
                                       : isDueToday || isDueSoon
                                       ? "bg-amber-50 text-amber-700 border-amber-200"
+                                      : isNextUp
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                       : "bg-slate-50 text-slate-500 border-slate-200/90"
                                   )}
                                 >
@@ -619,6 +629,8 @@ export function EmiDetailTabsCard({
                                     ? "Due Today"
                                     : isDueSoon
                                     ? "Due Soon"
+                                    : isNextUp
+                                    ? "Tap to Pay"
                                     : "Upcoming"}
                                 </span>
                               </div>
@@ -754,46 +766,77 @@ export function EmiDetailTabsCard({
         </div>
       )}
 
-      {/* TAB 3: LOAN SPECIFICATIONS */}
+      {/* TAB 3: LOAN SPECIFICATIONS (1:1 Unified MyVello Card Standard) */}
       {activeTab === "terms" && (
-        <div className="animate-fade-in">
-          <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
-            <h2 className="text-sm sm:text-base font-black text-[#02361B] tracking-tight">
-              Complete Loan Specifications
+        <div className="p-4 sm:p-6 space-y-5 animate-fade-in">
+          <div className="space-y-3">
+            <h2 className="text-[12px] font-extrabold text-[#0E6A39]">
+              Loan Specifications
             </h2>
-            <button
-              type="button"
-              onClick={onEditTerms}
-              aria-label="Edit loan specifications"
-              title="Edit Loan"
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200/75 text-slate-500 hover:text-[#02361B] flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+              {specificationRows.map((row) => (
+                <div
+                  key={row.label}
+                  className={cn(
+                    "rounded-2xl bg-[#F4FBF7] border border-emerald-200/75 px-3.5 py-2.5 min-w-0",
+                    row.fullWidth && "sm:col-span-2 lg:col-span-3"
+                  )}
+                >
+                  <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#5A7D6B]">
+                    {row.label}
+                  </p>
+                  <div className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#02361B] truncate mt-0.5">
+                    {row.value}
+                  </div>
+                  {row.subValue && (
+                    <p className="text-[10.5px] font-medium text-[#4D7260] truncate mt-0.5">
+                      {row.subValue}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 px-4 sm:px-6">
-            {specificationRows.map((row) => (
-              <div
-                key={row.label}
-                className={cn(
-                  "py-3.5 border-b border-slate-100 last:border-b-0 sm:odd:pr-6 sm:even:pl-6 sm:even:border-l sm:even:border-slate-100",
-                  row.fullWidth && "sm:col-span-2 sm:!pl-0 sm:!border-l-0"
-                )}
-              >
-                <span className="text-xs text-slate-400 font-medium block">
-                  {row.label}
-                </span>
-                <div className="text-sm sm:text-[15px] font-bold text-[#02361B] mt-0.5 break-words">
-                  {row.value}
-                </div>
-                {row.subValue && (
-                  <span className="text-xs text-slate-500 font-medium block mt-0.5">
-                    {row.subValue}
+          {/* Automated Reminder Alerts (Always Last — Exact Documents & Subscriptions Continuity) */}
+          <div className="pt-3.5 border-t border-emerald-100/85 space-y-1.5">
+            <h3 className="text-[11px] font-bold text-[#5A7D6B]">
+              Automated Reminder Alerts
+            </h3>
+            {isRemindersOn ? (
+              <>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Clock className="w-4 h-4 text-[#059669] shrink-0" />
+                  <span className="text-[13px] font-black text-[#02361B]">
+                    {formatReminderTimeDisplay(effectiveReminderTime)}
                   </span>
-                )}
-              </div>
-            ))}
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border",
+                      customReminderTime
+                        ? "bg-emerald-50 text-[#0E6A39] border-emerald-200"
+                        : "bg-[#F4FBF7] text-[#5A7D6B] border-emerald-200/75"
+                    )}
+                  >
+                    {customReminderTime ? "Custom" : "Default"}
+                  </span>
+                </div>
+                <p className="text-[10.5px] sm:text-[11px] font-medium text-[#5A7D6B] leading-relaxed">
+                  {customReminderTime
+                    ? "Custom time for this loan"
+                    : "From Reminder Settings"}{" "}
+                  &bull; {daysSummary}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-[13px] font-bold text-[#5A7D6B]">Disabled</p>
+                <p className="text-[10.5px] font-medium text-slate-400">
+                  Enable alerts in Edit Loan to receive reminders
+                </p>
+              </>
+            )}
           </div>
         </div>
       )}

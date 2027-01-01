@@ -10,6 +10,8 @@ import {
   Lock,
   Clock,
   BellOff,
+  BadgePercent,
+  Sparkles,
 } from "lucide-react";
 import {
   ChevronLeft,
@@ -29,6 +31,7 @@ import { Emi, EmiSchedule } from "@/types";
 import { BankLogo } from "@/components/ui/BankLogo";
 import { getCategoryVisualTheme } from "@/lib/categoryConfig";
 import { formatCurrency, formatDate } from "@/lib/formatters";
+import { parseLocalIsoDate } from "@/lib/subscriptionBrands";
 import {
   DEFAULT_REMINDER_TIME,
   formatReminderTimeDisplay,
@@ -132,8 +135,10 @@ interface EmiDetailTopBarProps {
   isCompleted: boolean;
   canForeclose: boolean;
   isArchiving: boolean;
+  hasNextDue?: boolean;
   onBack: () => void;
   onEdit: () => void;
+  onPayNext?: () => void;
   onForeclose: () => void;
   onExportCsv: () => void;
   onToggleArchive: () => void;
@@ -151,8 +156,10 @@ export function EmiDetailTopBar({
   isCompleted,
   canForeclose,
   isArchiving,
+  hasNextDue = false,
   onBack,
   onEdit,
+  onPayNext,
   onForeclose,
   onExportCsv,
   onToggleArchive,
@@ -162,21 +169,24 @@ export function EmiDetailTopBar({
 
   return (
     <div className="flex items-center justify-between gap-3">
-      {/* Left: Mobile/Tablet Back button (hidden on lg+ where top-right Close button is used) + Vault name */}
-      <div className="flex items-center gap-3 min-w-0">
+      {/* Left: Mobile/Tablet Back button + module title / Desktop Vault name */}
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button
           type="button"
           onClick={onBack}
           disabled={isExiting}
           aria-label="Go back"
           title="Back (Esc)"
-          className="lg:hidden w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center text-[#02361B] transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
+          className="lg:hidden w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-emerald-200/75 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center text-[#02361B] transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
         >
           <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
 
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="text-[15px] sm:text-lg lg:text-[24px] font-black tracking-tight text-[#02361B] truncate">
+          <span className="sm:hidden text-[16px] font-black tracking-tight text-[#02361B] truncate">
+            EMIs
+          </span>
+          <span className="hidden sm:inline text-lg lg:text-[24px] font-black tracking-tight text-[#02361B] truncate">
             {vaultLabel}
           </span>
           <span
@@ -197,14 +207,25 @@ export function EmiDetailTopBar({
         </div>
       </div>
 
-      {/* Right: Edit button + More dropdown */}
+      {/* Right: Desktop quick Mark Paid + Edit + More dropdown */}
       <div className="flex items-center gap-2 shrink-0">
+        {!isClosed && !isCompleted && hasNextDue && onPayNext && (
+          <button
+            type="button"
+            onClick={onPayNext}
+            className="hidden sm:inline-flex h-10 px-4 rounded-[14px] bg-gradient-to-r from-[#16A34A] to-[#059669] hover:from-[#15803D] hover:to-[#047857] text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 items-center gap-1.5 cursor-pointer active:scale-95 transition-all touch-manipulation"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.4]" />
+            <span>Mark Next Paid</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onEdit}
           aria-label="Edit loan details"
           title="Edit Loan"
-          className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center text-[#02361B] hover:text-emerald-700 transition-all cursor-pointer active:scale-95 touch-manipulation"
+          className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-emerald-200/75 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center text-[#02361B] hover:text-emerald-700 transition-all cursor-pointer active:scale-95 touch-manipulation"
         >
           <Pencil className="w-4 h-4 stroke-[2.1]" />
         </button>
@@ -217,8 +238,8 @@ export function EmiDetailTopBar({
             aria-expanded={isMoreOpen}
             title="More Actions"
             className={cn(
-              "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center text-[#02361B] transition-all cursor-pointer active:scale-95 touch-manipulation",
-              isMoreOpen && "ring-2 ring-emerald-500/20 border-emerald-300 text-emerald-700"
+              "relative w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-emerald-200/75 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center text-[#02361B] transition-all cursor-pointer active:scale-95 touch-manipulation",
+              isMoreOpen && "z-50 ring-2 ring-emerald-500/25 border-emerald-300 text-emerald-700 bg-white"
             )}
           >
             <MoreHorizontal className="w-5 h-5" />
@@ -227,10 +248,10 @@ export function EmiDetailTopBar({
           {isMoreOpen && (
             <>
               <div
-                className="fixed inset-0 z-40"
+                className="fixed inset-0 z-40 bg-[#02361B]/25 backdrop-blur-[2px] animate-fade-in"
                 onClick={() => setIsMoreOpen(false)}
               />
-              <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[18px] shadow-[0_16px_40px_-8px_rgba(15,23,42,0.18)] border border-slate-200/80 p-1.5 text-left space-y-0.5 animate-fade-in">
+              <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[20px] shadow-[0_18px_44px_-8px_rgba(2,54,27,0.22)] border border-emerald-200/75 p-1.5 text-left space-y-0.5 animate-fade-in">
                 {!isClosed && !isCompleted && canForeclose && (
                   <button
                     type="button"
@@ -306,23 +327,47 @@ interface EmiDetailHeroCardProps {
   paidCount: number;
   totalCount: number;
   progressPercent: number;
+  outstandingPrincipal: number;
+  sanctionedAmount: number;
+  paidTotalAmount: number;
   nextDueDate?: string | null;
+  nextSchedule?: EmiSchedule | null;
+  currency: string;
   defaultReminderTime?: string;
   saveSuccess: boolean;
+  onPayNext?: () => void;
+}
+
+function computeDaysUntilDue(isoDate?: string | null): number | null {
+  if (!isoDate) return null;
+  const parsed = parseLocalIsoDate(isoDate);
+  if (!parsed) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
 
 /**
- * Top summary hero card displaying category artwork with docked status badge,
- * lender metadata, auto-debit pill, and EMI repayment progress.
+ * Top summary hero:
+ * - Mobile (< sm): Purpose-built Emerald Loan Payoff Cockpit — circular bank payoff ring,
+ *   giant remaining balance, paid-vs-remaining bar, and direct Next EMI "Mark Paid" action card.
+ * - Desktop (sm+): Classic horizontal artwork + progress overview card.
  */
 export function EmiDetailHeroCard({
   loan,
   paidCount,
   totalCount,
   progressPercent,
+  outstandingPrincipal,
+  sanctionedAmount,
+  paidTotalAmount,
   nextDueDate,
+  nextSchedule,
+  currency,
   defaultReminderTime = DEFAULT_REMINDER_TIME,
   saveSuccess,
+  onPayNext,
 }: EmiDetailHeroCardProps) {
   const visualTheme = getCategoryVisualTheme(loan.loan_category, loan.loan_name);
   const isClosed = loan.status === "closed";
@@ -344,14 +389,296 @@ export function EmiDetailHeroCard({
     ? "Archived"
     : "—";
 
+  const nextDueDays = computeDaysUntilDue(nextSchedule?.due_date || nextDueDate);
+  const isNextOverdue =
+    !isClosed && !isCompleted && nextDueDays !== null && nextDueDays < 0;
+  const isNextDueSoon =
+    !isClosed && !isCompleted && nextDueDays !== null && nextDueDays >= 0 && nextDueDays <= 5;
+
+  const nextBadgeText =
+    nextDueDays === null
+      ? null
+      : nextDueDays < 0
+      ? `${Math.abs(nextDueDays)}d overdue`
+      : nextDueDays === 0
+      ? "Due today"
+      : nextDueDays === 1
+      ? "Tomorrow"
+      : `In ${nextDueDays}d`;
+
+  // Circular payoff ring geometry (mobile hero)
+  const ringRadius = 29;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - Math.min(100, Math.max(0, progressPercent)) / 100);
+
   return (
-    <div className="bg-white rounded-[22px] border border-emerald-100/90 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] p-3.5 sm:p-5 animate-emi-loan-in">
-      <div className="flex items-center gap-3.5 sm:gap-5">
+    <>
+      {/* MOBILE (< sm): Distinct Emerald Loan Payoff Cockpit */}
+      <div className="sm:hidden pt-1 space-y-3 animate-emi-loan-in">
+        {/* Identity + Payoff Ring + Remaining Balance Card */}
+        <div className="bg-white/95 rounded-[24px] border border-emerald-200/80 shadow-[0_8px_28px_-10px_rgba(2,54,27,0.14)] p-4 space-y-4">
+          {/* Top row: Circular Bank Payoff Ring + Identity */}
+          <div className="flex items-center gap-3.5">
+            <div className="relative w-[68px] h-[68px] shrink-0 select-none flex items-center justify-center">
+              <svg
+                viewBox="0 0 68 68"
+                className="absolute inset-0 w-full h-full -rotate-90"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="34"
+                  cy="34"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#E2F4EA"
+                  strokeWidth="4.5"
+                />
+                <circle
+                  cx="34"
+                  cy="34"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={isClosed ? "#94A3B8" : isCompleted ? "#0284C7" : "#16A34A"}
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  className="transition-all duration-700 ease-out"
+                />
+              </svg>
+              <div className="w-[50px] h-[50px] rounded-full bg-white shadow-xs border border-emerald-100/80 flex items-center justify-center overflow-hidden">
+                <BankLogo bankName={loan.lender_name} size="md" />
+              </div>
+              <span
+                className={cn(
+                  "absolute -bottom-1 px-1.5 py-[1px] rounded-full text-[9px] font-black tabular-nums border shadow-2xs leading-tight",
+                  isClosed
+                    ? "bg-slate-100 text-slate-600 border-slate-200"
+                    : isCompleted
+                    ? "bg-sky-50 text-sky-700 border-sky-200"
+                    : "bg-[#02361B] text-white border-white"
+                )}
+              >
+                {progressPercent}%
+              </span>
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <h1 className="text-[16.5px] font-black text-[#02361B] leading-snug tracking-tight line-clamp-2">
+                  {loan.loan_name}
+                </h1>
+                {saveSuccess && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#16A34A] text-white shrink-0">
+                    Saved
+                  </span>
+                )}
+              </div>
+
+              <p className="text-[11.5px] font-semibold text-[#5A7D6B] truncate">
+                {loan.lender_name} &bull; {loan.loan_category}
+              </p>
+
+              <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 h-[21px] px-2 rounded-full text-[10px] font-extrabold border whitespace-nowrap",
+                    isClosed
+                      ? "bg-slate-100 text-slate-600 border-slate-200"
+                      : isCompleted
+                      ? "bg-sky-50 text-sky-700 border-sky-200"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200/90"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "w-1.5 h-1.5 rounded-full",
+                      isClosed
+                        ? "bg-slate-400"
+                        : isCompleted
+                        ? "bg-sky-500"
+                        : "bg-emerald-500"
+                    )}
+                  />
+                  <span>{statusLabel}</span>
+                </span>
+
+                <span className="inline-flex items-center gap-1 h-[21px] px-2 rounded-full bg-[#F4FBF7] text-[#0E6A39] border border-emerald-200/70 text-[10px] font-bold whitespace-nowrap max-w-[155px] truncate">
+                  {loan.payment_method === "Auto Debit" || loan.debit_bank_name ? (
+                    <>
+                      <RotateCcw className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">Auto-Debit</span>
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="w-2.5 h-2.5 shrink-0 text-emerald-600" />
+                      <span className="truncate">{loan.payment_method}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Remaining Balance Spotlight + Paid vs Left Bar */}
+          <div className="pt-3 border-t border-emerald-100/90 space-y-2">
+            <div className="flex items-end justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-[#5A7D6B]">
+                  {isCompleted ? "Total Repaid" : "Remaining Balance"}
+                </p>
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <span
+                    suppressHydrationWarning
+                    className="text-[29px] font-black text-[#02361B] tracking-[-0.03em] leading-none tabular-nums"
+                  >
+                    {formatCurrency(
+                      isCompleted ? paidTotalAmount : outstandingPrincipal,
+                      currency
+                    )}
+                  </span>
+                  <span
+                    suppressHydrationWarning
+                    className="text-[11.5px] font-semibold text-[#5A7D6B] tabular-nums whitespace-nowrap"
+                  >
+                    of {formatCurrency(sanctionedAmount, currency)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-right shrink-0 pb-0.5">
+                <span className="text-[11px] font-extrabold text-[#02361B] tabular-nums block leading-tight">
+                  {paidCount} / {totalCount}
+                </span>
+                <span className="text-[9.5px] font-semibold text-[#5A7D6B] block leading-tight">
+                  EMIs paid
+                </span>
+              </div>
+            </div>
+
+            {/* Segmented Repayment Progress Bar */}
+            <div className="w-full h-2.5 bg-[#E6F4EC] rounded-full overflow-hidden">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-700 ease-out",
+                  progressPercent > 0
+                    ? isCompleted
+                      ? "bg-gradient-to-r from-sky-500 to-emerald-500"
+                      : "bg-gradient-to-r from-[#16A34A] to-[#059669]"
+                    : "bg-transparent"
+                )}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-[10.5px] font-semibold">
+              <span className="text-[#059669] tabular-nums">
+                {formatCurrency(paidTotalAmount, currency)} paid
+              </span>
+              <span className="text-[#5A7D6B] tabular-nums">
+                {isCompleted
+                  ? "Debt-free"
+                  : `${formatCurrency(outstandingPrincipal, currency)} left`}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Dedicated Next-EMI Quick-Pay Action Strip (The #1 User Task) */}
+        {!isClosed && !isCompleted && nextSchedule && (
+          <div
+            className={cn(
+              "rounded-[20px] px-4 py-3 border shadow-[0_6px_20px_-8px_rgba(2,54,27,0.12)] flex items-center justify-between gap-3",
+              isNextOverdue
+                ? "bg-rose-50/95 border-rose-200/90"
+                : isNextDueSoon
+                ? "bg-amber-50/95 border-amber-200/90"
+                : "bg-white/95 border-emerald-200/80"
+            )}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span
+                  className={cn(
+                    "text-[9.5px] font-extrabold uppercase tracking-[0.06em]",
+                    isNextOverdue
+                      ? "text-rose-700"
+                      : isNextDueSoon
+                      ? "text-amber-700"
+                      : "text-[#059669]"
+                  )}
+                >
+                  Next EMI &bull; #{nextSchedule.installment_number}
+                </span>
+                {nextBadgeText && (
+                  <span
+                    className={cn(
+                      "px-1.5 py-[1px] rounded-full text-[9.5px] font-extrabold border leading-tight",
+                      isNextOverdue
+                        ? "bg-rose-100 text-rose-700 border-rose-200"
+                        : isNextDueSoon
+                        ? "bg-amber-100 text-amber-800 border-amber-200"
+                        : "bg-emerald-50 text-emerald-700 border-emerald-200/80"
+                    )}
+                  >
+                    {nextBadgeText}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-baseline gap-1.5 mt-0.5">
+                <span
+                  suppressHydrationWarning
+                  className="text-[16px] font-black text-[#02361B] tabular-nums leading-tight"
+                >
+                  {formatCurrency(nextSchedule.due_amount, currency)}
+                </span>
+                <span className="text-[11px] font-semibold text-[#5A7D6B] truncate">
+                  due {formatDate(nextSchedule.due_date)}
+                </span>
+              </div>
+            </div>
+
+            {onPayNext && (
+              <button
+                type="button"
+                onClick={onPayNext}
+                className={cn(
+                  "h-10 px-4 rounded-full text-white text-[12px] font-extrabold shadow-md inline-flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition-all touch-manipulation",
+                  isNextOverdue
+                    ? "bg-gradient-to-r from-rose-600 to-rose-700 shadow-rose-600/25"
+                    : "bg-gradient-to-r from-[#16A34A] to-[#059669] shadow-emerald-600/25"
+                )}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.4]" />
+                <span>Mark Paid</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {isCompleted && (
+          <div className="rounded-[20px] px-4 py-3 bg-emerald-50/95 border border-emerald-200/90 flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-full bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[13px] font-black text-[#02361B]">Loan Fully Repaid!</p>
+              <p className="text-[11px] font-medium text-[#0E6A39]">
+                All {totalCount} instalments have been settled.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* DESKTOP (sm+): Horizontal Overview Card */}
+      <div className="hidden sm:block bg-white rounded-[22px] border border-emerald-100/90 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] p-5 animate-emi-loan-in">
+      <div className="flex items-center gap-5">
         {/* Left: Category Artwork Tile with Docked Status Pill */}
         <div className="relative shrink-0 pb-3 select-none">
           <div
             style={{ background: visualTheme.heroGradient, animationDelay: "90ms" }}
-            className="w-[92px] h-[92px] sm:w-[120px] sm:h-[112px] rounded-[16px] p-2 flex items-center justify-center overflow-hidden animate-emi-thumb-pop"
+            className="w-[120px] h-[112px] rounded-[16px] p-2 flex items-center justify-center overflow-hidden animate-emi-thumb-pop"
           >
             <Image
               src={visualTheme.imageUrl}
@@ -381,9 +708,9 @@ export function EmiDetailHeroCard({
         </div>
 
         {/* Right: Loan Identity, Auto-Debit Pill & Progress */}
-        <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
+        <div className="flex-1 min-w-0 space-y-2">
           <div className="flex items-start justify-between gap-2 flex-wrap">
-            <h1 className="text-[15px] sm:text-lg lg:text-xl font-black text-[#02361B] leading-snug break-words">
+            <h1 className="text-lg lg:text-xl font-black text-[#02361B] leading-snug break-words">
               {loan.loan_name}
             </h1>
             {saveSuccess && (
@@ -393,17 +720,17 @@ export function EmiDetailHeroCard({
             )}
           </div>
 
-          <div className="text-[11px] sm:text-xs font-medium text-slate-400 flex items-center gap-1.5 flex-wrap">
+          <div className="text-xs font-medium text-slate-400 flex items-center gap-1.5 flex-wrap">
             <BankLogo bankName={loan.lender_name} size="xs" />
-            <span className="font-semibold text-slate-600 truncate max-w-[160px] sm:max-w-none">
+            <span className="font-semibold text-slate-600">
               {loan.lender_name}
             </span>
             <span>•</span>
             <span className="truncate">{loan.loan_category}</span>
             {loan.loan_reference && (
               <>
-                <span className="hidden sm:inline">•</span>
-                <span className="hidden sm:inline font-mono text-[11px] text-slate-500">
+                <span>•</span>
+                <span className="font-mono text-[11px] text-slate-500">
                   {loan.loan_reference}
                 </span>
               </>
@@ -421,7 +748,7 @@ export function EmiDetailHeroCard({
                   Auto-Debit: {loan.debit_bank_name || loan.lender_name}
                 </span>
                 {loan.debit_account_number && (
-                  <span className="text-emerald-600/85 font-mono hidden sm:inline">
+                  <span className="text-emerald-600/85 font-mono">
                     ({loan.debit_account_number})
                   </span>
                 )}
@@ -458,7 +785,7 @@ export function EmiDetailHeroCard({
 
           {/* Progress Info + Bar */}
           <div className="pt-0.5 space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-slate-400 truncate">
                 {paidCount} of {totalCount} EMIs paid
               </span>
@@ -473,7 +800,7 @@ export function EmiDetailHeroCard({
               </span>
             </div>
 
-            <div className="w-full h-1.5 sm:h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-700 ease-out",
@@ -487,7 +814,8 @@ export function EmiDetailHeroCard({
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -607,8 +935,76 @@ export function LoanKpiCardsRow({
     },
   ];
 
+  const hasInterest = Number(totalInterest) > 0;
+
   return (
     <div className="w-full">
+      {/* MOBILE (< sm): 3 Smart Zero-Duplicate Insight Tiles (Zero horizontal clipping!) */}
+      <div className="sm:hidden grid grid-cols-3 gap-2 animate-emi-stat-in">
+        <div className="bg-white/95 rounded-[18px] border border-emerald-200/75 shadow-[0_4px_16px_-8px_rgba(2,54,27,0.1)] px-2 py-2.5 flex flex-col items-center text-center min-w-0">
+          <div className="w-8 h-8 rounded-full bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center mb-1.5 shrink-0">
+            <Calendar className="w-3.5 h-3.5" />
+          </div>
+          <span
+            suppressHydrationWarning
+            className="text-[12.5px] font-black text-[#02361B] tabular-nums leading-tight truncate max-w-full"
+          >
+            {formatCurrency(emiAmount, currency)}
+          </span>
+          <span className="text-[9.5px] font-semibold text-[#5A7D6B] truncate max-w-full mt-0.5">
+            {ordinalDay(dueDay)} monthly
+          </span>
+          <span className="text-[9px] font-bold text-slate-400 truncate max-w-full">
+            Monthly EMI
+          </span>
+        </div>
+
+        <div className="bg-white/95 rounded-[18px] border border-emerald-200/75 shadow-[0_4px_16px_-8px_rgba(2,54,27,0.1)] px-2 py-2.5 flex flex-col items-center text-center min-w-0">
+          <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center mb-1.5 shrink-0">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+          </div>
+          <span className="text-[12.5px] font-black text-[#02361B] tabular-nums leading-tight truncate max-w-full">
+            {remainingCount} left
+          </span>
+          <span className="text-[9.5px] font-semibold text-[#5A7D6B] truncate max-w-full mt-0.5">
+            Ends {maturityDateStr}
+          </span>
+          <span className="text-[9px] font-bold text-slate-400 truncate max-w-full">
+            Tenure
+          </span>
+        </div>
+
+        <div className="bg-white/95 rounded-[18px] border border-emerald-200/75 shadow-[0_4px_16px_-8px_rgba(2,54,27,0.1)] px-2 py-2.5 flex flex-col items-center text-center min-w-0">
+          <div
+            className={cn(
+              "w-8 h-8 rounded-full border flex items-center justify-center mb-1.5 shrink-0",
+              hasInterest
+                ? "bg-amber-50 text-amber-600 border-amber-100"
+                : "bg-teal-50 text-teal-600 border-teal-100"
+            )}
+          >
+            {hasInterest ? (
+              <TrendingUp className="w-3.5 h-3.5" />
+            ) : (
+              <BadgePercent className="w-3.5 h-3.5" />
+            )}
+          </div>
+          <span
+            suppressHydrationWarning
+            className="text-[12.5px] font-black text-[#02361B] tabular-nums leading-tight truncate max-w-full"
+          >
+            {hasInterest ? formatCurrency(totalInterest, currency) : "0%"}
+          </span>
+          <span className="text-[9.5px] font-semibold text-[#5A7D6B] truncate max-w-full mt-0.5">
+            {hasInterest ? `${rateFormatted}% p.a.` : "No-cost EMI"}
+          </span>
+          <span className="text-[9px] font-bold text-slate-400 truncate max-w-full">
+            {hasInterest ? "Total Interest" : "Interest"}
+          </span>
+        </div>
+      </div>
+
+      {/* DESKTOP (sm+): 5-Card KPI Strip */}
       <div
         ref={scrollerRef}
         onPointerDown={handlePointerDown}
@@ -616,7 +1012,7 @@ export function LoanKpiCardsRow({
         onPointerUp={endMouseDrag}
         onPointerCancel={endMouseDrag}
         onPointerLeave={endMouseDrag}
-        className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-2.5 py-1.5 -my-1.5 -mx-3.5 px-3.5 scroll-px-3.5 cursor-grab active:cursor-grabbing lg:mx-0 lg:px-0 xl:py-0 xl:my-0 xl:grid xl:grid-cols-5 xl:gap-3 xl:overflow-visible xl:cursor-default"
+        className="hidden sm:flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-2.5 py-1.5 -my-1.5 -mx-3.5 px-3.5 scroll-px-3.5 cursor-grab active:cursor-grabbing lg:mx-0 lg:px-0 xl:py-0 xl:my-0 xl:grid xl:grid-cols-5 xl:gap-3 xl:overflow-visible xl:cursor-default"
       >
         {cards.map((c, idx) => {
           const Icon = c.icon;
