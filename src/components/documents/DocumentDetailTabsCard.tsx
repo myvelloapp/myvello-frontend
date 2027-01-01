@@ -50,6 +50,7 @@ interface DocumentDetailTabsCardProps {
   onShare: () => void;
   onOpenRenew: () => void;
   onRevokeShareLink: (shareId: number) => void;
+  onOpenQuickView?: (fileId?: number | null, isArchived?: boolean) => void;
 }
 
 /**
@@ -74,6 +75,7 @@ export function DocumentDetailTabsCard({
   onShare,
   onOpenRenew,
   onRevokeShareLink,
+  onOpenQuickView,
 }: DocumentDetailTabsCardProps) {
   const [activeTab, setActiveTab] = useState<DocumentDetailTab>("preview");
   const [nowMs] = useState(() => Date.now());
@@ -289,12 +291,20 @@ export function DocumentDetailTabsCard({
                   className="w-full h-[480px] sm:h-[580px] border-0 bg-white"
                 />
               ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={previewUrl}
-                  alt={doc.title}
-                  className="w-full max-h-[580px] object-contain p-2"
-                />
+                <button
+                  type="button"
+                  onClick={() => onOpenQuickView?.(activeFile.id, false)}
+                  aria-label="Open full-screen viewer"
+                  title="Tap to view full screen"
+                  className="w-full flex items-center justify-center cursor-zoom-in"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt={doc.title}
+                    className="w-full max-h-[580px] object-contain p-2"
+                  />
+                </button>
               )
             ) : (
               <div className="text-center p-8 space-y-2">
@@ -323,16 +333,27 @@ export function DocumentDetailTabsCard({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {previewUrl && (
-                  <a
-                    href={previewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="h-8 px-3 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                {onOpenQuickView ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenQuickView(activeFile.id, false)}
+                    className="h-8 px-3 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
                   >
-                    <ExternalLink className="w-3 h-3" />
+                    <Eye className="w-3 h-3" />
                     <span>Open Full</span>
-                  </a>
+                  </button>
+                ) : (
+                  previewUrl && (
+                    <a
+                      href={previewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-8 px-3 rounded-full bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Open Full</span>
+                    </a>
+                  )
                 )}
                 <button
                   type="button"
@@ -357,7 +378,7 @@ export function DocumentDetailTabsCard({
                 Active Files ({currentFiles.length})
               </h2>
               <p className="text-[11px] text-slate-500 font-medium">
-                Tap any file to switch the encrypted preview
+                Tap any file to open in the full-screen viewer
               </p>
             </div>
             {doc.can_edit && (
@@ -380,7 +401,11 @@ export function DocumentDetailTabsCard({
                   key={f.id}
                   onClick={() => {
                     onSelectFile(f.id);
-                    setActiveTab("preview");
+                    if (onOpenQuickView) {
+                      onOpenQuickView(f.id, false);
+                    } else {
+                      setActiveTab("preview");
+                    }
                   }}
                   className={cn(
                     "p-3.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition-all",
@@ -430,7 +455,11 @@ export function DocumentDetailTabsCard({
                     key={f.id}
                     onClick={() => {
                       onSelectFile(f.id);
-                      setActiveTab("preview");
+                      if (onOpenQuickView) {
+                        onOpenQuickView(f.id, true);
+                      } else {
+                        setActiveTab("preview");
+                      }
                     }}
                     className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 hover:bg-slate-100/70 flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >

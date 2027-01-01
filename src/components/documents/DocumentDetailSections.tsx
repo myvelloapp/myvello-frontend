@@ -314,6 +314,7 @@ interface DocumentDetailHeroCardProps {
   copiedField: string | null;
   onToggleReveal: () => void;
   onCopy: (label: string, val?: string | null) => void;
+  onQuickView?: () => void;
 }
 
 /**
@@ -327,6 +328,7 @@ export function DocumentDetailHeroCard({
   copiedField,
   onToggleReveal,
   onCopy,
+  onQuickView,
 }: DocumentDetailHeroCardProps) {
   const presetMeta = getPresetMeta(doc.preset_type);
   const { urgency_status } = doc.lifecycle;
@@ -349,16 +351,35 @@ export function DocumentDetailHeroCard({
       <div className="flex items-start sm:items-center gap-3.5 sm:gap-5">
         {/* Left: Thumbnail Tile with Docked Status Pill */}
         <div className="relative shrink-0 pb-3 select-none">
-          <div className="w-[88px] h-[88px] sm:w-[116px] sm:h-[110px] rounded-[16px] overflow-hidden border border-amber-100 shadow-2xs">
-            <EncryptedThumbnail
-              documentId={doc.id}
-              file={activeFile}
-              presetType={doc.preset_type}
-              title={doc.title}
-              showPdfTag={false}
-              className="w-full h-full"
-            />
-          </div>
+          {onQuickView && activeFile ? (
+            <button
+              type="button"
+              onClick={onQuickView}
+              aria-label={`View ${doc.title}`}
+              title="Open full-screen viewer"
+              className="w-[88px] h-[88px] sm:w-[116px] sm:h-[110px] rounded-[16px] overflow-hidden border border-amber-100 shadow-2xs block cursor-pointer transition-transform active:scale-95 hover:scale-[1.02]"
+            >
+              <EncryptedThumbnail
+                documentId={doc.id}
+                file={activeFile}
+                presetType={doc.preset_type}
+                title={doc.title}
+                showPdfTag={false}
+                className="w-full h-full"
+              />
+            </button>
+          ) : (
+            <div className="w-[88px] h-[88px] sm:w-[116px] sm:h-[110px] rounded-[16px] overflow-hidden border border-amber-100 shadow-2xs">
+              <EncryptedThumbnail
+                documentId={doc.id}
+                file={activeFile}
+                presetType={doc.preset_type}
+                title={doc.title}
+                showPdfTag={false}
+                className="w-full h-full"
+              />
+            </div>
+          )}
 
           <span
             className={cn(

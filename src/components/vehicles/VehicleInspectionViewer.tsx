@@ -44,6 +44,7 @@ interface DocLoadState {
 interface VehicleInspectionViewerProps {
   vehicle: Vehicle;
   documents: VehicleDocumentItem[];
+  initialDocId?: number | null;
   onClose: () => void;
 }
 
@@ -141,6 +142,7 @@ async function renderPdfToSlides(
 export function VehicleInspectionViewer({
   vehicle,
   documents,
+  initialDocId,
   onClose,
 }: VehicleInspectionViewerProps) {
   const orderedDocs = useMemo(() => {
@@ -152,8 +154,14 @@ export function VehicleInspectionViewer({
     return [...documents].sort((a, b) => rank(a.doc_type) - rank(b.doc_type));
   }, [documents, vehicle.vehicle_class]);
 
+  const initialIdx = useMemo(() => {
+    if (!initialDocId) return 0;
+    const found = orderedDocs.findIndex((d) => d.id === initialDocId);
+    return found >= 0 ? found : 0;
+  }, [orderedDocs, initialDocId]);
+
   const [docStates, setDocStates] = useState<Record<number, DocLoadState>>({});
-  const [activeDocIndex, setActiveDocIndex] = useState(0);
+  const [activeDocIndex, setActiveDocIndex] = useState(initialIdx);
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });

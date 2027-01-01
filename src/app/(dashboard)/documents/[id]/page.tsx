@@ -75,7 +75,10 @@ export default function DocumentDetailPage() {
   const [isRenewOpen, setIsRenewOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const [quickViewState, setQuickViewState] = useState<{
+    files: DocumentFileMeta[];
+    initialFileId?: number | null;
+  } | null>(null);
 
   // Renew / Upload New Version State
   const renewInputRef = useRef<HTMLInputElement>(null);
@@ -434,7 +437,12 @@ export default function DocumentDetailPage() {
           isSharing={sharing}
           isArchiving={isArchiving}
           onBack={() => goBack({ fallback: "/documents" })}
-          onQuickView={() => setIsQuickViewOpen(true)}
+          onQuickView={() =>
+            setQuickViewState({
+              files: currentFiles,
+              initialFileId: activeFile?.id ?? null,
+            })
+          }
           onEdit={() => router.push(`/documents/new?edit=${doc.id}`)}
           onDownload={handleDownload}
           onCopyLink={handleCopyLink}
@@ -452,6 +460,15 @@ export default function DocumentDetailPage() {
           copiedField={copiedField}
           onToggleReveal={() => setRevealNumber((v) => !v)}
           onCopy={handleCopy}
+          onQuickView={
+            currentFiles.length > 0
+              ? () =>
+                  setQuickViewState({
+                    files: currentFiles,
+                    initialFileId: activeFile?.id ?? null,
+                  })
+              : undefined
+          }
         />
 
         {/* 3. Swipeable KPI Strip / Desktop 4-Col Grid (Matches LoanKpiCardsRow) */}
@@ -505,6 +522,14 @@ export default function DocumentDetailPage() {
           onShare={handleDirectShare}
           onOpenRenew={() => setIsRenewOpen(true)}
           onRevokeShareLink={handleRevokeShareLink}
+          onOpenQuickView={(fileId, isArchived) => {
+            const targetFiles = isArchived ? archivedFiles : currentFiles;
+            if (targetFiles.length === 0) return;
+            setQuickViewState({
+              files: targetFiles,
+              initialFileId: fileId ?? activeFile?.id ?? null,
+            });
+          }}
         />
       </div>
 
@@ -695,12 +720,12 @@ export default function DocumentDetailPage() {
         isDeleting={isDeleting}
       />
 
-      {isQuickViewOpen && (
+      {quickViewState && (
         <DocumentQuickViewer
           document={doc}
-          files={currentFiles}
-          initialFileId={activeFile?.id}
-          onClose={() => setIsQuickViewOpen(false)}
+          files={quickViewState.files}
+          initialFileId={quickViewState.initialFileId}
+          onClose={() => setQuickViewState(null)}
         />
       )}
     </DashboardLayout>

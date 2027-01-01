@@ -325,13 +325,16 @@ export default function VehicleDetailPage() {
     vehicleUpdates?: Record<string, string | number>;
   } | null>(null);
 
-  // Preview Modal, Delete Doc Modal & Inspection Mode
-  const [previewDoc, setPreviewDoc] = useState<VehicleDocumentItem | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  // Delete Doc Modal & Full-Screen Paper Viewer (Inspection Mode)
   const [deleteDocTarget, setDeleteDocTarget] = useState<VehicleDocumentItem | null>(null);
   const [isDeletingDoc, setIsDeletingDoc] = useState(false);
   const [isInspectionOpen, setIsInspectionOpen] = useState(false);
+  const [inspectionInitialDocId, setInspectionInitialDocId] = useState<number | null>(null);
+
+  const openPaperViewer = useCallback((docId?: number | null) => {
+    setInspectionInitialDocId(docId ?? null);
+    setIsInspectionOpen(true);
+  }, []);
 
   const loadVehicle = useCallback(async (isSilent = false) => {
     if (!vehicleId || Number.isNaN(vehicleId)) {
@@ -400,8 +403,8 @@ export default function VehicleDetailPage() {
       if (e.key !== "Escape") return;
       if (deleteDocTarget && !isDeletingDoc) {
         setDeleteDocTarget(null);
-      } else if (previewDoc) {
-        setPreviewDoc(null);
+      } else if (isInspectionOpen) {
+        setIsInspectionOpen(false);
       } else if (shareAction) {
         setShareAction(null);
       } else if (isDeleteOpen && !isDeleting) {
@@ -416,7 +419,7 @@ export default function VehicleDetailPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [deleteDocTarget, isDeletingDoc, previewDoc, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
+  }, [deleteDocTarget, isDeletingDoc, isInspectionOpen, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
 
   // Close More popover on outside click
   useEffect(() => {
@@ -478,36 +481,6 @@ export default function VehicleDetailPage() {
       cancelled = true;
     };
   }, [vehicleIdLoaded, vehicleImageUrl, vehicleMaker, vehicleModel, vehicleVariant, vehicleColor, vehicleYear, vehicleClass]);
-
-  const previewDocId = previewDoc?.id ?? null;
-
-  // Load decrypted preview blob ONLY when previewDoc ID or vehicle ID changes
-  useEffect(() => {
-    if (!previewDocId || !vehicleIdLoaded) {
-      setPreviewUrl(null);
-      return;
-    }
-    let cancelled = false;
-    let url: string | null = null;
-    setIsLoadingPreview(true);
-    vehicleService
-      .fetchDocumentBlob(vehicleIdLoaded, previewDocId, false)
-      .then((blob) => {
-        if (cancelled) return;
-        url = URL.createObjectURL(blob);
-        setPreviewUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) showToast("Could not decrypt document preview");
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingPreview(false);
-      });
-    return () => {
-      cancelled = true;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [previewDocId, vehicleIdLoaded, showToast]);
 
   const handleCopyText = async (key: string, value?: string | null) => {
     if (!value) return;
@@ -745,7 +718,6 @@ export default function VehicleDetailPage() {
     try {
       await vehicleService.deleteDocument(vehicle.id, deleteDocTarget.id);
       showToast("Document deleted");
-      if (previewDoc?.id === deleteDocTarget.id) setPreviewDoc(null);
       setDeleteDocTarget(null);
       loadVehicle();
     } catch {
@@ -927,7 +899,7 @@ export default function VehicleDetailPage() {
             <button
               type="button"
               disabled={!hasAnyUploadedDoc}
-              onClick={() => setIsInspectionOpen(true)}
+              onClick={() => openPaperViewer(null)}
               title="Show all papers (MVD Inspection Mode)"
               aria-label="Open MVD Inspection Mode"
               className="w-10 h-10 rounded-[14px] bg-[#881337] hover:bg-[#6B0F2B] border border-[#881337] shadow-[0_4px_14px_-4px_rgba(136,19,55,0.45)] flex flex-col items-center justify-center gap-0.5 text-white transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-40"
@@ -1205,7 +1177,7 @@ export default function VehicleDetailPage() {
                 onClick={() => {
                   const found = currentDocs.find((d) => d.doc_type === docType);
                   if (found) {
-                    setPreviewDoc(found);
+                    openPaperViewer(found.id);
                   } else {
                     triggerUpload(docType);
                   }
@@ -1371,7 +1343,7 @@ export default function VehicleDetailPage() {
                             borderClass={docThumbBorderClass}
                             fallbackTileClass={docIconTileClass}
                             className="w-11 h-11 rounded-[14px]"
-                            onClick={() => setPreviewDoc(uploaded)}
+                            onClick={() => openPaperViewer(uploaded.id)}
                           />
                         ) : (
                           <div
@@ -1446,7 +1418,7 @@ export default function VehicleDetailPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setPreviewDoc(uploaded)}
+                                onClick={() => openPaperViewer(uploaded.id)}
                                 title="View expired file"
                                 aria-label="View expired file"
                                 className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
@@ -1476,7 +1448,7 @@ export default function VehicleDetailPage() {
                             <>
                               <button
                                 type="button"
-                                onClick={() => setPreviewDoc(uploaded)}
+                                onClick={() => openPaperViewer(uploaded.id)}
                                 className="flex-1 h-9 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98]"
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -1564,7 +1536,7 @@ export default function VehicleDetailPage() {
                             borderClass="border-[#F7E5E9]"
                             fallbackTileClass="bg-white text-[#881337]"
                             className="w-10 h-10 rounded-xl"
-                            onClick={() => setPreviewDoc(doc)}
+                            onClick={() => openPaperViewer(doc.id)}
                           />
                           <div className="min-w-0">
                             <p className="text-xs font-extrabold text-[#4A0D1D] truncate">
@@ -1578,7 +1550,7 @@ export default function VehicleDetailPage() {
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() => setPreviewDoc(doc)}
+                            onClick={() => openPaperViewer(doc.id)}
                             title="View"
                             aria-label="View"
                             className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
@@ -1880,60 +1852,6 @@ export default function VehicleDetailPage() {
         </div>
       )}
 
-      {/* Document Preview Modal */}
-      {previewDoc && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#4A0D1D]/55 backdrop-blur-xs"
-          onClick={() => setPreviewDoc(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-4xl max-h-[90vh] bg-white rounded-[24px] border border-[#F7E5E9] shadow-2xl overflow-hidden flex flex-col"
-          >
-            <div className="px-4 py-3 bg-[#FDF6F7] border-b border-[#F7E5E9] flex items-center justify-between gap-3">
-              <p className="text-sm font-black text-[#4A0D1D] truncate">
-                {previewDoc.title || VEHICLE_DOC_META[previewDoc.doc_type]?.label}
-              </p>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleDownloadSingleDoc(previewDoc)}
-                  className="px-3 h-8 rounded-full bg-white border border-[#F7E5E9] text-[#881337] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewDoc(null)}
-                  className="w-8 h-8 rounded-full bg-white border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 bg-slate-50 flex items-center justify-center min-h-[380px] overflow-auto">
-              {isLoadingPreview || !previewUrl ? (
-                <Loader2 className="w-7 h-7 animate-spin text-[#881337]" />
-              ) : (previewDoc.mime_type || "").includes("pdf") ? (
-                <iframe
-                  src={previewUrl}
-                  title={previewDoc.title}
-                  className="w-full h-[70vh] border-0"
-                />
-              ) : (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={previewUrl}
-                  alt={previewDoc.title}
-                  className="max-w-full max-h-[75vh] object-contain"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Delete Document Confirmation Modal (Unified MyVello Standard) */}
       <DeleteConfirmationModal
         isOpen={Boolean(deleteDocTarget)}
@@ -1976,12 +1894,16 @@ export default function VehicleDetailPage() {
         confirmLabel="Yes, Delete Vehicle"
         isDeleting={isDeleting}
       />
-      {/* Full-Screen Inspection Mode Viewer */}
+      {/* Full-Screen Inspection Mode / Paper Viewer */}
       {isInspectionOpen && (
         <VehicleInspectionViewer
           vehicle={vehicle}
           documents={currentDocs}
-          onClose={() => setIsInspectionOpen(false)}
+          initialDocId={inspectionInitialDocId}
+          onClose={() => {
+            setIsInspectionOpen(false);
+            setInspectionInitialDocId(null);
+          }}
         />
       )}
     </DashboardLayout>
