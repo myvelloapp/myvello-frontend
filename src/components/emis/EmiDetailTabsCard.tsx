@@ -297,6 +297,8 @@ export function EmiDetailTabsCard({
     >
       {/* Top Tab Bar: Clean Pill Tabs (Matches My Groups filter bar for visual continuity) */}
       <ScrollFadeRow
+        fadeSize={36}
+        edgeShadowColor="rgba(2, 54, 27, 0.08)"
         className="border-b border-slate-100"
         scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
       >

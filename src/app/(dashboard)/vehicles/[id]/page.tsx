@@ -60,7 +60,6 @@ import {
   shouldRefetchOnFocus,
 } from "@/lib/quickSync";
 import { autoFetchAndCutoutVehicleImage } from "@/lib/vehicles/autoCarImage";
-import { triggerBrowserDownload } from "@/lib/vehicles/pdfPack";
 import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";
 import { useToast } from "@/context/ToastContext";
 import { useAppNavigation } from "@/context/NavigationContext";
@@ -489,6 +488,8 @@ export default function VehicleDetailPage() {
   const [shareAction, setShareAction] = useState<{
     action: VehicleShareModalAction;
     docType?: VehicleDocType;
+    docId?: number;
+    title?: string;
   } | null>(null);
   const [isCopyingLink, setIsCopyingLink] = useState(false);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
@@ -879,17 +880,6 @@ export default function VehicleDetailPage() {
       await performDocUpload(files, targetDocType, activeMode, undefined, customTitle);
     } finally {
       setIsUploadingDoc(false);
-    }
-  };
-
-  const handleDownloadSingleDoc = async (doc: VehicleDocumentItem) => {
-    if (!vehicle) return;
-    try {
-      const blob = await vehicleService.fetchDocumentBlob(vehicle.id, doc.id, true);
-      triggerBrowserDownload(blob, doc.original_filename || doc.title);
-      showToast("Document downloaded");
-    } catch {
-      showToast("Failed to download file");
     }
   };
 
@@ -1481,6 +1471,8 @@ export default function VehicleDetailPage() {
         <div className="mt-3.5 sm:mt-5 bg-white rounded-[24px] border border-[#F7E5E9] shadow-[0_6px_26px_-8px_rgba(74,13,29,0.09)] overflow-hidden">
           {/* Unified Pill Tab Bar */}
           <ScrollFadeRow
+            fadeSize={36}
+            edgeShadowColor="rgba(74, 13, 29, 0.09)"
             className="border-b border-[#FCEEF1]"
             scrollClassName="px-3.5 sm:px-6 pt-3.5 pb-3"
           >
@@ -1867,7 +1859,13 @@ export default function VehicleDetailPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDownloadSingleDoc(doc)}
+                            onClick={() =>
+                              setShareAction({
+                                action: "download",
+                                docId: doc.id,
+                                title: extraTitle,
+                              })
+                            }
                             title="Download"
                             aria-label="Download"
                             className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
@@ -2214,11 +2212,13 @@ export default function VehicleDetailPage() {
         </div>
       </div>
 
-      {/* Download / Share Papers Modal (Single Focused Button — Scoped to docType when opened from a paper card) */}
+      {/* Download / Share Papers Modal (Single Focused Button — Scoped to docType or docId when opened from a paper card) */}
       <VehicleShareDownloadModal
         vehicle={shareAction ? vehicle : null}
         action={shareAction?.action ?? "download"}
         filterDocType={shareAction?.docType ?? null}
+        filterDocId={shareAction?.docId ?? null}
+        customTitle={shareAction?.title ?? null}
         onClose={() => setShareAction(null)}
         onCompleted={() => loadVehicle(true, true)}
       />

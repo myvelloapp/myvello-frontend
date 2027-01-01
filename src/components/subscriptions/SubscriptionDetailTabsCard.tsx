@@ -271,6 +271,8 @@ export function SubscriptionDetailTabsCard({
     >
       {/* Top Pill Tab Bar matching EmiDetailTabsCard */}
       <ScrollFadeRow
+        fadeSize={36}
+        edgeShadowColor="rgba(46, 16, 101, 0.08)"
         className="border-b border-slate-100"
         scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
       >

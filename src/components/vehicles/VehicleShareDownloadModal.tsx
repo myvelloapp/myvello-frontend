@@ -33,6 +33,8 @@ interface VehicleShareDownloadModalProps {
   vehicle: Vehicle | null;
   action: VehicleShareModalAction;
   filterDocType?: VehicleDocType | null;
+  filterDocId?: number | null;
+  customTitle?: string | null;
   onClose: () => void;
   onCompleted?: () => void;
 }
@@ -65,6 +67,8 @@ export function VehicleShareDownloadModal({
   vehicle,
   action,
   filterDocType = null,
+  filterDocId = null,
+  customTitle = null,
   onClose,
   onCompleted,
 }: VehicleShareDownloadModalProps) {
@@ -86,7 +90,9 @@ export function VehicleShareDownloadModal({
             : (await vehicleService.getVehicle(vehicle.id)).documents || [];
         if (!active) return;
         let current = rawDocs.filter((d) => d.is_current !== false);
-        if (filterDocType) {
+        if (filterDocId != null) {
+          current = current.filter((d) => d.id === filterDocId);
+        } else if (filterDocType) {
           current = current.filter((d) => d.doc_type === filterDocType);
         }
         current.sort(
@@ -108,7 +114,7 @@ export function VehicleShareDownloadModal({
     return () => {
       active = false;
     };
-  }, [vehicle, filterDocType, showToast]);
+  }, [vehicle, filterDocType, filterDocId, showToast]);
 
   const selectedDocs = useMemo(
     () => docs.filter((d) => selectedIds.includes(d.id)),
@@ -289,7 +295,11 @@ export function VehicleShareDownloadModal({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-black text-[#4A0D1D] truncate">
-                {filterDocType
+                {customTitle
+                  ? customTitle
+                  : filterDocId != null && docs[0]?.title
+                  ? docs[0].title
+                  : filterDocType
                   ? VEHICLE_DOC_META[filterDocType]?.label || getVehicleDisplayTitle(vehicle)
                   : getVehicleDisplayTitle(vehicle)}
               </h3>
@@ -358,7 +368,10 @@ export function VehicleShareDownloadModal({
                     const tone = getDocExpiryTone(doc.expiry_date);
                     typeSeen[doc.doc_type] = (typeSeen[doc.doc_type] || 0) + 1;
                     const isMulti = (typeTotals[doc.doc_type] || 0) > 1;
-                    const baseLabel = meta?.label || doc.title || doc.doc_type.toUpperCase();
+                    const baseLabel =
+                      doc.doc_type === "other" && doc.title
+                        ? doc.title
+                        : meta?.label || doc.title || doc.doc_type.toUpperCase();
                     const rowTitle = isMulti ? `${baseLabel} #${typeSeen[doc.doc_type]}` : baseLabel;
                     return (
                       <button

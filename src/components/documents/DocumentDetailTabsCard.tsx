@@ -302,8 +302,10 @@ export function DocumentDetailTabsCard({
 
   return (
     <div className="w-full bg-white rounded-[24px] border border-[#F8DFB1]/90 shadow-[0_6px_26px_-8px_rgba(120,53,15,0.09)] overflow-hidden">
-      {/* Unified 2-Tab Pill Bar (Exact My Garage Uniformity) */}
+      {/* Unified Pill Tab Bar (Exact My Garage Uniformity) */}
       <ScrollFadeRow
+        fadeSize={36}
+        edgeShadowColor="rgba(120, 53, 15, 0.09)"
         className="border-b border-amber-100/80"
         scrollClassName="px-3.5 sm:px-6 pt-3.5 pb-3"
       >

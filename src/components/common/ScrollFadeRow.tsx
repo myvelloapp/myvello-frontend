@@ -6,17 +6,20 @@ import { cn } from "@/lib/utils";
 interface ScrollFadeRowProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Fade gradient width in pixels on each overflowing edge. Defaults to 28. */
   fadeSize?: number;
+  /** Optional subtle edge shadow color (e.g. "rgba(74, 13, 29, 0.09)") shown on overflowing left/right edges. */
+  edgeShadowColor?: string;
   /** Optional className applied inside the scrolling region when outer container carries borders/backgrounds. */
   scrollClassName?: string;
 }
 
 /**
- * Horizontally scrollable row with dynamic left/right edge fade masks.
+ * Horizontally scrollable row with dynamic left/right edge fade masks (and optional subtle edge shadows).
  * Works on any background color (white, tinted, dark) using CSS mask-image,
  * and only fades edges that actually have hidden overflowing items.
  */
 export function ScrollFadeRow({
   fadeSize = 28,
+  edgeShadowColor,
   className,
   style,
   children,
@@ -79,7 +82,7 @@ export function ScrollFadeRow({
 
   if (scrollClassName !== undefined) {
     return (
-      <div className={className} style={style} {...rest}>
+      <div className={cn("relative", className)} style={style} {...rest}>
         <div
           ref={scrollRef}
           className={cn("overflow-x-auto no-scrollbar", scrollClassName)}
@@ -87,6 +90,30 @@ export function ScrollFadeRow({
         >
           {children}
         </div>
+        {edgeShadowColor && (
+          <>
+            <div
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-y-0 left-0 w-7 transition-opacity duration-200",
+                edges.left ? "opacity-100" : "opacity-0"
+              )}
+              style={{
+                background: `linear-gradient(to right, ${edgeShadowColor} 0%, transparent 100%)`,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-y-0 right-0 w-7 transition-opacity duration-200",
+                edges.right ? "opacity-100" : "opacity-0"
+              )}
+              style={{
+                background: `linear-gradient(to left, ${edgeShadowColor} 0%, transparent 100%)`,
+              }}
+            />
+          </>
+        )}
       </div>
     );
   }
