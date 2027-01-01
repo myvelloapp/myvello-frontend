@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Lock,
   Clock,
@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   AlertCircle,
   User,
+  Tag,
 } from "lucide-react";
 import {
   ChevronLeft,
@@ -30,6 +31,7 @@ import {
   Check,
   Loader2,
 } from "@/components/icons/SolarIcons";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { EncryptedThumbnail } from "@/components/documents/EncryptedThumbnail";
 import { DocumentDaysRing } from "@/components/documents/DocumentDaysRing";
 import {
@@ -90,17 +92,18 @@ export function DocumentDetailTopBar({
   onDelete,
 }: DocumentDetailTopBarProps) {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-2">
       {/* Left: Mobile Back button + Vault name + Privacy pill */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
         <button
           type="button"
           onClick={onBack}
           aria-label="Go back to documents"
           title="Back"
-          className="lg:hidden w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-amber-100/90 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] flex items-center justify-center text-[#451A03] transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
+          className="lg:hidden w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.14)] flex items-center justify-center text-[#451A03] transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
         >
           <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
@@ -127,7 +130,7 @@ export function DocumentDetailTopBar({
         </div>
       </div>
 
-      {/* Right: View, Download, Share, Edit & More — all matching rounded-square style */}
+      {/* Right: View, Download, Share, Edit & More — exact Garage Detail parity */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {onQuickView && (
           <button
@@ -149,7 +152,7 @@ export function DocumentDetailTopBar({
           onClick={onDownload}
           aria-label="Download document"
           title="Download File"
-          className="hidden sm:flex w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-amber-100/90 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] items-center justify-center text-[#451A03] hover:text-[#EA580C] transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-45"
+          className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] flex items-center justify-center text-[#451A03] hover:text-[#EA580C] transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-45"
         >
           {isDownloading ? (
             <Loader2 className="w-4 h-4 animate-spin text-[#EA580C]" />
@@ -164,7 +167,7 @@ export function DocumentDetailTopBar({
           onClick={onShare}
           aria-label="Share document"
           title="Share Document"
-          className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-amber-100/90 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] flex items-center justify-center text-[#451A03] hover:text-[#EA580C] transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-45"
+          className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] flex items-center justify-center text-[#451A03] hover:text-[#EA580C] transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-45"
         >
           {isSharing ? (
             <Loader2 className="w-4 h-4 animate-spin text-[#EA580C]" />
@@ -179,128 +182,113 @@ export function DocumentDetailTopBar({
             onClick={onEdit}
             aria-label="Edit document details"
             title="Edit Document"
-            className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-amber-100/90 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] flex items-center justify-center text-[#451A03] hover:text-[#EA580C] transition-all cursor-pointer active:scale-95 touch-manipulation"
+            className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] flex items-center justify-center text-[#451A03] hover:text-[#EA580C] transition-all cursor-pointer active:scale-95 touch-manipulation"
           >
             <Pencil className="w-4 h-4 stroke-[2.1]" />
           </button>
         )}
 
-        <div className="relative inline-block text-left">
+        <div className="relative" ref={moreMenuRef}>
           <button
             type="button"
-            onClick={() => setIsMoreOpen((prev) => !prev)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsMoreOpen((prev) => !prev);
+            }}
             aria-label="More document actions"
             aria-expanded={isMoreOpen}
             title="More Actions"
             className={cn(
-              "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-amber-100/90 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] flex items-center justify-center text-[#451A03] transition-all cursor-pointer active:scale-95 touch-manipulation",
-              isMoreOpen && "ring-2 ring-orange-500/20 border-orange-300 text-[#EA580C]"
+              "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(120,53,15,0.12)] flex items-center justify-center text-[#451A03] hover:text-[#EA580C] transition-all cursor-pointer active:scale-95 touch-manipulation",
+              isMoreOpen && "bg-[#FFF3DC] border-[#F6D794] text-[#451A03]"
             )}
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
 
-          {isMoreOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setIsMoreOpen(false)}
-              />
-              <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[18px] shadow-[0_16px_40px_-8px_rgba(15,23,42,0.18)] border border-amber-100/90 p-1.5 text-left space-y-0.5 animate-fade-in">
+          <StatusMenuPortal
+            isOpen={isMoreOpen}
+            onClose={() => setIsMoreOpen(false)}
+            anchorRef={moreMenuRef}
+            theme="amber"
+            widthClass="w-56"
+            triggerRoundedClass="rounded-[14px]"
+          >
+            <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#9A6B4C]">
+              Document Actions
+            </div>
+
+            <button
+              type="button"
+              disabled={!hasFile || isCopyingLink}
+              onClick={() => {
+                setIsMoreOpen(false);
+                onCopyLink();
+              }}
+              className="w-full px-3 py-2 rounded-xl hover:bg-[#FFF3DC]/80 text-[#451A03] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-45"
+            >
+              {isCopyingLink ? (
+                <Loader2 className="w-3.5 h-3.5 text-[#EA580C] animate-spin shrink-0" />
+              ) : linkCopied ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              ) : (
+                <Link2 className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
+              )}
+              <span>{linkCopied ? "Link Copied!" : "Copy Secure Link"}</span>
+            </button>
+
+            {canEdit && (
+              <>
                 <button
                   type="button"
-                  disabled={!hasFile || isDownloading}
                   onClick={() => {
                     setIsMoreOpen(false);
-                    onDownload();
+                    onOpenRenew();
                   }}
-                  className="w-full min-h-[40px] px-3 rounded-xl hover:bg-amber-50 text-[#451A03] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-45"
+                  className="w-full px-3 py-2 rounded-xl hover:bg-[#FFF3DC]/80 text-[#9A3412] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                 >
-                  <Download className="w-4 h-4 text-[#EA580C] shrink-0" />
-                  <span>{isDownloading ? "Downloading..." : "Download File"}</span>
+                  <RefreshCw className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
+                  <span>Upload Renewed Copy</span>
                 </button>
 
                 <button
                   type="button"
-                  disabled={!hasFile}
+                  disabled={isArchiving}
                   onClick={() => {
                     setIsMoreOpen(false);
-                    onCopyLink();
+                    onToggleArchive();
                   }}
-                  className="w-full min-h-[40px] px-3 rounded-xl hover:bg-amber-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-45"
+                  className="w-full px-3 py-2 rounded-xl hover:bg-[#FFF3DC]/80 text-[#78350F] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
                 >
-                  <Link2 className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Copy Secure Link</span>
+                  {isArchived ? (
+                    <>
+                      <ArchiveRestore className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>Restore Document</span>
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+                      <span>Archive Document</span>
+                    </>
+                  )}
                 </button>
+
+                <div className="my-1 border-t border-[#F8DFB1]/80" />
 
                 <button
                   type="button"
-                  disabled={!hasFile}
                   onClick={() => {
                     setIsMoreOpen(false);
-                    onShare();
+                    onDelete();
                   }}
-                  className="w-full min-h-[40px] px-3 rounded-xl hover:bg-amber-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-45"
+                  className="w-full px-3 py-2 rounded-xl hover:bg-rose-100/70 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                 >
-                  <Share2 className="w-4 h-4 text-[#C2410C] shrink-0" />
-                  <span>Share Document</span>
+                  <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                  <span>Delete Document</span>
                 </button>
-
-                {canEdit && (
-                  <>
-                    <div className="my-1 border-t border-slate-100" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onOpenRenew();
-                      }}
-                      className="w-full min-h-[40px] px-3 rounded-xl hover:bg-amber-50 text-[#9A3412] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                    >
-                      <RefreshCw className="w-4 h-4 text-[#EA580C] shrink-0" />
-                      <span>Upload Renewed Copy</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isArchiving}
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onToggleArchive();
-                      }}
-                      className="w-full min-h-[40px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
-                    >
-                      {isArchived ? (
-                        <>
-                          <ArchiveRestore className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>Restore Document</span>
-                        </>
-                      ) : (
-                        <>
-                          <Archive className="w-4 h-4 text-slate-500 shrink-0" />
-                          <span>Archive Document</span>
-                        </>
-                      )}
-                    </button>
-
-                    <div className="my-1 border-t border-slate-100" />
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onDelete();
-                      }}
-                      className="w-full min-h-[40px] px-3 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                    >
-                      <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
-                      <span>Delete Document</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </StatusMenuPortal>
         </div>
       </div>
     </div>
@@ -335,29 +323,70 @@ export function DocumentDetailHeroCard({
 
   const statusMeta =
     urgency_status === "expired"
-      ? { label: "Expired", cls: "bg-rose-50 text-rose-700 border-rose-200" }
+      ? { label: "Expired", cls: "bg-rose-50/95 text-rose-700 border-rose-200", dot: "bg-rose-500" }
       : urgency_status === "expiring_soon"
-      ? { label: "Expiring Soon", cls: "bg-orange-50 text-[#C2410C] border-orange-200" }
+      ? { label: "Expiring Soon", cls: "bg-orange-50/95 text-[#C2410C] border-orange-200", dot: "bg-orange-500" }
       : urgency_status === "update_due"
-      ? { label: "Update Due", cls: "bg-amber-50 text-[#B45309] border-amber-200" }
+      ? { label: "Update Due", cls: "bg-amber-50/95 text-[#B45309] border-amber-200", dot: "bg-amber-500" }
       : urgency_status === "archived"
-      ? { label: "Archived", cls: "bg-slate-100 text-slate-600 border-slate-200" }
+      ? { label: "Archived", cls: "bg-slate-100/95 text-slate-600 border-slate-200", dot: "bg-slate-400" }
       : urgency_status === "lifetime"
-      ? { label: "Lifetime", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" }
-      : { label: "Valid", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+      ? { label: "Lifetime", cls: "bg-emerald-50/95 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" }
+      : { label: "Valid", cls: "bg-emerald-50/95 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" };
+
+  const mobileSpecs = [
+    doc.holder_name
+      ? {
+          key: "holder",
+          label: doc.holder_name,
+          icon: <User className="w-3 h-3 text-[#EA580C]/75 shrink-0" strokeWidth={2.1} />,
+        }
+      : null,
+    {
+      key: "preset",
+      label: presetMeta.shortLabel,
+      icon: <Tag className="w-3 h-3 text-[#EA580C]/75 shrink-0" strokeWidth={2.1} />,
+    },
+    doc.reminder_enabled && doc.lifecycle.urgency_status !== "lifetime"
+      ? {
+          key: "alert",
+          label: formatReminderTimeDisplay(doc.reminder_time || "09:00"),
+          icon: <Clock className="w-3 h-3 text-[#EA580C]/75 shrink-0" strokeWidth={2.1} />,
+        }
+      : null,
+  ].filter(Boolean) as Array<{ key: string; label: string; icon: React.ReactNode }>;
 
   return (
-    <div className="bg-white rounded-[22px] border border-amber-100/90 shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)] p-3.5 sm:p-5 animate-emi-loan-in">
-      <div className="flex items-start sm:items-center gap-3.5 sm:gap-5">
-        {/* Left: Thumbnail Tile with Docked Status Pill */}
-        <div className="relative shrink-0 pb-3 select-none">
+    <div className="bg-white rounded-[24px] border border-[#F8DFB1]/90 shadow-[0_6px_26px_-8px_rgba(120,53,15,0.10)] overflow-hidden sm:overflow-visible p-0 sm:p-5 animate-emi-loan-in">
+      {/* ── MOBILE SHOWROOM VAULT CARD (< sm) — Garage Quality Bar in Warm Amber ── */}
+      <div className="sm:hidden flex flex-col">
+        {/* Edge-to-Edge Warm Amber Vault Stage */}
+        <div className="relative w-full h-48 bg-gradient-to-b from-[#FFFDF9] via-[#FFF6E8] to-[#FFECD2]/80 border-b border-amber-100/90 flex items-center justify-center px-6 pt-11 pb-4 overflow-hidden">
+          {/* Top Floating Pills (Status Left, Category Right) */}
+          <div className="absolute top-3 inset-x-3 flex items-start justify-between gap-2 z-10 pointer-events-none">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border shadow-[0_1px_4px_rgba(15,23,42,0.04)] shrink-0 whitespace-nowrap",
+                statusMeta.cls
+              )}
+            >
+              <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusMeta.dot)} />
+              <span>{statusMeta.label}</span>
+            </span>
+
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF3DC]/95 text-[#9A3412] border border-[#F6D794]/80 shadow-[0_1px_4px_rgba(15,23,42,0.04)] truncate">
+              {DOCUMENT_CATEGORY_LABELS[doc.category]}
+            </span>
+          </div>
+
+          {/* Centered Elevated Document Preview Card */}
           {onQuickView && activeFile ? (
             <button
               type="button"
               onClick={onQuickView}
               aria-label={`View ${doc.title}`}
               title="Open full-screen viewer"
-              className="w-[88px] h-[88px] sm:w-[116px] sm:h-[110px] rounded-[16px] overflow-hidden border border-amber-100 shadow-2xs block cursor-pointer transition-transform active:scale-95 hover:scale-[1.02]"
+              className="relative w-44 h-32 rounded-[16px] overflow-hidden border-2 border-white bg-white shadow-[0_12px_28px_-10px_rgba(120,53,15,0.28)] block cursor-pointer transition-transform active:scale-95"
             >
               <EncryptedThumbnail
                 documentId={doc.id}
@@ -369,7 +398,110 @@ export function DocumentDetailHeroCard({
               />
             </button>
           ) : (
-            <div className="w-[88px] h-[88px] sm:w-[116px] sm:h-[110px] rounded-[16px] overflow-hidden border border-amber-100 shadow-2xs">
+            <div className="relative w-44 h-32 rounded-[16px] overflow-hidden border-2 border-white bg-white shadow-[0_12px_28px_-10px_rgba(120,53,15,0.24)]">
+              <EncryptedThumbnail
+                documentId={doc.id}
+                file={activeFile}
+                presetType={doc.preset_type}
+                title={doc.title}
+                showPdfTag={false}
+                className="w-full h-full"
+              />
+            </div>
+          )}
+
+          {/* Bottom-Right Validity Ring Badge */}
+          <div className="absolute bottom-2.5 right-3 z-10 rounded-full bg-white/95 p-0.5 shadow-[0_4px_12px_-4px_rgba(120,53,15,0.22)] border border-amber-100">
+            <DocumentDaysRing doc={doc} size="sm" className="w-9 h-9" />
+          </div>
+        </div>
+
+        {/* Centered Document Info Area */}
+        <div className="px-4 pt-3.5 pb-4 flex flex-col items-center text-center">
+          <h1 className="text-[18.5px] font-black text-[#451A03] tracking-tight leading-snug line-clamp-2 max-w-full">
+            {doc.title}
+          </h1>
+
+          {/* Centered Document Number Pill (like Garage's HSRP plate) */}
+          {(doc.document_number_masked || doc.document_number) && (
+            <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-[#FFFBF5] border border-amber-200/85 shadow-2xs text-[11.5px] font-mono font-extrabold text-[#451A03]">
+              <span className="tracking-wide">
+                {revealNumber
+                  ? doc.document_number || doc.document_number_masked
+                  : doc.document_number_masked || doc.document_number}
+              </span>
+              {doc.document_number && (
+                <button
+                  type="button"
+                  onClick={onToggleReveal}
+                  aria-label={revealNumber ? "Hide ID number" : "Reveal ID number"}
+                  className="text-[#9A6B4C] hover:text-[#EA580C] cursor-pointer transition-colors"
+                >
+                  {revealNumber ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  onCopy("Document Number", doc.document_number || doc.document_number_masked)
+                }
+                aria-label="Copy ID number"
+                className="text-[#9A6B4C] hover:text-[#EA580C] cursor-pointer transition-colors"
+              >
+                {copiedField === "Document Number" ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* Hairline-Separated Meta Strip */}
+          {mobileSpecs.length > 0 && (
+            <div className="w-full mt-3 pt-2.5 border-t border-amber-100/90 flex items-center justify-center flex-wrap gap-y-1.5">
+              {mobileSpecs.map((spec, idx) => (
+                <React.Fragment key={spec.key}>
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="mx-2.5 h-3 w-px bg-amber-200/90 shrink-0"
+                    />
+                  )}
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#78350F] leading-none max-w-[140px]">
+                    {spec.icon}
+                    <span className="truncate">{spec.label}</span>
+                  </span>
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── DESKTOP / TABLET HORIZONTAL LAYOUT (sm+) — Preserved Clean ── */}
+      <div className="hidden sm:flex items-center gap-5">
+        {/* Left: Thumbnail Tile with Docked Status Pill */}
+        <div className="relative shrink-0 pb-3 select-none">
+          {onQuickView && activeFile ? (
+            <button
+              type="button"
+              onClick={onQuickView}
+              aria-label={`View ${doc.title}`}
+              title="Open full-screen viewer"
+              className="w-[116px] h-[110px] rounded-[16px] overflow-hidden border border-amber-100 shadow-2xs block cursor-pointer transition-transform active:scale-95 hover:scale-[1.02]"
+            >
+              <EncryptedThumbnail
+                documentId={doc.id}
+                file={activeFile}
+                presetType={doc.preset_type}
+                title={doc.title}
+                showPdfTag={false}
+                className="w-full h-full"
+              />
+            </button>
+          ) : (
+            <div className="w-[116px] h-[110px] rounded-[16px] overflow-hidden border border-amber-100 shadow-2xs">
               <EncryptedThumbnail
                 documentId={doc.id}
                 file={activeFile}
@@ -393,33 +525,24 @@ export function DocumentDetailHeroCard({
 
         {/* Right: Document Identity, Meta Pills & Quick Action Trio */}
         <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h1 className="text-[15px] sm:text-lg lg:text-xl font-black text-[#451A03] leading-snug break-words">
-                {doc.title}
-              </h1>
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-lg lg:text-xl font-black text-[#451A03] leading-snug break-words">
+              {doc.title}
+            </h1>
 
-              <div className="text-[11px] sm:text-xs font-medium text-slate-400 flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-[#9A3412]">{presetMeta.shortLabel}</span>
-                <span>•</span>
-                <span className="truncate">{DOCUMENT_CATEGORY_LABELS[doc.category]}</span>
-                {doc.issuing_authority && (
-                  <>
-                    <span className="hidden sm:inline">•</span>
-                    <span className="hidden sm:inline truncate max-w-[200px] text-slate-500">
-                      {doc.issuing_authority}
-                    </span>
-                  </>
-                )}
-              </div>
+            <div className="text-xs font-medium text-slate-400 flex items-center gap-1.5 flex-wrap">
+              <span className="font-bold text-[#9A3412]">{presetMeta.shortLabel}</span>
+              <span>•</span>
+              <span className="truncate">{DOCUMENT_CATEGORY_LABELS[doc.category]}</span>
+              {doc.issuing_authority && (
+                <>
+                  <span>•</span>
+                  <span className="truncate max-w-[220px] text-slate-500">
+                    {doc.issuing_authority}
+                  </span>
+                </>
+              )}
             </div>
-
-            {/* Mobile: compact prominent ring top-right */}
-            <DocumentDaysRing
-              doc={doc}
-              size="md"
-              className="sm:hidden w-11 h-11 shrink-0"
-            />
           </div>
 
           {/* Info Pills Row: Holder + Masked/Revealed ID + Alert Time */}
@@ -487,7 +610,7 @@ export function DocumentDetailHeroCard({
         <DocumentDaysRing
           doc={doc}
           size="lg"
-          className="hidden sm:flex self-center mr-1 lg:mr-3"
+          className="flex self-center mr-1 lg:mr-3"
         />
       </div>
     </div>
@@ -573,20 +696,101 @@ export function DocumentKpiCardsRow({
     },
   ];
 
+  const mobileMiniCards = [
+    {
+      key: "validity",
+      top: isLifetime
+        ? "Lifetime"
+        : days_until_due !== null
+        ? days_until_due < 0
+          ? `${Math.abs(days_until_due)}d ago`
+          : `${days_until_due}d left`
+        : "—",
+      title: target_date ? formatDocumentDate(target_date) : isLifetime ? "No Expiry" : "Add Date",
+      sub: target_date ? target_date_label : "Validity",
+      icon: isExpired ? AlertCircle : isLifetime ? ShieldCheck : Calendar,
+      iconBg: isExpired
+        ? "bg-rose-50 text-rose-600 border-rose-200/80"
+        : "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+      valueTone: isExpired ? "text-rose-700" : "text-emerald-700",
+    },
+    {
+      key: "files",
+      top: `${activeFilesCount} ${activeFilesCount === 1 ? "File" : "Files"}`,
+      title: archivedFilesCount > 0 ? `${archivedFilesCount} archived` : "Encrypted",
+      sub: "Vault Storage",
+      icon: FileText,
+      iconBg: "bg-amber-50 text-[#EA580C] border-amber-200/80",
+      valueTone: "text-[#451A03]",
+    },
+    {
+      key: "alerts",
+      top:
+        !doc.reminder_enabled || isLifetime
+          ? "Off"
+          : formatReminderTimeDisplay(doc.reminder_time || "09:00"),
+      title:
+        !doc.reminder_enabled || isLifetime
+          ? isLifetime
+            ? "Not needed"
+            : "Disabled"
+          : `${alertDays.length || 1} alert${alertDays.length === 1 ? "" : "s"}`,
+      sub: "Reminders",
+      icon: doc.reminder_enabled && !isLifetime ? Bell : BellOff,
+      iconBg:
+        doc.reminder_enabled && !isLifetime
+          ? "bg-orange-50 text-[#EA580C] border-orange-200/80"
+          : "bg-slate-50 text-slate-400 border-slate-200/80",
+      valueTone: doc.reminder_enabled && !isLifetime ? "text-[#9A3412]" : "text-slate-400",
+    },
+  ];
+
   return (
     <div className="w-full">
-      <div className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-2.5 py-1.5 -my-1.5 -mx-3.5 px-3.5 scroll-px-3.5 lg:mx-0 lg:px-0 xl:py-0 xl:my-0 xl:grid xl:grid-cols-4 xl:gap-3 xl:overflow-visible">
+      {/* Mobile: Clean 3-Column Symmetric Grid (Zero Horizontal Clipping — Garage Parity) */}
+      <div className="grid grid-cols-3 gap-2 sm:hidden">
+        {mobileMiniCards.map((m) => {
+          const Icon = m.icon;
+          return (
+            <div
+              key={m.key}
+              className="min-w-0 bg-white rounded-[16px] border border-[#F8DFB1]/90 shadow-[0_2px_14px_-4px_rgba(120,53,15,0.07)] px-2 py-2.5 flex flex-col items-center text-center gap-1 select-none"
+            >
+              <div
+                className={cn(
+                  "w-8 h-8 rounded-full border flex items-center justify-center shrink-0",
+                  m.iconBg
+                )}
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </div>
+              <p className={cn("text-[11px] font-black leading-tight truncate w-full mt-0.5 tabular-nums", m.valueTone)}>
+                {m.top}
+              </p>
+              <p className="text-[10px] font-bold text-[#451A03] leading-tight truncate w-full">
+                {m.title}
+              </p>
+              <p className="text-[9px] font-semibold text-slate-400 leading-tight truncate w-full">
+                {m.sub}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Tablet / Desktop: 4-Column Rich KPI Row */}
+      <div className="hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {cards.map((c, idx) => {
           const Icon = c.icon;
           return (
             <div
               key={c.key}
               style={{ animationDelay: `${80 + idx * 65}ms` }}
-              className="shrink-0 w-auto min-w-[218px] sm:min-w-[234px] max-w-[300px] snap-start last:snap-end xl:min-w-0 xl:max-w-none xl:w-auto xl:shrink bg-white/95 backdrop-blur-xs rounded-[16px] px-3.5 py-2.5 sm:px-4 sm:py-3 xl:px-3 shadow-[0_2px_18px_-4px_rgba(120,53,15,0.07)] border border-amber-100/90 transition-all duration-200 hover:shadow-md hover:border-orange-200/90 flex items-center gap-2.5 select-none animate-emi-stat-in"
+              className="min-w-0 bg-white/95 backdrop-blur-xs rounded-[18px] px-4 py-3 xl:px-3.5 shadow-[0_2px_18px_-4px_rgba(120,53,15,0.07)] border border-amber-100/90 transition-all duration-200 hover:shadow-md hover:border-orange-200/90 flex items-center gap-2.5 select-none animate-emi-stat-in"
             >
               <div
                 className={cn(
-                  "w-8 h-8 sm:w-9 sm:h-9 xl:w-8 xl:h-8 rounded-full flex items-center justify-center shrink-0",
+                  "w-9 h-9 xl:w-8 xl:h-8 rounded-full flex items-center justify-center shrink-0",
                   c.iconBg
                 )}
               >
@@ -597,15 +801,15 @@ export function DocumentKpiCardsRow({
                 <div className="flex items-baseline gap-1 min-w-0">
                   <span
                     suppressHydrationWarning
-                    className="text-[14px] sm:text-[15px] font-black text-[#451A03] tracking-tight whitespace-nowrap xl:truncate leading-tight tabular-nums"
+                    className="text-[15px] font-black text-[#451A03] tracking-tight truncate leading-tight tabular-nums"
                   >
                     {c.value}
                   </span>
                 </div>
-                <span className="text-[11px] font-bold text-slate-600 block whitespace-nowrap xl:truncate leading-tight mt-0.5">
+                <span className="text-[11px] font-bold text-slate-600 block truncate leading-tight mt-0.5">
                   {c.label}
                 </span>
-                <span className="text-[10.5px] xl:text-[10px] font-medium text-slate-400 block whitespace-nowrap xl:truncate leading-snug mt-0.5">
+                <span className="text-[10px] font-medium text-slate-400 block truncate leading-snug mt-0.5">
                   {c.sub}
                 </span>
               </div>

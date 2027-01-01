@@ -14,7 +14,6 @@ import {
 } from "@/components/icons/SolarIcons";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { BrandLogo } from "@/components/common/BrandLogo";
 import {
   DocumentDetailTopBar,
   DocumentDetailHeroCard,
@@ -91,7 +90,7 @@ export default function DocumentDetailPage() {
   const [renewExtractedUpdates, setRenewExtractedUpdates] = useState<Partial<VaultDocument>>({});
   const [isRenewing, setIsRenewing] = useState(false);
 
-  const loadDoc = useCallback(async (isSilent = false) => {
+  const loadDoc = useCallback(async (isSilent = false, forceFresh = false) => {
     if (!docId || Number.isNaN(docId)) {
       setErrorMsg("Invalid document ID.");
       setIsLoading(false);
@@ -99,12 +98,14 @@ export default function DocumentDetailPage() {
     }
     const cacheKey = `doc_detail:${docId}`;
     const cached = getQuickCache<VaultDocument>(cacheKey);
-    if (cached && !isSilent) {
+    if (cached && !isSilent && !forceFresh) {
       setDoc(cached);
       setIsLoading(false);
     }
     try {
-      const data = await dedupeRequest(cacheKey, () => documentService.getDocument(docId));
+      const data = forceFresh
+        ? await documentService.getDocument(docId)
+        : await dedupeRequest(cacheKey, () => documentService.getDocument(docId));
       setQuickCache(cacheKey, data);
       lastFetchAtRef.current = Date.now();
       setDoc(data);
@@ -307,6 +308,7 @@ export default function DocumentDetailPage() {
       }
 
       setDoc(updated);
+      setQuickCache(`doc_detail:${doc.id}`, updated);
       setSelectedFileId(updated.files?.[0]?.id ?? null);
       setIsRenewOpen(false);
       setRenewFile(null);
@@ -335,7 +337,7 @@ export default function DocumentDetailPage() {
         await documentService.archiveDocument(doc.id);
         showToast("Document archived");
       }
-      loadDoc();
+      loadDoc(true, true);
     } catch {
       showToast("Failed to update status");
     } finally {
@@ -348,7 +350,7 @@ export default function DocumentDetailPage() {
     try {
       await documentService.revokeShareLink(doc.id, shareId);
       showToast("Share link revoked");
-      loadDoc();
+      loadDoc(true, true);
     } catch {
       showToast("Could not revoke link");
     }
@@ -370,13 +372,64 @@ export default function DocumentDetailPage() {
   if (isLoading) {
     return (
       <DashboardLayout hideHeader isPopup={true}>
-        <div className="min-h-screen min-h-dvh flex flex-col items-center justify-center p-6 text-center select-none">
-          <div className="mb-4 flex items-center justify-center">
-            <BrandLogo className="h-10 w-auto" href="" theme="document" />
+        <div className="relative w-full max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-6 lg:pt-8 pb-10 space-y-3.5 sm:space-y-5 animate-pulse">
+          {/* Top Bar Skeleton */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="lg:hidden w-10 h-10 rounded-[14px] bg-amber-100/80" />
+              <div className="h-6 w-32 sm:w-40 rounded-lg bg-amber-200/50" />
+            </div>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="w-10 h-10 rounded-[14px] bg-orange-200/60" />
+              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-amber-100" />
+              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-amber-100" />
+              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-amber-100" />
+              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-amber-100" />
+            </div>
           </div>
-          <div className="flex items-center gap-2.5 text-xs font-bold text-slate-500">
-            <span className="w-3.5 h-3.5 border-2 border-t-transparent rounded-full animate-spin border-orange-500" />
-            <span>Decrypting vault document...</span>
+
+          {/* Showroom Hero Card Skeleton */}
+          <div className="bg-white rounded-[24px] border border-[#F8DFB1]/90 overflow-hidden p-0 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-0 sm:gap-5">
+            <div className="w-full sm:w-[116px] h-48 sm:h-[110px] rounded-none sm:rounded-[16px] bg-gradient-to-b from-[#FFFDF9] to-[#FFECD2]/75 shrink-0" />
+            <div className="px-4 pt-4 pb-4 sm:p-0 flex-1 flex flex-col items-center sm:items-start gap-2.5">
+              <div className="h-5 w-48 sm:w-64 rounded-lg bg-amber-100" />
+              <div className="h-6 w-36 rounded-xl bg-[#FFF3DC]" />
+              <div className="w-full sm:w-56 pt-2.5 mt-1 border-t border-amber-100 sm:border-0 sm:pt-0 sm:mt-0 flex items-center justify-center sm:justify-start gap-4">
+                <div className="h-3.5 w-16 rounded bg-[#FFF3DC]" />
+                <div className="h-3.5 w-14 rounded bg-[#FFF3DC]" />
+                <div className="h-3.5 w-14 rounded bg-[#FFF3DC]" />
+              </div>
+            </div>
+          </div>
+
+          {/* 3-Col Mobile / 4-Col Desktop KPI Skeleton */}
+          <div className="grid grid-cols-3 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-[16px] sm:rounded-[18px] border border-[#F8DFB1]/90 p-2.5 sm:p-3.5 flex flex-col sm:flex-row items-center gap-2"
+              >
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#FFF3DC] shrink-0" />
+                <div className="w-full flex flex-col items-center sm:items-start gap-1.5">
+                  <div className="h-3 w-14 rounded bg-amber-100" />
+                  <div className="h-2.5 w-16 rounded bg-[#FFF3DC]" />
+                  <div className="h-2 w-10 rounded bg-slate-100" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Unified 3-Tab Card Skeleton */}
+          <div className="bg-white rounded-[24px] border border-[#F8DFB1]/90 overflow-hidden">
+            <div className="px-4 sm:px-6 pt-3.5 pb-3 border-b border-amber-100 flex items-center gap-2">
+              <div className="h-7 w-20 rounded-full bg-[#FFF3DC]" />
+              <div className="h-7 w-18 rounded-full bg-slate-100" />
+              <div className="h-7 w-18 rounded-full bg-slate-100" />
+            </div>
+            <div className="p-4 sm:p-6 space-y-3">
+              <div className="h-[300px] sm:h-[400px] rounded-[18px] bg-[#FFFBF5] border border-amber-100" />
+              <div className="h-8.5 rounded-full bg-[#FFF3DC]" />
+            </div>
           </div>
         </div>
       </DashboardLayout>
@@ -547,7 +600,7 @@ export default function DocumentDetailPage() {
       {isRenewOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 select-none">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-popup-backdrop"
+            className="fixed inset-0 bg-[#451A03]/45 backdrop-blur-xs animate-popup-backdrop"
             onClick={() => setIsRenewOpen(false)}
           />
           <form
