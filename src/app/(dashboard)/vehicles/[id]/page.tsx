@@ -36,6 +36,7 @@ import {
   Check,
   Camera,
   Calendar,
+  RefreshCw,
 } from "@/components/icons/SolarIcons";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
@@ -58,10 +59,7 @@ import {
   shouldRefetchOnFocus,
 } from "@/lib/quickSync";
 import { autoFetchAndCutoutVehicleImage } from "@/lib/vehicles/autoCarImage";
-import {
-  buildCombinedVehiclePapersPdf,
-  triggerBrowserDownload,
-} from "@/lib/vehicles/pdfPack";
+import { triggerBrowserDownload } from "@/lib/vehicles/pdfPack";
 import { buildVehicleThumbnailGradient } from "@/lib/vehicles/tintGradient";
 import { useToast } from "@/context/ToastContext";
 import { useAppNavigation } from "@/context/NavigationContext";
@@ -482,7 +480,10 @@ export default function VehicleDetailPage() {
   const [isArchiving, setIsArchiving] = useState(false);
   const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
   const [isAutoFetchingPhoto, setIsAutoFetchingPhoto] = useState(false);
-  const [shareAction, setShareAction] = useState<VehicleShareModalAction | null>(null);
+  const [shareAction, setShareAction] = useState<{
+    action: VehicleShareModalAction;
+    docType?: VehicleDocType;
+  } | null>(null);
   const [isCopyingLink, setIsCopyingLink] = useState(false);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
 
@@ -874,40 +875,6 @@ export default function VehicleDetailPage() {
     }
   };
 
-  const handleDownloadCertificateDocs = async (
-    docs: VehicleDocumentItem[],
-    docType: VehicleDocType
-  ) => {
-    if (!vehicle || docs.length === 0) return;
-    if (docs.length === 1) {
-      await handleDownloadSingleDoc(docs[0]);
-      return;
-    }
-    try {
-      const items = await Promise.all(
-        docs.map(async (doc, idx) => {
-          const blob = await vehicleService.fetchDocumentBlob(vehicle.id, doc.id, false);
-          const bytes = await blob.arrayBuffer();
-          return {
-            label: `${VEHICLE_DOC_META[docType]?.shortLabel || docType.toUpperCase()} #${idx + 1}`,
-            mimeType: doc.mime_type || blob.type || "application/octet-stream",
-            filename: doc.original_filename || `${docType}_${idx + 1}.pdf`,
-            bytes,
-          };
-        })
-      );
-      const combinedPdf = await buildCombinedVehiclePapersPdf(items);
-      const plateClean = (vehicle.registration_number || vehicle.formatted_plate || "Vehicle").replace(
-        /[^A-Za-z0-9]/g,
-        ""
-      );
-      triggerBrowserDownload(combinedPdf, `${plateClean}_${docType.toUpperCase()}.pdf`);
-      showToast(`${docs.length} files downloaded as 1 PDF`);
-    } catch {
-      showToast("Failed to download files");
-    }
-  };
-
   const handleConfirmDeleteDocs = async () => {
     if (!vehicle || !deleteDocsTarget || isDeletingDoc) return;
     setIsDeletingDoc(true);
@@ -1178,7 +1145,7 @@ export default function VehicleDetailPage() {
             <button
               type="button"
               disabled={!hasAnyUploadedDoc}
-              onClick={() => setShareAction("download")}
+              onClick={() => setShareAction({ action: "download" })}
               title="Download papers (Single PDF)"
               aria-label="Download vehicle papers"
               className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(74,13,29,0.12)] flex items-center justify-center text-[#4A0D1D] hover:text-[#881337] transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-40"
@@ -1190,7 +1157,7 @@ export default function VehicleDetailPage() {
             <button
               type="button"
               disabled={!hasAnyUploadedDoc}
-              onClick={() => setShareAction("share")}
+              onClick={() => setShareAction({ action: "share" })}
               title="Share vehicle papers"
               aria-label="Share vehicle papers"
               className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 shadow-[0_4px_14px_-4px_rgba(74,13,29,0.12)] flex items-center justify-center text-[#4A0D1D] hover:text-[#881337] transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-40"
@@ -1509,7 +1476,7 @@ export default function VehicleDetailPage() {
                   "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                   activeTab === "documents"
                     ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-extrabold shadow-2xs"
-                    : "bg-transparent border-transparent text-slate-500 hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
+                    : "bg-transparent border-transparent text-[#8F5A66] hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
                 )}
               >
                 <span>Vehicle Papers</span>
@@ -1518,7 +1485,7 @@ export default function VehicleDetailPage() {
                     "px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none min-w-[17px] text-center",
                     activeTab === "documents"
                       ? "bg-[#881337] text-white"
-                      : "bg-slate-100 text-slate-500"
+                      : "bg-[#FCEEF1] text-[#8F5A66]"
                   )}
                 >
                   {currentDocs.length}
@@ -1534,7 +1501,7 @@ export default function VehicleDetailPage() {
                   "px-3 py-1.5 rounded-full text-[11px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                   activeTab === "specs"
                     ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-extrabold shadow-2xs"
-                    : "bg-transparent border-transparent text-slate-500 hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
+                    : "bg-transparent border-transparent text-[#8F5A66] hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
                 )}
               >
                 <span>Specs &amp; Alerts</span>
@@ -1599,11 +1566,13 @@ export default function VehicleDetailPage() {
                     ? "Soon"
                     : "Valid";
 
+                  const showDockedRenewal = Boolean(uploaded && (isExpired || isSoon));
+
                   return (
                     <div
                       key={docType}
                       className={cn(
-                        "rounded-[20px] border p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all",
+                        "rounded-[20px] border overflow-hidden flex flex-col justify-between transition-all",
                         uploaded
                           ? isExpired
                             ? "bg-rose-50/45 border-rose-200 shadow-[0_2px_14px_-4px_rgba(225,29,72,0.12)]"
@@ -1611,130 +1580,90 @@ export default function VehicleDetailPage() {
                           : "bg-[#FDF6F7]/75 border-dashed border-[#E8C5CF]"
                       )}
                     >
-                      {/* Header Row: Real Doc Thumbnail (if uploaded) or Icon Tile + Title/Date + Status Pill */}
-                      <div className="flex items-start gap-2.5">
-                        {uploaded ? (
-                          <div className="relative shrink-0">
-                            <VehicleDocumentThumbnail
-                              vehicleId={vehicle.id}
-                              doc={uploaded}
-                              borderClass={docThumbBorderClass}
-                              fallbackTileClass={docIconTileClass}
-                              className="w-11 h-11 rounded-[14px]"
-                              onClick={() => openCertificateViewer(docsForType, meta.label)}
-                            />
-                            {fileCount > 1 && (
-                              <span
-                                title={`${fileCount} files attached`}
-                                className="pointer-events-none absolute -bottom-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#881337] text-white text-[9px] font-black flex items-center justify-center border-[1.5px] border-white shadow-xs tabular-nums"
-                              >
-                                {fileCount}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <div
-                            className={cn(
-                              "w-11 h-11 rounded-[14px] border flex items-center justify-center shrink-0",
-                              docIconTileClass
-                            )}
-                          >
-                            {docType === "insurance" ? (
-                              <ShieldCheck className="w-4.5 h-4.5" strokeWidth={2} />
-                            ) : (
-                              <FileText className="w-4.5 h-4.5" strokeWidth={2} />
-                            )}
-                          </div>
-                        )}
-
-                        <div className="min-w-0 flex-1 pt-0.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-[12px] sm:text-[12.5px] font-black text-[#4A0D1D] truncate leading-snug">
-                              {meta.label}
-                            </p>
-                            <span
+                      <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-3 flex-1">
+                        {/* Header Row: Real Doc Thumbnail (if uploaded) or Icon Tile + Title/Date + Status Pill */}
+                        <div className="flex items-start gap-2.5">
+                          {uploaded ? (
+                            <div className="relative shrink-0">
+                              <VehicleDocumentThumbnail
+                                vehicleId={vehicle.id}
+                                doc={uploaded}
+                                borderClass={docThumbBorderClass}
+                                fallbackTileClass={docIconTileClass}
+                                className="w-11 h-11 rounded-[14px]"
+                                onClick={() => openCertificateViewer(docsForType, meta.label)}
+                              />
+                              {fileCount > 1 && (
+                                <span
+                                  title={`${fileCount} files attached`}
+                                  className="pointer-events-none absolute -bottom-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#881337] text-white text-[9px] font-black flex items-center justify-center border-[1.5px] border-white shadow-xs tabular-nums"
+                                >
+                                  {fileCount}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <div
                               className={cn(
-                                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border shrink-0",
-                                docBadgeClass
+                                "w-11 h-11 rounded-[14px] border flex items-center justify-center shrink-0",
+                                docIconTileClass
                               )}
                             >
-                              <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", docBadgeDotClass)} />
-                              <span>{docBadgeText}</span>
-                            </span>
-                          </div>
-                          <p
-                            className={cn(
-                              "text-[10.5px] mt-0.5 truncate",
-                              expiry
-                                ? cn("font-bold", stats.textClass)
-                                : "font-semibold text-[#8F5A66]/80"
-                            )}
-                          >
-                            {expiry
-                              ? isExpired
-                                ? `Expired on ${formatVehicleDate(expiry)}`
-                                : `Valid till ${formatVehicleDate(expiry)}`
-                              : uploaded
-                              ? "Uploaded • Expiry date not set"
-                              : "Expiry date not set"}
-                            {fileCount > 1 ? ` • ${fileCount} files` : ""}
-                          </p>
-                        </div>
-                      </div>
+                              {docType === "insurance" ? (
+                                <ShieldCheck className="w-4.5 h-4.5" strokeWidth={2} />
+                              ) : (
+                                <FileText className="w-4.5 h-4.5" strokeWidth={2} />
+                              )}
+                            </div>
+                          )}
 
-                      {/* Hairline-Separated Action Row */}
-                      <div
-                        className={cn(
-                          "flex items-center gap-1.5 pt-2.5 border-t",
-                          uploaded
-                            ? isExpired
-                              ? "border-rose-200/70"
-                              : "border-[#FCEEF1]"
-                            : "border-[#F3DDE3]/80"
-                        )}
-                      >
-                        {uploaded ? (
-                          isExpired ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => triggerUpload(docType, "replace")}
-                                className="flex-1 h-8.5 rounded-full btn-gradient-maroon text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98] transition-all"
+                          <div className="min-w-0 flex-1 pt-0.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-[12px] sm:text-[12.5px] font-black text-[#4A0D1D] truncate leading-snug">
+                                {meta.label}
+                              </p>
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border shrink-0",
+                                  docBadgeClass
+                                )}
                               >
-                                <Upload className="w-3 h-3" />
-                                <span>Renew &amp; Upload</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openCertificateViewer(docsForType, meta.label)}
-                                title="View expired paper"
-                                aria-label="View expired paper"
-                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setManageDocType(docType)}
-                                title="Manage / Add files"
-                                aria-label="Manage or add files"
-                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setDeleteDocsTarget({ docs: docsForType, label: meta.label })
-                                }
-                                title="Delete file(s)"
-                                aria-label="Delete file"
-                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </>
-                          ) : (
+                                <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", docBadgeDotClass)} />
+                                <span>{docBadgeText}</span>
+                              </span>
+                            </div>
+                            <p
+                              className={cn(
+                                "text-[10.5px] mt-0.5 truncate",
+                                expiry
+                                  ? cn("font-bold", stats.textClass)
+                                  : "font-semibold text-[#8F5A66]/80"
+                              )}
+                            >
+                              {expiry
+                                ? isExpired
+                                  ? `Expired on ${formatVehicleDate(expiry)}`
+                                  : `Valid till ${formatVehicleDate(expiry)}`
+                                : uploaded
+                                ? "Uploaded • Expiry date not set"
+                                : "Expiry date not set"}
+                              {fileCount > 1 ? ` • ${fileCount} files` : ""}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Hairline-Separated Uniform Action Row (View Papers + Download Popup + Manage/Upload — Documents Vault Parity) */}
+                        <div
+                          className={cn(
+                            "flex items-center gap-1.5 pt-2.5 border-t",
+                            uploaded
+                              ? isExpired
+                                ? "border-rose-200/70"
+                                : "border-[#FCEEF1]"
+                              : "border-[#F3DDE3]/80"
+                          )}
+                        >
+                          {uploaded ? (
                             <>
                               <button
                                 type="button"
@@ -1748,10 +1677,10 @@ export default function VehicleDetailPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDownloadCertificateDocs(docsForType, docType)}
-                                title={fileCount > 1 ? `Download all ${fileCount} files` : "Download"}
-                                aria-label="Download"
-                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                                onClick={() => setShareAction({ action: "download", docType })}
+                                title={`Download ${meta.shortLabel}`}
+                                aria-label={`Download ${meta.shortLabel}`}
+                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </button>
@@ -1760,35 +1689,74 @@ export default function VehicleDetailPage() {
                                 onClick={() => setManageDocType(docType)}
                                 title="Add more files / Replace"
                                 aria-label="Manage or add files"
-                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95 shrink-0"
                               >
                                 <Upload className="w-3.5 h-3.5" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setDeleteDocsTarget({ docs: docsForType, label: meta.label })
-                                }
-                                title="Delete file(s)"
-                                aria-label="Delete file"
-                                className="w-8.5 h-8.5 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
                             </>
-                          )
-                        ) : (
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isUploadingDoc}
+                              onClick={() => triggerUpload(docType, "append")}
+                              className="w-full h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#E5BCC8] text-[#881337] shadow-[0_2px_10px_-4px_rgba(74,13,29,0.12)] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99] disabled:opacity-50"
+                            >
+                              <Upload className="w-3 h-3" />
+                              <span>Upload {meta.shortLabel}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Contextual Docked Renewal Footer (Matches Documents Vault 1:1 when expired / expiring soon) */}
+                      {showDockedRenewal && (
+                        <div
+                          className={cn(
+                            "px-3.5 sm:px-4 py-2.5 border-t flex items-center justify-between gap-2",
+                            isExpired
+                              ? "border-rose-200/80 bg-gradient-to-r from-rose-50/90 via-rose-50/55 to-[#FFF8F6]"
+                              : "border-amber-200/80 bg-gradient-to-r from-[#FFF7EB] to-[#FFFBF5]"
+                          )}
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={cn(
+                                "w-1.5 h-1.5 rounded-full shrink-0",
+                                isExpired ? "bg-rose-500" : "bg-amber-500"
+                              )}
+                            />
+                            <p
+                              className={cn(
+                                "text-[11px] font-extrabold leading-tight truncate",
+                                isExpired ? "text-rose-800" : "text-amber-900"
+                              )}
+                            >
+                              {isExpired
+                                ? expiry
+                                  ? `Expired · ${formatVehicleDate(expiry)}`
+                                  : "Paper Expired"
+                                : expiry
+                                ? `Expiring · ${formatVehicleDate(expiry)}`
+                                : "Expiring Soon"}
+                            </p>
+                          </div>
+
                           <button
                             type="button"
                             disabled={isUploadingDoc}
-                            onClick={() => triggerUpload(docType, "append")}
-                            className="w-full h-8.5 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#E5BCC8] text-[#881337] shadow-[0_2px_10px_-4px_rgba(74,13,29,0.12)] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99] disabled:opacity-50"
+                            onClick={() => triggerUpload(docType, "replace")}
+                            className={cn(
+                              "h-8 px-3 rounded-full text-white text-[10.5px] font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-all active:scale-[0.98] touch-manipulation disabled:opacity-50",
+                              isExpired
+                                ? "bg-rose-600 hover:bg-rose-700 shadow-[0_3px_10px_-3px_rgba(225,29,72,0.45)]"
+                                : "btn-gradient-maroon shadow-[0_3px_10px_-3px_rgba(136,19,55,0.35)]"
+                            )}
                           >
-                            <Upload className="w-3 h-3" />
-                            <span>Upload {meta.shortLabel}</span>
+                            <RefreshCw className="w-3 h-3" />
+                            <span>Renew &amp; Upload</span>
                           </button>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -2057,10 +2025,11 @@ export default function VehicleDetailPage() {
         </div>
       </div>
 
-      {/* Download / Share Papers Modal (Single Focused Button) */}
+      {/* Download / Share Papers Modal (Single Focused Button — Scoped to docType when opened from a paper card) */}
       <VehicleShareDownloadModal
         vehicle={shareAction ? vehicle : null}
-        action={shareAction ?? "download"}
+        action={shareAction?.action ?? "download"}
+        filterDocType={shareAction?.docType ?? null}
         onClose={() => setShareAction(null)}
       />
 

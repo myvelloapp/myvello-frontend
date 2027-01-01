@@ -23,7 +23,7 @@ import {
   getVehicleDisplayTitle,
   VEHICLE_DOC_META,
 } from "@/lib/vehicles/presets";
-import type { Vehicle, VehicleDocumentItem } from "@/types/vehicle";
+import type { Vehicle, VehicleDocType, VehicleDocumentItem } from "@/types/vehicle";
 import { useToast } from "@/context/ToastContext";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +32,7 @@ export type VehicleShareModalAction = "download" | "share";
 interface VehicleShareDownloadModalProps {
   vehicle: Vehicle | null;
   action: VehicleShareModalAction;
+  filterDocType?: VehicleDocType | null;
   onClose: () => void;
 }
 
@@ -62,6 +63,7 @@ function getDocExpiryTone(dateStr?: string | null) {
 export function VehicleShareDownloadModal({
   vehicle,
   action,
+  filterDocType = null,
   onClose,
 }: VehicleShareDownloadModalProps) {
   const { showToast } = useToast();
@@ -76,10 +78,18 @@ export function VehicleShareDownloadModal({
     const load = async () => {
       setIsLoadingDocs(true);
       try {
-        const full = await vehicleService.getVehicle(vehicle.id);
+        const rawDocs =
+          Array.isArray(vehicle.documents) && vehicle.documents.length > 0
+            ? vehicle.documents
+            : (await vehicleService.getVehicle(vehicle.id)).documents || [];
         if (!active) return;
-        const current = (full.documents || []).filter((d) => d.is_current !== false);
-        current.sort((a, b) => (DOC_ORDER[a.doc_type] ?? 99) - (DOC_ORDER[b.doc_type] ?? 99));
+        let current = rawDocs.filter((d) => d.is_current !== false);
+        if (filterDocType) {
+          current = current.filter((d) => d.doc_type === filterDocType);
+        }
+        current.sort(
+          (a, b) => (DOC_ORDER[a.doc_type] ?? 99) - (DOC_ORDER[b.doc_type] ?? 99) || a.id - b.id
+        );
         setDocs(current);
         setSelectedIds(current.map((d) => d.id));
       } catch {
@@ -96,7 +106,7 @@ export function VehicleShareDownloadModal({
     return () => {
       active = false;
     };
-  }, [vehicle, showToast]);
+  }, [vehicle, filterDocType, showToast]);
 
   const selectedDocs = useMemo(
     () => docs.filter((d) => selectedIds.includes(d.id)),
@@ -150,9 +160,12 @@ export function VehicleShareDownloadModal({
     );
 
     const combinedPdf = await buildCombinedVehiclePapersPdf(items);
+    const suffix = filterDocType
+      ? filterDocType.toUpperCase()
+      : "Vehicle_Papers";
     return {
       blob: combinedPdf,
-      filename: `${plateClean}_Vehicle_Papers.pdf`,
+      filename: `${plateClean}_${suffix}.pdf`,
       mimeType: "application/pdf",
     };
   };
@@ -255,7 +268,9 @@ export function VehicleShareDownloadModal({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-black text-[#4A0D1D] truncate">
-                {getVehicleDisplayTitle(vehicle)}
+                {filterDocType
+                  ? VEHICLE_DOC_META[filterDocType]?.label || getVehicleDisplayTitle(vehicle)
+                  : getVehicleDisplayTitle(vehicle)}
               </h3>
               <div className="mt-0.5">
                 <VehicleNumberPlate
