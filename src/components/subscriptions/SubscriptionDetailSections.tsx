@@ -85,10 +85,26 @@ export function SubscriptionDetailTopBar({
   const isPaused = status === "paused";
   const isInactive = status === "cancelled" || status === "archived";
   const showRenewResumeCta = isPaused && isPastDue;
+  const mobileStatusLabel = isPaused
+    ? "Paused"
+    : status === "cancelled"
+    ? "Cancelled"
+    : status === "archived"
+    ? "Archived"
+    : isPastDue
+    ? "Overdue"
+    : "Active";
+  const mobileStatusDot = isPaused
+    ? "bg-amber-500"
+    : isInactive
+    ? "bg-slate-400"
+    : isPastDue
+    ? "bg-rose-500"
+    : "bg-emerald-500";
 
   return (
-    <div className="flex items-center justify-between gap-3">
-      {/* Left: Mobile Back button + Title + Privacy Badge */}
+    <div className="relative flex items-center justify-between gap-3">
+      {/* Left: Mobile Back button + Desktop Vault Name & Privacy Badge */}
       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button
           type="button"
@@ -101,16 +117,13 @@ export function SubscriptionDetailTopBar({
           <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
 
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="lg:hidden text-[16px] font-black tracking-tight text-[#1E1042] truncate">
-            Subscriptions
-          </span>
-          <span className="hidden lg:inline text-[24px] font-black tracking-tight text-[#1E1042] truncate">
+        <div className="hidden sm:flex items-center gap-2.5 min-w-0">
+          <span className="text-lg lg:text-[24px] font-black tracking-tight text-[#1E1042] truncate">
             {vaultLabel}
           </span>
           <span
             className={cn(
-              "hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
+              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
               isFamilyShared
                 ? "bg-violet-50/90 text-[#5B21B6] border-violet-200/80"
                 : "bg-white/80 text-slate-600 border-slate-200/80"
@@ -124,6 +137,25 @@ export function SubscriptionDetailTopBar({
             <span>{isFamilyShared ? "Shared Group" : "Private"}</span>
           </span>
         </div>
+      </div>
+
+      {/* Mobile Center: Clean Floating Status Pill */}
+      <div className="sm:hidden absolute left-1/2 -translate-x-1/2 pointer-events-none">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold border shadow-[0_4px_14px_-6px_rgba(46,16,101,0.16)] backdrop-blur-md whitespace-nowrap",
+            isPaused
+              ? "bg-amber-50/95 text-amber-800 border-amber-200/90"
+              : isInactive
+              ? "bg-white/95 text-slate-600 border-slate-200/90"
+              : isPastDue
+              ? "bg-rose-50/95 text-rose-700 border-rose-200/90"
+              : "bg-emerald-50/95 text-emerald-700 border-emerald-200/90"
+          )}
+        >
+          <span className={cn("w-1.5 h-1.5 rounded-full", mobileStatusDot)} />
+          <span>{mobileStatusLabel}</span>
+        </span>
       </div>
 
       {/* Right: Primary Mark Paid / Renew & Resume + Edit + More Actions */}
@@ -355,15 +387,6 @@ export function SubscriptionDetailHeroCard({
       ? "Overdue"
       : "Active";
 
-  const statusDotClass =
-    subscription.status === "paused"
-      ? "bg-amber-500"
-      : subscription.status === "cancelled" || subscription.status === "archived"
-      ? "bg-slate-400"
-      : isOverdue
-      ? "bg-rose-500"
-      : "bg-emerald-500";
-
   const customTime = normalizeReminderTime(subscription.reminder_time);
   const effectiveReminderTime =
     customTime ||
@@ -399,19 +422,27 @@ export function SubscriptionDetailHeroCard({
       : `https://${subscription.website_url}`
     : null;
 
+  const categoryText = subscription.category?.name || brandTheme.shortLabel;
+  const showDistinctMerchant =
+    Boolean(subscription.merchant) &&
+    subscription.merchant.trim().toLowerCase() !==
+      subscription.name.trim().toLowerCase();
+
   return (
     <>
-      {/* MOBILE (< sm): Distinct Membership & Billing Pass Hero */}
-      <div className="sm:hidden bg-white rounded-[24px] border border-violet-200/80 shadow-[0_12px_30px_-10px_rgba(46,16,101,0.14)] overflow-hidden animate-emi-loan-in">
-        {/* Top Royal-Violet Membership Band */}
-        <div className="relative px-4 pt-4 pb-3.5 bg-gradient-to-br from-[#FCFAFF] via-[#F5EFFF] to-[#ECE2FF]">
-          <div className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-violet-400/15 blur-2xl" />
-
-          {/* Identity Header Row */}
-          <div className="relative flex items-start gap-3">
+      {/* MOBILE (< sm): Option A — Revolut / Apple Open-Canvas Hero (Zero Boxy Nesting) */}
+      <div className="sm:hidden pt-1 pb-0.5 space-y-4 animate-emi-loan-in">
+        {/* Centered Open-Canvas Identity + Big Recurring Price + Floating Pill CTAs */}
+        <div className="flex flex-col items-center text-center px-2">
+          {/* Floating Brand App Icon with Soft Violet Aura */}
+          <div className="relative mb-3 select-none">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-3 rounded-full bg-violet-500/18 blur-xl"
+            />
             <div
               style={{ background: brandTheme.heroGradient }}
-              className="w-[54px] h-[54px] rounded-[16px] p-1.5 flex items-center justify-center shrink-0 overflow-hidden border border-white/90 shadow-[0_6px_16px_-6px_rgba(46,16,101,0.22)]"
+              className="relative w-[72px] h-[72px] rounded-[22px] p-2 flex items-center justify-center overflow-hidden ring-2 ring-white/95 shadow-[0_14px_28px_-10px_rgba(46,16,101,0.28)]"
             >
               <SubscriptionLogo
                 name={subscription.name}
@@ -419,183 +450,151 @@ export function SubscriptionDetailHeroCard({
                 logoUrl={subscription.logo_url}
                 websiteUrl={subscription.website_url}
                 categoryName={subscription.category?.name}
-                size="md"
+                size="hero"
                 className="shadow-2xs"
               />
             </div>
+          </div>
 
-            <div className="min-w-0 flex-1 pt-0.5">
-              <div className="flex items-start justify-between gap-2">
-                <h1 className="text-[16.5px] font-black text-[#1E1042] tracking-tight leading-snug truncate">
-                  {subscription.name}
-                </h1>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border shrink-0 whitespace-nowrap",
-                    subscription.status === "paused"
-                      ? "bg-amber-50 text-amber-800 border-amber-200"
-                      : isInactive
-                      ? "bg-slate-100 text-slate-600 border-slate-200"
-                      : isOverdue
-                      ? "bg-rose-50 text-rose-700 border-rose-200"
-                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  )}
+          {/* Service Name & Clean Single-Line Subtitle */}
+          <h1 className="text-[21px] font-black text-[#1E1042] tracking-tight leading-tight max-w-full truncate">
+            {subscription.name}
+          </h1>
+
+          <div className="mt-1 flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#6B5B8E] flex-wrap">
+            {showDistinctMerchant && (
+              <>
+                <span className="truncate max-w-[140px]">
+                  {subscription.merchant}
+                </span>
+                <span className="text-violet-300">&bull;</span>
+              </>
+            )}
+            <span>{categoryText}</span>
+            <span className="text-violet-300">&bull;</span>
+            <span>
+              {subscription.auto_renewal ? "Auto-Renew" : "Manual Renewal"}
+            </span>
+          </div>
+
+          {saveSuccess && (
+            <span className="inline-flex items-center gap-1 mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#6D28D9] text-white shadow-xs">
+              Changes saved
+            </span>
+          )}
+
+          {/* Hero Recurring Billing Rate */}
+          <div className="mt-3.5 flex items-baseline justify-center gap-1">
+            <span
+              suppressHydrationWarning
+              className="text-[36px] font-black text-[#1E1042] tracking-[-0.03em] leading-none tabular-nums"
+            >
+              {formatCurrency(subscription.amount, subCurrency)}
+            </span>
+            <span className="text-[14px] font-bold text-[#7C3AED]">
+              {getBillingCycleLabel(subscription.billing_cycle, true)}
+            </span>
+          </div>
+
+          {isForeign && subscription.converted_amount != null ? (
+            <p className="mt-1 text-[11px] font-semibold text-[#7C6A9E]">
+              &approx;{" "}
+              {formatCurrency(
+                Math.round(subscription.converted_amount),
+                subscription.converted_currency || vaultCurrency
+              )}{" "}
+              in {vaultCurrency} &bull; {subscription.payment_method || "Manual"}
+            </p>
+          ) : (
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#7C6A9E]">
+              {subscription.auto_renewal ? (
+                <RotateCcw className="w-3 h-3 text-[#7C3AED] shrink-0" />
+              ) : (
+                <CreditCard className="w-3 h-3 text-[#7C3AED] shrink-0" />
+              )}
+              <span>{subscription.payment_method || "Manual Payment"}</span>
+            </p>
+          )}
+
+          {/* Floating Inline Action Pill Row */}
+          {(showPrimaryPayCta || portalHref) && (
+            <div className="mt-4 flex items-center justify-center gap-2.5 w-full">
+              {showPrimaryPayCta && (
+                <button
+                  type="button"
+                  onClick={onRecordPayment}
+                  className="h-10 px-6 rounded-full btn-gradient-violet text-white text-[13px] font-extrabold shadow-[0_10px_22px_-8px_rgba(109,40,217,0.52)] inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.97] touch-manipulation transition-all"
                 >
-                  <span className={cn("w-1.5 h-1.5 rounded-full", statusDotClass)} />
-                  <span>{statusLabel}</span>
-                </span>
-              </div>
+                  <CheckCircle2 className="w-4 h-4 stroke-[2.3]" />
+                  <span>
+                    {subscription.status === "paused"
+                      ? "Renew & Resume"
+                      : "Mark Paid"}
+                  </span>
+                </button>
+              )}
 
-              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#6B5B8E] mt-0.5 min-w-0">
-                <span className="truncate">{subscription.merchant}</span>
-                <span className="text-violet-300 shrink-0">&bull;</span>
-                <span className="truncate">
-                  {subscription.category?.name || brandTheme.shortLabel}
-                </span>
-              </div>
-
-              {saveSuccess && (
-                <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#6D28D9] text-white shadow-2xs">
-                  Changes saved
-                </span>
+              {portalHref && (
+                <a
+                  href={portalHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-10 px-4 rounded-full bg-white/95 hover:bg-white border border-violet-200/80 text-[#5B21B6] text-[12.5px] font-bold shadow-[0_6px_16px_-8px_rgba(46,16,101,0.16)] inline-flex items-center justify-center gap-1.5 active:scale-[0.97] touch-manipulation transition-all"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  <span>Portal</span>
+                </a>
               )}
             </div>
-          </div>
-
-          {/* Centerpiece Recurring Billing Ticket */}
-          <div className="relative mt-3.5 rounded-[18px] bg-white/95 border border-violet-200/75 p-3.5 shadow-[0_6px_18px_-8px_rgba(109,40,217,0.16)]">
-            <div className="flex items-end justify-between gap-2.5">
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-1 min-w-0">
-                  <span
-                    suppressHydrationWarning
-                    className="text-[26px] font-black text-[#1E1042] tracking-tight leading-none tabular-nums"
-                  >
-                    {formatCurrency(subscription.amount, subCurrency)}
-                  </span>
-                  <span className="text-[12px] font-bold text-[#7C3AED] shrink-0">
-                    {getBillingCycleLabel(subscription.billing_cycle, true)}
-                  </span>
-                </div>
-                {isForeign && subscription.converted_amount != null ? (
-                  <p className="text-[10.5px] font-semibold text-[#6B5B8E] mt-1 truncate">
-                    &approx;{" "}
-                    {formatCurrency(
-                      Math.round(subscription.converted_amount),
-                      subscription.converted_currency || vaultCurrency
-                    )}{" "}
-                    in {vaultCurrency}
-                  </p>
-                ) : (
-                  <div className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#6B5B8E] mt-1.5 max-w-full truncate">
-                    {subscription.auto_renewal ? (
-                      <RotateCcw className="w-3 h-3 text-[#7C3AED] shrink-0" />
-                    ) : (
-                      <CreditCard className="w-3 h-3 text-[#7C3AED] shrink-0" />
-                    )}
-                    <span className="truncate">
-                      {subscription.payment_method || "Manual"}
-                      {subscription.auto_renewal ? " • Auto-Renew" : " • Manual"}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="text-right shrink-0">
-                <span
-                  className={cn(
-                    "inline-block text-[10.5px] font-extrabold px-2 py-0.5 rounded-full border whitespace-nowrap",
-                    isOverdue
-                      ? "bg-rose-50 text-rose-700 border-rose-200/80"
-                      : subscription.status !== "active"
-                      ? "bg-slate-50 text-slate-600 border-slate-200"
-                      : "bg-violet-50 text-[#5B21B6] border-violet-200/80"
-                  )}
-                >
-                  {countdownText}
-                </span>
-                <div className="flex items-center justify-end gap-1 text-[11px] font-bold text-[#1E1042] mt-1">
-                  <Calendar
-                    className={cn(
-                      "w-3 h-3 shrink-0",
-                      isOverdue ? "text-rose-500" : "text-[#7C3AED]"
-                    )}
-                  />
-                  <span className="whitespace-nowrap">{dueLabel}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Billing Cycle Progress Track */}
-            <div className="mt-3 pt-2.5 border-t border-violet-100/80 space-y-1.5">
-              <div className="flex items-center justify-between text-[10.5px]">
-                <span className="font-semibold text-[#7C6A9E]">
-                  {getBillingCycleLabel(subscription.billing_cycle)} billing cycle
-                </span>
-                <span
-                  className={cn(
-                    "font-black tabular-nums",
-                    isOverdue ? "text-rose-600" : "text-[#6D28D9]"
-                  )}
-                >
-                  {progressPercent}%
-                </span>
-              </div>
-              <div className="w-full h-1.5 bg-violet-100/90 rounded-full overflow-hidden">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all duration-700 ease-out",
-                    progressPercent > 0
-                      ? isOverdue
-                        ? "bg-gradient-to-r from-rose-500 to-red-600"
-                        : "bg-gradient-to-r from-violet-500 to-[#6D28D9]"
-                      : "bg-transparent"
-                  )}
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* Docked Bottom Action Footer */}
-        {(showPrimaryPayCta || portalHref) && (
-          <div className="px-4 py-3 bg-white border-t border-violet-100/80 flex items-center gap-2">
-            {showPrimaryPayCta && (
-              <button
-                type="button"
-                onClick={onRecordPayment}
-                className="flex-1 h-10 rounded-full btn-gradient-violet text-white text-[12.5px] font-extrabold shadow-sm shadow-violet-600/20 inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] touch-manipulation transition-all"
-              >
-                <CheckCircle2 className="w-4 h-4 stroke-[2.3]" />
-                <span>
-                  {subscription.status === "paused"
-                    ? "Renew & Resume"
-                    : isOverdue
-                    ? "Mark Paid & Advance Cycle"
-                    : "Mark Paid"}
-                </span>
-              </button>
-            )}
+        {/* Slim Single-Surface Billing Cycle Timeline Card */}
+        <div className="bg-white/95 rounded-[20px] border border-violet-200/75 shadow-[0_6px_20px_-8px_rgba(46,16,101,0.1)] px-4 py-3">
+          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+            <span
+              className={cn(
+                "truncate font-extrabold",
+                isOverdue ? "text-rose-600" : "text-[#6D28D9]"
+              )}
+            >
+              {countdownText}
+            </span>
 
-            {portalHref && (
-              <a
-                href={portalHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Open service portal"
-                title="Open Service Portal"
+            <div className="flex items-center gap-1 font-bold text-[#1E1042] shrink-0">
+              <Calendar
                 className={cn(
-                  "h-10 rounded-full bg-[#F5F1FF] hover:bg-[#ECE4FF] border border-violet-200/80 text-[#5B21B6] text-[12px] font-bold inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 touch-manipulation",
-                  showPrimaryPayCta ? "w-10 shrink-0" : "flex-1 px-4"
+                  "w-3.5 h-3.5 shrink-0",
+                  isOverdue ? "text-rose-500" : "text-[#7C3AED]"
                 )}
-              >
-                <ExternalLink className="w-4 h-4 shrink-0" />
-                {!showPrimaryPayCta && <span>Open Service Portal</span>}
-              </a>
-            )}
+              />
+              <span className="whitespace-nowrap">{dueLabel}</span>
+            </div>
+
+            <span
+              className={cn(
+                "font-black tabular-nums shrink-0",
+                isOverdue ? "text-rose-600" : "text-[#5B21B6]"
+              )}
+            >
+              {progressPercent}%
+            </span>
           </div>
-        )}
+
+          <div className="mt-2 w-full h-2 bg-violet-100/85 rounded-full overflow-hidden">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all duration-700 ease-out",
+                progressPercent > 0
+                  ? isOverdue
+                    ? "bg-gradient-to-r from-rose-500 to-red-600"
+                    : "bg-gradient-to-r from-violet-500 to-[#6D28D9]"
+                  : "bg-transparent"
+              )}
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
       </div>
 
       {/* DESKTOP (sm+): Preserved Horizontal Hero Overview Card */}
@@ -911,17 +910,30 @@ export function SubscriptionKpiCardsRow({
       ? subscription.reminder_days_before.length
       : 3;
 
-  const mobileBentoTiles = [
+  const mobileSwipeTiles = [
+    {
+      key: "plan",
+      icon: Repeat,
+      iconClass: "bg-violet-50 text-[#6D28D9] border-violet-200/80",
+      value: formatCurrency(subscription.amount, subCurrency),
+      sub: getBillingCycleLabel(subscription.billing_cycle),
+      label: "Plan Rate",
+    },
+    {
+      key: "monthly",
+      icon: Wallet,
+      iconClass: "bg-sky-50 text-sky-600 border-sky-200/80",
+      value: formatCurrency(Math.round(monthlyCost), subCurrency),
+      sub: "Per month",
+      label: "Monthly Cost",
+    },
     {
       key: "annual",
       icon: TrendingUp,
-      iconClass: "bg-violet-50 text-[#6D28D9] border-violet-200/80",
+      iconClass: "bg-amber-50 text-amber-600 border-amber-200/80",
       value: formatCurrency(Math.round(annualCost), subCurrency),
-      sub:
-        subscription.billing_cycle === "monthly"
-          ? "12-mo cost"
-          : `${formatCurrency(Math.round(monthlyCost), subCurrency)}/mo`,
-      label: "Yearly Spend",
+      sub: "12-mo spend",
+      label: "Annual Cost",
     },
     {
       key: "paid",
@@ -933,6 +945,21 @@ export function SubscriptionKpiCardsRow({
           ? `${paidCount} ${paidCount === 1 ? "renewal" : "renewals"}`
           : "0 logged",
       label: "Total Paid",
+    },
+    {
+      key: "renewal",
+      icon: Calendar,
+      iconClass: "bg-rose-50 text-rose-500 border-rose-200/80",
+      value: formatSubscriptionDate(subscription.next_payment_date),
+      sub:
+        cycleMetrics.daysLeft !== null
+          ? cycleMetrics.daysLeft < 0
+            ? `${Math.abs(cycleMetrics.daysLeft)}d overdue`
+            : cycleMetrics.daysLeft === 0
+            ? "Due today"
+            : `In ${cycleMetrics.daysLeft}d`
+          : "Scheduled",
+      label: "Next Renewal",
     },
     {
       key: "alerts",
@@ -952,15 +979,15 @@ export function SubscriptionKpiCardsRow({
 
   return (
     <div className="w-full">
-      {/* MOBILE (< sm): Zero-overflow 3-Tile Bento Financial Dashboard */}
-      <div className="sm:hidden grid grid-cols-3 gap-2">
-        {mobileBentoTiles.map((tile, idx) => {
+      {/* MOBILE (< sm): Swipeable Compact Centered KPI Tiles (All 6 Details) */}
+      <div className="sm:hidden flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-2.5 -mx-3.5 px-3.5 scroll-px-3.5 py-1 -my-1">
+        {mobileSwipeTiles.map((tile, idx) => {
           const Icon = tile.icon;
           return (
             <div
               key={tile.key}
-              style={{ animationDelay: `${70 + idx * 55}ms` }}
-              className="bg-white rounded-[18px] border border-violet-200/75 shadow-[0_6px_18px_-8px_rgba(46,16,101,0.1)] px-2.5 py-3 flex flex-col items-center text-center select-none animate-emi-stat-in"
+              style={{ animationDelay: `${65 + idx * 45}ms` }}
+              className="shrink-0 w-[114px] snap-start last:snap-end bg-white/95 rounded-[18px] border border-violet-200/75 shadow-[0_6px_18px_-8px_rgba(46,16,101,0.1)] px-2.5 py-3 flex flex-col items-center text-center select-none animate-emi-stat-in"
             >
               <div
                 className={cn(

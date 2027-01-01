@@ -16,11 +16,12 @@ export function SubscriptionDetailSkeleton() {
 
       <div className="relative w-full max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-6 lg:pt-0 pb-8 space-y-3.5 sm:space-y-5 animate-pulse select-none">
         {/* Top Action Bar Skeleton */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="relative flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="lg:hidden w-10 h-10 rounded-[14px] bg-white/90 border border-violet-100 shadow-xs shrink-0" />
-            <div className="h-5 lg:h-7 w-32 lg:w-44 rounded-md bg-violet-950/12" />
+            <div className="hidden sm:block h-5 lg:h-7 w-32 lg:w-44 rounded-md bg-violet-950/12" />
           </div>
+          <div className="sm:hidden absolute left-1/2 -translate-x-1/2 h-6 w-20 rounded-full bg-white/90 border border-violet-100" />
           <div className="flex items-center gap-2 shrink-0">
             <div className="hidden sm:block h-10 w-24 rounded-[14px] bg-violet-500/20" />
             <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-violet-100 shadow-xs" />
@@ -28,51 +29,33 @@ export function SubscriptionDetailSkeleton() {
           </div>
         </div>
 
-        {/* MOBILE (< sm): Membership Pass Hero Skeleton */}
-        <div className="sm:hidden bg-white rounded-[24px] border border-violet-200/80 shadow-[0_12px_30px_-10px_rgba(46,16,101,0.12)] overflow-hidden">
-          <div className="px-4 pt-4 pb-3.5 bg-gradient-to-br from-[#FCFAFF] via-[#F5EFFF] to-[#ECE2FF] space-y-3.5">
-            <div className="flex items-start gap-3">
-              <div className="w-[54px] h-[54px] rounded-[16px] bg-violet-950/10 shrink-0" />
-              <div className="flex-1 min-w-0 space-y-2 pt-0.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="h-4 w-32 rounded-md bg-violet-950/15" />
-                  <div className="h-5 w-16 rounded-full bg-violet-950/10" />
-                </div>
-                <div className="h-3 w-40 rounded bg-violet-950/10" />
-              </div>
-            </div>
-
-            <div className="rounded-[18px] bg-white/95 border border-violet-200/75 p-3.5 space-y-3">
-              <div className="flex items-end justify-between gap-2">
-                <div className="space-y-1.5">
-                  <div className="h-7 w-24 rounded-md bg-violet-950/15" />
-                  <div className="h-3 w-32 rounded bg-violet-950/10" />
-                </div>
-                <div className="space-y-1.5 flex flex-col items-end">
-                  <div className="h-5 w-20 rounded-full bg-violet-950/10" />
-                  <div className="h-3 w-20 rounded bg-violet-950/12" />
-                </div>
-              </div>
-              <div className="pt-2.5 border-t border-violet-100/80 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="h-2.5 w-28 rounded bg-violet-950/10" />
-                  <div className="h-2.5 w-8 rounded bg-violet-950/12" />
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-violet-100" />
-              </div>
-            </div>
+        {/* MOBILE (< sm): Option A Open-Canvas Hero + Slim Timeline Skeleton */}
+        <div className="sm:hidden pt-1 pb-0.5 space-y-4">
+          <div className="flex flex-col items-center gap-2.5">
+            <div className="w-[72px] h-[72px] rounded-[22px] bg-white/90 border border-violet-100 shadow-sm" />
+            <div className="h-5 w-32 rounded-md bg-violet-950/15" />
+            <div className="h-3 w-44 rounded bg-violet-950/10" />
+            <div className="h-9 w-28 rounded-md bg-violet-950/15 mt-1" />
+            <div className="h-3 w-24 rounded bg-violet-950/10" />
+            <div className="h-10 w-36 rounded-full bg-violet-500/20 mt-1" />
           </div>
-          <div className="px-4 py-3 bg-white border-t border-violet-100/80">
-            <div className="h-10 w-full rounded-full bg-violet-500/20" />
+
+          <div className="bg-white/95 rounded-[20px] border border-violet-200/75 px-4 py-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="h-3 w-20 rounded bg-violet-950/12" />
+              <div className="h-3 w-20 rounded bg-violet-950/12" />
+              <div className="h-3 w-8 rounded bg-violet-950/12" />
+            </div>
+            <div className="h-2 w-full rounded-full bg-violet-100" />
           </div>
         </div>
 
-        {/* MOBILE (< sm): 3-Tile Bento Dashboard Skeleton */}
-        <div className="sm:hidden grid grid-cols-3 gap-2">
-          {[0, 1, 2].map((idx) => (
+        {/* MOBILE (< sm): Swipeable Compact KPI Tiles Skeleton */}
+        <div className="sm:hidden flex overflow-x-hidden gap-2.5 -mx-3.5 px-3.5">
+          {[0, 1, 2, 3].map((idx) => (
             <div
               key={idx}
-              className="bg-white rounded-[18px] border border-violet-200/75 px-2.5 py-3 flex flex-col items-center gap-1.5"
+              className="shrink-0 w-[114px] bg-white/95 rounded-[18px] border border-violet-200/75 px-2.5 py-3 flex flex-col items-center gap-1.5"
             >
               <div className="w-8 h-8 rounded-full bg-violet-950/10" />
               <div className="h-3.5 w-14 rounded bg-violet-950/15" />
