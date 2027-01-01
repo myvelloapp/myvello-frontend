@@ -344,19 +344,25 @@ export function VehicleInspectionViewer({
     [vehicle.id]
   );
 
-  // Load first doc immediately, then preload remaining docs sequentially
+  // Prioritize active doc immediately, then preload remaining docs in parallel pairs
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      for (const doc of orderedDocs) {
+      if (orderedDocs.length === 0) return;
+      const firstDoc = orderedDocs[initialIdx] ?? orderedDocs[0];
+      if (firstDoc && !cancelled) {
+        await loadDocument(firstDoc);
+      }
+      const rest = orderedDocs.filter((d) => d.id !== firstDoc?.id);
+      for (let i = 0; i < rest.length; i += 2) {
         if (cancelled) break;
-        await loadDocument(doc);
+        await Promise.all(rest.slice(i, i + 2).map((d) => loadDocument(d)));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [orderedDocs, loadDocument]);
+  }, [orderedDocs, initialIdx, loadDocument]);
 
   const activeDoc = orderedDocs[activeDocIndex];
   const activeState = activeDoc ? docStates[activeDoc.id] : undefined;

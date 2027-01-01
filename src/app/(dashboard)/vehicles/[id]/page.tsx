@@ -40,7 +40,6 @@ import {
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { BrandLogo } from "@/components/common/BrandLogo";
 import { VehicleNumberPlate } from "@/components/vehicles/VehicleNumberPlate";
 import { VehiclePhotoPickerModal } from "@/components/vehicles/VehiclePhotoPickerModal";
 import {
@@ -48,6 +47,7 @@ import {
   type VehicleShareModalAction,
 } from "@/components/vehicles/VehicleShareDownloadModal";
 import { VehicleInspectionViewer } from "@/components/vehicles/VehicleInspectionViewer";
+import { VehiclePaperUploadSheet } from "@/components/vehicles/VehiclePaperUploadSheet";
 import { VehicleDocumentThumbnail } from "@/components/vehicles/VehicleDocumentThumbnail";
 import { vehicleService } from "@/services/vehicleService";
 import {
@@ -465,10 +465,10 @@ export default function VehicleDetailPage() {
   );
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(() =>
-    !Number.isNaN(vehicleId) ? getQuickCache<Vehicle>(`veh_detail:${vehicleId}`) ?? null : null
+    !Number.isNaN(vehicleId) ? getQuickCache<Vehicle>(`vehicle_detail:${vehicleId}`) ?? null : null
   );
   const [isLoading, setIsLoading] = useState(() =>
-    !Number.isNaN(vehicleId) ? !getQuickCache<Vehicle>(`veh_detail:${vehicleId}`) : true
+    !Number.isNaN(vehicleId) ? !getQuickCache<Vehicle>(`vehicle_detail:${vehicleId}`) : true
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const lastFetchAtRef = useRef<number>(0);
@@ -490,11 +490,12 @@ export default function VehicleDetailPage() {
   const [revealSensitive, setRevealSensitive] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Upload state (supports multi-file selection + append vs replace modes)
-  const uploadInputRef = useRef<HTMLInputElement>(null);
+  // Upload state (supports multi-file selection + Camera / Images-PDF / Add from a link sheet)
   const moreMenuRef = useRef<HTMLDivElement>(null);
-  const [uploadDocType, setUploadDocType] = useState<VehicleDocType>("rc");
-  const [uploadMode, setUploadMode] = useState<"append" | "replace">("append");
+  const [uploadSheetConfig, setUploadSheetConfig] = useState<{
+    docType: VehicleDocType;
+    mode: "append" | "replace";
+  } | null>(null);
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [docTypeMismatch, setDocTypeMismatch] = useState<{
     files: File[];
@@ -502,6 +503,7 @@ export default function VehicleDetailPage() {
     selectedType: VehicleDocType;
     detectedType: VehicleDocType;
     extracted: Record<string, string>;
+    customTitle?: string;
   } | null>(null);
 
   // Manage Files Sheet (for viewing/editing multiple photos/PDFs under one certificate)
@@ -548,7 +550,7 @@ export default function VehicleDetailPage() {
       setIsLoading(false);
       return;
     }
-    const cacheKey = `veh_detail:${vehicleId}`;
+    const cacheKey = `vehicle_detail:${vehicleId}`;
     const cached = getQuickCache<Vehicle>(cacheKey);
     if (cached && !isSilent && !forceFresh) {
       setVehicle(cached);
@@ -615,6 +617,8 @@ export default function VehicleDetailPage() {
         setViewerScope(null);
       } else if (manageDocType) {
         setManageDocType(null);
+      } else if (uploadSheetConfig) {
+        setUploadSheetConfig(null);
       } else if (shareAction) {
         setShareAction(null);
       } else if (isDeleteOpen && !isDeleting) {
@@ -629,7 +633,7 @@ export default function VehicleDetailPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [deleteDocsTarget, isDeletingDoc, viewerScope, manageDocType, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
+  }, [deleteDocsTarget, isDeletingDoc, viewerScope, manageDocType, uploadSheetConfig, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
 
   // Close More popover is handled by StatusMenuPortal (outside-click, Escape, resize)
 
@@ -747,9 +751,7 @@ export default function VehicleDetailPage() {
   };
 
   const triggerUpload = (docType: VehicleDocType, mode: "append" | "replace" = "append") => {
-    setUploadDocType(docType);
-    setUploadMode(mode);
-    uploadInputRef.current?.click();
+    setUploadSheetConfig({ docType, mode });
   };
 
   const performDocUpload = async (
@@ -762,7 +764,8 @@ export default function VehicleDetailPage() {
       referenceNumber?: string;
       issuerName?: string;
       vehicleUpdates?: Record<string, string | number>;
-    }
+    },
+    customTitle?: string
   ) => {
     if (!vehicle || files.length === 0) return;
     setIsUploadingDoc(true);
@@ -770,10 +773,14 @@ export default function VehicleDetailPage() {
       const expiry = extraMeta?.expiry || getExpiryDateForDocType(vehicle, targetDocType) || undefined;
       for (let idx = 0; idx < files.length; idx++) {
         const file = files[idx];
+        const fallbackTitle =
+          targetDocType === "other" && file.name
+            ? file.name.replace(/\.[^.]+$/, "")
+            : `${VEHICLE_DOC_META[targetDocType].shortLabel} — ${vehicle.formatted_plate}`;
         await vehicleService.uploadDocument(vehicle.id, {
           doc_type: targetDocType,
           file,
-          title: `${VEHICLE_DOC_META[targetDocType].shortLabel} — ${vehicle.formatted_plate}`,
+          title: customTitle || fallbackTitle,
           issue_date: extraMeta?.issueDate,
           expiry_date: expiry,
           reference_number: extraMeta?.referenceNumber,
@@ -790,13 +797,13 @@ export default function VehicleDetailPage() {
       if (updates && updatedCount > 0) {
         const updatedVehicle = await vehicleService.updateVehicle(vehicle.id, updates);
         setVehicle(updatedVehicle);
-        setQuickCache(`veh_detail:${vehicle.id}`, updatedVehicle);
+        setQuickCache(`vehicle_detail:${vehicle.id}`, updatedVehicle);
         showToast(
           `${VEHICLE_DOC_META[targetDocType].shortLabel}${fileCountNote} saved & vehicle details updated!`
         );
       } else {
         showToast(
-          `${VEHICLE_DOC_META[targetDocType].shortLabel}${fileCountNote} encrypted & saved!`
+          `${customTitle || VEHICLE_DOC_META[targetDocType].shortLabel}${fileCountNote} encrypted & saved!`
         );
       }
       await loadVehicle(true, true);
@@ -804,19 +811,22 @@ export default function VehicleDetailPage() {
       showToast("Failed to upload document");
     } finally {
       setIsUploadingDoc(false);
-      if (uploadInputRef.current) uploadInputRef.current.value = "";
     }
   };
 
-  const handleFileSelected = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0 || !vehicle) return;
-    const files = Array.from(fileList).slice(0, 8);
-    const activeMode = uploadMode;
+  const handleFilesSubmitted = async (
+    rawFiles: File[],
+    targetDocType: VehicleDocType,
+    activeMode: "append" | "replace",
+    customTitle?: string
+  ) => {
+    if (rawFiles.length === 0 || !vehicle) return;
+    const files = rawFiles.slice(0, 8);
     setIsUploadingDoc(true);
 
     try {
       const classMeta = VEHICLE_CLASS_META[vehicle.vehicle_class];
-      if (classMeta.mandatoryDocs.includes(uploadDocType)) {
+      if (classMeta.mandatoryDocs.includes(targetDocType)) {
         try {
           const analysis = await vehicleService.analyzeVehicleDocuments(files);
           const ext = analysis.extracted || {};
@@ -826,31 +836,30 @@ export default function VehicleDetailPage() {
             rawDetected !== "other" &&
             Object.prototype.hasOwnProperty.call(VEHICLE_DOC_META, rawDetected);
 
-          if (isValidDetected && rawDetected !== uploadDocType) {
+          if (isValidDetected && rawDetected !== targetDocType) {
             setDocTypeMismatch({
               files,
               mode: activeMode,
-              selectedType: uploadDocType,
+              selectedType: targetDocType,
               detectedType: rawDetected,
               extracted: ext,
+              customTitle,
             });
             setIsUploadingDoc(false);
-            if (uploadInputRef.current) uploadInputRef.current.value = "";
             return;
           }
 
-          const synced = buildReuploadSyncPayload(vehicle, uploadDocType, ext);
-          await performDocUpload(files, uploadDocType, activeMode, synced);
+          const synced = buildReuploadSyncPayload(vehicle, targetDocType, ext);
+          await performDocUpload(files, targetDocType, activeMode, synced, customTitle);
           return;
         } catch {
           // Graceful fallback when AI scan unavailable
         }
       }
 
-      await performDocUpload(files, uploadDocType, activeMode);
+      await performDocUpload(files, targetDocType, activeMode, undefined, customTitle);
     } finally {
       setIsUploadingDoc(false);
-      if (uploadInputRef.current) uploadInputRef.current.value = "";
     }
   };
 
@@ -923,11 +932,80 @@ export default function VehicleDetailPage() {
   if (isLoading) {
     return (
       <DashboardLayout hideHeader isPopup>
-        <div className="min-h-[80vh] flex flex-col items-center justify-center p-6 gap-4">
-          <BrandLogo className="h-11 w-auto animate-pulse" theme="vehicle" href="" />
-          <div className="flex items-center gap-2 text-xs font-bold text-[#6B0F2B]">
-            <Loader2 className="w-4 h-4 animate-spin text-[#881337]" />
-            <span>Loading vehicle garage card...</span>
+        <div className="relative w-full max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-6 lg:pt-8 pb-10 space-y-3.5 sm:space-y-5 animate-pulse">
+          {/* Top Bar Skeleton */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="lg:hidden w-10 h-10 rounded-[14px] bg-[#F7E5E9]/80" />
+              <div className="h-6 w-28 sm:w-36 rounded-lg bg-[#F2CBD5]/60" />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-10 h-10 rounded-[14px] bg-[#F2CBD5]/60" />
+              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-[#F7E5E9]" />
+              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-[#F7E5E9]" />
+              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-[#F7E5E9]" />
+              <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-[#F7E5E9]" />
+            </div>
+          </div>
+
+          {/* Showroom Hero Card Skeleton */}
+          <div className="bg-white rounded-[24px] border border-[#F7E5E9] overflow-hidden p-0 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-0 sm:gap-5">
+            <div className="w-full sm:w-44 h-52 sm:h-28 rounded-none sm:rounded-[20px] bg-gradient-to-b from-[#FDF6F7] to-[#F7DCE2]/75 shrink-0" />
+            <div className="px-4 pt-4 pb-4 sm:p-0 flex-1 flex flex-col items-center sm:items-start gap-2.5">
+              <div className="h-6 w-44 sm:w-60 rounded-lg bg-[#F7E5E9]" />
+              <div className="h-7 w-36 rounded-md bg-[#FCEEF1]" />
+              <div className="w-full sm:w-56 pt-2.5 mt-1 border-t border-[#FCEEF1] sm:border-0 sm:pt-0 sm:mt-0 flex items-center justify-center sm:justify-start gap-4">
+                <div className="h-3.5 w-14 rounded bg-[#FCEEF1]" />
+                <div className="h-3.5 w-12 rounded bg-[#FCEEF1]" />
+                <div className="h-3.5 w-12 rounded bg-[#FCEEF1]" />
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Validity Progress Rings Skeleton */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-[16px] sm:rounded-[18px] border border-[#F7E5E9] p-3 flex flex-col sm:flex-row items-center gap-2"
+              >
+                <div className="w-11 h-11 rounded-full bg-[#FCEEF1] shrink-0" />
+                <div className="w-full flex flex-col items-center sm:items-start gap-1.5">
+                  <div className="h-3 w-12 rounded bg-[#F7E5E9]" />
+                  <div className="h-2.5 w-16 rounded bg-[#FCEEF1]" />
+                  <div className="h-2 w-10 rounded bg-slate-100" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Unified 2-Tab Vehicle Papers Card Skeleton */}
+          <div className="bg-white rounded-[24px] border border-[#F7E5E9] overflow-hidden">
+            <div className="px-4 sm:px-6 pt-3.5 pb-3 border-b border-[#FCEEF1] flex items-center gap-2">
+              <div className="h-7 w-32 rounded-full bg-[#FCEEF1]" />
+              <div className="h-7 w-24 rounded-full bg-slate-100" />
+            </div>
+            <div className="p-3.5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="rounded-[20px] border border-[#F7E5E9] bg-[#FDF6F7]/50 p-3.5 space-y-3"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-11 h-11 rounded-[14px] bg-[#FCEEF1] shrink-0" />
+                    <div className="flex-1 space-y-1.5 pt-0.5">
+                      <div className="h-3.5 w-36 rounded bg-[#F7E5E9]" />
+                      <div className="h-3 w-24 rounded bg-[#FCEEF1]" />
+                    </div>
+                  </div>
+                  <div className="pt-2.5 border-t border-[#FCEEF1] flex items-center gap-1.5">
+                    <div className="h-8.5 flex-1 rounded-full bg-[#FCEEF1]" />
+                    <div className="w-8.5 h-8.5 rounded-full bg-[#FDF6F7] border border-[#F7E5E9]" />
+                    <div className="w-8.5 h-8.5 rounded-full bg-[#FDF6F7] border border-[#F7E5E9]" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </DashboardLayout>
@@ -1020,16 +1098,6 @@ export default function VehicleDetailPage() {
 
   return (
     <DashboardLayout hideHeader isPopup>
-      {/* Hidden File Input for Direct Mandatory Slot Upload (Multi-File Supported) */}
-      <input
-        ref={uploadInputRef}
-        type="file"
-        multiple
-        accept="image/*,application/pdf"
-        className="hidden"
-        onChange={(e) => handleFileSelected(e.target.files)}
-      />
-
       {/* Desktop Window-Level Top-Right Close Button (Exact match to /emis/[id]) */}
       <header
         className={cn(
@@ -1245,11 +1313,11 @@ export default function VehicleDetailPage() {
               }}
               className="relative w-full sm:w-44 h-52 sm:h-28 rounded-none sm:rounded-[20px] border-b sm:border flex items-center justify-center px-5 pt-11 pb-4 sm:p-2.5 shrink-0 overflow-hidden"
             >
-              {/* Mobile Top Overlay Pills (Status + Vehicle Class) */}
-              <div className="sm:hidden absolute top-3 inset-x-3 flex items-center justify-between gap-2 z-10 pointer-events-none">
+              {/* Mobile Top Overlay Pills (Status on left, Class + Yellow Board wrap cleanly on right) */}
+              <div className="sm:hidden absolute top-3 inset-x-3 flex items-start justify-between gap-2 z-10 pointer-events-none">
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shadow-[0_1px_4px_rgba(15,23,42,0.04)]",
+                    "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border shadow-[0_1px_4px_rgba(15,23,42,0.04)] shrink-0 whitespace-nowrap",
                     statusTone
                   )}
                 >
@@ -1257,13 +1325,13 @@ export default function VehicleDetailPage() {
                   <span>{statusLabel}</span>
                 </span>
 
-                <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
                   {vehicle.is_commercial && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50/95 text-amber-800 border border-amber-200 shadow-[0_1px_4px_rgba(15,23,42,0.04)] shrink-0">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50/95 text-amber-800 border border-amber-200 shadow-[0_1px_4px_rgba(15,23,42,0.04)] shrink-0 whitespace-nowrap">
                       Yellow Board
                     </span>
                   )}
-                  <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#FCEEF1]/95 text-[#6B0F2B] border border-[#F7E5E9] shadow-[0_1px_4px_rgba(15,23,42,0.04)] truncate">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FCEEF1]/95 text-[#6B0F2B] border border-[#F7E5E9] shadow-[0_1px_4px_rgba(15,23,42,0.04)] whitespace-nowrap">
                     {classMeta.label}
                   </span>
                 </div>
@@ -2263,6 +2331,25 @@ export default function VehicleDetailPage() {
         confirmLabel="Yes, Delete Vehicle"
         isDeleting={isDeleting}
       />
+      {/* Unified Upload / Add Paper Sheet (Camera | Images/PDF | Add from a link) */}
+      {uploadSheetConfig && (
+        <VehiclePaperUploadSheet
+          isOpen
+          docType={uploadSheetConfig.docType}
+          mode={uploadSheetConfig.mode}
+          isBusy={isUploadingDoc}
+          onClose={() => setUploadSheetConfig(null)}
+          onFilesReady={(files, customTitle) =>
+            handleFilesSubmitted(
+              files,
+              uploadSheetConfig.docType,
+              uploadSheetConfig.mode,
+              customTitle
+            )
+          }
+        />
+      )}
+
       {/* Full-Screen Inspection Mode (MVD) OR Dedicated Single-Paper Viewer */}
       {viewerScope && (
         <VehicleInspectionViewer
