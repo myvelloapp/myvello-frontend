@@ -87,7 +87,7 @@ export function EmiDetailSkeleton() {
         </div>
 
         {/* DESKTOP (sm+): Hero Overview Card Skeleton */}
-        <div className="hidden sm:block bg-white rounded-[22px] border border-slate-200/75 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] p-5">
+        <div className="hidden sm:block bg-white rounded-[22px] border border-emerald-200/70 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] p-5">
           <div className="flex items-center gap-5">
             {/* Left Category Artwork Tile + Docked Status Pill */}
             <div className="relative shrink-0 pb-3">
@@ -109,7 +109,7 @@ export function EmiDetailSkeleton() {
                   <div className="h-3 w-16 rounded bg-emerald-950/10" />
                   <div className="h-3 w-8 rounded bg-emerald-950/12" />
                 </div>
-                <div className="h-2 w-full rounded-full bg-slate-100" />
+                <div className="h-2 w-full rounded-full bg-[#E9F5EE]" />
               </div>
             </div>
           </div>
@@ -120,7 +120,7 @@ export function EmiDetailSkeleton() {
           {[0, 1, 2, 3, 4].map((idx) => (
             <div
               key={idx}
-              className="shrink-0 w-auto min-w-[218px] sm:min-w-[234px] max-w-[300px] xl:min-w-0 xl:max-w-none xl:w-auto xl:shrink bg-white/95 rounded-[16px] px-3.5 py-2.5 sm:px-4 sm:py-3 xl:px-3 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] border border-slate-100/90 flex items-center gap-2.5"
+              className="shrink-0 w-auto min-w-[218px] sm:min-w-[234px] max-w-[300px] xl:min-w-0 xl:max-w-none xl:w-auto xl:shrink bg-white/95 rounded-[16px] px-3.5 py-2.5 sm:px-4 sm:py-3 xl:px-3 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)] border border-emerald-100/90 flex items-center gap-2.5"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-950/10 shrink-0" />
               <div className="min-w-0 flex-1 space-y-1.5">
@@ -133,8 +133,8 @@ export function EmiDetailSkeleton() {
         </div>
 
         {/* Main Pill Tabs & Year-Grouped Schedule Card Skeleton */}
-        <div className="bg-white rounded-[22px] border border-slate-200/75 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] overflow-hidden">
-          <div className="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 flex items-center gap-1.5 overflow-hidden">
+        <div className="bg-white rounded-[22px] border border-emerald-200/70 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] overflow-hidden">
+          <div className="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-emerald-100/80 flex items-center gap-1.5 overflow-hidden">
             <div className="h-8 w-26 sm:w-40 rounded-full bg-[#E7F8EE] border border-emerald-200/70 shrink-0" />
             <div className="h-8 w-24 sm:w-36 rounded-full bg-emerald-950/[0.045] shrink-0" />
             <div className="h-8 w-20 sm:w-36 rounded-full bg-emerald-950/[0.045] shrink-0" />
@@ -145,14 +145,14 @@ export function EmiDetailSkeleton() {
             <div className="h-4 w-28 rounded bg-emerald-950/15" />
             <div className="flex items-center gap-2">
               <div className="h-3 w-32 rounded bg-emerald-950/10 hidden sm:block" />
-              <div className="w-8 h-8 rounded-full bg-slate-100" />
+              <div className="w-8 h-8 rounded-full bg-[#E9F5EE]" />
             </div>
           </div>
 
           {/* Year Divider + Instalment Rows */}
-          <div className="divide-y divide-slate-100/80 pb-2">
-            <div className="px-4 sm:px-6 py-2 bg-slate-50/70">
-              <div className="h-3 w-10 rounded bg-slate-200/80" />
+          <div className="divide-y divide-emerald-100/75 pb-2">
+            <div className="px-4 sm:px-6 py-2 bg-[#F4FBF7]/80">
+              <div className="h-3 w-10 rounded bg-[#D5EADF]/80" />
             </div>
             {[0, 1, 2, 3, 4].map((row) => (
               <div key={row} className="px-4 sm:px-6 py-3.5 space-y-2">
@@ -167,8 +167,8 @@ export function EmiDetailSkeleton() {
                   </div>
                 </div>
                 <div className="pl-10 space-y-1">
-                  <div className="h-2.5 w-4/5 rounded bg-slate-200/80" />
-                  <div className="h-2.5 w-2/5 sm:hidden rounded bg-slate-200/60" />
+                  <div className="h-2.5 w-4/5 rounded bg-[#D5EADF]/80" />
+                  <div className="h-2.5 w-2/5 sm:hidden rounded bg-[#D5EADF]/60" />
                 </div>
               </div>
             ))}

@@ -194,13 +194,13 @@ export function EmiDetailTopBar({
               "hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
               isFamilyShared
                 ? "bg-teal-50/90 text-teal-800 border-teal-200/80"
-                : "bg-white/80 text-slate-600 border-slate-200/80"
+                : "bg-white/80 text-[#2E5541] border-emerald-200/75"
             )}
           >
             {isFamilyShared ? (
               <Users className="w-3 h-3 text-teal-600" />
             ) : (
-              <Lock className="w-3 h-3 text-slate-400" />
+              <Lock className="w-3 h-3 text-[#5A7D6B]" />
             )}
             <span>{isFamilyShared ? "Shared Group" : "Private"}</span>
           </span>
@@ -272,9 +272,9 @@ export function EmiDetailTopBar({
                     setIsMoreOpen(false);
                     onExportCsv();
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-[#F4FBF7] text-[#1D4030] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                 >
-                  <Download className="w-4 h-4 text-slate-500 shrink-0" />
+                  <Download className="w-4 h-4 text-[#4D7260] shrink-0" />
                   <span>Export Schedule (CSV)</span>
                 </button>
 
@@ -285,7 +285,7 @@ export function EmiDetailTopBar({
                     setIsMoreOpen(false);
                     onToggleArchive();
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
+                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-[#F4FBF7] text-[#1D4030] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
                 >
                   {isClosed ? (
                     <>
@@ -294,13 +294,13 @@ export function EmiDetailTopBar({
                     </>
                   ) : (
                     <>
-                      <Archive className="w-4 h-4 text-slate-500 shrink-0" />
+                      <Archive className="w-4 h-4 text-[#4D7260] shrink-0" />
                       <span>Archive Loan</span>
                     </>
                   )}
                 </button>
 
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-emerald-100/80" />
 
                 <button
                   type="button"
@@ -453,7 +453,7 @@ export function EmiDetailHeroCard({
                 className={cn(
                   "absolute -bottom-1 px-1.5 py-[1px] rounded-full text-[9px] font-black tabular-nums border shadow-2xs leading-tight",
                   isClosed
-                    ? "bg-slate-100 text-slate-600 border-slate-200"
+                    ? "bg-[#E9F5EE] text-[#2E5541] border-emerald-200/75"
                     : isCompleted
                     ? "bg-sky-50 text-sky-700 border-sky-200"
                     : "bg-[#02361B] text-white border-white"
@@ -484,7 +484,7 @@ export function EmiDetailHeroCard({
                   className={cn(
                     "inline-flex items-center gap-1 h-[21px] px-2 rounded-full text-[10px] font-extrabold border whitespace-nowrap",
                     isClosed
-                      ? "bg-slate-100 text-slate-600 border-slate-200"
+                      ? "bg-[#E9F5EE] text-[#2E5541] border-emerald-200/75"
                       : isCompleted
                       ? "bg-sky-50 text-sky-700 border-sky-200"
                       : "bg-emerald-50 text-emerald-700 border-emerald-200/90"
@@ -494,7 +494,7 @@ export function EmiDetailHeroCard({
                     className={cn(
                       "w-1.5 h-1.5 rounded-full",
                       isClosed
-                        ? "bg-slate-400"
+                        ? "bg-[#7A9E8B]"
                         : isCompleted
                         ? "bg-sky-500"
                         : "bg-emerald-500"
@@ -697,7 +697,7 @@ export function EmiDetailHeroCard({
             className={cn(
               "absolute bottom-0 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[11px] font-bold border shadow-2xs whitespace-nowrap",
               isClosed
-                ? "bg-slate-100 text-slate-600 border-slate-200"
+                ? "bg-[#E9F5EE] text-[#2E5541] border-emerald-200/75"
                 : isCompleted
                 ? "bg-sky-50 text-sky-700 border-sky-200"
                 : "bg-emerald-50 text-[#1C9E30] border-emerald-200"
@@ -720,9 +720,9 @@ export function EmiDetailHeroCard({
             )}
           </div>
 
-          <div className="text-xs font-medium text-slate-400 flex items-center gap-1.5 flex-wrap">
+          <div className="text-xs font-medium text-[#5A7D6B] flex items-center gap-1.5 flex-wrap">
             <BankLogo bankName={loan.lender_name} size="xs" />
-            <span className="font-semibold text-slate-600">
+            <span className="font-semibold text-[#2E5541]">
               {loan.lender_name}
             </span>
             <span>•</span>
@@ -730,7 +730,7 @@ export function EmiDetailHeroCard({
             {loan.loan_reference && (
               <>
                 <span>•</span>
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="font-mono text-[11px] text-[#4D7260]">
                   {loan.loan_reference}
                 </span>
               </>
@@ -754,15 +754,15 @@ export function EmiDetailHeroCard({
                 )}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-[3px] rounded-full bg-slate-50 text-slate-600 border border-slate-200/80 max-w-full truncate">
-                <CreditCard className="w-3 h-3 shrink-0 text-slate-400" />
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-[3px] rounded-full bg-[#F4FBF7] text-[#2E5541] border border-emerald-200/75 max-w-full truncate">
+                <CreditCard className="w-3 h-3 shrink-0 text-[#5A7D6B]" />
                 <span className="truncate">{loan.payment_method}</span>
               </span>
             )}
 
             {loan.reminder_enabled === false ? (
               <span
-                className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-[3px] rounded-full bg-slate-50 text-slate-400 border border-slate-200/80"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-[3px] rounded-full bg-[#F4FBF7] text-[#5A7D6B] border border-emerald-200/75"
                 title="Automated reminders are disabled for this loan"
               >
                 <BellOff className="w-3 h-3 shrink-0" />
@@ -770,7 +770,7 @@ export function EmiDetailHeroCard({
               </span>
             ) : (
               <span
-                className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-[3px] rounded-full bg-slate-50 text-slate-600 border border-slate-200/80"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-[3px] rounded-full bg-[#F4FBF7] text-[#2E5541] border border-emerald-200/75"
                 title={
                   customTime
                     ? `Custom reminder time: ${formatReminderTimeDisplay(effectiveReminderTime)}`
@@ -786,11 +786,11 @@ export function EmiDetailHeroCard({
           {/* Progress Info + Bar */}
           <div className="pt-0.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-slate-400 truncate">
+              <span className="font-semibold text-[#5A7D6B] truncate">
                 {paidCount} of {totalCount} EMIs paid
               </span>
 
-              <div className="flex items-center gap-1 font-semibold text-slate-700 shrink-0">
+              <div className="flex items-center gap-1 font-semibold text-[#1D4030] shrink-0">
                 <Calendar className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span className="whitespace-nowrap">{dueLabel}</span>
               </div>
@@ -800,7 +800,7 @@ export function EmiDetailHeroCard({
               </span>
             </div>
 
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-[#E9F5EE] rounded-full overflow-hidden">
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-700 ease-out",
@@ -954,7 +954,7 @@ export function LoanKpiCardsRow({
           <span className="text-[9.5px] font-semibold text-[#5A7D6B] truncate max-w-full mt-0.5">
             {ordinalDay(dueDay)} monthly
           </span>
-          <span className="text-[9px] font-bold text-slate-400 truncate max-w-full">
+          <span className="text-[9px] font-bold text-[#5A7D6B] truncate max-w-full">
             Monthly EMI
           </span>
         </div>
@@ -969,7 +969,7 @@ export function LoanKpiCardsRow({
           <span className="text-[9.5px] font-semibold text-[#5A7D6B] truncate max-w-full mt-0.5">
             Ends {maturityDateStr}
           </span>
-          <span className="text-[9px] font-bold text-slate-400 truncate max-w-full">
+          <span className="text-[9px] font-bold text-[#5A7D6B] truncate max-w-full">
             Tenure
           </span>
         </div>
@@ -998,7 +998,7 @@ export function LoanKpiCardsRow({
           <span className="text-[9.5px] font-semibold text-[#5A7D6B] truncate max-w-full mt-0.5">
             {hasInterest ? `${rateFormatted}% p.a.` : "No-cost EMI"}
           </span>
-          <span className="text-[9px] font-bold text-slate-400 truncate max-w-full">
+          <span className="text-[9px] font-bold text-[#5A7D6B] truncate max-w-full">
             {hasInterest ? "Total Interest" : "Interest"}
           </span>
         </div>
@@ -1040,15 +1040,15 @@ export function LoanKpiCardsRow({
                     {c.value}
                   </span>
                   {c.suffix && (
-                    <span className="text-[11px] font-bold text-slate-400 shrink-0">
+                    <span className="text-[11px] font-bold text-[#5A7D6B] shrink-0">
                       {c.suffix}
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] font-bold text-slate-600 block whitespace-nowrap xl:truncate leading-tight mt-0.5">
+                <span className="text-[11px] font-bold text-[#2E5541] block whitespace-nowrap xl:truncate leading-tight mt-0.5">
                   {c.label}
                 </span>
-                <span className="text-[10.5px] xl:text-[10px] font-medium text-slate-400 block whitespace-nowrap xl:whitespace-normal leading-snug mt-0.5">
+                <span className="text-[10.5px] xl:text-[10px] font-medium text-[#5A7D6B] block whitespace-nowrap xl:whitespace-normal leading-snug mt-0.5">
                   {c.sub}
                 </span>
               </div>

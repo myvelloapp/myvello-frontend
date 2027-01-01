@@ -29,7 +29,6 @@ import { cn } from "@/lib/utils";
 import { emiService, type EmiListItem } from "@/services/emiService";
 import { detectedEventService } from "@/services/detectedEventService";
 import {
-  omniParser,
   buildDraftFromExtractedEvent,
   readScannedEmiDraft,
   clearScannedEmiDraft,
@@ -3619,7 +3618,7 @@ export function EmiFormWizard({ editLoanId }: EmiFormWizardProps) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="mobile-amortization-sheet-title"
-              className="fixed inset-0 z-[120] flex items-end justify-center lg:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop"
+              className="fixed inset-0 z-[120] flex items-end justify-center lg:hidden bg-[#02361B]/45 backdrop-blur-xs animate-popup-backdrop"
               onClick={() => setIsMobilePreviewOpen(false)}
             >
             <div

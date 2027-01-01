@@ -36,7 +36,7 @@ export default function EmiManagementLoading() {
               <div className="flex-1 min-w-0 space-y-3 sm:space-y-4 w-full">
                 {/* Page Heading + Workspace Pill Skeleton */}
                 <div className="flex items-center gap-2.5 min-h-[32px] animate-pulse">
-                  <div className="h-7 sm:h-8 w-48 rounded-lg bg-slate-200/80" />
+                  <div className="h-7 sm:h-8 w-48 rounded-lg bg-[#D5EADF]/80" />
                   <div className="hidden sm:block h-7 w-36 rounded-full bg-white/80 border border-emerald-200/60" />
                 </div>
 
@@ -47,14 +47,14 @@ export default function EmiManagementLoading() {
                 <div className="pt-1 space-y-3">
                   <div className="flex items-center justify-between gap-2 animate-pulse">
                     <div className="flex items-center gap-2">
-                      <div className="h-6 w-32 rounded-lg bg-slate-200/80" />
+                      <div className="h-6 w-32 rounded-lg bg-[#D5EADF]/80" />
                       <div className="h-5 w-8 rounded-full bg-emerald-100" />
                     </div>
                     <div className="flex items-center gap-1.5 sm:gap-2">
-                      <div className="hidden sm:block w-9 h-9 rounded-full bg-white border border-slate-200/80" />
-                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
-                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
-                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="hidden sm:block w-9 h-9 rounded-full bg-white border border-emerald-200/75" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-emerald-200/75" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-emerald-200/75" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-emerald-200/75" />
                       <div className="hidden sm:block h-9 w-28 rounded-full bg-emerald-200/70" />
                     </div>
                   </div>

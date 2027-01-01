@@ -242,15 +242,15 @@ function LoanActionMenu({
     <div
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "absolute right-0 z-50 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 text-left space-y-0.5 animate-fade-in",
+        "absolute right-0 z-50 w-52 bg-white rounded-2xl shadow-xl border border-emerald-200/75 p-1.5 text-left space-y-0.5 animate-fade-in",
         isLastRow ? "bottom-full mb-1.5" : "top-full mt-1.5"
       )}
     >
       <Link
         href={`/emis/${loan.id}`}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors touch-manipulation"
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#1D4030] hover:bg-[#F4FBF7] transition-colors touch-manipulation"
       >
-        <Eye className="w-4 h-4 text-slate-400" />
+        <Eye className="w-4 h-4 text-[#5A7D6B]" />
         <span>View EMI Account</span>
       </Link>
 
@@ -274,7 +274,7 @@ function LoanActionMenu({
           onClose();
           onToggleArchive();
         }}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left touch-manipulation"
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#1D4030] hover:bg-[#F4FBF7] transition-colors cursor-pointer text-left touch-manipulation"
       >
         {isArchived ? (
           <>
@@ -283,7 +283,7 @@ function LoanActionMenu({
           </>
         ) : (
           <>
-            <Archive className="w-4 h-4 text-slate-400" />
+            <Archive className="w-4 h-4 text-[#5A7D6B]" />
             <span>Archive Account</span>
           </>
         )}
@@ -402,9 +402,11 @@ export default function EmiManagementPage() {
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) {
-      setBarsFilled(true);
-      setIntroFinished(true);
-      return;
+      const immediateTimer = setTimeout(() => {
+        setBarsFilled(true);
+        setIntroFinished(true);
+      }, 0);
+      return () => clearTimeout(immediateTimer);
     }
 
     const barTimer = setTimeout(() => setBarsFilled(true), 140);
@@ -486,7 +488,9 @@ export default function EmiManagementPage() {
 
   useEffect(() => {
     if (!isWorkspaceReady) return;
-    loadEmis();
+    queueMicrotask(() => {
+      void loadEmis();
+    });
   }, [isWorkspaceReady, loadEmis]);
 
   // Event-driven real-time background sync (coalesced + 20s throttle on window focus)
@@ -621,7 +625,7 @@ export default function EmiManagementPage() {
         value: "All",
         label: "All Categories",
         icon: (
-          <div className="w-4 h-4 rounded-[5px] bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
+          <div className="w-4 h-4 rounded-[5px] bg-[#E9F5EE] flex items-center justify-center text-[#4D7260] shrink-0">
             <LucideLayers className="w-2.5 h-2.5" strokeWidth={2.2} />
           </div>
         ),
@@ -630,16 +634,13 @@ export default function EmiManagementPage() {
     ];
   }, [rawRealLoans]);
 
-  // If the currently selected category is removed or not present in loans, reset filter to 'All'
-  useEffect(() => {
-    if (categoryFilter !== "All" && rawRealLoans.length > 0) {
-      const exists = rawRealLoans.some(
-        (l) => (l.loan_category || "").trim().toLowerCase() === categoryFilter.toLowerCase()
-      );
-      if (!exists) {
-        setCategoryFilter("All");
-      }
-    }
+  // Derive effective category filter cleanly without cascading setState-in-effect
+  const effectiveCategoryFilter = useMemo(() => {
+    if (categoryFilter === "All" || rawRealLoans.length === 0) return categoryFilter;
+    const exists = rawRealLoans.some(
+      (l) => (l.loan_category || "").trim().toLowerCase() === categoryFilter.toLowerCase()
+    );
+    return exists ? categoryFilter : "All";
   }, [rawRealLoans, categoryFilter]);
 
   // Dynamic bank filter options: only show banks present in user's loans (+ All Banks)
@@ -662,16 +663,13 @@ export default function EmiManagementPage() {
     ];
   }, [rawRealLoans]);
 
-  // If the currently selected bank is removed or not present in loans, reset filter to 'All'
-  useEffect(() => {
-    if (bankFilter !== "All" && rawRealLoans.length > 0) {
-      const exists = rawRealLoans.some(
-        (l) => (l.lender_name || "").trim().toLowerCase() === bankFilter.toLowerCase()
-      );
-      if (!exists) {
-        setBankFilter("All");
-      }
-    }
+  // Derive effective bank filter cleanly without cascading setState-in-effect
+  const effectiveBankFilter = useMemo(() => {
+    if (bankFilter === "All" || rawRealLoans.length === 0) return bankFilter;
+    const exists = rawRealLoans.some(
+      (l) => (l.lender_name || "").trim().toLowerCase() === bankFilter.toLowerCase()
+    );
+    return exists ? bankFilter : "All";
   }, [rawRealLoans, bankFilter]);
 
   // Dynamic status filter options: only show payment statuses present in user's loans (+ All Status)
@@ -737,20 +735,17 @@ export default function EmiManagementPage() {
       {
         value: "All",
         label: "All Status",
-        icon: <span className="w-2 h-2 rounded-full bg-slate-400 inline-block" />,
+        icon: <span className="w-2 h-2 rounded-full bg-[#7A9E8B] inline-block" />,
       },
       ...activeStatusOptions,
     ];
   }, [rawRealLoans]);
 
-  // If the currently selected status is removed or not present in loans, reset filter to 'All'
-  useEffect(() => {
-    if (statusFilter !== "All" && rawRealLoans.length > 0) {
-      const exists = statusFilterOptions.some((opt) => opt.value === statusFilter);
-      if (!exists) {
-        setStatusFilter("All");
-      }
-    }
+  // Derive effective status filter cleanly without cascading setState-in-effect
+  const effectiveStatusFilter = useMemo(() => {
+    if (statusFilter === "All" || rawRealLoans.length === 0) return statusFilter;
+    const exists = statusFilterOptions.some((opt) => opt.value === statusFilter);
+    return exists ? statusFilter : "All";
   }, [rawRealLoans, statusFilter, statusFilterOptions]);
 
   // Filter live loans with 0ms in-memory instant tab switches, search and dropdowns
@@ -763,16 +758,16 @@ export default function EmiManagementPage() {
 
       // 2. Category Filter (0ms instant switch)
       if (
-        categoryFilter !== "All" &&
-        loan.loan_category?.trim().toLowerCase() !== categoryFilter.toLowerCase()
+        effectiveCategoryFilter !== "All" &&
+        loan.loan_category?.trim().toLowerCase() !== effectiveCategoryFilter.toLowerCase()
       ) {
         return false;
       }
 
       // 3. Bank Filter (0ms instant switch)
       if (
-        bankFilter !== "All" &&
-        loan.lender_name?.trim().toLowerCase() !== bankFilter.toLowerCase()
+        effectiveBankFilter !== "All" &&
+        loan.lender_name?.trim().toLowerCase() !== effectiveBankFilter.toLowerCase()
       ) {
         return false;
       }
@@ -792,7 +787,7 @@ export default function EmiManagementPage() {
       }
 
       // 5. Status dropdown filter
-      if (statusFilter !== "All") {
+      if (effectiveStatusFilter !== "All") {
         const isOverdue =
           loan.next_due_status === "overdue" ||
           (loan.days_remaining !== null && loan.days_remaining !== undefined && loan.days_remaining < 0);
@@ -804,31 +799,31 @@ export default function EmiManagementPage() {
               loan.days_remaining <= 3 &&
               loan.days_remaining >= 0));
 
-        if (statusFilter === "Overdue") {
+        if (effectiveStatusFilter === "Overdue") {
           if (!isOverdue) return false;
-        } else if (statusFilter === "Due Soon") {
+        } else if (effectiveStatusFilter === "Due Soon") {
           if (!isDueSoon) return false;
-        } else if (statusFilter === "Upcoming") {
+        } else if (effectiveStatusFilter === "Upcoming") {
           if (loan.next_due_status !== "upcoming" || isOverdue || isDueSoon) return false;
-        } else if (statusFilter === "Paid") {
+        } else if (effectiveStatusFilter === "Paid") {
           if (loan.status !== "completed") return false;
         }
       }
 
       return true;
     }).sort((a, b) => b.id - a.id);
-  }, [rawRealLoans, activeTab, categoryFilter, bankFilter, searchQuery, statusFilter]);
+  }, [rawRealLoans, activeTab, effectiveCategoryFilter, effectiveBankFilter, searchQuery, effectiveStatusFilter]);
 
   const hasActiveFilters =
     searchQuery.trim() !== "" ||
-    categoryFilter !== "All" ||
-    bankFilter !== "All" ||
-    statusFilter !== "All";
+    effectiveCategoryFilter !== "All" ||
+    effectiveBankFilter !== "All" ||
+    effectiveStatusFilter !== "All";
 
   const activeFiltersCount =
-    (categoryFilter !== "All" ? 1 : 0) +
-    (bankFilter !== "All" ? 1 : 0) +
-    (statusFilter !== "All" ? 1 : 0);
+    (effectiveCategoryFilter !== "All" ? 1 : 0) +
+    (effectiveBankFilter !== "All" ? 1 : 0) +
+    (effectiveStatusFilter !== "All" ? 1 : 0);
 
   const resetAllFilters = () => {
     setSearchQuery("");
@@ -974,7 +969,7 @@ export default function EmiManagementPage() {
               {/* Page Heading + Active Workspace Pill */}
               {isInitialLoading ? (
                 <div className="flex items-center gap-2.5 min-h-[32px] animate-pulse">
-                  <div className="h-7 sm:h-8 w-48 rounded-lg bg-slate-200/80" />
+                  <div className="h-7 sm:h-8 w-48 rounded-lg bg-[#D5EADF]/80" />
                   <div className="hidden sm:block h-7 w-36 rounded-full bg-white/80 border border-emerald-200/60" />
                 </div>
               ) : (
@@ -1026,14 +1021,14 @@ export default function EmiManagementPage() {
                 {isInitialLoading ? (
                   <div className="flex items-center justify-between gap-2 animate-pulse">
                     <div className="flex items-center gap-2">
-                      <div className="h-6 w-32 rounded-lg bg-slate-200/80" />
+                      <div className="h-6 w-32 rounded-lg bg-[#D5EADF]/80" />
                       <div className="h-5 w-8 rounded-full bg-emerald-100" />
                     </div>
                     <div className="flex items-center gap-1.5 sm:gap-2">
-                      <div className="hidden sm:block w-9 h-9 rounded-full bg-white border border-slate-200/80" />
-                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
-                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
-                      <div className="w-9 h-9 rounded-full bg-white border border-slate-200/80" />
+                      <div className="hidden sm:block w-9 h-9 rounded-full bg-white border border-emerald-200/75" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-emerald-200/75" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-emerald-200/75" />
+                      <div className="w-9 h-9 rounded-full bg-white border border-emerald-200/75" />
                       <div className="hidden sm:block h-9 w-28 rounded-full bg-emerald-200/70" />
                     </div>
                   </div>
@@ -1066,7 +1061,7 @@ export default function EmiManagementPage() {
                         aria-label="Open Smart Discoveries"
                         title="Smart Discoveries"
                         className={cn(
-                          "hidden sm:flex relative w-9 h-9 rounded-full border border-slate-200/90 bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 shadow-2xs items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                          "hidden sm:flex relative w-9 h-9 rounded-full border border-emerald-200/80 bg-white hover:bg-emerald-50 text-[#2E5541] hover:text-emerald-700 shadow-2xs items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
                           (isDiscoveriesOpen || pendingEmiDiscoveriesCount > 0) &&
                             "bg-emerald-50/90 text-emerald-700 border-emerald-200"
                         )}
@@ -1182,7 +1177,7 @@ export default function EmiManagementPage() {
                                   "w-full px-3 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation",
                                   activeTab === "active"
                                     ? "bg-emerald-50 text-emerald-800 font-bold"
-                                    : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
+                                    : "text-[#0E3A24] hover:text-emerald-700 hover:bg-[#F4FBF7]"
                                 )}
                               >
                                 <div className="flex items-center gap-2">
@@ -1194,7 +1189,7 @@ export default function EmiManagementPage() {
                                     "px-2 py-0.5 rounded-full text-[10px] font-bold",
                                     activeTab === "active"
                                       ? "bg-[#1C9E30] text-white"
-                                      : "bg-slate-100 text-slate-600"
+                                      : "bg-[#E9F5EE] text-[#2E5541]"
                                   )}
                                 >
                                   {activeLoansCount}
@@ -1211,7 +1206,7 @@ export default function EmiManagementPage() {
                                   "w-full px-3 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation",
                                   activeTab === "completed"
                                     ? "bg-emerald-50 text-emerald-800 font-bold"
-                                    : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
+                                    : "text-[#0E3A24] hover:text-emerald-700 hover:bg-[#F4FBF7]"
                                 )}
                               >
                                 <div className="flex items-center gap-2">
@@ -1223,7 +1218,7 @@ export default function EmiManagementPage() {
                                     "px-2 py-0.5 rounded-full text-[10px] font-bold",
                                     activeTab === "completed"
                                       ? "bg-[#1C9E30] text-white"
-                                      : "bg-slate-100 text-slate-600"
+                                      : "bg-[#E9F5EE] text-[#2E5541]"
                                   )}
                                 >
                                   {completedLoansCount}
@@ -1240,7 +1235,7 @@ export default function EmiManagementPage() {
                                   "w-full px-3 py-2 text-left text-xs font-semibold rounded-xl flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation",
                                   activeTab === "archived"
                                     ? "bg-emerald-50 text-emerald-800 font-bold"
-                                    : "text-slate-800 hover:text-emerald-700 hover:bg-slate-50"
+                                    : "text-[#0E3A24] hover:text-emerald-700 hover:bg-[#F4FBF7]"
                                 )}
                               >
                                 <div className="flex items-center gap-2">
@@ -1252,7 +1247,7 @@ export default function EmiManagementPage() {
                                     "px-2 py-0.5 rounded-full text-[10px] font-bold",
                                     activeTab === "archived"
                                       ? "bg-[#1C9E30] text-white"
-                                      : "bg-slate-100 text-slate-600"
+                                      : "bg-[#E9F5EE] text-[#2E5541]"
                                   )}
                                 >
                                   {archivedLoansCount}
@@ -1260,8 +1255,8 @@ export default function EmiManagementPage() {
                               </button>
 
                               <div className="hidden sm:block">
-                                <div className="my-1 border-t border-slate-100" />
-                                <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                <div className="my-1 border-t border-emerald-100/80" />
+                                <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#5A7D6B]">
                                   View Layout
                                 </div>
                                 <div className="grid grid-cols-2 gap-1 px-1 pb-1">
@@ -1275,7 +1270,7 @@ export default function EmiManagementPage() {
                                       "py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors",
                                       viewMode === "list"
                                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                        : "text-slate-600 hover:bg-slate-50"
+                                        : "text-[#2E5541] hover:bg-[#F4FBF7]"
                                     )}
                                   >
                                     <LayoutList className="w-3.5 h-3.5" />
@@ -1291,7 +1286,7 @@ export default function EmiManagementPage() {
                                       "py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors",
                                       viewMode === "grid"
                                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                        : "text-slate-600 hover:bg-slate-50"
+                                        : "text-[#2E5541] hover:bg-[#F4FBF7]"
                                     )}
                                   >
                                     <LayoutGrid className="w-3.5 h-3.5" />
@@ -1377,7 +1372,7 @@ export default function EmiManagementPage() {
                             className="flex items-center gap-1.5 flex-1 min-w-0 sm:overflow-visible sm:flex-none sm:flex-wrap"
                           >
                             <CustomDropdown
-                              value={categoryFilter}
+                              value={effectiveCategoryFilter}
                               onChange={setCategoryFilter}
                               options={categoryFilterOptions}
                               theme="emerald"
@@ -1386,7 +1381,7 @@ export default function EmiManagementPage() {
                               triggerClassName="rounded-full border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#02361B] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
                             />
                             <CustomDropdown
-                              value={bankFilter}
+                              value={effectiveBankFilter}
                               onChange={setBankFilter}
                               options={bankFilterOptions}
                               theme="emerald"
@@ -1395,7 +1390,7 @@ export default function EmiManagementPage() {
                               triggerClassName="rounded-full border-[#CBEBD9] bg-[#F5FCF8] hover:bg-[#E2F5EB] text-[#02361B] h-9 sm:h-10 px-2.5 sm:px-3 text-xs font-bold shadow-2xs whitespace-nowrap"
                             />
                             <CustomDropdown
-                              value={statusFilter}
+                              value={effectiveStatusFilter}
                               onChange={setStatusFilter}
                               options={statusFilterOptions}
                               theme="emerald"
@@ -1497,13 +1492,13 @@ export default function EmiManagementPage() {
                                 <Link
                                   href={`/emis/${loan.id}`}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="font-black text-slate-900 group-hover:text-emerald-700 transition-colors block text-sm truncate"
+                                  className="font-black text-[#02361B] group-hover:text-emerald-700 transition-colors block text-sm truncate"
                                 >
                                   {loan.loan_name}
                                 </Link>
-                                <span className="text-[11px] font-medium text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
+                                <span className="text-[11px] font-medium text-[#5A7D6B] mt-0.5 flex items-center gap-1.5 truncate">
                                   <BankLogo bankName={loan.lender_name} size="xs" />
-                                  <span className="font-semibold text-slate-600 truncate">
+                                  <span className="font-semibold text-[#2E5541] truncate">
                                     {loan.lender_name}
                                   </span>
                                   <span>•</span>
@@ -1520,20 +1515,20 @@ export default function EmiManagementPage() {
                             </span>
                           </div>
 
-                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                            <span className="text-slate-500 font-medium">Next Due:</span>
+                          <div className="pt-2 border-t border-emerald-100/80 flex items-center justify-between text-xs">
+                            <span className="text-[#4D7260] font-medium">Next Due:</span>
                             <div className="text-right">
                               {isCompleted ? (
                                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
                                   All Paid
                                 </span>
                               ) : isArchived ? (
-                                <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                                <span className="text-[10px] font-bold text-[#4D7260] bg-[#E9F5EE] px-2 py-0.5 rounded-full border border-emerald-200/75">
                                   Archived
                                 </span>
                               ) : (
                                 <>
-                                  <span className="font-bold text-slate-800">
+                                  <span className="font-bold text-[#0E3A24]">
                                     {loan.next_due_date || "—"}
                                   </span>
                                   {loan.days_remaining !== null && (
@@ -1558,7 +1553,7 @@ export default function EmiManagementPage() {
                           </div>
 
                           <div>
-                            <div className="flex items-center justify-between text-[11px] font-black text-slate-600 mb-1.5">
+                            <div className="flex items-center justify-between text-[11px] font-black text-[#2E5541] mb-1.5">
                               <span>
                                 {loan.paid_emis} / {loan.total_emis} EMIs
                               </span>
@@ -1566,7 +1561,7 @@ export default function EmiManagementPage() {
                                 {loan.progress_percentage}%
                               </span>
                             </div>
-                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div className="w-full h-1.5 bg-[#E9F5EE] rounded-full overflow-hidden">
                               <div
                                 className={cn(
                                   "h-full rounded-full transition-all duration-700 ease-out",
@@ -1584,10 +1579,10 @@ export default function EmiManagementPage() {
                               <Link href={`/emis/${loan.id}`} className="w-full" onClick={(e) => e.stopPropagation()}>
                                 <button
                                   type="button"
-                                  className="w-full h-9 rounded-full border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold bg-white hover:bg-slate-50 transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                                  className="w-full h-9 rounded-full border border-emerald-200/75 hover:border-[#A7CCB8] text-[#1D4030] text-xs font-bold bg-white hover:bg-[#F4FBF7] transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95"
                                 >
                                   <span>View Account Details</span>
-                                  <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+                                  <ArrowUpRight className="w-3.5 h-3.5 text-[#5A7D6B]" />
                                 </button>
                               </Link>
                             ) : (
@@ -1606,10 +1601,10 @@ export default function EmiManagementPage() {
                                 <Link href={`/emis/${loan.id}`} className="flex-1" onClick={(e) => e.stopPropagation()}>
                                   <button
                                     type="button"
-                                    className="w-full h-9 rounded-full border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-bold bg-white hover:bg-slate-50 transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                                    className="w-full h-9 rounded-full border border-emerald-200/75 hover:border-[#A7CCB8] text-[#1D4030] text-xs font-bold bg-white hover:bg-[#F4FBF7] transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-95"
                                   >
                                     <span>Details</span>
-                                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+                                    <ArrowUpRight className="w-3.5 h-3.5 text-[#5A7D6B]" />
                                   </button>
                                 </Link>
                               </>
@@ -1690,7 +1685,7 @@ export default function EmiManagementPage() {
                                 >
                                   {formatCurrency(loan.emi_amount, loan.currency || user?.preferred_currency || "INR")}
                                 </span>
-                                <span className="text-[10px] font-medium text-slate-400 block leading-tight mt-0.5">
+                                <span className="text-[10px] font-medium text-[#5A7D6B] block leading-tight mt-0.5">
                                   per month
                                 </span>
                               </div>
@@ -1703,7 +1698,7 @@ export default function EmiManagementPage() {
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0 flex-1 space-y-0.5">
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                      <span className="font-bold text-slate-900 text-[13.5px] leading-snug truncate group-hover:text-emerald-700 transition-colors">
+                                      <span className="font-bold text-[#02361B] text-[13.5px] leading-snug truncate group-hover:text-emerald-700 transition-colors">
                                         {loan.loan_name}
                                       </span>
                                       {loan.ownership_type === "family_shared" && (
@@ -1713,9 +1708,9 @@ export default function EmiManagementPage() {
                                       )}
                                     </div>
 
-                                    <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 truncate">
+                                    <div className="text-[11px] font-medium text-[#5A7D6B] flex items-center gap-1.5 truncate">
                                       <BankLogo bankName={loan.lender_name} size="xs" />
-                                      <span className="font-semibold text-slate-600 truncate max-w-[115px]">
+                                      <span className="font-semibold text-[#2E5541] truncate max-w-[115px]">
                                         {loan.lender_name}
                                       </span>
                                       <span>•</span>
@@ -1731,8 +1726,8 @@ export default function EmiManagementPage() {
                                         setActiveActionMenuId(isActionOpen ? null : loan.id);
                                       }}
                                       className={cn(
-                                        "w-7.5 h-7.5 rounded-full text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
-                                        isActionOpen && "bg-slate-200 text-slate-900"
+                                        "w-7.5 h-7.5 rounded-full text-[#4D7260] hover:text-[#0E3A24] bg-[#E9F5EE] hover:bg-[#D5EADF]/80 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
+                                        isActionOpen && "bg-[#D5EADF] text-[#02361B]"
                                       )}
                                       aria-label="More actions"
                                     >
@@ -1777,23 +1772,23 @@ export default function EmiManagementPage() {
                               {/* Middle Progress Group: Text + Due Date + Percentage Row & Bar */}
                               <div className="space-y-1.5">
                                 <div className="flex items-center justify-between gap-2 text-[10px] leading-none">
-                                  <span className="font-semibold text-slate-400 truncate min-w-0">
+                                  <span className="font-semibold text-[#5A7D6B] truncate min-w-0">
                                     {loan.paid_emis} of {loan.total_emis} EMIs paid
                                   </span>
 
-                                  <div className="flex items-center gap-1 font-semibold text-slate-700 shrink-0">
+                                  <div className="flex items-center gap-1 font-semibold text-[#1D4030] shrink-0">
                                     <Calendar className="w-3 h-3 text-sky-600 shrink-0" />
                                     <span className="whitespace-nowrap">
                                       {isCompleted ? "All Paid" : isArchived ? "Archived" : loan.next_due_date || "—"}
                                     </span>
                                   </div>
 
-                                  <span className="text-slate-800 font-bold shrink-0 tabular-nums">
+                                  <span className="text-[#0E3A24] font-bold shrink-0 tabular-nums">
                                     {loan.progress_percentage}%
                                   </span>
                                 </div>
 
-                                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div className="w-full h-1.5 bg-[#E9F5EE] rounded-full overflow-hidden">
                                   <div
                                     className={cn(
                                       "h-full rounded-full transition-all duration-700 ease-out",
@@ -1830,8 +1825,8 @@ export default function EmiManagementPage() {
                                     )}
 
                                     {isArchived ? (
-                                      <span className="h-[22px] inline-flex items-center gap-1 px-2 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
-                                        <Archive className="w-2.5 h-2.5 text-slate-500 shrink-0" />
+                                      <span className="h-[22px] inline-flex items-center gap-1 px-2 rounded-full text-[9px] font-bold bg-[#E9F5EE] text-[#2E5541] border border-emerald-200/75 whitespace-nowrap shrink-0">
+                                        <Archive className="w-2.5 h-2.5 text-[#4D7260] shrink-0" />
                                         Archived
                                       </span>
                                     ) : isCompleted ? (
@@ -1848,10 +1843,10 @@ export default function EmiManagementPage() {
                                     <Link href={`/emis/${loan.id}`} onClick={(e) => e.stopPropagation()} className="block w-full">
                                       <button
                                         type="button"
-                                        className="w-full h-[30px] px-3 rounded-full text-[10.5px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer inline-flex items-center justify-center gap-1 active:scale-95 touch-manipulation"
+                                        className="w-full h-[30px] px-3 rounded-full text-[10.5px] font-bold text-[#1D4030] bg-[#E9F5EE] hover:bg-[#D5EADF] transition-colors cursor-pointer inline-flex items-center justify-center gap-1 active:scale-95 touch-manipulation"
                                       >
                                         <span>Details</span>
-                                        <ArrowUpRight className="w-3 h-3 text-slate-400" />
+                                        <ArrowUpRight className="w-3 h-3 text-[#5A7D6B]" />
                                       </button>
                                     </Link>
                                   ) : (
@@ -1887,7 +1882,7 @@ export default function EmiManagementPage() {
                               {/* Left Info: Name, Bank, Category, Auto-Debit */}
                               <div className="lg:col-span-6 min-w-0 space-y-1">
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                  <span className="font-bold text-slate-900 text-sm leading-tight truncate group-hover:text-emerald-700 transition-colors">
+                                  <span className="font-bold text-[#02361B] text-sm leading-tight truncate group-hover:text-emerald-700 transition-colors">
                                     {loan.loan_name}
                                   </span>
                                   {loan.ownership_type === "family_shared" && (
@@ -1897,9 +1892,9 @@ export default function EmiManagementPage() {
                                   )}
                                 </div>
 
-                                <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 truncate">
+                                <div className="text-[11px] font-medium text-[#5A7D6B] flex items-center gap-1.5 truncate">
                                   <BankLogo bankName={loan.lender_name} size="xs" />
-                                  <span className="font-semibold text-slate-600 truncate max-w-[160px]">
+                                  <span className="font-semibold text-[#2E5541] truncate max-w-[160px]">
                                     {loan.lender_name}
                                   </span>
                                   <span>•</span>
@@ -1927,15 +1922,15 @@ export default function EmiManagementPage() {
                               {/* Center Progress + Due Date */}
                               <div className="lg:col-span-6 min-w-0 space-y-1.5">
                                 <div>
-                                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 mb-1">
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#5A7D6B] mb-1">
                                     <span>
                                       {loan.paid_emis} of {loan.total_emis} EMIs paid
                                     </span>
-                                    <span className="text-slate-800 font-bold tabular-nums">
+                                    <span className="text-[#0E3A24] font-bold tabular-nums">
                                       {loan.progress_percentage}%
                                     </span>
                                   </div>
-                                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                  <div className="w-full h-1.5 bg-[#E9F5EE] rounded-full overflow-hidden">
                                     <div
                                       className={cn(
                                         "h-full rounded-full transition-all duration-700 ease-out",
@@ -1951,7 +1946,7 @@ export default function EmiManagementPage() {
                                 <div className="flex items-center justify-between gap-2 pt-0.5">
                                   {/* Due Date & Days Remaining Badge */}
                                   <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                    <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                                    <div className="flex items-center gap-1 text-[11px] font-semibold text-[#1D4030]">
                                       <Calendar className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                                       <span className="truncate">{loan.next_due_date || "—"}</span>
                                     </div>
@@ -1976,8 +1971,8 @@ export default function EmiManagementPage() {
                                     )}
 
                                     {isArchived ? (
-                                      <span className="h-6.5 inline-flex items-center gap-1 px-2.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                                        <Archive className="w-3 h-3 text-slate-500 shrink-0" />
+                                      <span className="h-6.5 inline-flex items-center gap-1 px-2.5 rounded-full text-[10px] font-bold bg-[#E9F5EE] text-[#2E5541] border border-emerald-200/75 shrink-0">
+                                        <Archive className="w-3 h-3 text-[#4D7260] shrink-0" />
                                         Archived
                                       </span>
                                     ) : isCompleted ? (
@@ -2000,7 +1995,7 @@ export default function EmiManagementPage() {
                                 >
                                   {formatCurrency(loan.emi_amount, loan.currency || user?.preferred_currency || "INR")}
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-medium block">
+                                <span className="text-[10px] text-[#5A7D6B] font-medium block">
                                   per month
                                 </span>
                               </div>
@@ -2010,10 +2005,10 @@ export default function EmiManagementPage() {
                                   <Link href={`/emis/${loan.id}`} onClick={(e) => e.stopPropagation()}>
                                     <button
                                       type="button"
-                                      className="h-8 px-3.5 rounded-full text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1 active:scale-95 touch-manipulation"
+                                      className="h-8 px-3.5 rounded-full text-xs font-bold text-[#1D4030] bg-[#E9F5EE] hover:bg-[#D5EADF] transition-colors cursor-pointer inline-flex items-center gap-1 active:scale-95 touch-manipulation"
                                     >
                                       <span>View</span>
-                                      <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+                                      <ArrowUpRight className="w-3.5 h-3.5 text-[#5A7D6B]" />
                                     </button>
                                   </Link>
                                 ) : (
@@ -2038,8 +2033,8 @@ export default function EmiManagementPage() {
                                       setActiveActionMenuId(isActionOpen ? null : loan.id);
                                     }}
                                     className={cn(
-                                      "w-8 h-8 rounded-full text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
-                                      isActionOpen && "bg-slate-200 text-slate-900"
+                                      "w-8 h-8 rounded-full text-[#4D7260] hover:text-[#0E3A24] bg-[#E9F5EE] hover:bg-[#D5EADF]/80 flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
+                                      isActionOpen && "bg-[#D5EADF] text-[#02361B]"
                                     )}
                                     aria-label="More actions"
                                   >
@@ -2109,7 +2104,7 @@ export default function EmiManagementPage() {
             aria-modal="true"
             data-scroll-lock="true"
             aria-labelledby="mobile-emi-calendar-title"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none overscroll-none"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden bg-[#02361B]/45 backdrop-blur-xs animate-popup-backdrop select-none overscroll-none"
           >
             <div
               onClick={(e) => e.stopPropagation()}
@@ -2127,7 +2122,7 @@ export default function EmiManagementPage() {
                     >
                       EMI Due Calendar
                     </h3>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
+                    <p className="text-xs text-[#4D7260] font-medium mt-0.5 truncate">
                       Track monthly due dates and upcoming EMIs.
                     </p>
                   </div>
@@ -2164,7 +2159,7 @@ export default function EmiManagementPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-emi-filters-title"
-            className="fixed inset-0 z-[100] flex items-end sm:hidden bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+            className="fixed inset-0 z-[100] flex items-end sm:hidden bg-[#02361B]/45 backdrop-blur-xs animate-popup-backdrop select-none"
           >
             <div
               onClick={(e) => e.stopPropagation()}
@@ -2182,7 +2177,7 @@ export default function EmiManagementPage() {
                     >
                       Filters &amp; Refinements
                     </h3>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
+                    <p className="text-xs text-[#4D7260] font-medium mt-0.5 truncate">
                       Narrow down loans by category, lender, or status.
                     </p>
                   </div>
@@ -2200,26 +2195,26 @@ export default function EmiManagementPage() {
 
               {/* Main White Key-Value Accordion Filter Card */}
               <div className="flex-1 overflow-y-auto px-4 pb-3">
-                <div className="bg-white rounded-[22px] border border-emerald-100/85 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] divide-y divide-slate-100 px-4 animate-emi-loan-in">
+                <div className="bg-white rounded-[22px] border border-emerald-100/85 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)] divide-y divide-emerald-100/75 px-4 animate-emi-loan-in">
                   {[
                     {
                       key: "category" as const,
                       label: "Loan Category",
-                      value: categoryFilter,
+                      value: effectiveCategoryFilter,
                       onChange: setCategoryFilter,
                       options: categoryFilterOptions as DropdownOption[],
                     },
                     {
                       key: "bank" as const,
                       label: "Lending Bank",
-                      value: bankFilter,
+                      value: effectiveBankFilter,
                       onChange: setBankFilter,
                       options: bankFilterOptions as DropdownOption[],
                     },
                     {
                       key: "status" as const,
                       label: "Payment Status",
-                      value: statusFilter,
+                      value: effectiveStatusFilter,
                       onChange: setStatusFilter,
                       options: statusFilterOptions as DropdownOption[],
                     },
@@ -2243,7 +2238,7 @@ export default function EmiManagementPage() {
                           className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer touch-manipulation"
                         >
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-xs font-medium text-slate-500">
+                            <span className="text-xs font-medium text-[#4D7260]">
                               {section.label}
                             </span>
                             {isFiltered && (
@@ -2267,7 +2262,7 @@ export default function EmiManagementPage() {
                             </span>
                             <ChevronDown
                               className={cn(
-                                "w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0",
+                                "w-4 h-4 text-[#5A7D6B] transition-transform duration-200 shrink-0",
                                 isSectionOpen && "rotate-180 text-[#0E6A39]"
                               )}
                             />
@@ -2290,7 +2285,7 @@ export default function EmiManagementPage() {
                                     "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95 touch-manipulation",
                                     isSelected
                                       ? "bg-[#E9F9EF] border-[#9ADBB8] text-[#02361B] shadow-2xs"
-                                      : "bg-[#F8FCFA] hover:bg-emerald-50/60 border-slate-200/80 text-slate-600"
+                                      : "bg-[#F8FCFA] hover:bg-emerald-50/60 border-emerald-200/75 text-[#2E5541]"
                                   )}
                                 >
                                   {opt.icon && (

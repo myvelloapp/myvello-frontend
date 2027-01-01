@@ -40,7 +40,7 @@ export function NewEmiSkeleton() {
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-11 h-11 rounded-xl bg-[#EDF8F2] border border-emerald-100/90 shrink-0" />
                 <div className="space-y-1.5">
-                  <div className="h-3 w-20 rounded bg-slate-200/80" />
+                  <div className="h-3 w-20 rounded bg-[#D5EADF]/80" />
                   <div className="h-5 w-16 rounded bg-emerald-950/15" />
                 </div>
               </div>
@@ -50,14 +50,14 @@ export function NewEmiSkeleton() {
             {/* 4-Step Continuous Progress Track */}
             <div className="space-y-2 pt-0.5">
               <div className="h-3.5 w-32 rounded bg-[#0E6A39]/25" />
-              <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[#D5EADF]/80 rounded-full overflow-hidden">
                 <div className="h-full w-1/4 bg-[#025E31]/35 rounded-full" />
               </div>
               <div className="grid grid-cols-4 gap-2 pt-0.5">
                 {PROGRESS_STEP_WIDTHS.map((w, idx) => (
                   <div
                     key={idx}
-                    className={`h-3 ${w} rounded bg-slate-200/70 ${
+                    className={`h-3 ${w} rounded bg-[#D5EADF]/70 ${
                       idx === 1 || idx === 2 ? "mx-auto sm:mx-0" : idx === 3 ? "ml-auto sm:ml-0" : ""
                     }`}
                   />
@@ -73,10 +73,10 @@ export function NewEmiSkeleton() {
                   {LOAN_CARD_SKELETONS.map((slot) => (
                     <div
                       key={slot}
-                      className="rounded-2xl p-1.5 pt-2 pb-2 bg-emerald-50/45 border border-slate-200/50 flex flex-col items-center gap-1.5"
+                      className="rounded-2xl p-1.5 pt-2 pb-2 bg-emerald-50/45 border border-emerald-200/50 flex flex-col items-center gap-1.5"
                     >
                       <div className="w-full h-11 sm:h-13 rounded-xl bg-white/80" />
-                      <div className="h-2.5 w-12 rounded bg-slate-200/80" />
+                      <div className="h-2.5 w-12 rounded bg-[#D5EADF]/80" />
                     </div>
                   ))}
                 </div>
@@ -86,20 +86,20 @@ export function NewEmiSkeleton() {
             {/* Step 1 Section 2: Loan Details 3-Row Card Skeleton */}
             <div className="space-y-2">
               <div className="h-4 w-28 rounded bg-emerald-950/15" />
-              <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.05)] divide-y divide-slate-100">
+              <div className="bg-white rounded-[20px] border border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.05)] divide-y divide-emerald-100/75">
                 <div className="h-13 px-4 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-6 h-6 rounded-md bg-slate-100" />
-                    <div className="h-3.5 w-40 rounded bg-slate-200/75" />
+                    <div className="w-6 h-6 rounded-md bg-[#E9F5EE]" />
+                    <div className="h-3.5 w-40 rounded bg-[#D5EADF]/75" />
                   </div>
-                  <div className="w-4 h-4 rounded bg-slate-100" />
+                  <div className="w-4 h-4 rounded bg-[#E9F5EE]" />
                 </div>
                 <div className="h-13 px-4 flex items-center justify-between">
-                  <div className="h-3.5 w-24 rounded bg-slate-200/75" />
-                  <div className="w-5 h-5 rounded-full bg-slate-100" />
+                  <div className="h-3.5 w-24 rounded bg-[#D5EADF]/75" />
+                  <div className="w-5 h-5 rounded-full bg-[#E9F5EE]" />
                 </div>
                 <div className="h-13 px-4 flex items-center">
-                  <div className="h-3.5 w-48 rounded bg-slate-200/70" />
+                  <div className="h-3.5 w-48 rounded bg-[#D5EADF]/70" />
                 </div>
               </div>
             </div>
@@ -118,7 +118,7 @@ export function NewEmiSkeleton() {
                 <div className="flex items-center gap-2.5">
                   <div className="w-10 h-10 rounded-xl bg-[#EDF8F2] border border-emerald-100" />
                   <div className="space-y-1.5">
-                    <div className="h-2.5 w-24 rounded bg-slate-200/75" />
+                    <div className="h-2.5 w-24 rounded bg-[#D5EADF]/75" />
                     <div className="h-3.5 w-32 rounded bg-emerald-950/15" />
                   </div>
                 </div>
@@ -129,7 +129,7 @@ export function NewEmiSkeleton() {
               <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100/80 flex flex-col items-center space-y-2">
                 <div className="h-2.5 w-28 rounded bg-emerald-800/20" />
                 <div className="h-8 w-20 rounded-lg bg-emerald-950/15" />
-                <div className="h-2.5 w-36 rounded bg-slate-200/70" />
+                <div className="h-2.5 w-36 rounded bg-[#D5EADF]/70" />
               </div>
 
               {/* Stacked Progress Bar */}
@@ -138,15 +138,15 @@ export function NewEmiSkeleton() {
                   <div className="h-2.5 w-20 rounded bg-emerald-200/70" />
                   <div className="h-2.5 w-20 rounded bg-teal-200/70" />
                 </div>
-                <div className="w-full h-2 bg-slate-100 rounded-full" />
+                <div className="w-full h-2 bg-[#E9F5EE] rounded-full" />
               </div>
 
               {/* Key-Value Breakdown Rows */}
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-emerald-100/75">
                 {[1, 2, 3, 4, 5].map((row) => (
                   <div key={row} className="py-2.5 flex items-center justify-between">
-                    <div className="h-3 w-28 rounded bg-slate-200/70" />
-                    <div className="h-3 w-14 rounded bg-slate-200/90" />
+                    <div className="h-3 w-28 rounded bg-[#D5EADF]/70" />
+                    <div className="h-3 w-14 rounded bg-[#D5EADF]/90" />
                   </div>
                 ))}
               </div>

@@ -275,7 +275,7 @@ export function EmiDetailTabsCard({
       <ScrollFadeRow
         fadeSize={36}
         edgeShadowColor="rgba(255, 255, 255, 0.96)"
-        className="border-b border-slate-100"
+        className="border-b border-emerald-100/80"
         scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
       >
         <div
@@ -319,7 +319,7 @@ export function EmiDetailTabsCard({
                   "px-3 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                   isActive
                     ? "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8] font-bold shadow-2xs"
-                    : "bg-transparent border-transparent text-slate-600 hover:text-[#02361B] hover:bg-slate-50 font-semibold"
+                    : "bg-transparent border-transparent text-[#2E5541] hover:text-[#02361B] hover:bg-[#F4FBF7] font-semibold"
                 )}
               >
                 <span className="sm:hidden">{tab.mobileLabel}</span>
@@ -330,7 +330,7 @@ export function EmiDetailTabsCard({
                       "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center",
                       isActive
                         ? "bg-[#1C9E30] text-white"
-                        : "bg-slate-100 text-slate-500"
+                        : "bg-[#E9F5EE] text-[#4D7260]"
                     )}
                   >
                     {tab.count}
@@ -352,7 +352,7 @@ export function EmiDetailTabsCard({
             </h2>
 
             <div className="flex items-center gap-2.5 shrink-0">
-              <span className="text-[11px] sm:text-xs text-slate-500 font-medium">
+              <span className="text-[11px] sm:text-xs text-[#4D7260] font-medium">
                 Showing {filteredSchedules.length} of {rawSchedules.length} instalments
               </span>
 
@@ -366,14 +366,14 @@ export function EmiDetailTabsCard({
                     "w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation",
                     isFilterOpen || scheduleFilter !== "all"
                       ? "bg-[#E7F8EE] text-[#02361B] ring-1 ring-[#BDEBD0]"
-                      : "bg-slate-100 hover:bg-slate-200/75 text-slate-500"
+                      : "bg-[#E9F5EE] hover:bg-[#D5EADF]/75 text-[#4D7260]"
                   )}
                 >
                   <MoreHorizontal className="w-4 h-4" />
                 </button>
 
                 {isFilterOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 z-50 w-44 bg-white rounded-[16px] shadow-[0_14px_34px_-8px_rgba(15,23,42,0.18)] border border-slate-200/80 p-1.5 space-y-0.5 animate-fade-in">
+                  <div className="absolute right-0 top-full mt-1.5 z-50 w-44 bg-white rounded-[16px] shadow-[0_14px_34px_-8px_rgba(15,23,42,0.18)] border border-emerald-200/75 p-1.5 space-y-0.5 animate-fade-in">
                       {(
                         [
                           { key: "all", label: `All (${rawSchedules.length})` },
@@ -393,7 +393,7 @@ export function EmiDetailTabsCard({
                             "w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition-colors cursor-pointer flex items-center justify-between",
                             scheduleFilter === opt.key
                               ? "bg-[#E7F8EE] text-[#02361B]"
-                              : "text-slate-700 hover:bg-slate-50"
+                              : "text-[#1D4030] hover:bg-[#F4FBF7]"
                           )}
                         >
                           <span>{opt.label}</span>
@@ -409,8 +409,8 @@ export function EmiDetailTabsCard({
           </div>
 
           {filteredSchedules.length === 0 ? (
-            <div className="py-12 px-4 text-center text-slate-400 space-y-2">
-              <Calendar className="w-8 h-8 mx-auto text-slate-300" />
+            <div className="py-12 px-4 text-center text-[#5A7D6B] space-y-2">
+              <Calendar className="w-8 h-8 mx-auto text-[#8CB29E]" />
               <p className="text-xs font-semibold">No instalments found for this filter.</p>
             </div>
           ) : (
@@ -418,13 +418,13 @@ export function EmiDetailTabsCard({
               {scheduleYears.map(([year, items]) => (
                 <div key={year}>
                   <div className="flex items-center gap-2.5 px-4 sm:px-6 pt-2.5 pb-1">
-                    <span className="text-xs font-bold text-slate-400 tabular-nums">
+                    <span className="text-xs font-bold text-[#5A7D6B] tabular-nums">
                       {year}
                     </span>
-                    <div className="h-px flex-1 bg-slate-100" />
+                    <div className="h-px flex-1 bg-[#E9F5EE]" />
                   </div>
 
-                  <div className="divide-y divide-slate-100/80">
+                  <div className="divide-y divide-emerald-100/75">
                     {items.map((item) => {
                       const isPaid = item.status === "paid";
                       const isOverdue = item.status === "overdue";
@@ -516,7 +516,7 @@ export function EmiDetailTabsCard({
                               className={cn(
                                 "w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-all",
                                 isClosed
-                                  ? "border-slate-300 bg-slate-50"
+                                  ? "border-[#A7CCB8] bg-[#F4FBF7]"
                                   : isOverdue
                                   ? "border-rose-500 group-hover:bg-rose-50 group-hover:scale-105"
                                   : "border-[#1C9E30] group-hover:bg-emerald-50 group-hover:scale-105"
@@ -577,14 +577,14 @@ export function EmiDetailTabsCard({
 
                             {/* Line 2: Smart clutter-free sub-line (only shows P/I split when interest > 0 & Paid Amount when different) */}
                             {isPaid ? (
-                              <p className="w-full text-[10.5px] sm:text-[11.5px] text-slate-400 font-medium mt-0.5 leading-snug truncate">
+                              <p className="w-full text-[10.5px] sm:text-[11.5px] text-[#5A7D6B] font-medium mt-0.5 leading-snug truncate">
                                 <span className="whitespace-nowrap">
                                   Paid {formatDate(item.paid_date || item.due_date)}
                                 </span>
                                 {hasDiffPaidAmt && (
                                   <>
                                     {" • "}
-                                    <span className="whitespace-nowrap text-slate-500 font-semibold">
+                                    <span className="whitespace-nowrap text-[#4D7260] font-semibold">
                                       Paid {formatCurrency(paidAmountVal, currency)}
                                     </span>
                                   </>
@@ -601,7 +601,7 @@ export function EmiDetailTabsCard({
                               </p>
                             ) : (
                               <div className="flex items-center justify-between gap-2 mt-0.5">
-                                <p className="text-[10.5px] sm:text-[11.5px] text-slate-400 font-medium leading-snug min-w-0 truncate">
+                                <p className="text-[10.5px] sm:text-[11.5px] text-[#5A7D6B] font-medium leading-snug min-w-0 truncate">
                                   {hasInterestPart ? (
                                     <>
                                       P: {formatCurrency(item.principalPart, currency)}
@@ -620,7 +620,7 @@ export function EmiDetailTabsCard({
                                       ? "bg-amber-50 text-amber-700 border-amber-200"
                                       : isNextUp
                                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                      : "bg-slate-50 text-slate-500 border-slate-200/90"
+                                      : "bg-[#F4FBF7] text-[#4D7260] border-emerald-200/80"
                                   )}
                                 >
                                   {isOverdue
@@ -654,16 +654,16 @@ export function EmiDetailTabsCard({
             <h2 className="text-sm sm:text-base font-black text-[#02361B] tracking-tight">
               Transactions
             </h2>
-            <span className="text-[11px] sm:text-xs text-slate-500 font-medium">
+            <span className="text-[11px] sm:text-xs text-[#4D7260] font-medium">
               {payments.length} {payments.length === 1 ? "payment" : "payments"} recorded
             </span>
           </div>
 
           {payments.length === 0 ? (
-            <div className="py-12 px-4 text-center text-slate-400 space-y-2">
-              <Receipt className="w-8 h-8 mx-auto text-slate-300" />
+            <div className="py-12 px-4 text-center text-[#5A7D6B] space-y-2">
+              <Receipt className="w-8 h-8 mx-auto text-[#8CB29E]" />
               <p className="text-xs font-semibold">No recorded payments yet.</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#5A7D6B]">
                 Payments will appear here once instalments are marked paid.
               </p>
             </div>
@@ -672,13 +672,13 @@ export function EmiDetailTabsCard({
               {paymentYears.map(([year, yearPayments]) => (
                 <div key={year}>
                   <div className="flex items-center gap-2.5 px-4 sm:px-6 pt-2.5 pb-1">
-                    <span className="text-xs font-bold text-slate-400 tabular-nums">
+                    <span className="text-xs font-bold text-[#5A7D6B] tabular-nums">
                       {year}
                     </span>
-                    <div className="h-px flex-1 bg-slate-100" />
+                    <div className="h-px flex-1 bg-[#E9F5EE]" />
                   </div>
 
-                  <div className="divide-y divide-slate-100/80">
+                  <div className="divide-y divide-emerald-100/75">
                     {yearPayments.map((p) => {
                       const linkedSchedule = p.emi_schedule_id
                         ? scheduleMapById.get(p.emi_schedule_id)
@@ -707,7 +707,7 @@ export function EmiDetailTabsCard({
 
                               <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 flex-1 min-w-0">
                                 {p.user && (
-                                  <span className="inline-flex items-center gap-1 sm:gap-1.5 pl-1 pr-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-semibold bg-white text-slate-600 border border-slate-200/80 min-w-0 max-w-full sm:max-w-none shadow-2xs">
+                                  <span className="inline-flex items-center gap-1 sm:gap-1.5 pl-1 pr-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-semibold bg-white text-[#2E5541] border border-emerald-200/75 min-w-0 max-w-full sm:max-w-none shadow-2xs">
                                     <span className="relative w-3.5 h-3.5 rounded-full bg-emerald-200 text-emerald-800 font-black text-[8px] flex items-center justify-center shrink-0 overflow-hidden">
                                       {p.user.profile_photo ? (
                                         <Image
@@ -736,7 +736,7 @@ export function EmiDetailTabsCard({
                             </div>
 
                             {/* Line 2: Full-width payment metadata row */}
-                            <p className="w-full text-[10.5px] sm:text-[11.5px] text-slate-400 font-medium mt-1 leading-relaxed">
+                            <p className="w-full text-[10.5px] sm:text-[11.5px] text-[#5A7D6B] font-medium mt-1 leading-relaxed">
                               <span className="whitespace-nowrap">
                                 Paid Amount : {formatCurrency(p.amount, currency)}
                               </span>
@@ -832,7 +832,7 @@ export function EmiDetailTabsCard({
             ) : (
               <>
                 <p className="text-[13px] font-bold text-[#5A7D6B]">Disabled</p>
-                <p className="text-[10.5px] font-medium text-slate-400">
+                <p className="text-[10.5px] font-medium text-[#5A7D6B]">
                   Enable alerts in Edit Loan to receive reminders
                 </p>
               </>

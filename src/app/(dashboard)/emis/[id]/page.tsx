@@ -200,7 +200,7 @@ function EmiDetailContent() {
 
   // Background refresh helper for modals & live window events (deduped + cached)
   const loadLoanDetails = useCallback(async (isSilent = false) => {
-    if (!loanId || isNaN(loanId)) {
+    if (!loanId || !Number.isInteger(loanId) || loanId <= 0) {
       if (!isSilent) {
         setError("Invalid loan identifier.");
         setIsLoading(false);
@@ -237,7 +237,9 @@ function EmiDetailContent() {
   }, [loanId, router]);
 
   useEffect(() => {
-    void loadLoanDetails(false);
+    queueMicrotask(() => {
+      void loadLoanDetails(false);
+    });
   }, [loadLoanDetails]);
 
   // Live real-time background sync when viewing this EMI (coalesced + throttled focus)
@@ -316,21 +318,39 @@ function EmiDetailContent() {
     }
   };
 
-  // CSV Statement Export
+  // CSV Statement Export (sanitized filename + formula-injection protection)
   const handleExportCsv = () => {
     if (!loan || !loan.schedules?.length) return;
+    const csvCell = (val: unknown): string => {
+      const s = String(val ?? "");
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const headers = "Installment #,Due Date,Due Amount,Paid Amount,Paid Date,Status\n";
     const rows = loan.schedules
       .map(
         (s) =>
-          `#${s.installment_number},"${s.due_date}",${s.due_amount},${s.paid_amount || 0},"${s.paid_date || ""}",${s.status}`
+          [
+            csvCell(`#${s.installment_number}`),
+            csvCell(s.due_date),
+            Number(s.due_amount) || 0,
+            Number(s.paid_amount) || 0,
+            csvCell(s.paid_date || ""),
+            csvCell(s.status),
+          ].join(",")
       )
       .join("\n");
+    const safeName =
+      loan.loan_name
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 64) || "loan";
     const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${loan.loan_name.replace(/\s+/g, "_")}_schedule.csv`;
+    a.download = `${safeName}_schedule.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -458,14 +478,14 @@ function EmiDetailContent() {
         <h1 className="text-xl sm:text-2xl font-black text-[#02361B] tracking-tight">
           EMI Record Not Found
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-2 mb-6 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#4D7260] max-w-md mx-auto mt-2 mb-6 leading-relaxed">
           {error || `The requested EMI record #${loanId} does not exist in your vault or you do not have permission to view it.`}
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link href="/emis" className="w-full sm:w-auto">
             <button
               type="button"
-              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 rounded-xl border border-emerald-200/80 bg-white hover:bg-[#F4FBF7] text-[#1D4030] text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to EMI Management</span>
@@ -505,7 +525,7 @@ function EmiDetailContent() {
           disabled={isPopupExiting}
           aria-label="Close popup and return to EMIs"
           title="Close (Esc)"
-          className="pointer-events-auto w-11 h-11 rounded-[16px] bg-white/90 hover:bg-white text-slate-500 hover:text-slate-900 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation hover:border-slate-300"
+          className="pointer-events-auto w-11 h-11 rounded-[16px] bg-white/90 hover:bg-white text-[#4D7260] hover:text-[#02361B] shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation hover:border-[#A7CCB8]"
         >
           <X className="w-5 h-5 stroke-[2.2]" />
         </button>
@@ -613,7 +633,7 @@ function EmiDetailContent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="mark-unpaid-title"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-popup-backdrop select-none"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#02361B]/45 backdrop-blur-xs transition-opacity animate-popup-backdrop select-none"
             onClick={() => !isRevertingPayment && setUnpayTarget(null)}
           >
             <div
@@ -632,7 +652,7 @@ function EmiDetailContent() {
                     >
                       Mark EMI #{unpayTarget.installment_number} Unpaid?
                     </h3>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
+                    <p className="text-xs text-[#4D7260] font-medium mt-0.5 truncate">
                       Revert payment for{" "}
                       <span className="font-bold text-amber-700">{loan.loan_name}</span>
                     </p>
@@ -662,7 +682,7 @@ function EmiDetailContent() {
                         <div className="font-black text-[#02361B] text-xs sm:text-[13.5px] truncate">
                           EMI {unpayTarget.installment_number} – {formatDate(unpayTarget.due_date)}
                         </div>
-                        <div className="text-[11px] font-medium text-slate-400 mt-0.5 truncate">
+                        <div className="text-[11px] font-medium text-[#5A7D6B] mt-0.5 truncate">
                           Paid on {formatDate(unpayTarget.paid_date || unpayTarget.due_date)}
                         </div>
                       </div>
@@ -684,7 +704,7 @@ function EmiDetailContent() {
                   </div>
 
                   <div className="px-4 py-3.5">
-                    <p className="text-xs text-slate-500 leading-relaxed">
+                    <p className="text-xs text-[#4D7260] leading-relaxed">
                       This will revert the recorded payment of{" "}
                       <strong className="text-[#02361B] font-bold">
                         {formatCurrency(
