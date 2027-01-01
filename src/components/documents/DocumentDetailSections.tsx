@@ -298,6 +298,7 @@ export function DocumentDetailTopBar({
 interface DocumentDetailHeroCardProps {
   doc: VaultDocument;
   activeFile: DocumentFileMeta | null;
+  isBlurred?: boolean;
   revealNumber: boolean;
   copiedField: string | null;
   onToggleReveal: () => void;
@@ -312,6 +313,7 @@ interface DocumentDetailHeroCardProps {
 export function DocumentDetailHeroCard({
   doc,
   activeFile,
+  isBlurred = false,
   revealNumber,
   copiedField,
   onToggleReveal,
@@ -393,6 +395,7 @@ export function DocumentDetailHeroCard({
                 file={activeFile}
                 presetType={doc.preset_type}
                 title={doc.title}
+                isBlurred={isBlurred}
                 showPdfTag={false}
                 className="w-full h-full"
               />
@@ -404,6 +407,7 @@ export function DocumentDetailHeroCard({
                 file={activeFile}
                 presetType={doc.preset_type}
                 title={doc.title}
+                isBlurred={isBlurred}
                 showPdfTag={false}
                 className="w-full h-full"
               />
@@ -496,6 +500,7 @@ export function DocumentDetailHeroCard({
                 file={activeFile}
                 presetType={doc.preset_type}
                 title={doc.title}
+                isBlurred={isBlurred}
                 showPdfTag={false}
                 className="w-full h-full"
               />
@@ -507,6 +512,7 @@ export function DocumentDetailHeroCard({
                 file={activeFile}
                 presetType={doc.preset_type}
                 title={doc.title}
+                isBlurred={isBlurred}
                 showPdfTag={false}
                 className="w-full h-full"
               />

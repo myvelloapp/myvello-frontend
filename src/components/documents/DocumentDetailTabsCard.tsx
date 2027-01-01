@@ -45,6 +45,7 @@ interface DocumentDetailTabsCardProps {
   heroCoverFile: DocumentFileMeta | null;
   currentFiles: DocumentFileMeta[];
   archivedFiles: DocumentFileMeta[];
+  isBlurred?: boolean;
   revealNumber: boolean;
   copiedField: string | null;
   isUploading?: boolean;
@@ -96,6 +97,7 @@ export function DocumentDetailTabsCard({
   heroCoverFile,
   currentFiles,
   archivedFiles,
+  isBlurred = false,
   revealNumber,
   copiedField,
   isUploading = false,
@@ -413,6 +415,7 @@ export function DocumentDetailTabsCard({
                       file={coverFile}
                       presetType={doc.preset_type}
                       title={paperTitle}
+                      isBlurred={isBlurred}
                       showPdfTag={false}
                       className="w-full h-full"
                     />
@@ -547,6 +550,7 @@ export function DocumentDetailTabsCard({
                             file={f}
                             presetType={doc.preset_type}
                             title={roleLabel}
+                            isBlurred={isBlurred}
                             showPdfTag={false}
                             className="w-full h-full"
                           />
@@ -654,6 +658,7 @@ export function DocumentDetailTabsCard({
                               file={f}
                               presetType={doc.preset_type}
                               title={roleLabel}
+                              isBlurred={isBlurred}
                               showPdfTag={false}
                               className="w-full h-full"
                             />

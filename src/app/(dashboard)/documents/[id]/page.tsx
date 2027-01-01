@@ -46,6 +46,7 @@ import {
 } from "@/lib/quickSync";
 import { useToast } from "@/context/ToastContext";
 import { useAppNavigation } from "@/context/NavigationContext";
+import { useDocumentPrivacyBlur } from "@/hooks/useDocumentPrivacyBlur";
 import {
   generateDocumentThumbnail,
   validateDocumentFile,
@@ -73,6 +74,7 @@ export default function DocumentDetailPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const lastFetchAtRef = useRef<number>(0);
 
+  const { isBlurred: isPrivacyBlurred } = useDocumentPrivacyBlur();
   const [selectedFileId, setSelectedFileId] = useState<number | null>(null);
 
   const [revealNumber, setRevealNumber] = useState(false);
@@ -777,6 +779,7 @@ export default function DocumentDetailPage() {
         <DocumentDetailHeroCard
           doc={doc}
           activeFile={heroCoverFile}
+          isBlurred={isPrivacyBlurred}
           revealNumber={revealNumber}
           copiedField={copiedField}
           onToggleReveal={() => setRevealNumber((v) => !v)}
@@ -805,6 +808,7 @@ export default function DocumentDetailPage() {
           heroCoverFile={heroCoverFile}
           currentFiles={currentFiles}
           archivedFiles={archivedFiles}
+          isBlurred={isPrivacyBlurred}
           revealNumber={revealNumber}
           copiedField={copiedField}
           isUploading={isUploadingFiles}
@@ -839,6 +843,7 @@ export default function DocumentDetailPage() {
         <DocumentShareDownloadModal
           doc={doc}
           action={packModalAction}
+          isBlurred={isPrivacyBlurred}
           onClose={() => setPackModalAction(null)}
           onCompleted={() => loadDoc(true, true)}
         />
@@ -911,6 +916,7 @@ export default function DocumentDetailPage() {
                             file={file}
                             presetType={doc.preset_type}
                             title={roleLabel}
+                            isBlurred={isPrivacyBlurred}
                             showPdfTag={false}
                             className="w-full h-full"
                           />
