@@ -91,6 +91,7 @@ function MarkSubscriptionPaidSheetBody({
     "from_payment"
   );
   const [resolvedNextDue, setResolvedNextDue] = useState<string | null>(null);
+  const [doneSubtitle, setDoneSubtitle] = useState<string>("Payment Recorded!");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -172,6 +173,9 @@ function MarkSubscriptionPaidSheetBody({
         renewal_mode: modeToSend,
       });
 
+      setDoneSubtitle(
+        isReactivating ? "Subscription Reactivated!" : "Payment Recorded!"
+      );
       setResolvedNextDue(
         result.next_payment_date ||
           (modeToSend === "preserve_anchor"
@@ -202,9 +206,7 @@ function MarkSubscriptionPaidSheetBody({
       <MyVelloSuccessOverlay
         theme="violet"
         headline={formatCurrency(Number(amount) || subscription.amount, currency)}
-        subtitle={
-          isReactivating ? "Subscription Reactivated!" : "Payment Recorded!"
-        }
+        subtitle={doneSubtitle}
         caption={`${subscription.name} · Next: ${nextDateFormatted}`}
         tabularHeadline
         durationMs={1900}
@@ -616,7 +618,7 @@ export function RecordSubscriptionPaymentModal({
 
   return createPortal(
     <MarkSubscriptionPaidSheetBody
-      key={`${subscription.id}-${subscription.next_payment_date || "due"}`}
+      key={subscription.id}
       subscription={subscription}
       onClose={onClose}
       onSuccess={onSuccess}

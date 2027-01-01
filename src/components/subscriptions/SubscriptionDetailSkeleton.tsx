@@ -116,10 +116,10 @@ export function SubscriptionDetailSkeleton() {
 
         {/* Main 3-Tab Card Skeleton */}
         <div className="bg-white rounded-[22px] border border-violet-100/90 shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)] overflow-hidden">
-          <div className="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 flex items-center gap-1.5 overflow-hidden">
-            <div className="h-8 w-28 sm:w-40 rounded-full bg-[#EFEAFE] border border-violet-200/70 shrink-0" />
-            <div className="h-8 w-24 sm:w-36 rounded-full bg-violet-950/[0.045] shrink-0" />
-            <div className="h-8 w-24 sm:w-40 rounded-full bg-violet-950/[0.045] shrink-0" />
+          <div className="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-violet-100/90 flex items-center gap-1.5 overflow-hidden">
+            <div className="h-8 w-24 sm:w-40 rounded-full bg-[#EFEAFE] border border-violet-200/70 shrink-0" />
+            <div className="h-8 w-20 sm:w-44 rounded-full bg-violet-950/[0.045] shrink-0" />
+            <div className="h-8 w-24 sm:w-32 rounded-full bg-violet-950/[0.045] shrink-0" />
           </div>
 
           <div className="px-4 sm:px-6 pt-3.5 pb-2 flex items-center justify-between gap-2">

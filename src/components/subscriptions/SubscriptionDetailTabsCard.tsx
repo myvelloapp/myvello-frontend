@@ -290,15 +290,15 @@ export function SubscriptionDetailTabsCard({
                 count: payments.length,
               },
               {
+                key: "specs",
+                mobileLabel: "Details",
+                desktopLabel: "Subscription Specifications",
+              },
+              {
                 key: "pricing",
                 mobileLabel: "Pricing",
                 desktopLabel: "Price History",
                 count: priceHistories.length,
-              },
-              {
-                key: "specs",
-                mobileLabel: "Details",
-                desktopLabel: "Subscription Specifications",
               },
             ] as const
           ).map((tab) => {
