@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -12,6 +13,8 @@ import {
   Bike,
   Truck,
   AlertCircle,
+  Fuel,
+  MapPin,
 } from "lucide-react";
 import {
   ChevronLeft,
@@ -27,7 +30,6 @@ import {
   Download,
   Share2,
   Link2,
-  CheckCircle2,
   Plus,
   Loader2,
   Users,
@@ -253,6 +255,21 @@ function maskValue(value: string, visibleEnd = 4): string {
   return `${"•".repeat(Math.min(8, clean.length - visibleEnd))}${clean.slice(-visibleEnd)}`;
 }
 
+function formatFuelLabel(raw?: string | null): string | null {
+  if (!raw?.trim()) return null;
+  const acronyms = new Set(["CNG", "LPG", "EV", "PHEV", "BEV", "HEV"]);
+  return raw
+    .trim()
+    .split(/(\s+|\/|-)/)
+    .map((part) => {
+      if (!part || /^(\s+|\/|-)$/.test(part)) return part;
+      const upper = part.toUpperCase();
+      if (acronyms.has(upper)) return upper;
+      return upper.charAt(0) + upper.slice(1).toLowerCase();
+    })
+    .join("");
+}
+
 export default function VehicleDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -307,10 +324,12 @@ export default function VehicleDetailPage() {
     vehicleUpdates?: Record<string, string | number>;
   } | null>(null);
 
-  // Preview Modal & Inspection Mode
+  // Preview Modal, Delete Doc Modal & Inspection Mode
   const [previewDoc, setPreviewDoc] = useState<VehicleDocumentItem | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [deleteDocTarget, setDeleteDocTarget] = useState<VehicleDocumentItem | null>(null);
+  const [isDeletingDoc, setIsDeletingDoc] = useState(false);
   const [isInspectionOpen, setIsInspectionOpen] = useState(false);
 
   const loadVehicle = useCallback(async (isSilent = false) => {
@@ -378,7 +397,9 @@ export default function VehicleDetailPage() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (previewDoc) {
+      if (deleteDocTarget && !isDeletingDoc) {
+        setDeleteDocTarget(null);
+      } else if (previewDoc) {
         setPreviewDoc(null);
       } else if (shareAction) {
         setShareAction(null);
@@ -394,7 +415,7 @@ export default function VehicleDetailPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [previewDoc, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
+  }, [deleteDocTarget, isDeletingDoc, previewDoc, shareAction, isDeleteOpen, isDeleting, isPhotoPickerOpen, isMoreOpen, handleClosePopup]);
 
   // Close More popover on outside click
   useEffect(() => {
@@ -717,15 +738,19 @@ export default function VehicleDetailPage() {
     }
   };
 
-  const handleDeleteDoc = async (doc: VehicleDocumentItem) => {
-    if (!vehicle) return;
+  const handleConfirmDeleteDoc = async () => {
+    if (!vehicle || !deleteDocTarget || isDeletingDoc) return;
+    setIsDeletingDoc(true);
     try {
-      await vehicleService.deleteDocument(vehicle.id, doc.id);
+      await vehicleService.deleteDocument(vehicle.id, deleteDocTarget.id);
       showToast("Document deleted");
-      if (previewDoc?.id === doc.id) setPreviewDoc(null);
+      if (previewDoc?.id === deleteDocTarget.id) setPreviewDoc(null);
+      setDeleteDocTarget(null);
       loadVehicle();
     } catch {
       showToast("Failed to delete document");
+    } finally {
+      setIsDeletingDoc(false);
     }
   };
 
@@ -793,6 +818,28 @@ export default function VehicleDetailPage() {
       : vehicle.lifecycle.urgency_status === "expiring_soon"
       ? "Expiring Soon"
       : "Active";
+
+  const statusDotTone =
+    vehicle.status === "archived"
+      ? "bg-slate-400"
+      : vehicle.lifecycle.urgency_status === "expired"
+      ? "bg-rose-500"
+      : vehicle.lifecycle.urgency_status === "expiring_soon"
+      ? "bg-amber-500"
+      : "bg-emerald-500";
+
+  const formattedFuel = formatFuelLabel(vehicle.fuel_type);
+  const mobileSpecs = [
+    formattedFuel
+      ? { key: "fuel", label: formattedFuel, icon: <Fuel className="w-3 h-3 text-[#881337]/65 shrink-0" strokeWidth={2.1} /> }
+      : null,
+    vehicle.manufacture_year
+      ? { key: "year", label: String(vehicle.manufacture_year), icon: <Calendar className="w-3 h-3 text-[#881337]/65 shrink-0" /> }
+      : null,
+    vehicle.rto_code
+      ? { key: "rto", label: vehicle.rto_code.toUpperCase(), icon: <MapPin className="w-3 h-3 text-[#881337]/65 shrink-0" strokeWidth={2.1} /> }
+      : null,
+  ].filter(Boolean) as Array<{ key: string; label: string; icon: React.ReactNode }>;
 
   const vaultLabel =
     vehicle.ownership_type === "family_shared" && vehicle.family?.name
@@ -1005,17 +1052,41 @@ export default function VehicleDetailPage() {
           </div>
         </div>
 
-        {/* Hero Vehicle Card (Matches EmiDetailHeroCard structure) */}
-        <div className="bg-white rounded-[24px] border border-[#F7E5E9] shadow-[0_6px_26px_-8px_rgba(74,13,29,0.10)] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 min-w-0 flex-1">
-            {/* Vehicle Cutout Showcase Box (Dynamic White-to-Tint Gradient, No Drop Shadow) */}
+        {/* Hero Vehicle Card (Showroom Mobile Card + Desktop EmiDetailHeroCard layout) */}
+        <div className="bg-white rounded-[24px] border border-[#F7E5E9] shadow-[0_6px_26px_-8px_rgba(74,13,29,0.10)] overflow-hidden sm:overflow-visible p-0 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-0 sm:gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-0 sm:gap-5 min-w-0 flex-1">
+            {/* Vehicle Cutout Showcase Box (Edge-to-edge taller showroom stage on mobile; padded inset card on sm+) */}
             <div
               style={{
                 background: thumbGradient.background,
                 borderColor: thumbGradient.borderColor,
               }}
-              className="relative w-full sm:w-44 h-32 sm:h-28 rounded-[20px] border flex items-center justify-center p-2.5 shrink-0 overflow-hidden"
+              className="relative w-full sm:w-44 h-52 sm:h-28 rounded-none sm:rounded-[20px] border-b sm:border flex items-center justify-center px-5 pt-11 pb-4 sm:p-2.5 shrink-0 overflow-hidden"
             >
+              {/* Mobile Top Overlay Pills (Status + Vehicle Class) */}
+              <div className="sm:hidden absolute top-3 inset-x-3 flex items-center justify-between gap-2 z-10 pointer-events-none">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shadow-[0_1px_4px_rgba(15,23,42,0.04)]",
+                    statusTone
+                  )}
+                >
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusDotTone)} />
+                  <span>{statusLabel}</span>
+                </span>
+
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {vehicle.is_commercial && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50/95 text-amber-800 border border-amber-200 shadow-[0_1px_4px_rgba(15,23,42,0.04)] shrink-0">
+                      Yellow Board
+                    </span>
+                  )}
+                  <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#FCEEF1]/95 text-[#6B0F2B] border border-[#F7E5E9] shadow-[0_1px_4px_rgba(15,23,42,0.04)] truncate">
+                    {classMeta.label}
+                  </span>
+                </div>
+              </div>
+
               {vehicle.image_url ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -1029,11 +1100,11 @@ export default function VehicleDetailPage() {
                   <span className="text-[10px] font-bold">Fetching photo...</span>
                 </div>
               ) : vehicle.vehicle_class === "two_wheeler" ? (
-                <Bike className="w-12 h-12 text-[#881337]/75" />
+                <Bike className="w-16 h-16 sm:w-12 sm:h-12 text-[#881337]/75" />
               ) : vehicle.vehicle_class === "commercial_goods" ? (
-                <Truck className="w-12 h-12 text-amber-700/80" />
+                <Truck className="w-16 h-16 sm:w-12 sm:h-12 text-amber-700/80" />
               ) : (
-                <Car className="w-12 h-12 text-[#881337]/75" />
+                <Car className="w-16 h-16 sm:w-12 sm:h-12 text-[#881337]/75" />
               )}
 
               <button
@@ -1041,15 +1112,16 @@ export default function VehicleDetailPage() {
                 onClick={() => setIsPhotoPickerOpen(true)}
                 title="Change vehicle photo"
                 aria-label="Change vehicle photo"
-                className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-white/95 hover:bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center shadow-xs cursor-pointer transition-transform active:scale-95"
+                className="absolute bottom-3 right-3 sm:bottom-2 sm:right-2 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-white/95 hover:bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center shadow-xs cursor-pointer transition-transform active:scale-95"
               >
                 <Camera className="w-3.5 h-3.5" />
               </button>
             </div>
 
             {/* Vehicle Info */}
-            <div className="min-w-0 space-y-2">
-              <div className="flex items-center flex-wrap gap-1.5">
+            <div className="min-w-0 px-4 pt-3.5 pb-4 sm:p-0 flex flex-col items-center text-center sm:block sm:text-left sm:space-y-2">
+              {/* Desktop Status & Class Pills (Unchanged) */}
+              <div className="hidden sm:flex items-center flex-wrap gap-1.5">
                 <span className={cn("px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border", statusTone)}>
                   {statusLabel}
                 </span>
@@ -1063,11 +1135,40 @@ export default function VehicleDetailPage() {
                 )}
               </div>
 
-              <h1 className="text-xl sm:text-2xl lg:text-[26px] font-black text-[#4A0D1D] tracking-tight leading-tight truncate">
+              <h1 className="text-[20px] sm:text-2xl lg:text-[26px] font-black text-[#4A0D1D] tracking-tight leading-snug sm:leading-tight line-clamp-2 sm:truncate max-w-full">
                 {displayTitle}
               </h1>
 
-              <div className="flex items-center flex-wrap gap-2.5 text-xs font-semibold text-[#8F5A66]">
+              {/* Mobile Plate + Structured Spec Row */}
+              <div className="sm:hidden w-full flex flex-col items-center mt-2">
+                <VehicleNumberPlate
+                  plate={vehicle.formatted_plate}
+                  isCommercial={vehicle.is_commercial}
+                  size="md"
+                />
+
+                {mobileSpecs.length > 0 && (
+                  <div className="w-full mt-3 pt-2.5 border-t border-[#FCEEF1] flex items-center justify-center flex-wrap gap-y-1.5">
+                    {mobileSpecs.map((spec, idx) => (
+                      <React.Fragment key={spec.key}>
+                        {idx > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="mx-3 h-3 w-px bg-[#ECCBD4]/80 shrink-0"
+                          />
+                        )}
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#7A3B4B] leading-none">
+                          {spec.icon}
+                          <span>{spec.label}</span>
+                        </span>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Desktop Plate + Inline Meta (Unchanged) */}
+              <div className="hidden sm:flex items-center flex-wrap gap-2.5 text-xs font-semibold text-[#8F5A66]">
                 <VehicleNumberPlate
                   plate={vehicle.formatted_plate}
                   isCommercial={vehicle.is_commercial}
@@ -1141,48 +1242,61 @@ export default function VehicleDetailPage() {
           })}
         </div>
 
-        {/* Unified 2-Tab Card (Same max-w-[1240px] width on every tab — exact EMI continuity!) */}
-        <div className="mt-3.5 sm:mt-5 bg-white rounded-[24px] border border-[#F7E5E9] shadow-[0_4px_24px_-6px_rgba(74,13,29,0.08)] overflow-hidden">
-          {/* Tab Strip */}
+        {/* Unified 2-Tab Card (Matches Hero Showroom & EmiDetailTabsCard pill tab aesthetic) */}
+        <div className="mt-3.5 sm:mt-5 bg-white rounded-[24px] border border-[#F7E5E9] shadow-[0_6px_26px_-8px_rgba(74,13,29,0.09)] overflow-hidden">
+          {/* Unified Pill Tab Bar */}
           <ScrollFadeRow
             className="border-b border-[#FCEEF1]"
-            scrollClassName="px-4 sm:px-6 pt-3 flex items-center gap-2"
+            scrollClassName="px-3.5 sm:px-6 pt-3.5 pb-3"
           >
-            <button
-              type="button"
-              onClick={() => setActiveTab("documents")}
-              className={cn(
-                "px-4 py-2.5 text-xs sm:text-[13px] font-extrabold border-b-2 transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-2",
-                activeTab === "documents"
-                  ? "border-[#881337] text-[#4A0D1D]"
-                  : "border-transparent text-slate-400 hover:text-[#6B0F2B]"
-              )}
-            >
-              <FileText className="w-4 h-4" />
-              <span>Vehicle Papers</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FCEEF1] text-[#881337]">
-                {currentDocs.length}
-              </span>
-            </button>
+            <div role="tablist" aria-label="Vehicle details tabs" className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "documents"}
+                onClick={() => setActiveTab("documents")}
+                className={cn(
+                  "px-3.5 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                  activeTab === "documents"
+                    ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-extrabold shadow-2xs"
+                    : "bg-transparent border-transparent text-slate-500 hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
+                )}
+              >
+                <FileText className="w-3.5 h-3.5 shrink-0" />
+                <span>Vehicle Papers</span>
+                <span
+                  className={cn(
+                    "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center",
+                    activeTab === "documents"
+                      ? "bg-[#881337] text-white"
+                      : "bg-slate-100 text-slate-500"
+                  )}
+                >
+                  {currentDocs.length}
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("specs")}
-              className={cn(
-                "px-4 py-2.5 text-xs sm:text-[13px] font-extrabold border-b-2 transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-2",
-                activeTab === "specs"
-                  ? "border-[#881337] text-[#4A0D1D]"
-                  : "border-transparent text-slate-400 hover:text-[#6B0F2B]"
-              )}
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>Specs &amp; Alerts</span>
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "specs"}
+                onClick={() => setActiveTab("specs")}
+                className={cn(
+                  "px-3.5 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                  activeTab === "specs"
+                    ? "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-extrabold shadow-2xs"
+                    : "bg-transparent border-transparent text-slate-500 hover:text-[#4A0D1D] hover:bg-[#FDF6F7] font-semibold"
+                )}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Specs &amp; Alerts</span>
+              </button>
+            </div>
           </ScrollFadeRow>
 
           {/* Tab 1: Vehicle Papers Checklist */}
           {activeTab === "documents" && (
-            <div className="p-4 sm:p-6 space-y-4">
+            <div className="p-3.5 sm:p-6 space-y-4">
               {isUploadingDoc && (
                 <div className="px-4 py-2.5 rounded-2xl bg-[#FCEEF1] border border-[#F7E5E9] flex items-center gap-2 text-xs font-bold text-[#6B0F2B]">
                   <Loader2 className="w-4 h-4 animate-spin text-[#881337]" />
@@ -1197,55 +1311,119 @@ export default function VehicleDetailPage() {
                   const expiry = uploaded?.expiry_date || getExpiryDateForDocType(vehicle, docType);
                   const stats = computeValidityStats(expiry, DOC_CYCLE_DAYS[docType] || 365);
                   const isExpired = stats.status === "expired";
+                  const isSoon = stats.status === "soon";
+
+                  const docIconTileClass = !uploaded
+                    ? "bg-white border-[#F0D5DC] text-[#881337]/75"
+                    : isExpired
+                    ? "bg-rose-100/80 border-rose-200 text-rose-600"
+                    : isSoon
+                    ? "bg-amber-50 border-amber-200/85 text-amber-700"
+                    : "bg-emerald-50 border-emerald-200/85 text-emerald-700";
+
+                  const docBadgeClass = !uploaded
+                    ? "bg-amber-50/90 text-amber-800 border-amber-200/85"
+                    : isExpired
+                    ? "bg-rose-100/90 text-rose-700 border-rose-200"
+                    : isSoon
+                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                    : "bg-emerald-50 text-emerald-700 border-emerald-200";
+
+                  const docBadgeDotClass = !uploaded
+                    ? "bg-amber-500"
+                    : isExpired
+                    ? "bg-rose-500"
+                    : isSoon
+                    ? "bg-amber-500"
+                    : "bg-emerald-500";
+
+                  const docBadgeText = !uploaded
+                    ? "Missing"
+                    : isExpired
+                    ? "Expired"
+                    : isSoon
+                    ? "Soon"
+                    : "Valid";
 
                   return (
                     <div
                       key={docType}
                       className={cn(
-                        "rounded-2xl border p-3.5 flex flex-col justify-between gap-3 transition-all",
+                        "rounded-[20px] border p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all",
                         uploaded
                           ? isExpired
                             ? "bg-rose-50/45 border-rose-200 shadow-[0_2px_14px_-4px_rgba(225,29,72,0.12)]"
-                            : "bg-white border-[#F7E5E9]"
-                          : "bg-[#FDF6F7]/65 border-dashed border-[#ECCBD4]"
+                            : "bg-white border-[#F7E5E9] shadow-[0_2px_16px_-6px_rgba(74,13,29,0.08)]"
+                          : "bg-[#FDF6F7]/75 border-dashed border-[#E8C5CF]"
                       )}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-xs sm:text-[13px] font-black text-[#4A0D1D] truncate">
-                            {meta.label}
-                          </p>
-                          <p className={cn("text-[11px] font-bold mt-0.5 truncate", stats.textClass)}>
+                      {/* Header Row: Icon Tile + Title/Date + Status Pill */}
+                      <div className="flex items-start gap-2.5">
+                        <div
+                          className={cn(
+                            "w-10 h-10 rounded-[14px] border flex items-center justify-center shrink-0",
+                            docIconTileClass
+                          )}
+                        >
+                          {docType === "insurance" ? (
+                            <ShieldCheck className="w-4.5 h-4.5" strokeWidth={2} />
+                          ) : (
+                            <FileText className="w-4.5 h-4.5" strokeWidth={2} />
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1 pt-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[13px] font-black text-[#4A0D1D] truncate leading-snug">
+                              {meta.label}
+                            </p>
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold border shrink-0",
+                                docBadgeClass
+                              )}
+                            >
+                              <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", docBadgeDotClass)} />
+                              <span>{docBadgeText}</span>
+                            </span>
+                          </div>
+                          <p
+                            className={cn(
+                              "text-[11px] mt-0.5 truncate",
+                              expiry
+                                ? cn("font-bold", stats.textClass)
+                                : "font-semibold text-[#8F5A66]/80"
+                            )}
+                          >
                             {expiry
                               ? isExpired
                                 ? `Expired on ${formatVehicleDate(expiry)}`
                                 : `Valid till ${formatVehicleDate(expiry)}`
+                              : uploaded
+                              ? "Uploaded • Expiry date not set"
                               : "Expiry date not set"}
                           </p>
                         </div>
-                        {uploaded ? (
-                          isExpired ? (
-                            <span className="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 shrink-0">
-                              Expired
-                            </span>
-                          ) : (
-                            <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 shrink-0" />
-                          )
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
-                            Missing
-                          </span>
-                        )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 pt-1">
+                      {/* Hairline-Separated Action Row */}
+                      <div
+                        className={cn(
+                          "flex items-center gap-1.5 pt-2.5 border-t",
+                          uploaded
+                            ? isExpired
+                              ? "border-rose-200/70"
+                              : "border-[#FCEEF1]"
+                            : "border-[#F3DDE3]/80"
+                        )}
+                      >
                         {uploaded ? (
                           isExpired ? (
                             <>
                               <button
                                 type="button"
                                 onClick={() => triggerUpload(docType)}
-                                className="flex-1 h-8.5 rounded-xl btn-gradient-maroon text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98]"
+                                className="flex-1 h-9 rounded-full btn-gradient-maroon text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98] transition-all"
                               >
                                 <Upload className="w-3.5 h-3.5" />
                                 <span>Renew &amp; Upload</span>
@@ -1255,7 +1433,7 @@ export default function VehicleDetailPage() {
                                 onClick={() => setPreviewDoc(uploaded)}
                                 title="View expired file"
                                 aria-label="View expired file"
-                                className="w-8.5 h-8.5 rounded-xl bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
@@ -1264,16 +1442,16 @@ export default function VehicleDetailPage() {
                                 onClick={() => handleDownloadSingleDoc(uploaded)}
                                 title="Download"
                                 aria-label="Download"
-                                className="w-8.5 h-8.5 rounded-xl bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteDoc(uploaded)}
+                                onClick={() => setDeleteDocTarget(uploaded)}
                                 title="Delete file"
                                 aria-label="Delete file"
-                                className="w-8.5 h-8.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1283,17 +1461,17 @@ export default function VehicleDetailPage() {
                               <button
                                 type="button"
                                 onClick={() => setPreviewDoc(uploaded)}
-                                className="flex-1 h-8 rounded-xl bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] text-[11px] font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                                className="flex-1 h-9 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] text-[#6B0F2B] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-[0.98]"
                               >
                                 <Eye className="w-3.5 h-3.5" />
-                                <span>View</span>
+                                <span>View Paper</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDownloadSingleDoc(uploaded)}
                                 title="Download"
                                 aria-label="Download"
-                                className="w-8 h-8 rounded-xl bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </button>
@@ -1302,16 +1480,16 @@ export default function VehicleDetailPage() {
                                 onClick={() => triggerUpload(docType)}
                                 title="Replace file"
                                 aria-label="Replace file"
-                                className="w-8 h-8 rounded-xl bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Upload className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteDoc(uploaded)}
+                                onClick={() => setDeleteDocTarget(uploaded)}
                                 title="Delete file"
                                 aria-label="Delete file"
-                                className="w-8 h-8 rounded-xl bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1322,9 +1500,9 @@ export default function VehicleDetailPage() {
                             type="button"
                             disabled={isUploadingDoc}
                             onClick={() => triggerUpload(docType)}
-                            className="w-full h-8.5 rounded-xl btn-gradient-maroon text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99] disabled:opacity-50"
+                            className="w-full h-9 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#E5BCC8] text-[#881337] shadow-[0_2px_10px_-4px_rgba(74,13,29,0.12)] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99] disabled:opacity-50"
                           >
-                            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                            <Upload className="w-3.5 h-3.5" />
                             <span>Upload {meta.shortLabel}</span>
                           </button>
                         )}
@@ -1335,16 +1513,21 @@ export default function VehicleDetailPage() {
               </div>
 
               {/* Extra / Additional Documents */}
-              <div className="pt-2 border-t border-[#FCEEF1] space-y-2.5">
+              <div className="pt-3.5 border-t border-[#FCEEF1] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-[#8F5A66]">
-                    Additional Documents ({extraDocs.length})
-                  </h3>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="text-[11px] font-black uppercase tracking-wider text-[#8F5A66] truncate">
+                      Additional Documents
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCEEF1] text-[#881337] shrink-0">
+                      {extraDocs.length}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     disabled={isUploadingDoc}
                     onClick={() => triggerUpload("other")}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#F7E5E9] text-[#881337] text-[11px] font-extrabold cursor-pointer"
+                    className="h-8 inline-flex items-center gap-1 px-3.5 rounded-full bg-[#FCEEF1] hover:bg-[#F5D5DC] border border-[#ECCBD4] text-[#881337] text-[11px] font-extrabold cursor-pointer transition-colors active:scale-95 shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Paper</span>
@@ -1356,30 +1539,48 @@ export default function VehicleDetailPage() {
                     {extraDocs.map((doc) => (
                       <div
                         key={doc.id}
-                        className="px-3.5 py-2.5 rounded-2xl bg-[#FDF6F7] border border-[#F7E5E9] flex items-center justify-between gap-2"
+                        className="px-3.5 py-3 rounded-[18px] bg-[#FDF6F7] border border-[#F7E5E9] flex items-center justify-between gap-2.5"
                       >
-                        <div className="min-w-0">
-                          <p className="text-xs font-extrabold text-[#4A0D1D] truncate">
-                            {doc.title || VEHICLE_DOC_META[doc.doc_type]?.label || "Document"}
-                          </p>
-                          <p className="text-[10.5px] font-semibold text-[#8F5A66] truncate">
-                            {doc.original_filename || "Encrypted file"}
-                          </p>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8.5 h-8.5 rounded-xl bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center shrink-0">
+                            <FileText className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold text-[#4A0D1D] truncate">
+                              {doc.title || VEHICLE_DOC_META[doc.doc_type]?.label || "Document"}
+                            </p>
+                            <p className="text-[10.5px] font-semibold text-[#8F5A66] truncate">
+                              {doc.original_filename || "Encrypted file"}
+                            </p>
+                          </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => setPreviewDoc(doc)}
-                            className="w-7.5 h-7.5 rounded-full bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer"
+                            title="View"
+                            aria-label="View"
+                            className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#6B0F2B] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDownloadSingleDoc(doc)}
-                            className="w-7.5 h-7.5 rounded-full bg-white border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer"
+                            title="Download"
+                            aria-label="Download"
+                            className="w-8 h-8 rounded-full bg-white hover:bg-[#FCEEF1] border border-[#F7E5E9] text-[#881337] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
                           >
                             <Download className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteDocTarget(doc)}
+                            title="Delete file"
+                            aria-label="Delete file"
+                            className="w-8 h-8 rounded-full bg-white hover:bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
@@ -1712,51 +1913,139 @@ export default function VehicleDetailPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {isDeleteOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#4A0D1D]/45 backdrop-blur-xs"
-          onClick={() => !isDeleting && setIsDeleteOpen(false)}
-        >
+      {/* Delete Document Confirmation Modal (MyVello Web Bottom-Sheet / Centered Standard) */}
+      {typeof document !== "undefined" &&
+        deleteDocTarget &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-[#FDF6F7] rounded-[24px] border border-[#F7E5E9] shadow-2xl p-5 space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-vehicle-doc-title"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+            onClick={() => !isDeletingDoc && setDeleteDocTarget(null)}
           >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                <Trash2 className="w-5 h-5" />
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-full sm:max-w-md bg-white rounded-t-[28px] sm:rounded-[24px] border-t sm:border border-[#F7E5E9] shadow-2xl p-5 sm:p-6 space-y-4 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] animate-sheet-up sm:animate-popup-enter"
+            >
+              <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mt-1 mb-2 sm:hidden shrink-0" />
+
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto shadow-2xs">
+                <Trash2 className="w-6 h-6" />
               </div>
-              <div>
-                <h3 className="text-base font-black text-[#4A0D1D]">Delete Vehicle?</h3>
-                <p className="text-xs font-medium text-[#8F5A66] mt-1">
-                  This permanently removes{" "}
-                  <strong className="text-[#4A0D1D]">{displayTitle}</strong> (
-                  {vehicle.formatted_plate}) along with all encrypted documents.
+
+              <div className="text-center space-y-1.5 pb-1">
+                <h3
+                  id="delete-vehicle-doc-title"
+                  className="text-base sm:text-lg font-black text-[#4A0D1D]"
+                >
+                  Delete Document?
+                </h3>
+                <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
+                  Are you sure you want to permanently delete{" "}
+                  <strong className="text-[#4A0D1D] font-bold">
+                    {VEHICLE_DOC_META[deleteDocTarget.doc_type]?.label ||
+                      deleteDocTarget.title ||
+                      "this document"}
+                  </strong>
+                  ? This encrypted file will be removed from your garage vault and cannot be undone.
                 </p>
               </div>
+
+              <div className="flex items-center justify-center gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={isDeletingDoc}
+                  onClick={() => setDeleteDocTarget(null)}
+                  className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs active:scale-95 touch-manipulation transition-all cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeletingDoc}
+                  onClick={handleConfirmDeleteDoc}
+                  className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  {isDeletingDoc ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <span>Yes, Delete</span>
+                  )}
+                </button>
+              </div>
             </div>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setIsDeleteOpen(false)}
-                className="px-4 py-2 rounded-full bg-white border border-[#F7E5E9] text-xs font-bold text-[#6B0F2B] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleDeleteConfirm}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
-              >
-                {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Delete Permanently</span>
-              </button>
+          </div>,
+          document.body
+        )}
+
+      {/* Delete Vehicle Confirmation Modal (MyVello Web Bottom-Sheet / Centered Standard) */}
+      {typeof document !== "undefined" &&
+        isDeleteOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-vehicle-title"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+            onClick={() => !isDeleting && setIsDeleteOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-full sm:max-w-md bg-white rounded-t-[28px] sm:rounded-[24px] border-t sm:border border-[#F7E5E9] shadow-2xl p-5 sm:p-6 space-y-4 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] animate-sheet-up sm:animate-popup-enter"
+            >
+              <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto mt-1 mb-2 sm:hidden shrink-0" />
+
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto shadow-2xs">
+                <Trash2 className="w-6 h-6" />
+              </div>
+
+              <div className="text-center space-y-1.5 pb-1">
+                <h3
+                  id="delete-vehicle-title"
+                  className="text-base sm:text-lg font-black text-[#4A0D1D]"
+                >
+                  Delete Vehicle?
+                </h3>
+                <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
+                  This permanently removes{" "}
+                  <strong className="text-[#4A0D1D] font-bold">{displayTitle}</strong> (
+                  {vehicle.formatted_plate}) along with all encrypted documents. This action cannot be undone.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-center gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setIsDeleteOpen(false)}
+                  className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs active:scale-95 touch-manipulation transition-all cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={handleDeleteConfirm}
+                  className="min-h-[44px] flex-1 sm:flex-initial px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 active:scale-95 touch-manipulation transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <span>Delete Permanently</span>
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
       {/* Full-Screen Inspection Mode Viewer */}
       {isInspectionOpen && (
         <VehicleInspectionViewer
