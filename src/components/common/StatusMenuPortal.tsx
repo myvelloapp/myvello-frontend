@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { MoreHorizontal } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 
-type StatusMenuTheme = "emerald" | "maroon" | "violet" | "amber";
+type StatusMenuTheme = "emerald" | "maroon" | "violet" | "amber" | "obsidian";
 
 const THEME_STYLES: Record<
   StatusMenuTheme,
@@ -39,6 +39,12 @@ const THEME_STYLES: Record<
     menu: "bg-[#FFFBF2] border-[#F8DFB1] shadow-[0_16px_38px_-10px_rgba(120,53,15,0.26)]",
     arrow: "bg-[#FFFBF2] border-[#F8DFB1]",
     trigger: "bg-[#FFF3DC] text-[#451A03] border-[#F6D794]",
+  },
+  obsidian: {
+    backdrop: "bg-[#0A0908]/55",
+    menu: "bg-[#FDFBF7] border-[#ECE3CC] shadow-[0_16px_38px_-10px_rgba(20,18,16,0.28)]",
+    arrow: "bg-[#FDFBF7] border-[#ECE3CC]",
+    trigger: "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]",
   },
 };
 

@@ -42,6 +42,7 @@ import {
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { GroupDetailSkeleton } from "@/components/groups/GroupDetailSkeleton";
 import { FeatureScopeSelector } from "@/components/groups/GroupFormFields";
 import {
@@ -135,6 +136,7 @@ function GroupDetailContent() {
   const [isProcessingConfirm, setIsProcessingConfirm] = useState(false);
 
   const dangerSectionRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const lastFetchAtRef = useRef<number>(0);
   const defaultCurrency = user?.preferred_currency || "INR";
 
@@ -549,96 +551,101 @@ function GroupDetailContent() {
               </button>
             )}
 
-            <div className="relative inline-block text-left">
+            <div className="relative" ref={moreMenuRef}>
               <button
                 type="button"
-                onClick={() => setIsMoreOpen((prev) => !prev)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsMoreOpen((prev) => !prev);
+                }}
                 aria-label="More group actions"
                 aria-expanded={isMoreOpen}
                 title="More Actions"
                 className={cn(
-                  "relative w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                  isMoreOpen && "z-50 ring-2 ring-amber-500/20 border-[#D8D1C4] text-[#92400E] bg-white"
+                  "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 text-[#141210] hover:text-[#92400E] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                  isMoreOpen && "bg-[#F4F1EB] border-[#D8D1C4] text-[#141210]"
                 )}
               >
                 <MoreHorizontal className="w-5 h-5" />
               </button>
 
-              {isMoreOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40 bg-[#0A0908]/25 backdrop-blur-[2px] animate-fade-in"
-                    onClick={() => setIsMoreOpen(false)}
-                  />
-                  <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[18px] shadow-[0_16px_40px_-8px_rgba(20,18,16,0.18)] border border-[#EAE3D7]/70 p-1.5 text-left space-y-0.5 animate-fade-in">
-                    {canManageInvites && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMoreOpen(false);
-                          setIsInviteModalOpen(true);
-                        }}
-                        className="w-full min-h-[42px] px-2.5 rounded-xl hover:bg-[#FAF8F4] text-[#141210] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                      >
-                        <span className="w-7 h-7 rounded-[9px] bg-[#F4F1EB] border border-[#EAE3D7]/70 text-[#92400E] flex items-center justify-center shrink-0">
-                          <UserPlusOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
-                        </span>
-                        <span>Invite by Email</span>
-                      </button>
-                    )}
+              <StatusMenuPortal
+                isOpen={isMoreOpen}
+                onClose={() => setIsMoreOpen(false)}
+                anchorRef={moreMenuRef}
+                theme="obsidian"
+                widthClass="w-56"
+                triggerRoundedClass="rounded-[14px]"
+              >
+                <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#8C7A63]">
+                  Group Actions
+                </div>
+                {canManageInvites && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreOpen(false);
+                      setIsInviteModalOpen(true);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#141210] hover:bg-[#F4F1EB]/85 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
+                  >
+                    <span className="w-6.5 h-6.5 rounded-[8px] bg-[#F4F1EB] border border-[#EAE3D7]/80 text-[#92400E] flex items-center justify-center shrink-0">
+                      <UserPlusOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    </span>
+                    <span>Invite by Email</span>
+                  </button>
+                )}
 
-                    {detail.invite_code && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMoreOpen(false);
-                          handleCopyCode();
-                        }}
-                        className="w-full min-h-[42px] px-2.5 rounded-xl hover:bg-[#FAF8F4] text-[#141210] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                      >
-                        <span className="w-7 h-7 rounded-[9px] bg-[#F4F1EB] border border-[#EAE3D7]/70 text-[#786852] flex items-center justify-center shrink-0">
-                          <CopyOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
-                        </span>
-                        <span>Copy Code ({detail.invite_code})</span>
-                      </button>
-                    )}
+                {detail.invite_code && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreOpen(false);
+                      handleCopyCode();
+                    }}
+                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#141210] hover:bg-[#F4F1EB]/85 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
+                  >
+                    <span className="w-6.5 h-6.5 rounded-[8px] bg-[#F4F1EB] border border-[#EAE3D7]/80 text-[#786852] flex items-center justify-center shrink-0">
+                      <CopyOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    </span>
+                    <span>Copy Code ({detail.invite_code})</span>
+                  </button>
+                )}
 
-                    {(canManageInvites || detail.invite_code) && (
-                      <div className="my-1 border-t border-[#EFE9DF]" />
-                    )}
+                {(canManageInvites || detail.invite_code) && (
+                  <div className="my-1 border-t border-[#EAE3D7]/80" />
+                )}
 
-                    {detail.is_owner ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMoreOpen(false);
-                          openDangerConfirm("delete");
-                        }}
-                        className="w-full min-h-[42px] px-2.5 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                      >
-                        <span className="w-7 h-7 rounded-[9px] bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
-                          <Trash2Outline className="w-3.5 h-3.5" strokeWidth={1.9} />
-                        </span>
-                        <span>Delete Group</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMoreOpen(false);
-                          openDangerConfirm("leave");
-                        }}
-                        className="w-full min-h-[42px] px-2.5 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                      >
-                        <span className="w-7 h-7 rounded-[9px] bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
-                          <LogOutOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
-                        </span>
-                        <span>Leave Group</span>
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
+                {detail.is_owner ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreOpen(false);
+                      openDangerConfirm("delete");
+                    }}
+                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-100/70 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
+                  >
+                    <span className="w-6.5 h-6.5 rounded-[8px] bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
+                      <Trash2Outline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    </span>
+                    <span>Delete Group</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreOpen(false);
+                      openDangerConfirm("leave");
+                    }}
+                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-100/70 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
+                  >
+                    <span className="w-6.5 h-6.5 rounded-[8px] bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
+                      <LogOutOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    </span>
+                    <span>Leave Group</span>
+                  </button>
+                )}
+              </StatusMenuPortal>
             </div>
           </div>
         </div>
