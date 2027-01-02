@@ -1222,11 +1222,7 @@ function InviteMemberSheetBody({
                 className="w-full h-12 min-h-[48px] rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-extrabold shadow-md shadow-[#25D366]/25 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-55 flex items-center justify-center gap-2 touch-manipulation"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
-                <span>
-                  {normalizedPhoneDigits
-                    ? "Send on WhatsApp"
-                    : "Choose Contact in WhatsApp"}
-                </span>
+                <span>Send Invite</span>
               </button>
             ) : (
               <button
@@ -1244,8 +1240,8 @@ function InviteMemberSheetBody({
                   </>
                 ) : (
                   <>
+                    <MailOutline className="w-4 h-4" strokeWidth={2} />
                     <span>Send Invite</span>
-                    <Check className="w-4 h-4 stroke-[2.8]" />
                   </>
                 )}
               </button>
