@@ -12,20 +12,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
+  Car as CarOutline,
+  CreditCard as CreditCardOutline,
+  FileText as FileTextOutline,
+  RefreshCw as RefreshCwOutline,
+} from "lucide-react";
+import {
   AlertCircle,
   ArrowLeft,
-  Car,
   Check,
+  ChevronDown,
   ChevronLeft,
   Copy,
-  CreditCard,
-  FileText,
   LogOut,
   MessageCircle,
   MoreHorizontal,
   Pencil,
   Plus,
-  Repeat,
   ShieldCheck,
   Trash2,
   UserMinus,
@@ -41,6 +44,8 @@ import {
   buildWhatsAppInviteMessage,
   InviteMemberModal,
 } from "@/components/groups/CreateJoinGroupModals";
+import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
+import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { familyService, FamilyDetail } from "@/services/familyService";
 import {
   dedupeRequest,
@@ -62,7 +67,10 @@ import {
 import { formatCurrency } from "@/lib/formatters";
 import { getCategoryVisualTheme } from "@/lib/categoryConfig";
 import { BankLogo } from "@/components/ui/BankLogo";
+import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
 import { cn } from "@/lib/utils";
+
+type DetailContentTab = "all" | GroupFeatureType;
 
 function resolveReturnPath(raw: string | null): string {
   if (raw && raw.startsWith("/") && !raw.startsWith("//")) {
@@ -76,7 +84,7 @@ function GroupDetailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, isLoading: isAuthLoading } = useAuth();
-  const { switchWorkspace, refreshWorkspaces, isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
+  const { switchWorkspace, refreshWorkspaces } = useWorkspace();
   const { showToast } = useToast();
   const { goBack } = useAppNavigation();
 
@@ -90,17 +98,6 @@ function GroupDetailContent() {
     focusedParam === "vehicle"
       ? focusedParam
       : null;
-  const isMaroonTheme =
-    focusedFeature === "vehicle" ||
-    (focusedFeature === null && isVehicleTheme);
-  const isVioletTheme =
-    !isMaroonTheme &&
-    (focusedFeature === "subscription" ||
-      (focusedFeature === null && isSubscriptionTheme));
-  const isAmberTheme =
-    !isMaroonTheme &&
-    (focusedFeature === "document" ||
-      (focusedFeature === null && isDocumentTheme));
 
   const [detail, setDetail] = useState<FamilyDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -108,8 +105,10 @@ function GroupDetailContent() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [isPopupExiting, setIsPopupExiting] = useState(false);
 
-  // Header controls
+  // Header & interactive UI state
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<DetailContentTab>("all");
+  const [isModulesExpanded, setIsModulesExpanded] = useState(false);
 
   // Module toggles & invite state
   const [togglingFeature, setTogglingFeature] =
@@ -152,7 +151,9 @@ function GroupDetailContent() {
         setIsLoading(true);
       }
       try {
-        const data = await dedupeRequest(cacheKey, () => familyService.getFamily(familyId));
+        const data = await dedupeRequest(cacheKey, () =>
+          familyService.getFamily(familyId)
+        );
         lastFetchAtRef.current = Date.now();
         setQuickCache(cacheKey, data);
         setDetail(data);
@@ -207,7 +208,6 @@ function GroupDetailContent() {
     }, 200);
   }, [isPopupExiting, goBack, returnPath, searchParams]);
 
-  // Escape closes open popups/dialogs first or exits back to /family
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -240,15 +240,49 @@ function GroupDetailContent() {
     [detail?.features]
   );
 
+  // Keep activeTab valid if owner disables a module
+  useEffect(() => {
+    if (activeTab !== "all" && !enabledFeatures.includes(activeTab)) {
+      setActiveTab("all");
+    }
+  }, [activeTab, enabledFeatures]);
+
   const orderedVisibleFeatures = useMemo(() => {
-    if (!focusedFeature) return enabledFeatures;
-    return [
-      focusedFeature,
-      ...enabledFeatures.filter((f) => f !== focusedFeature),
-    ].filter((f) => enabledFeatures.includes(f));
-  }, [focusedFeature, enabledFeatures]);
+    const ordered = focusedFeature
+      ? [
+          focusedFeature,
+          ...enabledFeatures.filter((f) => f !== focusedFeature),
+        ].filter((f) => enabledFeatures.includes(f))
+      : enabledFeatures;
+    return activeTab === "all"
+      ? ordered
+      : ordered.filter((f) => f === activeTab);
+  }, [focusedFeature, enabledFeatures, activeTab]);
 
   const canManageInvites = Boolean(detail?.is_owner || detail?.is_admin);
+
+  const stats = useMemo(() => {
+    const emis = detail?.shared_emis || [];
+    const subs = detail?.shared_subscriptions || [];
+    const vehicles = detail?.shared_vehicles || [];
+    const totalItems = emis.length + subs.length + vehicles.length;
+    const totalDebt = emis.reduce(
+      (sum, e) => sum + (Number(e.outstanding_principal) || 0),
+      0
+    );
+    const totalMonthlySub = subs.reduce(
+      (sum, s) => sum + (Number(s.monthly_equivalent) || 0),
+      0
+    );
+    return {
+      emiCount: emis.length,
+      subCount: subs.length,
+      vehicleCount: vehicles.length,
+      totalItems,
+      totalDebt,
+      totalMonthlySub,
+    };
+  }, [detail]);
 
   const handleCopyCode = () => {
     if (!detail?.invite_code) return;
@@ -394,6 +428,15 @@ function GroupDetailContent() {
     }, 60);
   };
 
+  const featureCount = (feat: GroupFeatureType) =>
+    feat === "emi"
+      ? stats.emiCount
+      : feat === "subscription"
+      ? stats.subCount
+      : feat === "vehicle"
+      ? stats.vehicleCount
+      : 0;
+
   if (isLoading && !detail) {
     return <GroupDetailSkeleton />;
   }
@@ -404,15 +447,10 @@ function GroupDetailContent() {
         <div className="w-16 h-16 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 mx-auto mb-4 shadow-2xs">
           <AlertCircle className="w-8 h-8" />
         </div>
-        <h1
-          className={cn(
-            "text-xl sm:text-2xl font-black tracking-tight",
-            isAmberTheme ? "text-[#451A03]" : isVioletTheme ? "text-[#1E1042]" : "text-[#02361B]"
-          )}
-        >
+        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#141210]">
           Group Not Found
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-2 mb-6 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#786852] max-w-md mx-auto mt-2 mb-6 leading-relaxed">
           {loadError ||
             "The requested group does not exist or you no longer have permission to view it."}
         </p>
@@ -420,7 +458,7 @@ function GroupDetailContent() {
           <Link href="/family" className="w-full sm:w-auto">
             <button
               type="button"
-              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 rounded-xl border border-[#EAE3D7] bg-white hover:bg-[#FAF8F4] text-[#141210] text-xs font-bold shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to My Groups</span>
@@ -429,10 +467,7 @@ function GroupDetailContent() {
           <Link href="/family/new" className="w-full sm:w-auto">
             <button
               type="button"
-              className={cn(
-                "w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 rounded-xl text-white text-xs font-bold shadow-md cursor-pointer active:scale-95 touch-manipulation transition-all",
-                isAmberTheme ? "btn-gradient-amber shadow-orange-500/25" : isVioletTheme ? "btn-gradient-violet shadow-violet-500/25" : "btn-gradient-glow shadow-emerald-500/25"
-              )}
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 rounded-xl btn-gradient-obsidian text-white text-xs font-bold shadow-md shadow-[#141210]/20 cursor-pointer active:scale-95 touch-manipulation transition-all"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>Create Group</span>
@@ -445,7 +480,7 @@ function GroupDetailContent() {
 
   return (
     <>
-      {/* Desktop Window-Level Top-Right Close Button (matches /emis/[id] & /family/new) */}
+      {/* Desktop Window-Level Top-Right Close Button */}
       <header
         className={cn(
           "hidden lg:flex w-full sticky top-0 z-30 min-h-20 px-8 items-center justify-end pointer-events-none select-none",
@@ -458,7 +493,7 @@ function GroupDetailContent() {
           disabled={isPopupExiting}
           aria-label="Close popup and return to My Groups"
           title="Close (Esc)"
-          className="pointer-events-auto w-11 h-11 rounded-[16px] bg-white/90 hover:bg-white text-slate-500 hover:text-slate-900 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation hover:border-slate-300"
+          className="pointer-events-auto w-11 h-11 rounded-[16px] bg-white/95 hover:bg-white text-[#786852] hover:text-[#141210] shadow-[0_4px_16px_-4px_rgba(20,18,16,0.10)] border border-[#EAE3D7]/60 backdrop-blur-md flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
         >
           <X className="w-5 h-5 stroke-[2.2]" />
         </button>
@@ -472,9 +507,8 @@ function GroupDetailContent() {
             : "animate-popup-enter"
         )}
       >
-        {/* Top Bar (Matches Loan Details EmiDetailTopBar exact sizing & button styling) */}
+        {/* Top Navigation Bar (Dashboard Obsidian & Gold Base Theme) */}
         <div className="flex items-center justify-between gap-3">
-          {/* Left: Mobile Back + Group Title + Role Pill */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -482,41 +516,22 @@ function GroupDetailContent() {
               disabled={isPopupExiting}
               aria-label="Back to My Groups"
               title="Back (Esc)"
-              className={cn(
-                "lg:hidden w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0",
-                isAmberTheme ? "text-[#451A03] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.14)]" : isVioletTheme ? "text-[#1E1042] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.14)]" : "text-[#02361B] shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)]"
-              )}
+              className="lg:hidden w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
             >
               <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
             </button>
 
             <div className="flex items-center gap-2.5 min-w-0">
-              <h1
-                className={cn(
-                  "text-[15px] sm:text-lg lg:text-[26px] font-black tracking-tight truncate",
-                  isAmberTheme ? "text-[#451A03]" : isVioletTheme ? "text-[#1E1042]" : "text-[#02361B]"
-                )}
-              >
+              <h1 className="text-[16px] sm:text-xl lg:text-[26px] font-black tracking-tight text-[#141210] truncate">
                 {detail.name}
               </h1>
-              <span
-                className={cn(
-                  "hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold capitalize border shrink-0",
-                  isAmberTheme ? "bg-amber-50 text-[#9A3412] border-amber-200/80" : isVioletTheme ? "bg-violet-50 text-[#5B21B6] border-violet-200/80" : "bg-emerald-50 text-emerald-800 border-emerald-200/80"
-                )}
-              >
-                <Users
-                  className={cn(
-                    "w-3 h-3",
-                    isAmberTheme ? "text-[#EA580C]" : isVioletTheme ? "text-[#6D28D9]" : "text-emerald-700"
-                  )}
-                />
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold capitalize border bg-[#F4F1EB] text-[#5C4E3C] border-[#D8D1C4]/60 shrink-0">
+                <Users className="w-3 h-3 text-[#92400E]" />
                 <span>{detail.my_role}</span>
               </span>
             </div>
           </div>
 
-          {/* Right: Edit (Owner) + More Dropdown */}
           <div className="flex items-center gap-2 shrink-0">
             {detail.is_owner && (
               <button
@@ -524,10 +539,7 @@ function GroupDetailContent() {
                 onClick={handleOpenEdit}
                 aria-label="Edit group"
                 title="Edit Group"
-                className={cn(
-                  "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                  isAmberTheme ? "text-[#451A03] hover:text-[#EA580C] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.14)]" : isVioletTheme ? "text-[#1E1042] hover:text-[#6D28D9] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.14)]" : "text-[#02361B] hover:text-emerald-700 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)]"
-                )}
+                className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 text-[#141210] hover:text-[#92400E] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
               >
                 <Pencil className="w-4 h-4 stroke-[2.1]" />
               </button>
@@ -541,10 +553,8 @@ function GroupDetailContent() {
                 aria-expanded={isMoreOpen}
                 title="More Actions"
                 className={cn(
-                  "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                  isAmberTheme ? "text-[#451A03] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.14)]" : isVioletTheme ? "text-[#1E1042] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.14)]" : "text-[#02361B] shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)]",
-                  isMoreOpen &&
-                    (isAmberTheme ? "ring-2 ring-orange-500/20 border-orange-300 text-[#EA580C]" : isVioletTheme ? "ring-2 ring-violet-500/20 border-violet-300 text-[#6D28D9]" : "ring-2 ring-emerald-500/20 border-emerald-300 text-emerald-700")
+                  "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                  isMoreOpen && "ring-2 ring-amber-500/20 border-[#D8D1C4] text-[#92400E]"
                 )}
               >
                 <MoreHorizontal className="w-5 h-5" />
@@ -556,7 +566,7 @@ function GroupDetailContent() {
                     className="fixed inset-0 z-40"
                     onClick={() => setIsMoreOpen(false)}
                   />
-                  <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[18px] shadow-[0_16px_40px_-8px_rgba(15,23,42,0.18)] border border-slate-200/80 p-1.5 text-left space-y-0.5 animate-fade-in">
+                  <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[18px] shadow-[0_16px_40px_-8px_rgba(20,18,16,0.18)] border border-[#EAE3D7]/70 p-1.5 text-left space-y-0.5 animate-fade-in">
                     {canManageInvites && (
                       <button
                         type="button"
@@ -564,14 +574,9 @@ function GroupDetailContent() {
                           setIsMoreOpen(false);
                           setIsInviteModalOpen(true);
                         }}
-                        className="w-full min-h-[42px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+                        className="w-full min-h-[42px] px-3 rounded-xl hover:bg-[#FAF8F4] text-[#141210] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                       >
-                        <UserPlus
-                          className={cn(
-                            "w-4 h-4 shrink-0",
-                            isAmberTheme ? "text-[#EA580C]" : isVioletTheme ? "text-[#6D28D9]" : "text-emerald-700"
-                          )}
-                        />
+                        <UserPlus className="w-4 h-4 text-[#92400E] shrink-0" />
                         <span>Invite by Email</span>
                       </button>
                     )}
@@ -583,15 +588,15 @@ function GroupDetailContent() {
                           setIsMoreOpen(false);
                           handleCopyCode();
                         }}
-                        className="w-full min-h-[42px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+                        className="w-full min-h-[42px] px-3 rounded-xl hover:bg-[#FAF8F4] text-[#141210] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                       >
-                        <Copy className="w-4 h-4 text-slate-500 shrink-0" />
+                        <Copy className="w-4 h-4 text-[#786852] shrink-0" />
                         <span>Copy Code ({detail.invite_code})</span>
                       </button>
                     )}
 
                     {(canManageInvites || detail.invite_code) && (
-                      <div className="my-1 border-t border-slate-100" />
+                      <div className="my-1 border-t border-[#EFE9DF]" />
                     )}
 
                     {detail.is_owner ? (
@@ -633,445 +638,567 @@ function GroupDetailContent() {
           </div>
         )}
 
-        {/* Main Two-Column Page Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
-          {/* LEFT COLUMN: Enabled Modules, Group Invite Code & Scoped Commitments */}
-          <div className="lg:col-span-7 space-y-4 sm:space-y-5">
-            {/* 1. Enabled Modules (Matches My Groups & Add New Group Cards) */}
-            <div className="space-y-2.5 animate-emi-loan-in">
-              <div className="flex items-center justify-between gap-2">
-                <h2
-                  className={cn(
-                    "text-[15px] sm:text-base font-black",
-                    isAmberTheme ? "text-[#451A03]" : isVioletTheme ? "text-[#1E1042]" : "text-[#02361B]"
-                  )}
+        {/* 1. Executive Group Hero Card + Integrated Invite Strip */}
+        <div className="bg-white rounded-[24px] border border-[#EAE3D7]/60 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.07)] overflow-hidden animate-emi-stat-in">
+          <div className="p-4 sm:p-5 space-y-4">
+            {/* Top Row: Avatar Stack + Summary Meta + Module Badges */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-[#F4F1EB] to-[#ECE4D5] border border-[#EAE3D7]/70 flex items-center justify-center shrink-0">
+                  <Users className="w-5.5 h-5.5 text-[#92400E]" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <MemberAvatarStack
+                      members={detail.members.map((m) => ({
+                        id: m.user_id,
+                        name: m.name,
+                        profile_photo: m.profile_photo,
+                      }))}
+                      count={detail.members.length}
+                      type="family"
+                      size="xs"
+                    />
+                    <span className="text-[11px] font-bold text-[#786852] capitalize">
+                      {detail.my_role}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {enabledFeatures.map((feat) => (
+                      <span
+                        key={feat}
+                        className={cn(
+                          "px-2 py-0.5 rounded-full text-[9.5px] font-bold border leading-none",
+                          GROUP_FEATURE_CONFIG[feat].badgeClass,
+                          feat === "emi"
+                            ? "border-[#CBEFE0]/60"
+                            : feat === "subscription"
+                            ? "border-[#DFD2FB]/60"
+                            : feat === "vehicle"
+                            ? "border-[#F2CFD7]/60"
+                            : "border-[#F8DFAC]/60"
+                        )}
+                      >
+                        {GROUP_FEATURE_CONFIG[feat].shortLabel}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {canManageInvites && (
+                <button
+                  type="button"
+                  onClick={() => setIsInviteModalOpen(true)}
+                  className="h-9 px-3 rounded-xl bg-[#F4F1EB] hover:bg-[#EAE4D9] border border-[#D8D1C4]/60 text-[#141210] text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
-                  Enabled Modules
-                </h2>
-                <span className="text-[11px] sm:text-xs font-medium text-slate-500">
-                  {detail.is_owner
-                    ? "Tap to enable or disable"
-                    : "Active pages for this group"}
+                  <UserPlus className="w-3.5 h-3.5 text-[#92400E]" />
+                  <span className="hidden sm:inline">Invite by Email</span>
+                  <span className="sm:hidden">Invite</span>
+                </button>
+              )}
+            </div>
+
+            {/* 3 Compact Summary KPI Pills */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="px-3 py-2.5 rounded-[16px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
+                <span className="text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
+                  Members
+                </span>
+                <span className="text-[15px] sm:text-base font-black text-[#141210] tabular-nums block mt-0.5 leading-tight">
+                  {detail.members.length}
                 </span>
               </div>
 
-              <FeatureScopeSelector
-                selectedFeatures={enabledFeatures}
-                onToggleFeature={handleToggleFeature}
-                disabled={!detail.is_owner}
-                busyFeature={togglingFeature}
-                showStatusText
-              />
+              <div className="px-3 py-2.5 rounded-[16px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
+                <span className="text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
+                  Shared
+                </span>
+                <span className="text-[15px] sm:text-base font-black text-[#141210] tabular-nums block mt-0.5 leading-tight">
+                  {stats.totalItems} {stats.totalItems === 1 ? "Item" : "Items"}
+                </span>
+              </div>
+
+              <div className="px-3 py-2.5 rounded-[16px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
+                <span className="text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
+                  {stats.totalMonthlySub > 0 || stats.totalDebt === 0
+                    ? "Monthly"
+                    : "Total Debt"}
+                </span>
+                <span className="text-[14px] sm:text-base font-black text-[#141210] tabular-nums block mt-0.5 leading-tight truncate">
+                  {stats.totalMonthlySub > 0 || stats.totalDebt === 0
+                    ? `${formatCurrency(stats.totalMonthlySub, defaultCurrency)}`
+                    : `${formatCurrency(stats.totalDebt, defaultCurrency)}`}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Integrated Invite Code & WhatsApp Share Strip */}
+          <div className="px-4 sm:px-5 py-3 bg-[#FAF8F4]/85 border-t border-[#EFE9DF] flex items-center gap-2">
+            <div className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#EAE3D7]/65 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#8C7A63] block leading-none">
+                  Invite Code
+                </span>
+                <span className="font-mono text-[13px] sm:text-sm font-black tracking-wider text-[#141210] block leading-tight mt-0.5 truncate">
+                  {detail.invite_code || "—"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="h-7 px-2.5 rounded-lg bg-[#F4F1EB] hover:bg-[#EAE4D9] text-[#141210] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+              >
+                {copiedCode ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[#92400E]" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[#786852]" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
             </div>
 
-            {/* 2. Invite Code & Quick Share Card (Prominent above Shared Commitments) */}
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                buildWhatsAppInviteMessage({
+                  familyName: detail.name,
+                  inviteCode: detail.invite_code,
+                })
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-[46px] px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition-colors shrink-0"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Share</span>
+            </a>
+          </div>
+        </div>
+
+        {/* Main Two-Column Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+          {/* LEFT COLUMN: Unified Shared Commitments Card */}
+          <div className="lg:col-span-7 space-y-4 sm:space-y-5">
             <div
               style={{ animationDelay: "60ms" }}
-              className={cn(
-                "bg-white rounded-[20px] border p-4 sm:p-5 space-y-3 animate-emi-stat-in",
-                isAmberTheme ? "border-amber-100/85 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)]" : isVioletTheme ? "border-violet-100/85 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)]" : "border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]"
-              )}
+              className="bg-white rounded-[24px] border border-[#EAE3D7]/60 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)] overflow-hidden animate-emi-loan-in"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-500">
-                  Group Invite Code
+              {/* Uniform Tab Bar for Shared Modules */}
+              {enabledFeatures.length > 1 && (
+                <ScrollFadeRow
+                  className="border-b border-[#EFE9DF]"
+                  scrollClassName="px-3 sm:px-5 pt-3 pb-2.5"
+                >
+                  <div
+                    role="tablist"
+                    aria-label="Filter shared records"
+                    className="flex items-center gap-1.5 w-max"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "all"}
+                      onClick={() => setActiveTab("all")}
+                      className={cn(
+                        "px-3 py-1.5 rounded-full text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation",
+                        activeTab === "all"
+                          ? "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]/60 font-bold shadow-2xs"
+                          : "bg-transparent border-transparent text-[#695A47] hover:bg-[#F4F1EB]/70 font-semibold"
+                      )}
+                    >
+                      <span>All</span>
+                      <span
+                        className={cn(
+                          "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums",
+                          activeTab === "all"
+                            ? "bg-[#1C1917] text-amber-300"
+                            : "bg-[#F3EFE8] text-[#695A47]"
+                        )}
+                      >
+                        {stats.totalItems}
+                      </span>
+                    </button>
+
+                    {enabledFeatures.map((feat) => {
+                      const meta = GROUP_FEATURE_CONFIG[feat];
+                      const isActive = activeTab === feat;
+                      const count = featureCount(feat);
+                      return (
+                        <button
+                          key={feat}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setActiveTab(feat)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-full text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation",
+                            isActive
+                              ? cn(meta.activeTabClass, "font-bold shadow-2xs")
+                              : "bg-transparent border-transparent text-[#695A47] hover:bg-[#F4F1EB]/70 font-semibold"
+                          )}
+                        >
+                          <span>{meta.shortLabel}</span>
+                          <span
+                            className={cn(
+                              "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums",
+                              isActive
+                                ? "bg-white/90 text-[#141210]"
+                                : "bg-[#F3EFE8] text-[#695A47]"
+                            )}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </ScrollFadeRow>
+              )}
+
+              {/* Inner Warm Well Holding All Shared Module Sections */}
+              <div className="p-3 sm:p-4 bg-[#FAF8F4]/80 space-y-3">
+                {orderedVisibleFeatures.map((feat) => {
+                  if (feat === "emi") {
+                    const emis = detail.shared_emis || [];
+                    return (
+                      <div
+                        key="emi"
+                        className="bg-white rounded-[18px] border border-[#EAE3D7]/60 p-3.5 sm:p-4 space-y-3 shadow-[0_2px_10px_-6px_rgba(20,18,16,0.06)]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-7 h-7 rounded-[9px] bg-[#E9F9EF] border border-[#CBEFE0]/65 text-[#0B8F3B] flex items-center justify-center shrink-0">
+                              <CreditCardOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                            </span>
+                            <span className="text-[12px] font-black text-[#141210] truncate">
+                              Shared Loans ({emis.length})
+                            </span>
+                          </div>
+                          <Link
+                            href="/emis/new"
+                            onClick={() => switchWorkspace(detail.id, "emi")}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E9F9EF] hover:bg-[#DCF5E6] border border-[#CBEFE0]/60 text-[11px] font-bold text-[#0E6A39] transition-colors shrink-0"
+                          >
+                            <Plus className="w-3 h-3 stroke-[2.6]" />
+                            <span>Share Loan</span>
+                          </Link>
+                        </div>
+
+                        {emis.length === 0 ? (
+                          <p className="text-xs text-[#8C7A63] py-1 leading-relaxed">
+                            No shared loans yet. Tap{" "}
+                            <span className="font-bold text-[#0E6A39]">
+                              Share Loan
+                            </span>{" "}
+                            to track one together.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {emis.map((emi) => {
+                              const visualTheme = getCategoryVisualTheme(
+                                emi.loan_category,
+                                emi.loan_name
+                              );
+                              const isClosed = emi.status === "closed";
+                              const isCompleted = emi.status === "completed";
+                              const loanCurrency = emi.currency || defaultCurrency;
+
+                              return (
+                                <Link
+                                  key={emi.id}
+                                  href={`/emis/${emi.id}`}
+                                  className="group p-2.5 rounded-[14px] border border-[#EAE3D7]/55 hover:border-[#CBEFE0] bg-[#FAF8F4]/70 hover:bg-[#F1FBF5]/60 flex items-center justify-between gap-3 transition-all"
+                                >
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <div
+                                      style={{ background: visualTheme.heroGradient }}
+                                      className="w-[62px] h-[50px] sm:w-[68px] sm:h-[54px] rounded-[12px] p-1.5 flex items-center justify-center overflow-hidden shrink-0"
+                                    >
+                                      <Image
+                                        src={visualTheme.imageUrl}
+                                        alt={emi.loan_category}
+                                        width={68}
+                                        height={54}
+                                        unoptimized
+                                        className={cn(
+                                          "max-h-full max-w-full w-auto h-auto object-contain pointer-events-none select-none",
+                                          visualTheme.isPhoto &&
+                                            "mix-blend-multiply scale-105"
+                                        )}
+                                      />
+                                    </div>
+
+                                    <div className="min-w-0 space-y-0.5">
+                                      <div className="flex items-center gap-1.5 min-w-0">
+                                        <p className="text-[13px] font-bold text-[#141210] truncate">
+                                          {emi.loan_name}
+                                        </p>
+                                        {(isCompleted || isClosed) && (
+                                          <span
+                                            className={cn(
+                                              "text-[9px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 leading-none",
+                                              isCompleted
+                                                ? "bg-sky-50 text-sky-700 border-sky-200"
+                                                : "bg-[#F4F1EB] text-[#695A47] border-[#D8D1C4]/60"
+                                            )}
+                                          >
+                                            {isCompleted ? "Completed" : "Archived"}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <div className="text-[11px] font-medium text-[#786852] flex items-center gap-1.5 min-w-0">
+                                        <BankLogo bankName={emi.lender_name} size="xs" />
+                                        <span className="font-semibold truncate">
+                                          {emi.lender_name}
+                                        </span>
+                                        <span className="opacity-40">&bull;</span>
+                                        <span className="truncate text-[#8C7A63]">
+                                          {emi.loan_category}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="text-right shrink-0">
+                                    <p className="text-[13px] font-black text-[#141210] tabular-nums">
+                                      {formatCurrency(
+                                        emi.outstanding_principal,
+                                        loanCurrency
+                                      )}
+                                    </p>
+                                    <p className="text-[10.5px] font-medium text-[#8C7A63] tabular-nums mt-0.5">
+                                      {formatCurrency(emi.emi_amount, loanCurrency)}/mo
+                                    </p>
+                                  </div>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  if (feat === "subscription") {
+                    const subs = detail.shared_subscriptions || [];
+                    return (
+                      <div
+                        key="subscription"
+                        className="bg-white rounded-[18px] border border-[#EAE3D7]/60 p-3.5 sm:p-4 space-y-3 shadow-[0_2px_10px_-6px_rgba(20,18,16,0.06)]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-7 h-7 rounded-[9px] bg-[#F3EEFE] border border-[#DFD2FB]/65 text-[#6D28D9] flex items-center justify-center shrink-0">
+                              <RefreshCwOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                            </span>
+                            <span className="text-[12px] font-black text-[#141210] truncate">
+                              Shared Subscriptions ({subs.length})
+                            </span>
+                          </div>
+                          <Link
+                            href={`/subscriptions?action=create&familyId=${detail.id}`}
+                            onClick={() => switchWorkspace(detail.id, "subscription")}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F3EEFE] hover:bg-[#EAE1FC] border border-[#DFD2FB]/60 text-[11px] font-bold text-[#6B3FA0] transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Plus className="w-3 h-3 stroke-[2.6]" />
+                            <span>Share Sub</span>
+                          </Link>
+                        </div>
+
+                        {subs.length === 0 ? (
+                          <p className="text-xs text-[#8C7A63] py-1 leading-relaxed">
+                            No shared subscriptions yet. Tap{" "}
+                            <span className="font-bold text-[#6B3FA0]">
+                              Share Sub
+                            </span>{" "}
+                            to track one together.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {subs.map((sub) => (
+                              <Link
+                                key={sub.id}
+                                href={`/subscriptions/${sub.id}`}
+                                className="group p-2.5 rounded-[14px] border border-[#EAE3D7]/55 hover:border-[#DFD2FB] bg-[#FAF8F4]/70 hover:bg-[#F7F3FF]/60 flex items-center justify-between gap-3 transition-all"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <SubscriptionLogo
+                                    name={sub.name}
+                                    merchant={sub.merchant}
+                                    size="sm"
+                                    className="shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="text-[13px] font-bold text-[#141210] truncate">
+                                      {sub.name}
+                                    </p>
+                                    <p className="text-[10.5px] font-medium text-[#8C7A63] truncate capitalize">
+                                      {sub.merchant} &bull; {sub.billing_cycle} &bull;{" "}
+                                      {sub.created_by}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <p className="text-[13px] font-black text-[#141210] tabular-nums">
+                                    {formatCurrency(
+                                      sub.amount,
+                                      sub.currency || defaultCurrency
+                                    )}
+                                  </p>
+                                  <p className="text-[10px] text-[#6B3FA0] font-semibold tabular-nums">
+                                    ~
+                                    {formatCurrency(
+                                      sub.monthly_equivalent,
+                                      sub.currency || defaultCurrency
+                                    )}
+                                    /mo
+                                  </p>
+                                </div>
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  if (feat === "vehicle") {
+                    const vehicles = detail.shared_vehicles || [];
+                    return (
+                      <div
+                        key="vehicle"
+                        className="bg-white rounded-[18px] border border-[#EAE3D7]/60 p-3.5 sm:p-4 space-y-3 shadow-[0_2px_10px_-6px_rgba(20,18,16,0.06)]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-7 h-7 rounded-[9px] bg-[#FCEEF1] border border-[#F2CFD7]/65 text-[#881337] flex items-center justify-center shrink-0">
+                              <CarOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                            </span>
+                            <span className="text-[12px] font-black text-[#141210] truncate">
+                              Shared Vehicles ({vehicles.length})
+                            </span>
+                          </div>
+                          <Link
+                            href="/vehicles/new"
+                            onClick={() => switchWorkspace(detail.id, "vehicle")}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FCEEF1] hover:bg-[#F7DCE2] border border-[#F2CFD7]/60 text-[11px] font-bold text-[#881337] transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Plus className="w-3 h-3 stroke-[2.6]" />
+                            <span>Add Vehicle</span>
+                          </Link>
+                        </div>
+
+                        {vehicles.length === 0 ? (
+                          <p className="text-xs text-[#8C7A63] py-1 leading-relaxed">
+                            No shared vehicles yet. Tap{" "}
+                            <span className="font-bold text-[#881337]">
+                              Add Vehicle
+                            </span>{" "}
+                            to share RC, Insurance &amp; PUC reminders.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {vehicles.map((veh) => (
+                              <Link
+                                key={veh.id}
+                                href={`/vehicles/${veh.id}`}
+                                className="p-2.5 rounded-[14px] border border-[#EAE3D7]/55 hover:border-[#F2CFD7] bg-[#FAF8F4]/70 hover:bg-[#FDF6F7]/70 transition-colors flex items-center justify-between gap-3"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-[13px] font-bold text-[#141210] truncate">
+                                    {veh.nickname ||
+                                      [veh.maker, veh.model, veh.variant]
+                                        .filter(Boolean)
+                                        .join(" ") ||
+                                      veh.formatted_plate}
+                                  </p>
+                                  <p className="text-[10.5px] text-[#786852] truncate">
+                                    <span className="font-mono font-bold text-[#881337]">
+                                      {veh.formatted_plate}
+                                    </span>{" "}
+                                    &bull; {veh.is_commercial ? "Commercial" : "Private"}{" "}
+                                    &bull; {veh.created_by}
+                                  </p>
+                                </div>
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[10px] font-black border tabular-nums shrink-0",
+                                    veh.is_compliance_complete
+                                      ? "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]/70"
+                                      : "bg-[#FFF6E2] text-[#946010] border-[#F8DFAC]/70"
+                                  )}
+                                >
+                                  {veh.uploaded_docs_count}/{veh.total_required_docs} Docs
+                                </span>
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key="document"
+                      className="bg-white rounded-[18px] border border-[#EAE3D7]/60 p-3.5 sm:p-4 space-y-2 shadow-[0_2px_10px_-6px_rgba(20,18,16,0.06)]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-7 h-7 rounded-[9px] bg-[#FFF6E2] border border-[#FCE2B4]/65 text-[#EA580C] flex items-center justify-center shrink-0">
+                            <FileTextOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                          </span>
+                          <span className="text-[12px] font-black text-[#141210] truncate">
+                            Document Vault
+                          </span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF6E2] text-[#946010] border border-[#F8DFAC]/70">
+                          Coming Soon
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#8C7A63] leading-relaxed">
+                        Ready with {detail.members.length} member
+                        {detail.members.length === 1 ? "" : "s"} for shared
+                        document folders.
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: Members, Collapsible Enabled Modules & Group Controls */}
+          <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+            {/* Members Card */}
+            <div
+              style={{ animationDelay: "80ms" }}
+              className="bg-white rounded-[24px] border border-[#EAE3D7]/60 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)] overflow-hidden animate-emi-stat-in"
+            >
+              <div className="px-4 sm:px-5 py-3.5 border-b border-[#EFE9DF] flex items-center justify-between">
+                <span className="text-[12px] font-black text-[#141210] flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#92400E]" />
+                  <span>Members ({detail.members.length})</span>
                 </span>
                 {canManageInvites && (
                   <button
                     type="button"
                     onClick={() => setIsInviteModalOpen(true)}
-                    className={cn(
-                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors",
-                      isAmberTheme ? "bg-amber-50 hover:bg-amber-100 text-[#9A3412] border-amber-200/70" : isVioletTheme ? "bg-violet-50 hover:bg-violet-100 text-[#5B21B6] border-violet-200/70" : "bg-emerald-50 hover:bg-emerald-100 text-[#0E6A39] border-emerald-200/70"
-                    )}
+                    className="text-[11px] font-bold text-[#92400E] hover:text-[#141210] cursor-pointer transition-colors"
                   >
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span>Invite by Email</span>
+                    + Add
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
-                <div
-                  className={cn(
-                    "flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-mono text-sm font-black tracking-wider flex items-center justify-between",
-                    isAmberTheme ? "text-[#451A03]" : isVioletTheme ? "text-[#1E1042]" : "text-[#02361B]"
-                  )}
-                >
-                  <span>{detail.invite_code || "—"}</span>
-                  <button
-                    type="button"
-                    onClick={handleCopyCode}
-                    className={cn(
-                      "inline-flex items-center gap-1 text-[11px] font-sans font-bold cursor-pointer",
-                      isAmberTheme ? "text-[#EA580C] hover:text-[#451A03]" : isVioletTheme ? "text-[#6D28D9] hover:text-[#1E1042]" : "text-emerald-700 hover:text-emerald-900"
-                    )}
-                  >
-                    {copiedCode ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    buildWhatsAppInviteMessage({
-                      familyName: detail.name,
-                      inviteCode: detail.invite_code,
-                    })
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="h-[42px] px-3.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors shrink-0"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  <span>Share</span>
-                </a>
-              </div>
-            </div>
-
-            {/* 3. Scoped Shared Commitments Sections */}
-            {orderedVisibleFeatures.map((feat) => {
-              if (feat === "emi") {
-                const emis = detail.shared_emis || [];
-                return (
-                  <div
-                    key="emi"
-                    style={{ animationDelay: "95ms" }}
-                    className="bg-white rounded-[20px] border border-emerald-100/80 p-4 sm:p-5 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] space-y-3 animate-emi-loan-in"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <CreditCard className="w-3.5 h-3.5 text-emerald-700" />
-                        <span>Shared Loans ({emis.length})</span>
-                      </span>
-                      <Link
-                        href="/emis/new"
-                        onClick={() => switchWorkspace(detail.id, "emi")}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100/80 text-[11px] font-bold text-[#0E6A39] transition-colors"
-                      >
-                        <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                        <span>Share a Loan</span>
-                      </Link>
-                    </div>
-
-                    {emis.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-2 leading-relaxed">
-                        No shared loans in this group yet. Tap{" "}
-                        <span className="font-semibold text-emerald-700">
-                          Share a Loan
-                        </span>{" "}
-                        to track one together.
-                      </p>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {emis.map((emi, idx) => {
-                          const visualTheme = getCategoryVisualTheme(
-                            emi.loan_category,
-                            emi.loan_name
-                          );
-                          const isClosed = emi.status === "closed";
-                          const isCompleted = emi.status === "completed";
-                          const loanCurrency = emi.currency || defaultCurrency;
-
-                          return (
-                            <Link
-                              key={emi.id}
-                              href={`/emis/${emi.id}`}
-                              style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
-                              className="group p-2.5 sm:p-3 rounded-2xl border border-slate-100 hover:border-emerald-200 bg-slate-50/55 hover:bg-emerald-50/35 flex items-center justify-between gap-3 transition-all animate-emi-loan-in"
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                {/* 3D Category Artwork Thumbnail Tile (Matches EMIs page) */}
-                                <div
-                                  style={{
-                                    background: visualTheme.heroGradient,
-                                    animationDelay: `${Math.min(idx, 6) * 45 + 75}ms`,
-                                  }}
-                                  className="w-[68px] h-[54px] sm:w-[76px] sm:h-[60px] rounded-[14px] p-1.5 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-[1.03] transition-transform duration-200 select-none animate-emi-thumb-pop"
-                                >
-                                  <Image
-                                    src={visualTheme.imageUrl}
-                                    alt={emi.loan_category}
-                                    width={76}
-                                    height={60}
-                                    unoptimized
-                                    className={cn(
-                                      "max-h-full max-w-full w-auto h-auto object-contain pointer-events-none select-none",
-                                      visualTheme.isPhoto &&
-                                        "mix-blend-multiply scale-105"
-                                    )}
-                                  />
-                                </div>
-
-                                {/* Loan Details (Title, Lender Bank + Category, Creator) */}
-                                <div className="min-w-0 space-y-0.5">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    <p className="text-[13px] sm:text-sm font-bold text-[#02361B] group-hover:text-emerald-800 truncate transition-colors">
-                                      {emi.loan_name}
-                                    </p>
-                                    {(isCompleted || isClosed) && (
-                                      <span
-                                        className={cn(
-                                          "text-[9px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 leading-none",
-                                          isCompleted
-                                            ? "bg-sky-50 text-sky-700 border-sky-200"
-                                            : "bg-slate-100 text-slate-600 border-slate-200"
-                                        )}
-                                      >
-                                        {isCompleted ? "Completed" : "Archived"}
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 min-w-0">
-                                    <BankLogo
-                                      bankName={emi.lender_name}
-                                      size="xs"
-                                    />
-                                    <span className="font-semibold text-slate-600 truncate">
-                                      {emi.lender_name}
-                                    </span>
-                                    <span className="text-slate-300 shrink-0">
-                                      &bull;
-                                    </span>
-                                    <span className="truncate text-slate-400">
-                                      {emi.loan_category}
-                                    </span>
-                                  </div>
-
-                                  <p className="text-[10px] font-medium text-slate-400 truncate">
-                                    Added by {emi.created_by}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="text-right shrink-0">
-                                <p className="text-[13px] sm:text-sm font-black text-[#02361B]">
-                                  {formatCurrency(
-                                    emi.outstanding_principal,
-                                    loanCurrency
-                                  )}
-                                </p>
-                                <p className="text-[10.5px] font-medium text-slate-400 mt-0.5">
-                                  {formatCurrency(
-                                    emi.emi_amount,
-                                    loanCurrency
-                                  )}
-                                  /mo
-                                </p>
-                              </div>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-
-              if (feat === "subscription") {
-                const subs = detail.shared_subscriptions || [];
-                return (
-                  <div
-                    key="subscription"
-                    style={{ animationDelay: "120ms" }}
-                    className="bg-white rounded-[20px] border border-violet-100/90 p-4 sm:p-5 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] space-y-3 animate-emi-loan-in"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <Repeat className="w-3.5 h-3.5 text-violet-600" />
-                        <span>Shared Subscriptions ({subs.length})</span>
-                      </span>
-                      <Link
-                        href={`/subscriptions?action=create&familyId=${detail.id}`}
-                        onClick={() => switchWorkspace(detail.id, "subscription")}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100/80 text-[11px] font-bold text-violet-700 transition-colors whitespace-nowrap shrink-0"
-                      >
-                        <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                        <span>Share a Subscription</span>
-                      </Link>
-                    </div>
-
-                    {subs.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-2 leading-relaxed">
-                        No shared subscriptions yet. Tap{" "}
-                        <span className="font-semibold text-violet-700">
-                          Share a Subscription
-                        </span>{" "}
-                        to track one together.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {subs.map((sub, idx) => (
-                          <div
-                            key={sub.id}
-                            style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
-                            className="p-3 rounded-xl border border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3 animate-emi-loan-in"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs sm:text-[13px] font-bold text-[#02361B] truncate">
-                                {sub.name}
-                              </p>
-                              <p className="text-[10.5px] text-slate-400 truncate capitalize">
-                                {sub.merchant} &bull; {sub.billing_cycle} &bull;{" "}
-                                {sub.created_by}
-                              </p>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <p className="text-xs sm:text-[13px] font-black text-[#02361B]">
-                                {formatCurrency(
-                                  sub.amount,
-                                  sub.currency || defaultCurrency
-                                )}
-                              </p>
-                              <p className="text-[10px] text-violet-700 font-semibold">
-                                ~
-                                {formatCurrency(
-                                  sub.monthly_equivalent,
-                                  sub.currency || defaultCurrency
-                                )}
-                                /mo
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-
-              if (feat === "vehicle") {
-                const vehicles = detail.shared_vehicles || [];
-                return (
-                  <div
-                    key="vehicle"
-                    style={{ animationDelay: "145ms" }}
-                    className="bg-white rounded-[20px] border border-[#F5D5DC] p-4 sm:p-5 shadow-[0_4px_20px_-6px_rgba(74,13,29,0.08)] space-y-3 animate-emi-loan-in"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-black uppercase tracking-wider text-[#6B0F2B] flex items-center gap-1.5">
-                        <Car className="w-3.5 h-3.5 text-[#881337]" />
-                        <span>Shared Vehicles ({vehicles.length})</span>
-                      </span>
-                      <Link
-                        href="/vehicles/new"
-                        onClick={() => switchWorkspace(detail.id, "vehicle")}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FCEEF1] hover:bg-[#F7DCE2] text-[11px] font-bold text-[#881337] transition-colors whitespace-nowrap shrink-0"
-                      >
-                        <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                        <span>Add Vehicle</span>
-                      </Link>
-                    </div>
-
-                    {vehicles.length === 0 ? (
-                      <p className="text-xs text-[#8F5A66] py-2 leading-relaxed">
-                        No shared vehicles yet. Tap{" "}
-                        <span className="font-semibold text-[#881337]">Add Vehicle</span> to
-                        share RC, Insurance, PUC &amp; reminders with this Garage Group.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {vehicles.map((veh, idx) => (
-                          <Link
-                            key={veh.id}
-                            href={`/vehicles/${veh.id}`}
-                            style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
-                            className="p-3 rounded-xl border border-[#F5D5DC] bg-[#FDF6F7]/70 hover:bg-[#FCEEF1]/60 transition-colors flex items-center justify-between gap-3 animate-emi-loan-in"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs sm:text-[13px] font-bold text-[#4A0D1D] truncate">
-                                {veh.nickname ||
-                                  [veh.maker, veh.model, veh.variant]
-                                    .filter(Boolean)
-                                    .join(" ") ||
-                                  veh.formatted_plate}
-                              </p>
-                              <p className="text-[10.5px] text-[#8F5A66] truncate">
-                                <span className="font-mono font-bold text-[#6B0F2B]">
-                                  {veh.formatted_plate}
-                                </span>{" "}
-                                &bull; {veh.is_commercial ? "Commercial" : "Private"} &bull;{" "}
-                                {veh.created_by}
-                              </p>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <span
-                                className={cn(
-                                  "px-2 py-0.5 rounded-full text-[10px] font-black border tabular-nums",
-                                  veh.is_compliance_complete
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                    : "bg-amber-50 text-amber-800 border-amber-200"
-                                )}
-                              >
-                                {veh.uploaded_docs_count}/{veh.total_required_docs} Docs
-                              </span>
-                            </div>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-
-              return (
-                <div
-                  key="document"
-                  style={{ animationDelay: "145ms" }}
-                  className="bg-white rounded-[20px] border border-amber-200/70 p-4 sm:p-5 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)] space-y-2 animate-emi-loan-in"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-black uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Document Vault</span>
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                      Coming Soon
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    This Doc Group is ready with {detail.members.length} member
-                    {detail.members.length === 1 ? "" : "s"} for upcoming shared
-                    document folders.
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* RIGHT COLUMN: Members & Group Controls */}
-          <div className="lg:col-span-5 space-y-4 sm:space-y-5">
-            {/* 4. Active Members & Pending Invitations */}
-            <div
-              style={{ animationDelay: "80ms" }}
-              className={cn(
-                "bg-white rounded-[20px] border p-4 sm:p-5 space-y-3 animate-emi-stat-in",
-                isAmberTheme ? "border-amber-100/85 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)]" : isVioletTheme ? "border-violet-100/85 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)]" : "border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]"
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <Users
-                    className={cn(
-                      "w-3.5 h-3.5",
-                      isAmberTheme ? "text-[#EA580C]" : isVioletTheme ? "text-[#6D28D9]" : "text-emerald-700"
-                    )}
-                  />
-                  <span>Members ({detail.members.length})</span>
-                </span>
-              </div>
-
-              <div className="divide-y divide-slate-100">
+              <div className="px-4 sm:px-5 py-2 divide-y divide-[#EFE9DF]">
                 {detail.members.map((member) => {
                   const isSelf = member.user_id === user?.id;
                   const canToggleRole =
@@ -1085,15 +1212,10 @@ function GroupDetailContent() {
                   return (
                     <div
                       key={member.id}
-                      className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2.5"
+                      className="py-2.5 flex items-center justify-between gap-2.5"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={cn(
-                            "w-9 h-9 rounded-full overflow-hidden text-white text-xs font-black flex items-center justify-center shrink-0",
-                            isAmberTheme ? "bg-gradient-to-tr from-[#FB923C] to-[#C2410C]" : isVioletTheme ? "bg-gradient-to-tr from-[#8B5CF6] to-[#4C1D95]" : isMaroonTheme ? "bg-gradient-to-tr from-[#9F1239] to-[#4A0D1D]" : "bg-gradient-to-tr from-[#1C9E30] to-[#005E35]"
-                          )}
-                        >
+                        <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-tr from-[#B45309] to-[#141210] text-white text-xs font-black flex items-center justify-center shrink-0">
                           {member.profile_photo ? (
                             <Image
                               src={member.profile_photo}
@@ -1108,15 +1230,10 @@ function GroupDetailContent() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p
-                            className={cn(
-                              "text-xs sm:text-[13px] font-bold truncate",
-                              isAmberTheme ? "text-[#451A03]" : isVioletTheme ? "text-[#1E1042]" : "text-[#02361B]"
-                            )}
-                          >
+                          <p className="text-[13px] font-bold text-[#141210] truncate">
                             {member.name} {isSelf ? "(You)" : ""}
                           </p>
-                          <p className="text-[10.5px] text-slate-400 truncate">
+                          <p className="text-[10.5px] text-[#8C7A63] truncate">
                             {member.email}
                           </p>
                         </div>
@@ -1134,8 +1251,8 @@ function GroupDetailContent() {
                             className={cn(
                               "text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize border cursor-pointer transition-colors",
                               member.role === "admin"
-                                ? "bg-teal-50 text-teal-800 border-teal-200/80 hover:bg-teal-100"
-                                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                                ? "bg-[#FFF6E2] text-[#946010] border-[#F8DFAC]/70 hover:bg-[#FEF0D2]"
+                                : "bg-[#F4F1EB] text-[#695A47] border-[#D8D1C4]/60 hover:bg-[#EAE4D9]"
                             )}
                           >
                             {updatingRoleMemberId === member.id
@@ -1147,10 +1264,10 @@ function GroupDetailContent() {
                             className={cn(
                               "text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize border",
                               member.role === "owner"
-                                ? isAmberTheme ? "bg-amber-50 text-[#9A3412] border-amber-200/80" : isVioletTheme ? "bg-violet-50 text-[#5B21B6] border-violet-200/80" : "bg-emerald-50 text-emerald-800 border-emerald-200/80"
+                                ? "bg-[#141210] text-amber-300 border-[#141210]"
                                 : member.role === "admin"
-                                ? "bg-teal-50 text-teal-800 border-teal-200/80"
-                                : "bg-slate-100 text-slate-600 border-slate-200"
+                                ? "bg-[#FFF6E2] text-[#946010] border-[#F8DFAC]/70"
+                                : "bg-[#F4F1EB] text-[#695A47] border-[#D8D1C4]/60"
                             )}
                           >
                             {member.role}
@@ -1167,7 +1284,7 @@ function GroupDetailContent() {
                               })
                             }
                             title="Remove member"
-                            className="w-7 h-7 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                            className="w-7 h-7 rounded-lg text-[#A89882] hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <UserMinus className="w-3.5 h-3.5" />
                           </button>
@@ -1180,21 +1297,21 @@ function GroupDetailContent() {
 
               {detail.pending_invitations &&
                 detail.pending_invitations.length > 0 && (
-                  <div className="pt-3 border-t border-slate-100 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  <div className="px-4 sm:px-5 py-3 bg-[#FAF8F4]/85 border-t border-[#EFE9DF] space-y-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block">
                       Pending Invitations ({detail.pending_invitations.length})
                     </span>
                     <div className="space-y-1.5">
                       {detail.pending_invitations.map((inv) => (
                         <div
                           key={inv.id}
-                          className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-100 flex items-center justify-between gap-2 text-xs"
+                          className="p-2.5 rounded-xl bg-white border border-[#F8DFAC]/75 flex items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0">
-                            <span className="font-bold text-slate-800 truncate block">
+                            <span className="font-bold text-[#141210] truncate block">
                               {inv.email}
                             </span>
-                            <span className="text-[10px] text-amber-700 font-medium">
+                            <span className="text-[10px] text-[#946010] font-medium capitalize">
                               Invited as {inv.role}
                             </span>
                           </div>
@@ -1214,21 +1331,53 @@ function GroupDetailContent() {
                 )}
             </div>
 
-            {/* 5. Privacy Status & Delete / Leave Group Control Card */}
-            <div ref={dangerSectionRef}>
+            {/* Collapsible Enabled Modules Card (Always expanded on lg+, toggleable on mobile!) */}
+            <div className="bg-white rounded-[24px] border border-[#EAE3D7]/60 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setIsModulesExpanded((prev) => !prev)}
+                className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer lg:cursor-default text-left"
+              >
+                <div className="min-w-0">
+                  <h2 className="text-[12.5px] font-black text-[#141210]">
+                    Enabled Modules ({enabledFeatures.length}/4)
+                  </h2>
+                  <p className="text-[10.5px] font-medium text-[#8C7A63] truncate">
+                    {detail.is_owner
+                      ? "Tap to enable or disable workspaces"
+                      : "Active pages for this group"}
+                  </p>
+                </div>
+                <ChevronDown
+                  className={cn(
+                    "w-4 h-4 text-[#786852] transition-transform duration-200 lg:hidden shrink-0",
+                    isModulesExpanded && "rotate-180"
+                  )}
+                />
+              </button>
+
               <div
                 className={cn(
-                  "bg-white rounded-[20px] border px-4 py-3.5 flex items-center justify-between gap-2",
-                  isAmberTheme ? "border-amber-100/85 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.05)]" : isVioletTheme ? "border-violet-100/85 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.05)]" : "border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.05)]"
+                  "px-4 sm:px-5 pb-4 pt-1 border-t border-[#EFE9DF]",
+                  isModulesExpanded ? "block" : "hidden lg:block"
                 )}
               >
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                  <ShieldCheck
-                    className={cn(
-                      "w-3.5 h-3.5 shrink-0",
-                      isAmberTheme ? "text-[#EA580C]" : isVioletTheme ? "text-[#6D28D9]" : "text-emerald-600"
-                    )}
-                  />
+                <FeatureScopeSelector
+                  selectedFeatures={enabledFeatures}
+                  onToggleFeature={handleToggleFeature}
+                  disabled={!detail.is_owner}
+                  busyFeature={togglingFeature}
+                  showStatusText
+                  compact
+                />
+              </div>
+            </div>
+
+            {/* Privacy Status & Delete / Leave Group Control Card */}
+            <div ref={dangerSectionRef}>
+              <div className="bg-white rounded-[20px] border border-[#EAE3D7]/60 shadow-[0_4px_18px_-10px_rgba(20,18,16,0.05)] px-4 py-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#786852]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#92400E] shrink-0" />
                   <span>Private to group members</span>
                 </span>
 
@@ -1257,27 +1406,19 @@ function GroupDetailContent() {
         </div>
       </div>
 
-      {/* Remove Member Confirmation Modal (Unified MyVello Standard) */}
+      {/* Remove Member Confirmation Modal */}
       <DeleteConfirmationModal
         isOpen={Boolean(memberToRemove)}
         onClose={() => setMemberToRemove(null)}
         onConfirm={handleConfirmRemoveMember}
-        theme={
-          isVehicleTheme
-            ? "maroon"
-            : isAmberTheme
-            ? "amber"
-            : isVioletTheme
-            ? "violet"
-            : "emerald"
-        }
+        theme="obsidian"
         title="Remove Member?"
         description={
           memberToRemove ? (
             <>
               Removing <strong>{memberToRemove.name}</strong> from{" "}
-              <strong>{detail.name}</strong> immediately revokes their access to shared
-              records in this group.
+              <strong>{detail.name}</strong> immediately revokes their access to
+              shared records in this group.
             </>
           ) : null
         }
@@ -1286,41 +1427,35 @@ function GroupDetailContent() {
         isDeleting={isRemovingMember}
       />
 
-      {/* Delete / Leave Group Confirmation Modal (Unified MyVello Standard) */}
+      {/* Delete / Leave Group Confirmation Modal */}
       <DeleteConfirmationModal
         isOpen={Boolean(confirmMode)}
         onClose={() => setConfirmMode(null)}
         onConfirm={handleConfirmGroupAction}
-        theme={
-          isVehicleTheme
-            ? "maroon"
-            : isAmberTheme
-            ? "amber"
-            : isVioletTheme
-            ? "violet"
-            : "emerald"
-        }
+        theme="obsidian"
         title={confirmMode === "delete" ? "Delete Group?" : "Leave Group?"}
         description={
           confirmMode === "delete" ? (
             <>
-              Deleting <strong>{detail.name}</strong> permanently removes this group.
-              Shared EMIs, subscriptions, and records will safely revert back to each
-              creator&apos;s personal vault.
+              Deleting <strong>{detail.name}</strong> permanently removes this
+              group. Shared EMIs, subscriptions, and records will safely revert
+              back to each creator&apos;s personal vault.
             </>
           ) : (
             <>
-              Leaving <strong>{detail.name}</strong> will immediately remove your access to
-              shared commitments inside this group.
+              Leaving <strong>{detail.name}</strong> will immediately remove
+              your access to shared commitments inside this group.
             </>
           )
         }
-        confirmLabel={confirmMode === "delete" ? "Yes, Delete Group" : "Yes, Leave Group"}
+        confirmLabel={
+          confirmMode === "delete" ? "Yes, Delete Group" : "Yes, Leave Group"
+        }
         loadingLabel="Processing..."
         isDeleting={isProcessingConfirm}
       />
 
-      {/* Email Invite Modal (Rendered cleanly above page) */}
+      {/* Email Invite Modal */}
       <InviteMemberModal
         group={
           isInviteModalOpen
