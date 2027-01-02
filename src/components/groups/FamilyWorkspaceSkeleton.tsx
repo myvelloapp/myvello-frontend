@@ -69,6 +69,12 @@ export function FamilyWorkspaceSkeleton({
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-pulse select-none">
+      <div
+        className={cn(
+          "flex flex-col gap-4 sm:gap-5 w-full max-w-[1360px] mx-auto",
+          !embedded && "px-3.5 sm:px-6 lg:px-8 xl:px-10"
+        )}
+      >
       {/* Mobile Header Skeleton */}
       <div className="lg:hidden flex items-center justify-between gap-3 pb-1">
         <div className="flex items-center gap-3 min-w-0">
@@ -184,19 +190,27 @@ export function FamilyWorkspaceSkeleton({
         ))}
       </div>
 
-      {/* Unified Outer Box + Inner Group Cards Skeleton */}
+      </div>
+
+      {/* Full-Width Flat White Section + Inner Group Rows Skeleton */}
       <div
         className={cn(
-          "bg-white rounded-[24px] border overflow-hidden",
+          "w-full bg-white rounded-none border-y border-x-0 overflow-hidden",
           pickTheme(
-            "border-emerald-100/65 shadow-[0_6px_24px_-10px_rgba(2,54,27,0.06)]",
-            "border-violet-100/65 shadow-[0_6px_24px_-10px_rgba(46,16,101,0.06)]",
-            "border-amber-100/65 shadow-[0_6px_24px_-10px_rgba(120,53,15,0.06)]",
-            "border-[#F3DDE3]/65 shadow-[0_6px_24px_-10px_rgba(74,13,29,0.06)]",
-            "border-[#EAE3D7]/55 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)]"
+            "border-emerald-100/70",
+            "border-violet-100/70",
+            "border-amber-100/70",
+            "border-[#F3DDE3]/75",
+            "border-[#EAE3D7]/70"
           )
         )}
       >
+        <div
+          className={cn(
+            "max-w-[1360px] mx-auto",
+            !embedded && "sm:px-1 lg:px-3 xl:px-5"
+          )}
+        >
         <div
           className={cn(
             "px-3 sm:px-5 pt-3 pb-2.5 border-b flex items-center gap-1.5 overflow-hidden",
@@ -423,6 +437,7 @@ export function FamilyWorkspaceSkeleton({
               </div>
             </div>
           ))}
+        </div>
         </div>
       </div>
     </div>

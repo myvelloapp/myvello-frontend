@@ -582,8 +582,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
     }
     return (
       <DashboardLayout>
-        <div className="relative pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-5 lg:pt-2 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip select-none min-h-dvh">
-          <div className="relative z-10 max-w-[1360px] mx-auto">
+        <div className="relative pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-5 lg:pt-2 pb-12 sm:pb-16 overflow-x-clip select-none min-h-dvh">
+          <div className="relative z-10">
             <FamilyWorkspaceSkeleton />
           </div>
         </div>
@@ -596,13 +596,13 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
       className={cn(
         "space-y-4 sm:space-y-5 select-none",
         !embedded &&
-          "relative pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-5 lg:pt-2 pb-12 sm:pb-16 px-3.5 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip min-h-dvh"
+          "relative pt-[max(env(safe-area-inset-top,0px),0.875rem)] sm:pt-5 lg:pt-2 pb-12 sm:pb-16 overflow-x-clip min-h-dvh"
       )}
     >
       <div
         className={cn(
           "max-w-[1360px] mx-auto space-y-4 sm:space-y-5",
-          !embedded && "relative z-10"
+          !embedded && "relative z-10 px-3.5 sm:px-6 lg:px-8 xl:px-10"
         )}
       >
         {/* 1. Top Navigation & Heading Bar (Matches Loan Details top bar on mobile) */}
@@ -749,20 +749,28 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
           activeFilter={activeFilter}
           onSelectFeature={selectFilterWithDir}
         />
+      </div>
 
-        {/* 3. Unified Outer Box containing Tab Bar + Sub-Header + Flat Swipeable Rows */}
+      {/* 3. Full-Width Flat White Section containing Tab Bar + Sub-Header + Flat Swipeable Rows */}
+      <div
+        ref={toolbarRef}
+        style={{ animationDelay: "110ms" }}
+        className={cn(
+          "scroll-mt-3 animate-emi-calendar-in w-full bg-white rounded-none border-y border-x-0",
+          !embedded && "relative z-10",
+          pickTheme(
+            "border-emerald-100/70",
+            "border-violet-100/70",
+            "border-amber-100/70",
+            "border-[#F3DDE3]/75",
+            "border-[#EAE3D7]/70"
+          )
+        )}
+      >
         <div
-          ref={toolbarRef}
-          style={{ animationDelay: "110ms" }}
           className={cn(
-            "scroll-mt-3 animate-emi-calendar-in bg-white rounded-[24px] border overflow-hidden",
-            pickTheme(
-              "border-emerald-100/65 shadow-[0_6px_24px_-10px_rgba(2,54,27,0.06)]",
-              "border-violet-100/65 shadow-[0_6px_24px_-10px_rgba(46,16,101,0.06)]",
-              "border-amber-100/65 shadow-[0_6px_24px_-10px_rgba(120,53,15,0.06)]",
-              "border-[#F3DDE3]/65 shadow-[0_6px_24px_-10px_rgba(74,13,29,0.06)]",
-              "border-[#EAE3D7]/55 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)]"
-            )
+            "max-w-[1360px] mx-auto",
+            !embedded && "sm:px-1 lg:px-3 xl:px-5"
           )}
         >
           {/* Row 1 & 2: Uniform Tab Bar & Sub-Header */}
