@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 interface SwipeableGroupRowProps {
   rowKey: string;
-  feature: GroupFeatureType;
+  feature: GroupFeatureType | "multi";
   isOpen: boolean;
   canInvite: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,18 +19,20 @@ interface SwipeableGroupRowProps {
   children: React.ReactNode;
 }
 
-const INVITE_BG: Record<GroupFeatureType, string> = {
+const INVITE_BG: Record<GroupFeatureType | "multi", string> = {
   vehicle: "bg-[#881337] active:bg-[#6B0F2B]",
   emi: "bg-[#0B8F3B] active:bg-[#097A32]",
   subscription: "bg-[#6D28D9] active:bg-[#5B21B6]",
   document: "bg-[#EA580C] active:bg-[#C2410C]",
+  multi: "bg-[#92400E] active:bg-[#78350F]",
 };
 
-const OPEN_BG: Record<GroupFeatureType, string> = {
+const OPEN_BG: Record<GroupFeatureType | "multi", string> = {
   vehicle: "bg-[#4A0D1D] active:bg-[#350814]",
   emi: "bg-[#024D27] active:bg-[#02361B]",
   subscription: "bg-[#2E1065] active:bg-[#1E1042]",
   document: "bg-[#7C2D12] active:bg-[#451A03]",
+  multi: "bg-[#141210] active:bg-[#292524]",
 };
 
 /**

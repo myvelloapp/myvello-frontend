@@ -404,10 +404,69 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
 
   const visibleRows = useMemo<GroupFeatureRowItem[]>(() => {
     const query = searchQuery.trim().toLowerCase();
-    const filtered = allExpandedRows.filter((row) => {
-      if (activeFilter !== "all" && row.feature !== activeFilter) {
-        return false;
+
+    if (activeFilter === "all") {
+      // One unified row per group under "All Groups" (multi-module groups show mosaic icon + all badges)
+      const unified = families.map<GroupFeatureRowItem>((family) => {
+        const enabled = normalizeGroupFeatures(family.features);
+        const primary = enabled[0];
+        const itemCount =
+          enabled.length === 1
+            ? primary === "emi"
+              ? family.emi_count ?? 0
+              : primary === "subscription"
+              ? family.subscription_count ?? 0
+              : primary === "vehicle"
+              ? family.vehicle_count ?? 0
+              : family.document_count ?? 0
+            : (family.emi_count ?? 0) +
+              (family.subscription_count ?? 0) +
+              (family.vehicle_count ?? 0) +
+              (family.document_count ?? 0);
+        const metricAmount =
+          enabled.length === 1
+            ? primary === "emi"
+              ? family.total_shared_debt ?? 0
+              : primary === "subscription"
+              ? family.total_monthly_cost ?? 0
+              : primary === "vehicle"
+              ? family.attention_vehicles_count ?? 0
+              : 0
+            : (family.total_shared_debt ?? 0) + (family.total_monthly_cost ?? 0);
+        return {
+          rowKey: `all-${family.id}`,
+          family,
+          feature: primary,
+          itemCount,
+          metricAmount,
+          currency: family.currency || defaultCurrency,
+        };
+      });
+
+      const filtered = query
+        ? unified.filter((row) => {
+            const enabled = normalizeGroupFeatures(row.family.features);
+            const badges = enabled
+              .map((f) => `${GROUP_FEATURE_CONFIG[f].cardTitle} ${GROUP_FEATURE_CONFIG[f].rowBadgeLabel}`)
+              .join(" ");
+            return `${row.family.name} ${badges}`.toLowerCase().includes(query);
+          })
+        : unified;
+
+      if (sortMode === "name") {
+        return [...filtered].sort((a, b) => a.family.name.localeCompare(b.family.name));
       }
+      if (sortMode === "members") {
+        return [...filtered].sort((a, b) => (b.family.members_count || 0) - (a.family.members_count || 0));
+      }
+      if (sortMode === "amount") {
+        return [...filtered].sort((a, b) => b.metricAmount - a.metricAmount);
+      }
+      return filtered;
+    }
+
+    const filtered = allExpandedRows.filter((row) => {
+      if (row.feature !== activeFilter) return false;
       if (query) {
         const meta = GROUP_FEATURE_CONFIG[row.feature];
         const haystack = `${row.family.name} ${meta.cardTitle} ${meta.rowBadgeLabel}`.toLowerCase();
@@ -430,7 +489,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
       return [...filtered].sort((a, b) => b.metricAmount - a.metricAmount);
     }
     return filtered;
-  }, [allExpandedRows, activeFilter, searchQuery, sortMode]);
+  }, [families, defaultCurrency, allExpandedRows, activeFilter, searchQuery, sortMode]);
 
   const handleOpenCreate = (featureOverride?: GroupFeatureType) => {
     const targetFeature =
@@ -754,7 +813,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         : themeInactiveBadge
                     )}
                   >
-                    {allExpandedRows.length}
+                    {families.length}
                   </span>
                 </button>
 
@@ -1160,30 +1219,106 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                   )}
                 >
                   {visibleRows.map((row, idx) => {
+                    const enabledFeatures = normalizeGroupFeatures(row.family.features);
+                    const isUnifiedMulti =
+                      activeFilter === "all" && enabledFeatures.length > 1;
                     const meta = GROUP_FEATURE_CONFIG[row.feature];
                     const canInvite = row.family.is_owner || row.family.my_role === "admin";
-                    const featureTileClass =
-                      row.feature === "emi"
-                        ? "bg-[#E9F9EF] border-[#CBEFE0]/65 text-[#0B8F3B]"
-                        : row.feature === "subscription"
-                        ? "bg-[#F3EEFE] border-[#DFD2FB]/65 text-[#6D28D9]"
-                        : row.feature === "vehicle"
-                        ? "bg-[#FCEEF1] border-[#F2CFD7]/65 text-[#881337]"
-                        : "bg-[#FFF6E2] border-[#FCE2B4]/65 text-[#EA580C]";
-                    const FeatureIcon =
-                      row.feature === "emi"
-                        ? NavEmiIcon.Outline
-                        : row.feature === "subscription"
-                        ? NavSubscriptionsIcon.Outline
-                        : row.feature === "vehicle"
-                        ? NavGarageIcon.Outline
-                        : NavDocumentsIcon.Outline;
+                    const featureTileColors: Record<GroupFeatureType, string> = {
+                      emi: "bg-[#E9F9EF] text-[#0B8F3B]",
+                      subscription: "bg-[#F3EEFE] text-[#6D28D9]",
+                      vehicle: "bg-[#FCEEF1] text-[#881337]",
+                      document: "bg-[#FFF6E2] text-[#EA580C]",
+                    };
+                    const featureBorderColors: Record<GroupFeatureType, string> = {
+                      emi: "border-[#CBEFE0]/65",
+                      subscription: "border-[#DFD2FB]/65",
+                      vehicle: "border-[#F2CFD7]/65",
+                      document: "border-[#FCE2B4]/65",
+                    };
+                    const FeatureIconMap: Record<GroupFeatureType, React.ComponentType<{ className?: string }>> = {
+                      emi: NavEmiIcon.Outline,
+                      subscription: NavSubscriptionsIcon.Outline,
+                      vehicle: NavGarageIcon.Outline,
+                      document: NavDocumentsIcon.Outline,
+                    };
+                    const renderMosaicTile = () => {
+                      if (!isUnifiedMulti) {
+                        const SingleIcon = FeatureIconMap[row.feature];
+                        return (
+                          <div
+                            className={cn(
+                              "w-[38px] h-[38px] rounded-[11px] border shrink-0 flex items-center justify-center",
+                              featureTileColors[row.feature],
+                              featureBorderColors[row.feature]
+                            )}
+                          >
+                            <SingleIcon className="w-[18px] h-[18px]" />
+                          </div>
+                        );
+                      }
+                      const renderCell = (feat: GroupFeatureType, iconClass: string) => {
+                        const Icon = FeatureIconMap[feat];
+                        return (
+                          <div
+                            key={feat}
+                            className={cn(
+                              "flex items-center justify-center w-full h-full",
+                              featureTileColors[feat]
+                            )}
+                          >
+                            <Icon className={iconClass} />
+                          </div>
+                        );
+                      };
+                      if (enabledFeatures.length === 2) {
+                        return (
+                          <div className="w-[38px] h-[38px] rounded-[11px] border border-[#E7E0D4] overflow-hidden shrink-0 grid grid-cols-2 gap-[1px] bg-white">
+                            {renderCell(enabledFeatures[0], "w-[12.5px] h-[12.5px]")}
+                            {renderCell(enabledFeatures[1], "w-[12.5px] h-[12.5px]")}
+                          </div>
+                        );
+                      }
+                      if (enabledFeatures.length === 3) {
+                        return (
+                          <div className="w-[38px] h-[38px] rounded-[11px] border border-[#E7E0D4] overflow-hidden shrink-0 grid grid-cols-2 grid-rows-2 gap-[1px] bg-white">
+                            {renderCell(enabledFeatures[0], "w-[11px] h-[11px]")}
+                            {renderCell(enabledFeatures[1], "w-[11px] h-[11px]")}
+                            <div className="col-span-2 w-full h-full">
+                              {renderCell(enabledFeatures[2], "w-[11.5px] h-[11.5px]")}
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="w-[38px] h-[38px] rounded-[11px] border border-[#E7E0D4] overflow-hidden shrink-0 grid grid-cols-2 grid-rows-2 gap-[1px] bg-white">
+                          {enabledFeatures.slice(0, 4).map((f) => renderCell(f, "w-[11px] h-[11px]"))}
+                        </div>
+                      );
+                    };
+
+                    const combinedParts: string[] = [];
+                    if (isUnifiedMulti) {
+                      const v = row.family.vehicle_count ?? 0;
+                      const e = row.family.emi_count ?? 0;
+                      const s = row.family.subscription_count ?? 0;
+                      const d = row.family.document_count ?? 0;
+                      if (v > 0) combinedParts.push(`${v} ${v === 1 ? "Vehicle" : "Vehicles"}`);
+                      if (e > 0) combinedParts.push(`${e} ${e === 1 ? "Loan" : "Loans"}`);
+                      if (s > 0) combinedParts.push(`${s} ${s === 1 ? "Sub" : "Subs"}`);
+                      if (d > 0) combinedParts.push(`${d} ${d === 1 ? "Doc" : "Docs"}`);
+                    }
+                    const metaText = isUnifiedMulti
+                      ? combinedParts.length > 0
+                        ? combinedParts.join(" • ")
+                        : "No shared items yet"
+                      : `${row.itemCount} ${row.itemCount === 1 ? meta.itemSingular : meta.itemPlural}`;
 
                     return (
                       <SwipeableGroupRow
                         key={row.rowKey}
                         rowKey={row.rowKey}
-                        feature={row.feature}
+                        feature={isUnifiedMulti ? "multi" : row.feature}
                         isOpen={openRowKey === row.rowKey}
                         canInvite={canInvite}
                         cardBorderClassName={themeDivider}
@@ -1191,7 +1326,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           setOpenRowKey(open ? row.rowKey : openRowKey === row.rowKey ? null : openRowKey)
                         }
                         onNavigate={() =>
-                          router.push(`/family/${row.family.id}?feature=${row.feature}`)
+                          router.push(
+                            isUnifiedMulti
+                              ? `/family/${row.family.id}`
+                              : `/family/${row.family.id}?feature=${row.feature}`
+                          )
                         }
                         onInvite={
                           canInvite
@@ -1212,20 +1351,13 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           "hover:bg-[#FAF9F7]"
                         )}
                       >
-                        {/* Left + Middle Column: Top Row (Icon + Name/Badge/Meta) + Bottom Row (Avatars + '+' under Icon) */}
+                        {/* Left + Middle Column: Top Row (Icon/Mosaic + Name/Badges/Meta) + Bottom Row (Avatars + '+' under Icon) */}
                         <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex items-start gap-2.5 min-w-0">
-                            <div
-                              className={cn(
-                                "w-[38px] h-[38px] rounded-[11px] border shrink-0 flex items-center justify-center",
-                                featureTileClass
-                              )}
-                            >
-                              <FeatureIcon className="w-[18px] h-[18px]" />
-                            </div>
+                            {renderMosaicTile()}
 
                             <div className="min-w-0 flex-1 space-y-0.5">
-                              {/* Line 1: Group Name + Module Badge Pill */}
+                              {/* Line 1: Group Name + Module Badge(s) */}
                               <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                                 <span
                                   className={cn(
@@ -1242,31 +1374,56 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                   {row.family.name}
                                 </span>
 
-                                <span
-                                  className={cn(
-                                    "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap shrink-0",
-                                    meta.badgeClass,
-                                    row.feature === "emi"
-                                      ? "border-[#CBEFE0]/65"
-                                      : row.feature === "subscription"
-                                      ? "border-[#DFD2FB]/65"
-                                      : row.feature === "vehicle"
-                                      ? "border-[#F2CFD7]/65"
-                                      : "border-[#F8DFAC]/65"
-                                  )}
-                                >
-                                  {meta.rowBadgeLabel}
-                                </span>
+                                {!isUnifiedMulti && (
+                                  <span
+                                    className={cn(
+                                      "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap shrink-0",
+                                      meta.badgeClass,
+                                      row.feature === "emi"
+                                        ? "border-[#CBEFE0]/65"
+                                        : row.feature === "subscription"
+                                        ? "border-[#DFD2FB]/65"
+                                        : row.feature === "vehicle"
+                                        ? "border-[#F2CFD7]/65"
+                                        : "border-[#F8DFAC]/65"
+                                    )}
+                                  >
+                                    {meta.rowBadgeLabel}
+                                  </span>
+                                )}
                               </div>
 
-                              {/* Line 2: Item Count Meta */}
+                              {isUnifiedMulti && (
+                                <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                                  {enabledFeatures.map((feat) => {
+                                    const fm = GROUP_FEATURE_CONFIG[feat];
+                                    const compactTag =
+                                      feat === "vehicle"
+                                        ? "Garage"
+                                        : feat === "emi"
+                                        ? "EMI"
+                                        : feat === "subscription"
+                                        ? "Sub"
+                                        : "Doc";
+                                    return (
+                                      <span
+                                        key={feat}
+                                        className={cn(
+                                          "px-1.5 py-0.5 rounded-full text-[8.5px] sm:text-[9px] font-bold border leading-none whitespace-nowrap",
+                                          fm.badgeClass,
+                                          featureBorderColors[feat]
+                                        )}
+                                      >
+                                        {compactTag}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              {/* Line 2/3: Item Count Meta */}
                               <div className={cn("text-[10.5px] sm:text-[11.5px] font-medium leading-tight", themeMuted)}>
-                                <span>
-                                  {row.itemCount}{" "}
-                                  {row.itemCount === 1
-                                    ? meta.itemSingular
-                                    : meta.itemPlural}
-                                </span>
+                                <span>{metaText}</span>
                               </div>
                             </div>
                           </div>
@@ -1325,7 +1482,21 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
 
                         {/* Right Column: Financial Metric */}
                         <div className="text-right shrink-0 pl-1">
-                          {row.feature === "emi" ? (
+                          {isUnifiedMulti ? (
+                            <>
+                              <span
+                                className={cn(
+                                  "text-[13px] sm:text-[14.5px] font-black block leading-tight tabular-nums whitespace-nowrap",
+                                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                                )}
+                              >
+                                {row.itemCount} {row.itemCount === 1 ? "Item" : "Items"}
+                              </span>
+                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
+                                {enabledFeatures.length} Modules
+                              </span>
+                            </>
+                          ) : row.feature === "emi" ? (
                             <>
                               <span
                                 className={cn(
