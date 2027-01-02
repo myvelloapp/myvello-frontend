@@ -8,7 +8,8 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { LogOut } from "@/components/icons/SolarIcons";
+import { LogOut as LogOutOutline } from "lucide-react";
+import { X } from "@/components/icons/SolarIcons";
 import { useAuth } from "@/modules/authentication/AuthContext";
 
 interface LogoutConfirmationModalProps {
@@ -20,7 +21,9 @@ interface LogoutConfirmationModalProps {
 const emptySubscribe = () => () => {};
 
 /**
- * Full-width light-red bottom-sheet dialog for signing out cleanly.
+ * Standardized MyVello Logout Confirmation Bottom Sheet (Mobile) / Centered Dialog (Desktop).
+ * Exact structural twin of "Mark EMI #1 Unpaid?" & DeleteConfirmationModal, keeping
+ * rose danger accents and warm Obsidian backdrop.
  */
 export function LogoutConfirmationModal({
   isOpen: controlledIsOpen,
@@ -94,7 +97,7 @@ export function LogoutConfirmationModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0A0908]/60 backdrop-blur-xs animate-popup-backdrop select-none"
       onClick={() => !isLoggingOut && handleClose()}
       role="dialog"
       aria-modal="true"
@@ -102,56 +105,97 @@ export function LogoutConfirmationModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full sm:max-w-md bg-[#FFF3F4] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-rose-200/80 overflow-hidden p-5 sm:p-6 pt-3 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4 animate-sheet-up sm:animate-popup-enter"
+        className="relative w-full sm:max-w-[440px] bg-[#FFF5F6] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-rose-200/75 overflow-hidden flex flex-col animate-sheet-up sm:animate-popup-enter"
       >
-        <div className="w-10 h-1 bg-rose-950/15 rounded-full mx-auto sm:hidden" />
+        {/* Header: Drag handle + Bold Title/Subtitle + Floating White Close Squircle */}
+        <div className="px-5 sm:px-6 pt-3 sm:pt-5 pb-3.5 shrink-0">
+          <div className="w-10 h-1 bg-rose-950/15 rounded-full mx-auto mb-3 sm:hidden" />
 
-        <div className="pt-1 text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-2xl bg-white border border-rose-200/80 shadow-xs text-rose-600 flex items-center justify-center mx-auto">
-            <LogOut className="w-5.5 h-5.5" />
-          </div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3
+                id="logout-modal-title"
+                className="text-[20px] sm:text-[22px] font-black text-[#4A0D1D] tracking-tight leading-tight"
+              >
+                Sign Out?
+              </h3>
+              <p className="text-xs font-medium text-[#7E525E] mt-0.5 leading-snug">
+                End your active session on this device
+              </p>
+            </div>
 
-          <div className="space-y-1">
-            <h3
-              id="logout-modal-title"
-              className="text-[17px] font-black text-rose-950 tracking-tight"
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled={isLoggingOut}
+              aria-label="Close"
+              className="w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white text-[#4A0D1D] hover:text-rose-700 border border-white/80 shadow-[0_4px_14px_-4px_rgba(74,13,29,0.12)] flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0 disabled:opacity-50"
             >
-              Sign Out of MyVello app?
-            </h3>
-            <p className="text-xs text-rose-900/65 leading-relaxed max-w-[280px] mx-auto font-medium">
-              Your active session on this device will be closed safely.
-            </p>
+              <X className="w-4.5 h-4.5 stroke-[2.2]" />
+            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <button
-            type="button"
-            disabled={isLoggingOut}
-            onClick={handleClose}
-            className="min-h-[48px] h-12 rounded-2xl border border-rose-200/80 bg-white hover:bg-rose-50/40 text-slate-700 text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-[0.99] disabled:opacity-50"
-          >
-            Stay
-          </button>
+        {/* Body: Structured 2-Row White Card (matching Mark EMI Unpaid standard) */}
+        <div className="px-5 sm:px-6 pb-5">
+          <div className="bg-white rounded-[20px] border border-rose-200/70 divide-y divide-rose-100/80 shadow-[0_4px_20px_-8px_rgba(225,29,72,0.08)] overflow-hidden">
+            <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-[12px] bg-rose-50 border border-rose-200/85 text-rose-600 flex items-center justify-center shrink-0">
+                  <LogOutOutline className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-black text-[#4A0D1D] leading-tight truncate">
+                    MyVello Account
+                  </p>
+                  <p className="text-[11px] font-medium text-[#8C6E74] leading-tight mt-0.5 truncate">
+                    Active on this browser
+                  </p>
+                </div>
+              </div>
 
-          <button
-            type="button"
-            disabled={isLoggingOut}
-            onClick={handleConfirmLogout}
-            className="min-h-[48px] h-12 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 active:scale-[0.99] transition-all cursor-pointer touch-manipulation inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
-          >
-            {isLoggingOut ? (
-              <>
-                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Signing Out...</span>
-              </>
-            ) : (
-              <>
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Log Out</span>
-              </>
-            )}
-          </button>
+              <span className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/75 text-[10px] font-extrabold text-rose-600 whitespace-nowrap shrink-0">
+                Sign Out
+              </span>
+            </div>
+
+            <div className="px-3.5 sm:px-4 py-3.5 text-xs text-[#5E4E52] leading-relaxed">
+              Your active session on this device will be closed safely. All your records stay encrypted and ready when you sign back in.
+            </div>
+          </div>
+        </div>
+
+        {/* Edge-to-Edge Sticky White Bottom Action Bar */}
+        <div className="px-5 sm:px-6 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white/95 backdrop-blur-md border-t border-rose-100/90 shrink-0">
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={isLoggingOut}
+              onClick={handleClose}
+              className="min-h-[48px] h-12 rounded-2xl border border-rose-200/75 bg-white hover:bg-rose-50/50 text-[#4A0D1D] text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-[0.99] disabled:opacity-50"
+            >
+              Stay
+            </button>
+
+            <button
+              type="button"
+              disabled={isLoggingOut}
+              onClick={handleConfirmLogout}
+              className="min-h-[48px] h-12 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-rose-600/20 active:scale-[0.99] transition-all cursor-pointer touch-manipulation inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+            >
+              {isLoggingOut ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>Signing Out...</span>
+                </>
+              ) : (
+                <>
+                  <LogOutOutline className="w-4 h-4 shrink-0" strokeWidth={2.1} />
+                  <span>Log Out</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>,
