@@ -18,14 +18,7 @@ import {
 } from "@/components/dashboard/DashboardHeroCarousel3D";
 import { DashboardWorkspaceSwitcher } from "@/components/dashboard/DashboardWorkspaceSwitcher";
 import { UnifiedDashboardCalendar } from "@/components/dashboard/UnifiedDashboardCalendar";
-import {
-  DashboardStatRow,
-  type DashboardMiniStats,
-} from "@/components/dashboard/DashboardStatRow";
-import {
-  DashboardDiscoveriesStrip,
-  DashboardFinancialPulseCard,
-} from "@/components/dashboard/DashboardFinancialPulseCard";
+import { type DashboardMiniStats } from "@/components/dashboard/DashboardStatRow";
 import { DashboardBottomPulseOutro } from "@/components/dashboard/DashboardBottomPulseOutro";
 import {
   GarageSwipeSection,
@@ -809,7 +802,7 @@ function DashboardContent() {
                   </div>
 
                   {/* Quick Module Launcher Row (Exact pastel circle + pop-out 3D artwork style - mobile only) */}
-                  <div className="grid lg:hidden grid-cols-4 gap-2 sm:gap-4 pt-4 pb-1 !mb-[17px] sm:pt-2 sm:pb-1 sm:!mb-[21px]">
+                  <div className="grid lg:hidden grid-cols-4 gap-2 sm:gap-4 pt-4 pb-1 !mb-6 sm:pt-2 sm:pb-1 sm:!mb-7">
                     {(
                       [
                         {
@@ -869,45 +862,6 @@ function DashboardContent() {
                       );
                     })}
                   </div>
-
-                  {/* Minimal Summary Counter Strip (Tinted band on mobile; transparent full-width grid on desktop) */}
-                  <div className="!mt-0 !mb-7 sm:!mt-1 sm:!mb-8 -mx-3.5 px-3.5 py-2.5 sm:mx-0 sm:px-3 sm:rounded-[16px] bg-gradient-to-r from-[#F6EFE0]/85 via-[#FAF5E9]/90 to-[#F6EFE0]/85 border-y sm:border border-[#ECE2CB]/85 lg:bg-none lg:bg-transparent lg:border-0 lg:p-0 lg:rounded-none">
-                    <DashboardStatRow
-                      stats={miniStats}
-                      currency={currency}
-                      isLoading={isLoading}
-                      onOpenDueCalendar={() => setIsMobileCalendarOpen(true)}
-                    />
-                  </div>
-
-                  {/* Smart Discoveries Strip & Cashflow Split Pulse Card (1:1 parity with Android) */}
-                  {!isLoading &&
-                    (discoveries.length > 0 ||
-                      financialPulse.activeEmisCount > 0 ||
-                      financialPulse.activeSubsCount > 0) && (
-                      <div className="!mt-0 !mb-7 sm:!mb-8 space-y-3">
-                        {discoveries.length > 0 && (
-                          <DashboardDiscoveriesStrip
-                            pendingCount={discoveries.length}
-                            onTap={() => setIsDiscoveriesOpen(true)}
-                          />
-                        )}
-                        {(financialPulse.activeEmisCount > 0 ||
-                          financialPulse.activeSubsCount > 0) && (
-                          <DashboardFinancialPulseCard
-                            monthlyEmis={financialPulse.monthlyEmis}
-                            monthlySubs={financialPulse.monthlySubs}
-                            totalLoanRemaining={financialPulse.totalLoanRemaining}
-                            totalLoanOriginal={financialPulse.totalLoanOriginal}
-                            activeEmisCount={financialPulse.activeEmisCount}
-                            activeSubsCount={financialPulse.activeSubsCount}
-                            currency={currency}
-                            onOpenEmis={() => navigateToModule("emi")}
-                            onOpenSubscriptions={() => navigateToModule("subscription")}
-                          />
-                        )}
-                      </div>
-                    )}
 
                   {/* 4 Horizontal Swipeable Module Sections (Filtered by Option A) */}
                   {isModuleEnabled("vehicle") && (
