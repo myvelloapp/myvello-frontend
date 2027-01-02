@@ -55,34 +55,53 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const [isAccountOpen, setIsAccountOpen] = useState(true);
   const [isPwaCardVisible, setIsPwaCardVisible] = useState(false);
   const [isCompact, setIsCompact] = useState(false);
+  const compactRef = React.useRef(false);
 
-  // Instagram-style scroll listener: shrink navigation on scroll down, expand on scroll up
   useEffect(() => {
-    let lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+    compactRef.current = isCompact;
+  }, [isCompact]);
+
+  // Exact 1:1 Android `main_shell.dart` scroll hysteresis listener
+  useEffect(() => {
+    let scrollAnchor = typeof window !== "undefined" ? Math.max(0, window.scrollY) : 0;
     let ticking = false;
 
     const handleScroll = () => {
       if (isOpen) return;
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          const currentScrollY = Math.max(0, window.scrollY);
+          const offset = Math.max(0, window.scrollY);
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
 
-          // If near top of page, always keep normal full size
-          if (currentScrollY <= 30) {
-            setIsCompact(false);
-          } else {
-            const diff = currentScrollY - lastScrollY;
-            // Scroll down past threshold -> shrink compact
-            if (diff > 8 && currentScrollY > 50) {
-              setIsCompact(true);
-            }
-            // Scroll up -> restore normal size
-            else if (diff < -8) {
-              setIsCompact(false);
+          if (docHeight > 40) {
+            if (offset <= 24) {
+              scrollAnchor = offset;
+              if (compactRef.current) {
+                compactRef.current = false;
+                setIsCompact(false);
+              }
+            } else {
+              const delta = offset - scrollAnchor;
+              if (!compactRef.current) {
+                if (delta >= 22 && offset > 48) {
+                  scrollAnchor = offset;
+                  compactRef.current = true;
+                  setIsCompact(true);
+                } else if (delta < 0) {
+                  scrollAnchor = offset;
+                }
+              } else {
+                if (delta <= -18) {
+                  scrollAnchor = offset;
+                  compactRef.current = false;
+                  setIsCompact(false);
+                } else if (delta > 0) {
+                  scrollAnchor = offset;
+                }
+              }
             }
           }
 
-          lastScrollY = currentScrollY;
           ticking = false;
         });
         ticking = true;
@@ -214,8 +233,8 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const isDocumentsActive = pathname.startsWith("/documents");
   const isNotificationActive = pathname === "/notifications";
 
-  const dockCapsuleSizeClass = "w-[50px] h-[44px]";
-  const dockIconSizeClass = "w-[21.5px] h-[21.5px]";
+  const dockCapsuleSizeClass = "w-[46px] h-[39px]";
+  const dockIconSizeClass = "w-[20px] h-[20px]";
 
   const dockItems: {
     label: string;
@@ -811,15 +830,15 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
         </div>
       )}
 
-      {/* Instagram-Style Frosted Liquid Glass Floating Dock (60fps GPU-composited shrink) */}
+      {/* Instagram-Style Frosted Liquid Glass Floating Dock (1:1 Android `main_shell.dart` metrics + GPU scale) */}
       <nav
         className={cn(
           "lg:hidden fixed inset-x-3.5 mx-auto z-40 overflow-hidden bg-[linear-gradient(135deg,rgba(255,255,255,0.72),rgba(255,255,255,0.48),rgba(255,255,255,0.62))] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-[0.5px] ring-slate-900/[0.09] rounded-full flex items-center justify-between select-none origin-bottom",
-          "bottom-[max(22px,calc(16px+env(safe-area-inset-bottom)))] h-[56px] max-w-[460px] px-[6px] py-[5px]",
-          "transition-[transform,box-shadow] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform",
+          "bottom-[max(22px,calc(16px+env(safe-area-inset-bottom)))] h-[50px] max-w-[460px] px-[6px] py-[4.5px]",
+          "transition-[transform,box-shadow] duration-[280ms] ease-[cubic-bezier(0.33,1,0.68,1)] will-change-transform",
           isCompact
-            ? "scale-[0.91] translate-y-[2px] shadow-[0_6px_18px_rgba(15,23,42,0.12),0_2px_5px_rgba(15,23,42,0.06)]"
-            : "scale-100 translate-y-0 shadow-[0_10px_28px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.06)]"
+            ? "scale-[0.80] translate-y-[2px] shadow-[0_6px_20px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)]"
+            : "scale-100 translate-y-0 shadow-[0_9px_28px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.06)]"
         )}
         aria-label="Mobile Navigation"
       >
