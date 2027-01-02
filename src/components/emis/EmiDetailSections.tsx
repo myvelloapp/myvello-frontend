@@ -29,6 +29,7 @@ import {
 } from "@/components/icons/SolarIcons";
 import { Emi, EmiSchedule } from "@/types";
 import { BankLogo } from "@/components/ui/BankLogo";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { getCategoryVisualTheme } from "@/lib/categoryConfig";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { parseLocalIsoDate } from "@/lib/subscriptionBrands";
@@ -166,6 +167,7 @@ export function EmiDetailTopBar({
   onDelete,
 }: EmiDetailTopBarProps) {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex items-center justify-between gap-3">
@@ -230,7 +232,7 @@ export function EmiDetailTopBar({
           <Pencil className="w-4 h-4 stroke-[2.1]" />
         </button>
 
-        <div className="relative inline-block text-left">
+        <div ref={moreMenuRef} className="relative inline-block text-left">
           <button
             type="button"
             onClick={() => setIsMoreOpen((prev) => !prev)}
@@ -239,83 +241,82 @@ export function EmiDetailTopBar({
             title="More Actions"
             className={cn(
               "relative w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-emerald-200/75 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)] flex items-center justify-center text-[#02361B] transition-all cursor-pointer active:scale-95 touch-manipulation",
-              isMoreOpen && "z-50 ring-2 ring-emerald-500/25 border-emerald-300 text-emerald-700 bg-white"
+              isMoreOpen && "bg-[#E2F5EB] border-[#9ADBB8] text-[#02361B]"
             )}
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
 
-          {isMoreOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40 bg-[#02361B]/25 backdrop-blur-[2px] animate-fade-in"
-                onClick={() => setIsMoreOpen(false)}
-              />
-              <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[20px] shadow-[0_18px_44px_-8px_rgba(2,54,27,0.22)] border border-emerald-200/75 p-1.5 text-left space-y-0.5 animate-fade-in">
-                {!isClosed && !isCompleted && canForeclose && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreOpen(false);
-                      onForeclose();
-                    }}
-                    className="w-full min-h-[42px] px-3 rounded-xl hover:bg-amber-50 text-amber-800 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                  >
-                    <Landmark className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>Foreclose Loan</span>
-                  </button>
-                )}
+          <StatusMenuPortal
+            isOpen={isMoreOpen}
+            onClose={() => setIsMoreOpen(false)}
+            anchorRef={moreMenuRef}
+            theme="emerald"
+            widthClass="w-56"
+            triggerRoundedClass="rounded-[14px]"
+          >
+            {!isClosed && !isCompleted && canForeclose && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMoreOpen(false);
+                  onForeclose();
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-[#E2F5EB]/70 text-amber-800 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+              >
+                <Landmark className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Foreclose Loan</span>
+              </button>
+            )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMoreOpen(false);
-                    onExportCsv();
-                  }}
-                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-[#F4FBF7] text-[#1D4030] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                >
-                  <Download className="w-4 h-4 text-[#4D7260] shrink-0" />
-                  <span>Export Schedule (CSV)</span>
-                </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsMoreOpen(false);
+                onExportCsv();
+              }}
+              className="w-full px-3 py-2 rounded-xl hover:bg-[#E2F5EB]/70 text-[#02361B] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+            >
+              <Download className="w-4 h-4 text-[#0B8F3B] shrink-0" />
+              <span>Export Schedule (CSV)</span>
+            </button>
 
-                <button
-                  type="button"
-                  disabled={isArchiving}
-                  onClick={() => {
-                    setIsMoreOpen(false);
-                    onToggleArchive();
-                  }}
-                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-[#F4FBF7] text-[#1D4030] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
-                >
-                  {isClosed ? (
-                    <>
-                      <ArchiveRestore className="w-4 h-4 text-emerald-700 shrink-0" />
-                      <span>Reactivate Loan</span>
-                    </>
-                  ) : (
-                    <>
-                      <Archive className="w-4 h-4 text-[#4D7260] shrink-0" />
-                      <span>Archive Loan</span>
-                    </>
-                  )}
-                </button>
+            <button
+              type="button"
+              disabled={isArchiving}
+              onClick={() => {
+                setIsMoreOpen(false);
+                onToggleArchive();
+              }}
+              className="w-full px-3 py-2 rounded-xl hover:bg-[#E2F5EB]/70 text-[#02361B] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
+            >
+              {isClosed ? (
+                <>
+                  <ArchiveRestore className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>Reactivate Loan</span>
+                </>
+              ) : (
+                <>
+                  <Archive className="w-4 h-4 text-[#4D7260] shrink-0" />
+                  <span>Archive Loan</span>
+                </>
+              )}
+            </button>
 
-                <div className="my-1 border-t border-emerald-100/80" />
+            <div className="my-1 border-t border-[#CBEBD9]/80" />
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMoreOpen(false);
-                    onDelete();
-                  }}
-                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                >
-                  <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
-                  <span>Delete Loan</span>
-                </button>
-              </div>
-            </>
-          )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsMoreOpen(false);
+                onDelete();
+              }}
+              className="w-full px-3 py-2 rounded-xl hover:bg-rose-100/70 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+            >
+              <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>Delete Loan</span>
+            </button>
+          </StatusMenuPortal>
         </div>
       </div>
     </div>

@@ -1134,9 +1134,6 @@ export default function VehicleDetailPage() {
                 widthClass="w-56"
                 triggerRoundedClass="rounded-[14px]"
               >
-                <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#9F6B78]">
-                  Vehicle Actions
-                </div>
                 <button
                   type="button"
                   disabled={!hasAnyUploadedDoc || isCopyingLink}

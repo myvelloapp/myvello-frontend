@@ -536,9 +536,6 @@ function GroupDetailContent() {
                 widthClass="w-56"
                 triggerRoundedClass="rounded-[14px]"
               >
-                <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#8C7A63]">
-                  Group Actions
-                </div>
                 {canManageInvites && (
                   <button
                     type="button"
@@ -548,9 +545,7 @@ function GroupDetailContent() {
                     }}
                     className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#141210] hover:bg-[#F4F1EB]/85 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
                   >
-                    <span className="w-6.5 h-6.5 rounded-[8px] bg-[#F4F1EB] border border-[#EAE3D7]/80 text-[#92400E] flex items-center justify-center shrink-0">
-                      <UserPlusOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
-                    </span>
+                    <UserPlusOutline className="w-4 h-4 text-[#92400E] shrink-0" strokeWidth={1.9} />
                     <span>Invite Member</span>
                   </button>
                 )}
@@ -564,9 +559,7 @@ function GroupDetailContent() {
                     }}
                     className="w-full px-3 py-2 rounded-xl text-xs font-bold text-[#141210] hover:bg-[#F4F1EB]/85 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
                   >
-                    <span className="w-6.5 h-6.5 rounded-[8px] bg-[#F4F1EB] border border-[#EAE3D7]/80 text-[#786852] flex items-center justify-center shrink-0">
-                      <CopyOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
-                    </span>
+                    <CopyOutline className="w-4 h-4 text-[#786852] shrink-0" strokeWidth={1.9} />
                     <span>Copy Code ({detail.invite_code})</span>
                   </button>
                 )}
@@ -584,9 +577,7 @@ function GroupDetailContent() {
                     }}
                     className="w-full px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-100/70 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
                   >
-                    <span className="w-6.5 h-6.5 rounded-[8px] bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
-                      <Trash2Outline className="w-3.5 h-3.5" strokeWidth={1.9} />
-                    </span>
+                    <Trash2Outline className="w-4 h-4 text-rose-600 shrink-0" strokeWidth={1.9} />
                     <span>Delete Group</span>
                   </button>
                 ) : (
@@ -598,9 +589,7 @@ function GroupDetailContent() {
                     }}
                     className="w-full px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-100/70 flex items-center gap-2.5 cursor-pointer text-left transition-colors touch-manipulation"
                   >
-                    <span className="w-6.5 h-6.5 rounded-[8px] bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
-                      <LogOutOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
-                    </span>
+                    <LogOutOutline className="w-4 h-4 text-rose-600 shrink-0" strokeWidth={1.9} />
                     <span>Leave Group</span>
                   </button>
                 )}

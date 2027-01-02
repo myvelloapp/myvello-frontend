@@ -29,6 +29,7 @@ import {
 } from "@/components/icons/SolarIcons";
 import type { Subscription } from "@/types/subscription";
 import { SubscriptionLogo } from "@/components/ui/SubscriptionLogo";
+import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { formatCurrency } from "@/lib/formatters";
 import {
   computeMonthlyEquivalent,
@@ -84,6 +85,7 @@ export function SubscriptionDetailTopBar({
   onDelete,
 }: SubscriptionDetailTopBarProps) {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const isPaused = status === "paused";
   const isInactive = status === "cancelled" || status === "archived";
   const showRenewResumeCta = isPaused && isPastDue;
@@ -170,7 +172,7 @@ export function SubscriptionDetailTopBar({
           <Pencil className="w-4 h-4 stroke-[2.1]" />
         </button>
 
-        <div className="relative inline-block text-left">
+        <div ref={moreMenuRef} className="relative inline-block text-left">
           <button
             type="button"
             onClick={() => setIsMoreOpen((prev) => !prev)}
@@ -179,130 +181,129 @@ export function SubscriptionDetailTopBar({
             title="More Actions"
             className={cn(
               "relative w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-violet-200/80 shadow-[0_4px_14px_-4px_rgba(46,16,101,0.14)] flex items-center justify-center text-[#1E1042] transition-all cursor-pointer active:scale-95 touch-manipulation",
-              isMoreOpen && "z-50 ring-2 ring-violet-500/25 border-violet-300 text-[#6D28D9] bg-white"
+              isMoreOpen && "bg-[#EAE2FB] border-[#C4B5FD] text-[#1E1042]"
             )}
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
 
-          {isMoreOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40 bg-[#1E1042]/25 backdrop-blur-[2px] animate-fade-in"
-                onClick={() => setIsMoreOpen(false)}
-              />
-              <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[20px] shadow-[0_18px_44px_-8px_rgba(46,16,101,0.24)] border border-violet-200/80 p-1.5 text-left space-y-0.5 animate-fade-in">
-                {!isInactive && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreOpen(false);
-                      onRecordPayment();
-                    }}
-                    className="w-full min-h-[42px] px-3 rounded-xl hover:bg-violet-50 text-[#5B21B6] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-[#6D28D9] shrink-0" />
-                    <span>Log Renewal Payment</span>
-                  </button>
-                )}
+          <StatusMenuPortal
+            isOpen={isMoreOpen}
+            onClose={() => setIsMoreOpen(false)}
+            anchorRef={moreMenuRef}
+            theme="violet"
+            widthClass="w-56"
+            triggerRoundedClass="rounded-[14px]"
+          >
+            {!isInactive && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMoreOpen(false);
+                  onRecordPayment();
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-[#EAE2FB]/70 text-[#5B21B6] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+              >
+                <CheckCircle2 className="w-4 h-4 text-[#6D28D9] shrink-0" />
+                <span>Log Renewal Payment</span>
+              </button>
+            )}
 
-                {!isInactive && (
-                  <button
-                    type="button"
-                    disabled={isMutating}
-                    onClick={() => {
-                      setIsMoreOpen(false);
-                      onPauseOrResume();
-                    }}
-                    className="w-full min-h-[42px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
-                  >
-                    {isPaused ? (
-                      <>
-                        <PlayCircle className="w-4 h-4 text-[#6D28D9] shrink-0" />
-                        <span>Resume Subscription</span>
-                      </>
-                    ) : (
-                      <>
-                        <PauseCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                        <span>Pause Subscription</span>
-                      </>
-                    )}
-                  </button>
-                )}
-
-                {isInactive && (
-                  <button
-                    type="button"
-                    disabled={isMutating}
-                    onClick={() => {
-                      setIsMoreOpen(false);
-                      onPauseOrResume();
-                    }}
-                    className="w-full min-h-[42px] px-3 rounded-xl hover:bg-violet-50 text-[#5B21B6] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
-                  >
-                    <PlayCircle className="w-4 h-4 text-[#6D28D9] shrink-0" />
-                    <span>Reactivate Subscription</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMoreOpen(false);
-                    onExportCsv();
-                  }}
-                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
-                >
-                  <Download className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span>Export Payments (CSV)</span>
-                </button>
-
-                {!isInactive && (
+            {!isInactive && (
+              <button
+                type="button"
+                disabled={isMutating}
+                onClick={() => {
+                  setIsMoreOpen(false);
+                  onPauseOrResume();
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-[#EAE2FB]/70 text-[#1E1042] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
+              >
+                {isPaused ? (
                   <>
-                    <button
-                      type="button"
-                      disabled={isMutating}
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onCancelSub();
-                      }}
-                      className="w-full min-h-[42px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
-                    >
-                      <XCircle className="w-4 h-4 text-slate-500 shrink-0" />
-                      <span>Cancel Subscription</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isMutating}
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onArchiveSub();
-                      }}
-                      className="w-full min-h-[42px] px-3 rounded-xl hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
-                    >
-                      <Archive className="w-4 h-4 text-slate-500 shrink-0" />
-                      <span>Archive Subscription</span>
-                    </button>
+                    <PlayCircle className="w-4 h-4 text-[#6D28D9] shrink-0" />
+                    <span>Resume Subscription</span>
+                  </>
+                ) : (
+                  <>
+                    <PauseCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Pause Subscription</span>
                   </>
                 )}
+              </button>
+            )}
 
-                <div className="my-1 border-t border-slate-100" />
+            {isInactive && (
+              <button
+                type="button"
+                disabled={isMutating}
+                onClick={() => {
+                  setIsMoreOpen(false);
+                  onPauseOrResume();
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-[#EAE2FB]/70 text-[#5B21B6] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
+              >
+                <PlayCircle className="w-4 h-4 text-[#6D28D9] shrink-0" />
+                <span>Reactivate Subscription</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsMoreOpen(false);
+                onExportCsv();
+              }}
+              className="w-full px-3 py-2 rounded-xl hover:bg-[#EAE2FB]/70 text-[#1E1042] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+            >
+              <Download className="w-4 h-4 text-[#6D28D9] shrink-0" />
+              <span>Export Payments (CSV)</span>
+            </button>
+
+            {!isInactive && (
+              <>
+                <button
+                  type="button"
+                  disabled={isMutating}
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onCancelSub();
+                  }}
+                  className="w-full px-3 py-2 rounded-xl hover:bg-[#EAE2FB]/70 text-[#1E1042] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
+                >
+                  <XCircle className="w-4 h-4 text-[#6B5B8A] shrink-0" />
+                  <span>Cancel Subscription</span>
+                </button>
 
                 <button
                   type="button"
+                  disabled={isMutating}
                   onClick={() => {
                     setIsMoreOpen(false);
-                    onDelete();
+                    onArchiveSub();
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+                  className="w-full px-3 py-2 rounded-xl hover:bg-[#EAE2FB]/70 text-[#1E1042] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left disabled:opacity-50"
                 >
-                  <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
-                  <span>Delete Subscription</span>
+                  <Archive className="w-4 h-4 text-[#6B5B8A] shrink-0" />
+                  <span>Archive Subscription</span>
                 </button>
-              </div>
-            </>
-          )}
+              </>
+            )}
+
+            <div className="my-1 border-t border-[#DDD0F8]/80" />
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsMoreOpen(false);
+                onDelete();
+              }}
+              className="w-full px-3 py-2 rounded-xl hover:bg-rose-100/70 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+            >
+              <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>Delete Subscription</span>
+            </button>
+          </StatusMenuPortal>
         </div>
       </div>
     </div>

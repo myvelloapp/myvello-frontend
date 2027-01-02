@@ -214,10 +214,6 @@ export function DocumentDetailTopBar({
             widthClass="w-56"
             triggerRoundedClass="rounded-[14px]"
           >
-            <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#9A6B4C]">
-              Document Actions
-            </div>
-
             <button
               type="button"
               disabled={!hasFile || isCopyingLink}
