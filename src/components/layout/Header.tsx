@@ -45,7 +45,7 @@ import {
   buildSubscriptionDraftFromEvent,
   saveScannedSubscriptionDraft,
 } from "@/lib/omniParser";
-import { listenQuickSync } from "@/lib/quickSync";
+import { dedupeRequest, listenQuickSync } from "@/lib/quickSync";
 import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
 
@@ -127,10 +127,12 @@ export function Header({
 
   const loadDiscoveries = useCallback(async () => {
     try {
-      const res = await detectedEventService.getEvents({
-        status: "pending_review",
-        per_page: 50,
-      });
+      const res = await dedupeRequest("dash:discoveries", () =>
+        detectedEventService.getEvents({
+          status: "pending_review",
+          per_page: 50,
+        })
+      );
       setDiscoveries(res.events || []);
     } catch {
       // keep existing state on transient error

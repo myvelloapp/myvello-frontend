@@ -57,6 +57,36 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const [isCompact, setIsCompact] = useState(false);
   const compactRef = React.useRef(false);
 
+  const inactiveNavClass = isDashboardTheme
+    ? "text-[#5C4B37] hover:bg-[#FAF5E9] hover:text-[#141210] font-semibold"
+    : isSubscriptionTheme
+    ? "text-[#4C3A73] hover:bg-[#F5F1FE] hover:text-[#1E1042] font-semibold"
+    : isDocumentTheme
+    ? "text-[#73471E] hover:bg-[#FFF7EA] hover:text-[#451A03] font-semibold"
+    : isVehicleTheme
+    ? "text-[#6B3442] hover:bg-[#FCEEF1] hover:text-[#4A0D1D] font-semibold"
+    : "text-[#2E5541] hover:bg-[#EFFAF3] hover:text-[#02361B] font-semibold";
+
+  const inactiveIconClass = isDashboardTheme
+    ? "text-[#8C7A63]"
+    : isSubscriptionTheme
+    ? "text-[#7B699E]"
+    : isDocumentTheme
+    ? "text-[#9C6E42]"
+    : isVehicleTheme
+    ? "text-[#996573]"
+    : "text-[#5A7D6B]";
+
+  const themeDividerClass = isDashboardTheme
+    ? "border-[#EFE6D5]"
+    : isSubscriptionTheme
+    ? "border-[#EAE2FA]"
+    : isDocumentTheme
+    ? "border-[#F6E6CE]"
+    : isVehicleTheme
+    ? "border-[#F5E1E6]"
+    : "border-[#DCEFE5]";
+
   useEffect(() => {
     compactRef.current = isCompact;
   }, [isCompact]);
@@ -314,7 +344,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
           <div className="fixed inset-y-0 left-0 w-72 sm:w-80 max-w-[85vw] bg-white text-slate-800 border-r border-slate-200/90 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.3)] flex flex-col justify-between z-10 animate-slide-right overflow-y-auto overscroll-contain pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] select-none">
             <div className="flex-1 flex flex-col">
               {/* Header with Brand Logo & Close Button */}
-              <div className="h-16 flex items-center justify-between px-5 border-b border-slate-100 shrink-0">
+              <div className={cn("h-16 flex items-center justify-between px-5 border-b shrink-0", themeDividerClass)}>
                 <BrandLogo
                   className="h-8 w-auto"
                   href="/dashboard"
@@ -324,7 +354,18 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="tap-target w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all active:scale-95 touch-manipulation cursor-pointer"
+                  className={cn(
+                    "tap-target w-8 h-8 rounded-full flex items-center justify-center transition-all active:scale-95 touch-manipulation cursor-pointer",
+                    isDashboardTheme
+                      ? "bg-[#FAF5E9] hover:bg-[#F1E8D5] text-[#5C4B37] hover:text-[#141210]"
+                      : isSubscriptionTheme
+                      ? "bg-[#F5F1FE] hover:bg-[#EAE2FA] text-[#4C3A73] hover:text-[#1E1042]"
+                      : isDocumentTheme
+                      ? "bg-[#FFF7EA] hover:bg-[#F6E6CE] text-[#73471E] hover:text-[#451A03]"
+                      : isVehicleTheme
+                      ? "bg-[#FCEEF1] hover:bg-[#F5DCE2] text-[#6B3442] hover:text-[#4A0D1D]"
+                      : "bg-[#EFFAF3] hover:bg-[#DCEFE5] text-[#2E5541] hover:text-[#02361B]"
+                  )}
                   aria-label="Close menu"
                 >
                   <X className="w-4 h-4" />
@@ -359,7 +400,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                               : isVehicleTheme
                               ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F5D5DC] shadow-2xs"
                               : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60 shadow-2xs"
-                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold"
+                            : inactiveNavClass
                         )}
                       >
                         <div className="flex items-center gap-3">
@@ -376,7 +417,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                                   : isVehicleTheme
                                   ? "text-[#881337]"
                                   : "text-[#02361B]"
-                                : "text-slate-400"
+                                : inactiveIconClass
                             )}
                           />
                           <span>{item.label}</span>
@@ -393,7 +434,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                 </div>
 
                 {/* Divider Line + My Groups & Reminders at Top */}
-                <div className="mt-2.5 pt-2.5 px-3 border-t border-slate-100 space-y-1">
+                <div className={cn("mt-2.5 pt-2.5 px-3 border-t space-y-1", themeDividerClass)}>
                   {utilityNav.map((item, idx) => {
                     const Icon = item.icon;
                     return (
@@ -414,7 +455,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                               : isVehicleTheme
                               ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F5D5DC] shadow-2xs"
                               : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60 shadow-2xs"
-                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold"
+                            : inactiveNavClass
                         )}
                       >
                         <div className="flex items-center gap-3">
@@ -431,7 +472,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                                   : isVehicleTheme
                                   ? "text-[#881337]"
                                   : "text-[#02361B]"
-                                : "text-slate-400"
+                                : inactiveIconClass
                             )}
                           />
                           <span>{item.label}</span>
@@ -451,7 +492,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
               {/* Account Group with Collapsible Submenu (Matching Desktop Sidebar) */}
               <div
                 style={{ animationDelay: "195ms" }}
-                className="mt-auto px-3 pt-3 border-t border-slate-100 animate-emi-stat-in"
+                className={cn("mt-auto px-3 pt-3 border-t animate-emi-stat-in", themeDividerClass)}
               >
                 <button
                   type="button"
@@ -588,7 +629,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                                 : isVehicleTheme
                                 ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F5D5DC]"
                                 : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60"
-                              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold"
+                              : inactiveNavClass
                           )}
                         >
                           <div className="flex items-center gap-2.5">
@@ -605,7 +646,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                                     : isVehicleTheme
                                     ? "text-[#881337]"
                                     : "text-[#02361B]"
-                                  : "text-slate-400"
+                                  : inactiveIconClass
                               )}
                             />
                             <span>{item.label}</span>
@@ -649,7 +690,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                                 : isVehicleTheme
                                 ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F5D5DC]"
                                 : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60"
-                              : "font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                              : inactiveNavClass
                           )}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
@@ -707,7 +748,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                     })()}
 
                     {/* Logout in Red */}
-                    <div className="pt-1 mt-1 border-t border-slate-100">
+                    <div className={cn("pt-1 mt-1 border-t", themeDividerClass)}>
                       <button
                         type="button"
                         onClick={() => {
@@ -873,7 +914,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                       (href === "/notifications" && isVehicleTheme)
                     ? "bg-[#FDE2E8]/74 text-[#881337] border border-[#F3BBC8]/80 font-bold"
                     : "bg-[#D5F5E3]/72 text-[#047857] border border-[#9ADBB8]/80 font-bold"
-                  : "text-slate-600 hover:text-slate-900"
+                  : cn(inactiveIconClass, "hover:opacity-100")
               )}
             >
               <div className="relative flex items-center justify-center">

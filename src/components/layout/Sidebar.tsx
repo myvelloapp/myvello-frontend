@@ -74,6 +74,36 @@ export function Sidebar() {
     ? "maroon"
     : "emerald";
   const [isFamilyDropdownOpen, setIsFamilyDropdownOpen] = useState(false);
+
+  const inactiveNavClass = isDashboardTheme
+    ? "text-[#5C4B37] hover:bg-[#FAF5E9] hover:text-[#141210] font-semibold"
+    : isSubscriptionTheme
+    ? "text-[#4C3A73] hover:bg-[#F5F1FE] hover:text-[#1E1042] font-semibold"
+    : isDocumentTheme
+    ? "text-[#73471E] hover:bg-[#FFF7EA] hover:text-[#451A03] font-semibold"
+    : isVehicleTheme
+    ? "text-[#6B3442] hover:bg-[#FCEEF1] hover:text-[#4A0D1D] font-semibold"
+    : "text-[#2E5541] hover:bg-[#EFFAF3] hover:text-[#02361B] font-semibold";
+
+  const inactiveIconClass = isDashboardTheme
+    ? "text-[#8C7A63] group-hover:text-[#5C4B37]"
+    : isSubscriptionTheme
+    ? "text-[#7B699E] group-hover:text-[#4C3A73]"
+    : isDocumentTheme
+    ? "text-[#9C6E42] group-hover:text-[#73471E]"
+    : isVehicleTheme
+    ? "text-[#996573] group-hover:text-[#6B3442]"
+    : "text-[#5A7D6B] group-hover:text-[#2E5541]";
+
+  const themeDividerClass = isDashboardTheme
+    ? "border-[#EFE6D5]"
+    : isSubscriptionTheme
+    ? "border-[#EAE2FA]"
+    : isDocumentTheme
+    ? "border-[#F6E6CE]"
+    : isVehicleTheme
+    ? "border-[#F5E1E6]"
+    : "border-[#DCEFE5]";
   const [isPwaCardVisible, setIsPwaCardVisible] = useState(false);
   const isEmiRootRoute = pathname === "/emis";
   const logoTheme = resolveBrandLogoTheme(pathname, moduleTheme);
@@ -412,7 +442,7 @@ export function Sidebar() {
                           : isVehicleTheme
                           ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F7E5E9] shadow-2xs"
                           : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60 shadow-2xs"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold"
+                        : inactiveNavClass
                     )}
                   >
                     <div className="flex items-center gap-3">
@@ -429,7 +459,7 @@ export function Sidebar() {
                               : isVehicleTheme
                               ? "text-[#881337]"
                               : "text-[#02361B]"
-                            : "text-slate-400 group-hover:text-slate-800"
+                            : inactiveIconClass
                         )}
                       />
                       <span>{item.label}</span>
@@ -448,7 +478,7 @@ export function Sidebar() {
             {/* Divider Line + My Groups & Reminders at Top */}
             <nav
               aria-label="Workspace utilities"
-              className="mt-2.5 pt-2.5 border-t border-slate-100 -mx-3 px-3 space-y-1"
+              className={cn("mt-2.5 pt-2.5 border-t -mx-3 px-3 space-y-1", themeDividerClass)}
             >
               {utilityNav.map((item, idx) => {
                 const Icon = item.icon;
@@ -474,7 +504,7 @@ export function Sidebar() {
                           : isVehicleTheme
                           ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F7E5E9] shadow-2xs"
                           : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60 shadow-2xs"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold"
+                        : inactiveNavClass
                     )}
                   >
                     <div className="flex items-center gap-3">
@@ -491,7 +521,7 @@ export function Sidebar() {
                               : isVehicleTheme
                               ? "text-[#881337]"
                               : "text-[#02361B]"
-                            : "text-slate-400 group-hover:text-slate-800"
+                            : inactiveIconClass
                         )}
                       />
                       <span>{item.label}</span>
@@ -512,7 +542,8 @@ export function Sidebar() {
           <div
             style={shouldAnimateIntro ? { animationDelay: "195ms" } : undefined}
             className={cn(
-              "mt-auto pt-3 border-t border-slate-100 -mx-3 px-3",
+              "mt-auto pt-3 border-t -mx-3 px-3",
+              themeDividerClass,
               shouldAnimateIntro && "animate-emi-stat-in"
             )}
           >
@@ -664,7 +695,7 @@ export function Sidebar() {
                             : isVehicleTheme
                             ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F7E5E9] shadow-2xs"
                             : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60 shadow-2xs"
-                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold"
+                          : inactiveNavClass
                       )}
                     >
                       <div className="flex items-center gap-2.5">
@@ -681,7 +712,7 @@ export function Sidebar() {
                                 : isVehicleTheme
                                 ? "text-[#881337]"
                                 : "text-[#02361B]"
-                              : "text-slate-400 group-hover:text-slate-800"
+                              : inactiveIconClass
                           )}
                         />
                         <span>{item.label}</span>
@@ -724,7 +755,7 @@ export function Sidebar() {
                             : isVehicleTheme
                             ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold border border-[#F7E5E9] shadow-2xs"
                             : "bg-emerald-50/80 text-[#02361B] font-bold border border-emerald-200/60 shadow-2xs"
-                          : "font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                          : inactiveNavClass
                       )}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -786,7 +817,7 @@ export function Sidebar() {
                 })()}
 
                 {/* Logout Action in Red */}
-                <div className="pt-1 mt-1 border-t border-slate-100">
+                <div className={cn("pt-1 mt-1 border-t", themeDividerClass)}>
                   <button
                     type="button"
                     onClick={() => {

@@ -194,7 +194,7 @@ export function UnifiedDashboardCalendar({
 
       {/* Calendar Body */}
       <div className="px-4 pt-1 pb-4">
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2">
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#8C7A63] mb-2">
           {WEEKDAYS.map((d) => (
             <div key={d} className="py-1">
               {d}
@@ -263,7 +263,7 @@ export function UnifiedDashboardCalendar({
           {activeModules.map((mod) => (
             <span
               key={mod}
-              className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500"
+              className="inline-flex items-center gap-1 text-[10px] font-bold text-[#786852]"
             >
               <span
                 className="w-2 h-2 rounded-full"
@@ -277,7 +277,7 @@ export function UnifiedDashboardCalendar({
         {/* Selected Day Dues List / Exact Empty-State Pill */}
         <div className="mt-3 space-y-2">
           {displayedEvents.length === 0 ? (
-            <div className="py-2.5 px-3 rounded-[16px] bg-[#FAF9F7] border border-[#ECEAE4] text-center text-[11.5px] font-semibold text-slate-500">
+            <div className="py-2.5 px-3 rounded-[16px] bg-[#FAF9F7] border border-[#ECEAE4] text-center text-[11.5px] font-semibold text-[#786852]">
               No scheduled dues on {selectedLabel}
             </div>
           ) : (
@@ -341,7 +341,7 @@ export function UnifiedDashboardCalendar({
                         <p className="text-[12.5px] font-extrabold text-[#141210] truncate leading-snug">
                           {ev.title}
                         </p>
-                        <p className="text-[10.5px] font-medium text-slate-500 truncate mt-0.5">
+                        <p className="text-[10.5px] font-medium text-[#786852] truncate mt-0.5">
                           Due on {ev.dueDateIso ? formatShortDueDate(ev.dueDateIso) : selectedLabel}
                         </p>
                       </div>

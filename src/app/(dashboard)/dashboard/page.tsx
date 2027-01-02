@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Calendar, Crown, Menu, X } from "@/components/icons/SolarIcons";
+import { Calendar, Crown, X } from "@/components/icons/SolarIcons";
 import { Sparkles } from "lucide-react";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { normalizePlanId } from "@/components/admin/PlanBadge";
@@ -801,7 +801,7 @@ function DashboardContent() {
                       <h1 className="text-[28px] font-black tracking-tight text-[#141210] leading-tight">
                         {greeting}, {displayName}
                       </h1>
-                      <p className="text-xs font-medium text-slate-500 mt-0.5">
+                      <p className="text-xs font-medium text-[#786852] mt-0.5">
                         {dateLabel}
                         {activeWorkspaceObj?.type === "family"
                           ? ` • Showing ${activeModules.length} enabled module${activeModules.length > 1 ? "s" : ""} for ${activeWorkspaceObj.name}`
@@ -1034,7 +1034,7 @@ function DashboardContent() {
                 <h3 className="text-[15px] font-black text-[#141210] leading-tight">
                   Unified Calendar
                 </h3>
-                <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                <p className="text-[11px] font-medium text-[#786852] mt-0.5">
                   All active module dues &amp; expiries
                 </p>
               </div>
@@ -1076,7 +1076,7 @@ function DashboardContent() {
                 <h3 className="text-[15px] font-black text-[#141210] leading-tight">
                   Add Record
                 </h3>
-                <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                <p className="text-[11px] font-medium text-[#786852] mt-0.5">
                   Choose a module to add to{" "}
                   {activeWorkspaceObj?.type === "family"
                     ? activeWorkspaceObj.name
@@ -1152,7 +1152,7 @@ function DashboardContent() {
                       <p className="text-[13px] font-black text-[#141210] leading-tight truncate">
                         {item.title}
                       </p>
-                      <p className="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">
+                      <p className="text-[10.5px] font-medium text-[#786852] mt-0.5 truncate">
                         {item.subtitle}
                       </p>
                     </div>

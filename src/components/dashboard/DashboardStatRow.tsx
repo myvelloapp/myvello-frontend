@@ -177,12 +177,12 @@ export function DashboardStatRow({
       },
     ];
     return (
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 pt-1 pb-3 -mt-1 -mb-2 lg:grid lg:grid-cols-4 lg:gap-3.5 lg:overflow-visible lg:py-0 lg:m-0">
+      <div className="flex flex-nowrap gap-2 lg:gap-3.5 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 pt-1 pb-3 -mt-1 -mb-2 lg:py-1.5 lg:m-0">
         {skeletonThemes.map((t, i) => (
           <div
             key={i}
             className={cn(
-              "w-40 shrink-0 h-[36px] lg:w-full lg:h-[76px] rounded-[11px] lg:rounded-[18px] border px-2.5 lg:px-4 flex items-center gap-2 lg:gap-3.5 animate-pulse shadow-[0_3px_10px_-6px_rgba(20,18,16,0.12)] lg:shadow-[0_6px_20px_-10px_rgba(20,18,16,0.14)]",
+              "w-40 shrink-0 h-[36px] lg:w-[258px] lg:h-[76px] rounded-[11px] lg:rounded-[18px] border px-2.5 lg:px-4 flex items-center gap-2 lg:gap-3.5 animate-pulse shadow-[0_3px_10px_-6px_rgba(20,18,16,0.12)] lg:shadow-[0_6px_20px_-10px_rgba(20,18,16,0.14)]",
               t.card
             )}
           >

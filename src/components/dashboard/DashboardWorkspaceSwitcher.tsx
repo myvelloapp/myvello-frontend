@@ -76,7 +76,7 @@ export function DashboardWorkspaceMenu({
                 "w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[14px] text-left transition-all cursor-pointer active:scale-[0.99] touch-manipulation",
                 isSelected
                   ? "bg-[#EFE7D4] border border-[#DDD0B6] text-[#141210]"
-                  : "hover:bg-[#F5EEDD] border border-transparent text-slate-800"
+                  : "hover:bg-[#F5EEDD] border border-transparent text-[#5C4B37]"
               )}
             >
               <div className="min-w-0 flex-1">
@@ -103,7 +103,7 @@ export function DashboardWorkspaceMenu({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[10px] font-medium text-slate-400 leading-tight mt-0.5">
+                  <p className="text-[10px] font-medium text-[#8C7A63] leading-tight mt-0.5">
                     All 4 modules • Only you
                   </p>
                 )}
@@ -246,7 +246,7 @@ export function DashboardWorkspaceSwitcher({
 
         <ChevronDown
           className={cn(
-            "w-4 h-4 text-slate-400 transition-transform shrink-0",
+            "w-4 h-4 text-[#8C7A63] transition-transform shrink-0",
             isOpen && "rotate-180 text-[#B45309]"
           )}
         />
