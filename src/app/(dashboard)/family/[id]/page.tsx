@@ -979,36 +979,22 @@ function GroupDetailContent() {
                                 <Link
                                   key={emi.id}
                                   href={`/emis/${emi.id}`}
-                                  className="group px-1 py-2.5 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 flex items-center justify-between gap-3 transition-colors"
+                                  className="group py-2 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 flex items-center justify-between gap-2.5 transition-colors"
                                 >
-                                  <div className="flex items-center gap-3 min-w-0">
-                                    <div
-                                      style={{ background: visualTheme.heroGradient }}
-                                      className="w-[62px] h-[50px] sm:w-[68px] sm:h-[54px] rounded-[12px] p-1.5 flex items-center justify-center overflow-hidden shrink-0"
-                                    >
-                                      <Image
-                                        src={visualTheme.imageUrl}
-                                        alt={emi.loan_category}
-                                        width={68}
-                                        height={54}
-                                        unoptimized
-                                        className={cn(
-                                          "max-h-full max-w-full w-auto h-auto object-contain pointer-events-none select-none",
-                                          visualTheme.isPhoto &&
-                                            "mix-blend-multiply scale-105"
-                                        )}
-                                      />
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-9 h-9 rounded-[11px] bg-[#E9F9EF] border border-[#CBEFE0]/70 text-[#0E6A39] flex items-center justify-center shrink-0">
+                                      <NavEmiIcon.Outline className="w-[17px] h-[17px]" />
                                     </div>
 
-                                    <div className="min-w-0 space-y-0.5">
+                                    <div className="min-w-0">
                                       <div className="flex items-center gap-1.5 min-w-0">
-                                        <p className="text-[13px] font-bold text-[#141210] truncate">
+                                        <p className="text-[12px] font-bold text-[#141210] truncate leading-snug">
                                           {emi.loan_name}
                                         </p>
                                         {(isCompleted || isClosed) && (
                                           <span
                                             className={cn(
-                                              "text-[9px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 leading-none",
+                                              "text-[8.5px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 leading-none",
                                               isCompleted
                                                 ? "bg-sky-50 text-sky-700 border-sky-200"
                                                 : "bg-[#F4F1EB] text-[#695A47] border-[#D8D1C4]/60"
@@ -1019,29 +1005,33 @@ function GroupDetailContent() {
                                         )}
                                       </div>
 
-                                      <div className="text-[11px] font-medium text-[#786852] flex items-center gap-1.5 min-w-0">
+                                      <div className="text-[10.2px] font-medium text-[#8C7A63] flex items-center gap-1 min-w-0 leading-snug">
                                         <BankLogo bankName={emi.lender_name} size="xs" />
-                                        <span className="font-semibold truncate">
-                                          {emi.lender_name}
-                                        </span>
+                                        <span className="truncate">{emi.lender_name}</span>
                                         <span className="opacity-40">&bull;</span>
-                                        <span className="truncate text-[#8C7A63]">
-                                          {emi.loan_category}
-                                        </span>
+                                        <span className="truncate">{emi.loan_category}</span>
                                       </div>
                                     </div>
                                   </div>
 
                                   <div className="text-right shrink-0">
-                                    <p className="text-[13px] font-black text-[#141210] tabular-nums">
-                                      {formatCurrency(
-                                        emi.outstanding_principal,
-                                        loanCurrency
+                                    <p className="text-[12px] font-extrabold text-[#141210] tabular-nums leading-snug">
+                                      {formatCurrency(emi.emi_amount, loanCurrency)}
+                                      <span className="text-[9.5px] font-semibold text-[#8C7A63]">
+                                        /mo
+                                      </span>
+                                    </p>
+                                    {Number(emi.outstanding_principal) > 0 &&
+                                      Math.round(Number(emi.outstanding_principal)) !==
+                                        Math.round(Number(emi.emi_amount)) && (
+                                        <p className="text-[9.5px] font-semibold text-[#0E6A39] tabular-nums leading-tight">
+                                          Bal{" "}
+                                          {formatCurrency(
+                                            emi.outstanding_principal,
+                                            loanCurrency
+                                          )}
+                                        </p>
                                       )}
-                                    </p>
-                                    <p className="text-[10.5px] font-medium text-[#8C7A63] tabular-nums mt-0.5">
-                                      {formatCurrency(emi.emi_amount, loanCurrency)}/mo
-                                    </p>
                                   </div>
                                 </Link>
                               );
@@ -1102,9 +1092,9 @@ function GroupDetailContent() {
                                 <Link
                                   key={sub.id}
                                   href={`/subscriptions/${sub.id}`}
-                                  className="group px-1 py-2.5 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 flex items-center justify-between gap-3 transition-colors"
+                                  className="group py-2 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 flex items-center justify-between gap-2.5 transition-colors"
                                 >
-                                  <div className="flex items-center gap-3 min-w-0">
+                                  <div className="flex items-center gap-2.5 min-w-0">
                                     <SubscriptionLogo
                                       name={sub.name}
                                       merchant={sub.merchant}
@@ -1112,30 +1102,37 @@ function GroupDetailContent() {
                                       className="shrink-0"
                                     />
                                     <div className="min-w-0">
-                                      <p className="text-[13px] font-bold text-[#141210] truncate">
+                                      <p className="text-[12px] font-bold text-[#141210] truncate leading-snug">
                                         {sub.name}
                                       </p>
-                                      <p className="text-[10.5px] font-medium text-[#8C7A63] truncate capitalize">
+                                      <p className="text-[10.2px] font-medium text-[#8C7A63] truncate capitalize leading-snug">
                                         {distinctMerchant ? `${sub.merchant} • ` : ""}
                                         {sub.billing_cycle} &bull; {sub.created_by}
                                       </p>
                                     </div>
                                   </div>
                                   <div className="text-right shrink-0">
-                                    <p className="text-[13px] font-black text-[#141210] tabular-nums">
+                                    <p className="text-[12px] font-extrabold text-[#141210] tabular-nums leading-snug">
                                       {formatCurrency(
                                         sub.amount,
                                         sub.currency || defaultCurrency
                                       )}
-                                    </p>
-                                    <p className="text-[10px] text-[#6B3FA0] font-semibold tabular-nums">
-                                      ~
-                                      {formatCurrency(
-                                        sub.monthly_equivalent,
-                                        sub.currency || defaultCurrency
+                                      {sub.billing_cycle?.toLowerCase() === "monthly" && (
+                                        <span className="text-[9.5px] font-semibold text-[#8C7A63]">
+                                          /mo
+                                        </span>
                                       )}
-                                      /mo
                                     </p>
+                                    {sub.billing_cycle?.toLowerCase() !== "monthly" && (
+                                      <p className="text-[9.5px] text-[#6B3FA0] font-semibold tabular-nums leading-tight">
+                                        ~
+                                        {formatCurrency(
+                                          Math.round(Number(sub.monthly_equivalent) || 0),
+                                          sub.currency || defaultCurrency
+                                        )}
+                                        /mo
+                                      </p>
+                                    )}
                                   </div>
                                 </Link>
                               );
@@ -1191,27 +1188,32 @@ function GroupDetailContent() {
                               <Link
                                 key={veh.id}
                                 href={`/vehicles/${veh.id}`}
-                                className="px-1 py-2.5 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 transition-colors flex items-center justify-between gap-3"
+                                className="py-2 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 transition-colors flex items-center justify-between gap-2.5"
                               >
-                                <div className="min-w-0">
-                                  <p className="text-[13px] font-bold text-[#141210] truncate">
-                                    {veh.nickname ||
-                                      [veh.maker, veh.model, veh.variant]
-                                        .filter(Boolean)
-                                        .join(" ") ||
-                                      veh.formatted_plate}
-                                  </p>
-                                  <p className="text-[10.5px] text-[#786852] truncate">
-                                    <span className="font-mono font-bold text-[#881337]">
-                                      {veh.formatted_plate}
-                                    </span>{" "}
-                                    &bull; {veh.is_commercial ? "Commercial" : "Private"}{" "}
-                                    &bull; {veh.created_by}
-                                  </p>
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-9 h-9 rounded-[11px] bg-[#FCEEF1] border border-[#F2CFD7]/70 text-[#881337] flex items-center justify-center shrink-0">
+                                    <NavGarageIcon.Outline className="w-[17px] h-[17px]" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-[12px] font-bold text-[#141210] truncate leading-snug">
+                                      {veh.nickname ||
+                                        [veh.maker, veh.model, veh.variant]
+                                          .filter(Boolean)
+                                          .join(" ") ||
+                                        veh.formatted_plate}
+                                    </p>
+                                    <p className="text-[10.2px] text-[#8C7A63] truncate leading-snug">
+                                      <span className="font-mono font-bold text-[#881337]">
+                                        {veh.formatted_plate}
+                                      </span>{" "}
+                                      &bull; {veh.is_commercial ? "Commercial" : "Private"}{" "}
+                                      &bull; {veh.created_by}
+                                    </p>
+                                  </div>
                                 </div>
                                 <span
                                   className={cn(
-                                    "px-2 py-0.5 rounded-full text-[10px] font-black border tabular-nums shrink-0",
+                                    "px-2 py-0.5 rounded-full text-[9.5px] font-bold border tabular-nums shrink-0",
                                     veh.is_compliance_complete
                                       ? "bg-[#E9F9EF] text-[#0E6A39] border-[#CBEFE0]/70"
                                       : "bg-[#FFF6E2] text-[#946010] border-[#F8DFAC]/70"
