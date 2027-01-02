@@ -557,8 +557,8 @@ function GroupDetailContent() {
                 aria-expanded={isMoreOpen}
                 title="More Actions"
                 className={cn(
-                  "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                  isMoreOpen && "ring-2 ring-amber-500/20 border-[#D8D1C4] text-[#92400E]"
+                  "relative w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.12)] flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
+                  isMoreOpen && "z-50 ring-2 ring-amber-500/20 border-[#D8D1C4] text-[#92400E] bg-white"
                 )}
               >
                 <MoreHorizontal className="w-5 h-5" />
@@ -567,7 +567,7 @@ function GroupDetailContent() {
               {isMoreOpen && (
                 <>
                   <div
-                    className="fixed inset-0 z-40"
+                    className="fixed inset-0 z-40 bg-[#0A0908]/25 backdrop-blur-[2px] animate-fade-in"
                     onClick={() => setIsMoreOpen(false)}
                   />
                   <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white rounded-[18px] shadow-[0_16px_40px_-8px_rgba(20,18,16,0.18)] border border-[#EAE3D7]/70 p-1.5 text-left space-y-0.5 animate-fade-in">
