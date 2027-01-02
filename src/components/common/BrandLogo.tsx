@@ -22,25 +22,25 @@ export function resolveBrandLogoTheme(
   activeModuleTheme?: "emi" | "subscription" | "document" | "vehicle" | "dashboard"
 ): BrandLogoTheme {
   if (!pathname) return "default";
-  if (pathname === "/dashboard") return "dashboard";
   if (pathname.startsWith("/subscriptions")) return "subscription";
   if (pathname.startsWith("/documents")) return "document";
   if (pathname.startsWith("/vehicles")) return "vehicle";
-  if (
-    pathname.startsWith("/emis") ||
-    pathname.startsWith("/payment-history")
-  ) {
+  if (pathname.startsWith("/emis")) {
     return "emi";
   }
   if (
+    pathname === "/dashboard" ||
+    pathname.startsWith("/payment-history") ||
     pathname.startsWith("/family") ||
     pathname.startsWith("/notifications") ||
     pathname.startsWith("/account") ||
-    pathname.startsWith("/settings")
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/billing") ||
+    pathname.startsWith("/reminders")
   ) {
-    return activeModuleTheme ?? "emi";
+    return "dashboard";
   }
-  return "default";
+  return activeModuleTheme ?? "dashboard";
 }
 
 export function BrandLogo({

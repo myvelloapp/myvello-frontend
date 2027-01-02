@@ -63,16 +63,16 @@ export function isWindowVehicleTheme(
   return !NON_DASHBOARD_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-export function resolveExplicitModuleTheme(pathname?: string | null): AppModuleTheme | null {
-  if (!pathname) return null;
-  if (pathname === "/dashboard") return "dashboard";
+export function resolveExplicitModuleTheme(pathname?: string | null): AppModuleTheme {
+  if (!pathname) return "dashboard";
   if (pathname.startsWith("/subscriptions")) return "subscription";
   if (pathname.startsWith("/documents")) return "document";
   if (pathname.startsWith("/vehicles")) return "vehicle";
-  if (pathname.startsWith("/emis")) {
-    return "emi";
-  }
-  return null;
+  if (pathname.startsWith("/emis")) return "emi";
+  // All generic/shared pages (Dashboard, My Groups, Reminders, Settings,
+  // Payment History, Plan & Billing, Account, Notifications, etc.) always
+  // use the base Dashboard (Obsidian & Gold) theme.
+  return "dashboard";
 }
 
 export interface WorkspaceItem {
@@ -158,7 +158,7 @@ export function WorkspaceProvider({
         // Ignore storage errors
       }
     }
-    return "vehicle";
+    return "dashboard";
   });
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [featureSelectionMap, setFeatureSelectionMap] = useState<Record<GroupFeatureType, WorkspaceId>>({
@@ -299,9 +299,8 @@ export function WorkspaceProvider({
 
   const explicitModuleTheme = useMemo(() => resolveExplicitModuleTheme(pathname), [pathname]);
 
-  // Sync default Garage/module theme cleanly when explicitly visiting a module route
+  // Persist current route's module theme cleanly for SSR cookie alignment
   useEffect(() => {
-    if (!explicitModuleTheme) return;
     setPersistedModuleTheme(explicitModuleTheme);
     try {
       localStorage.setItem(MODULE_THEME_STORAGE_KEY, explicitModuleTheme);
@@ -311,7 +310,7 @@ export function WorkspaceProvider({
     }
   }, [explicitModuleTheme]);
 
-  const moduleTheme: AppModuleTheme = explicitModuleTheme ?? persistedModuleTheme;
+  const moduleTheme: AppModuleTheme = explicitModuleTheme;
   const isSubscriptionTheme = moduleTheme === "subscription";
   const isDocumentTheme = moduleTheme === "document";
   const isVehicleTheme = moduleTheme === "vehicle";

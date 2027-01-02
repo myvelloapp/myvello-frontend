@@ -136,16 +136,16 @@ export default async function RootLayout({
       ? "bg-[#FFFCF5]"
       : initialModuleTheme === "vehicle"
       ? "bg-[#FDF6F7]"
-      : initialModuleTheme === "dashboard"
-      ? "bg-[#FDFBF7]"
-      : "bg-[#EDF8F2]";
+      : initialModuleTheme === "emi"
+      ? "bg-[#EDF8F2]"
+      : "bg-[#FDFBF7]";
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${inter.variable} h-full bg-[#EDF8F2]`}>
+    <html lang="en" className={`${plusJakarta.variable} ${inter.variable} h-full bg-[#FDFBF7]`}>
       <head>
-        <meta name="theme-color" content="#EDF8F2" />
+        <meta name="theme-color" content="#FDFBF7" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="msapplication-navbutton-color" content="#EDF8F2" />
+        <meta name="msapplication-navbutton-color" content="#FDFBF7" />
         <meta name="apple-mobile-web-app-title" content="Myvello" />
         <script
           dangerouslySetInnerHTML={{
