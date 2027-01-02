@@ -1328,6 +1328,10 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                       ? combinedParts.length > 0
                         ? combinedParts.join(" • ")
                         : "No shared items yet"
+                      : row.feature === "emi" && row.metricAmount > 0
+                      ? `${row.itemCount} ${row.itemCount === 1 ? meta.itemSingular : meta.itemPlural} • ${formatCurrency(row.metricAmount, row.currency)}`
+                      : row.feature === "subscription" && row.metricAmount > 0
+                      ? `${row.itemCount} ${row.itemCount === 1 ? meta.itemSingular : meta.itemPlural} • ${formatCurrency(row.metricAmount, row.currency)}/mo`
                       : `${row.itemCount} ${row.itemCount === 1 ? meta.itemSingular : meta.itemPlural}`;
 
                     return (
@@ -1487,91 +1491,6 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                               {row.family.members_count === 1 ? "Member" : "Members"}
                             </span>
                           </div>
-                        </div>
-
-                        {/* Right Column: Financial Metric */}
-                        <div className="text-right shrink-0 pl-1">
-                          {isUnifiedMulti ? (
-                            <>
-                              <span
-                                className={cn(
-                                  "text-[13px] sm:text-[14.5px] font-black block leading-tight tabular-nums whitespace-nowrap",
-                                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                                )}
-                              >
-                                {row.itemCount} {row.itemCount === 1 ? "Item" : "Items"}
-                              </span>
-                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
-                                {enabledFeatures.length} Modules
-                              </span>
-                            </>
-                          ) : row.feature === "emi" ? (
-                            <>
-                              <span
-                                className={cn(
-                                  "text-[13.5px] sm:text-[15px] font-black block leading-tight tabular-nums",
-                                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                                )}
-                              >
-                                {formatCurrency(row.metricAmount, row.currency)}
-                              </span>
-                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
-                                Total Debt
-                              </span>
-                            </>
-                          ) : row.feature === "subscription" ? (
-                            <>
-                              <span
-                                className={cn(
-                                  "text-[13.5px] sm:text-[15px] font-black block leading-tight tabular-nums",
-                                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                                )}
-                              >
-                                {formatCurrency(row.metricAmount, row.currency)}
-                                <span className={cn("text-[10px] font-semibold", themeSoftMuted)}>
-                                  /mo
-                                </span>
-                              </span>
-                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
-                                Monthly Cost
-                              </span>
-                            </>
-                          ) : row.feature === "vehicle" ? (
-                            <>
-                              <span
-                                className={cn(
-                                  "text-[13px] sm:text-[14.5px] font-black block leading-tight whitespace-nowrap",
-                                  row.itemCount === 0
-                                    ? pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                                    : row.metricAmount > 0
-                                    ? "text-amber-700"
-                                    : "text-emerald-700"
-                                )}
-                              >
-                                {row.itemCount === 0
-                                  ? "0 Vehicles"
-                                  : row.metricAmount > 0
-                                  ? `${row.metricAmount} Missing`
-                                  : "All Set"}
-                              </span>
-                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
-                                {row.itemCount === 0
-                                  ? "Shared"
-                                  : row.metricAmount > 0
-                                  ? "Papers Due"
-                                  : "Docs Complete"}
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <span className={cn("text-[13.5px] sm:text-[15px] font-black block leading-tight", themeSoftMuted)}>
-                                —
-                              </span>
-                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
-                                Coming Soon
-                              </span>
-                            </>
-                          )}
                         </div>
                       </SwipeableGroupRow>
                     );
