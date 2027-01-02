@@ -105,7 +105,7 @@ function SheetModalShell({
       className={cn(
         "fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs transition-opacity animate-popup-backdrop select-none",
         isDashboardTheme
-          ? "bg-[#141210]/55"
+          ? "bg-[#0A0908]/60"
           : isVehicleTheme
           ? "bg-[#4A0D1D]/50"
           : isDocumentTheme
@@ -127,7 +127,7 @@ function SheetModalShell({
       <div
         className={cn(
           "relative w-full max-w-lg rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh] animate-sheet-up",
-          isDashboardTheme ? "bg-[#FAF8F4] border-[#E7E5E0]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF8F1] border-amber-100/90" : isSubscriptionTheme ? "bg-[#F3EFFC] border-violet-100/90" : "bg-[#EDF8F2] border-emerald-100/90"
+          isDashboardTheme ? "bg-[#FDFBF7] border-[#ECE3CC]" : isVehicleTheme ? "bg-[#FDF6F7] border-[#F7E5E9]" : isDocumentTheme ? "bg-[#FFF8F1] border-amber-100/90" : isSubscriptionTheme ? "bg-[#F3EFFC] border-violet-100/90" : "bg-[#EDF8F2] border-emerald-100/90"
         )}
       >
         <div className="px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0">
