@@ -916,21 +916,23 @@ export default function EmiManagementPage() {
 
         {/* Scrolling EMI Management Sheet: overlaps and hides the fixed banner while scrolling */}
         <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
-          {/* Overlapping Action Orbs: Discoveries (Left) | Calendar & + Add (Right) */}
+          {/* Overlapping Action Orbs: Discoveries (Left, only when pending > 0) | Calendar & + Add (Right) */}
           <div className="lg:hidden absolute -top-7 left-0 right-0 z-30 px-4 flex items-center justify-between gap-2.5 pointer-events-none">
-            <button
-              type="button"
-              onClick={() => setIsDiscoveriesOpen(true)}
-              aria-label="Open Smart Discoveries"
-              className="pointer-events-auto relative w-11 h-11 rounded-full btn-liquid-glass-jade text-white flex items-center justify-center cursor-pointer touch-manipulation"
-            >
-              <Sparkles className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(0,30,26,0.45)]" />
-              {pendingEmiDiscoveriesCount > 0 && (
+            {pendingEmiDiscoveriesCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => setIsDiscoveriesOpen(true)}
+                aria-label="Open Smart Discoveries"
+                className="pointer-events-auto relative w-11 h-11 rounded-full btn-liquid-glass-jade text-white flex items-center justify-center cursor-pointer touch-manipulation"
+              >
+                <Sparkles className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(0,30,26,0.45)]" />
                 <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#EDF8F2] shadow-xs">
                   {pendingEmiDiscoveriesCount > 9 ? "9+" : pendingEmiDiscoveriesCount}
                 </span>
-              )}
-            </button>
+              </button>
+            ) : (
+              <span />
+            )}
 
             <div className="flex items-center gap-2.5">
               <button
@@ -1054,27 +1056,23 @@ export default function EmiManagementPage() {
 
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <div className="flex items-center gap-1.5 sm:gap-2">
-                      {/* Desktop Smart Discoveries Trigger */}
-                      <button
-                        type="button"
-                        onClick={() => setIsDiscoveriesOpen(true)}
-                        aria-label="Open Smart Discoveries"
-                        title="Smart Discoveries"
-                        className={cn(
-                          "hidden sm:flex relative w-9 h-9 rounded-full border border-emerald-200/80 bg-white hover:bg-emerald-50 text-[#2E5541] hover:text-emerald-700 shadow-2xs items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                          (isDiscoveriesOpen || pendingEmiDiscoveriesCount > 0) &&
-                            "bg-emerald-50/90 text-emerald-700 border-emerald-200"
-                        )}
-                      >
-                        <Sparkles className="w-4 h-4" />
-                        {pendingEmiDiscoveriesCount > 0 && (
+                      {/* Desktop Smart Discoveries Trigger (visible only when pending > 0) */}
+                      {pendingEmiDiscoveriesCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setIsDiscoveriesOpen(true)}
+                          aria-label="Open Smart Discoveries"
+                          title="Smart Discoveries"
+                          className="hidden sm:flex relative w-9 h-9 rounded-full border border-emerald-200 bg-emerald-50/90 hover:bg-emerald-100/80 text-emerald-700 shadow-2xs items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation"
+                        >
+                          <Sparkles className="w-4 h-4" />
                           <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-xs">
                             {pendingEmiDiscoveriesCount > 9
                               ? "9+"
                               : pendingEmiDiscoveriesCount}
                           </span>
-                        )}
-                      </button>
+                        </button>
+                      )}
 
                       {/* Search Toggle */}
                       <button

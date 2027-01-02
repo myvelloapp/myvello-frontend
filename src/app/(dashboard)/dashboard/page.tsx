@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Calendar, Crown, Menu, X } from "@/components/icons/SolarIcons";
+import { Sparkles } from "lucide-react";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { normalizePlanId } from "@/components/admin/PlanBadge";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
@@ -753,8 +754,24 @@ function DashboardContent() {
 
         {/* Main Platinum/Stone Sheet below Hero Banner */}
         <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
-          {/* Mobile Floating Calendar Action Orb on Bottom Edge of Hero */}
-          <div className="lg:hidden absolute -top-6 right-4 z-30 pointer-events-none">
+          {/* Mobile Floating Action Orbs on Bottom Edge of Hero: Smart Discoveries (Left, only when > 0) | Calendar (Right) */}
+          <div className="lg:hidden absolute -top-6 left-4 right-4 z-30 flex items-center justify-between pointer-events-none">
+            {discoveries.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setIsDiscoveriesOpen(true)}
+                aria-label="Open Smart Discoveries"
+                className="pointer-events-auto relative w-12 h-12 rounded-full btn-liquid-glass-obsidian text-amber-200 flex items-center justify-center cursor-pointer touch-manipulation"
+              >
+                <Sparkles className="relative z-10 w-5 h-5 stroke-[2.2]" />
+                <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#FDFBF7] shadow-xs">
+                  {discoveries.length > 9 ? "9+" : discoveries.length}
+                </span>
+              </button>
+            ) : (
+              <span />
+            )}
+
             <button
               type="button"
               onClick={() => setIsMobileCalendarOpen(true)}
