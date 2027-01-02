@@ -25,9 +25,11 @@ import {
   FeatureScopeSelector,
 } from "@/components/groups/GroupFormFields";
 import {
+  COUNTRY_DIAL_CODES,
   CountryCodePicker,
   CountryDialOption,
   resolveCountryFromGeo,
+  validateLocalPhone,
 } from "@/components/ui/CountryCodePicker";
 import {
   detectGeoPreferences,
@@ -688,6 +690,7 @@ function InviteMemberSheetBody({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [generatedToken, setGeneratedToken] = useState<string | null>(null);
   const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
+  const [whatsappError, setWhatsappError] = useState<string | null>(null);
 
   useEffect(() => {
     if (hasManualCountry) return;
@@ -701,22 +704,21 @@ function InviteMemberSheetBody({
     };
   }, [hasManualCountry]);
 
-  const normalizedPhoneDigits = (() => {
-    const raw = phoneInput.trim();
-    if (!raw) return "";
-    const digits = raw.replace(/\D/g, "");
-    if (!digits) return "";
-    // If user pasted full international number with leading "+", trust it directly
-    if (raw.startsWith("+")) return digits;
-    const stripped = digits.replace(/^0+/, "");
-    if (!stripped) return "";
-    return `${selectedCountry.dial.replace(/\D/g, "")}${stripped}`;
-  })();
-
-  const isPhonePartial =
-    phoneInput.trim().length > 0 && normalizedPhoneDigits.length < 10;
+  const localPhoneDigits = phoneInput.replace(/\D/g, "");
+  const normalizedPhoneDigits = localPhoneDigits
+    ? `${selectedCountry.dial.replace(/\D/g, "")}${localPhoneDigits}`
+    : "";
 
   const handleOpenWhatsApp = () => {
+    if (localPhoneDigits) {
+      const validationErr = validateLocalPhone(localPhoneDigits, selectedCountry);
+      if (validationErr) {
+        setWhatsappError(validationErr);
+        phoneInputRef.current?.focus();
+        return;
+      }
+    }
+    setWhatsappError(null);
     const message = buildWhatsAppInviteMessage({
       familyName: group.name,
       inviteCode: group.invite_code,
@@ -745,7 +747,7 @@ function InviteMemberSheetBody({
   const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (inviteChannel === "whatsapp") {
-      if (!isPhonePartial) handleOpenWhatsApp();
+      handleOpenWhatsApp();
       return;
     }
     if (!inviteEmail.trim()) return;
@@ -969,7 +971,9 @@ function InviteMemberSheetBody({
                 <div
                   className={cn(
                     "relative flex items-center w-full min-h-[54px] h-[54px] rounded-[20px] border bg-white transition-all",
-                    isDashboardTheme
+                    whatsappError
+                      ? "border-rose-400 ring-2 ring-rose-500/15"
+                      : isDashboardTheme
                       ? "border-[#EAE3D7]/80 focus-within:border-[#B45309]/60 focus-within:ring-2 focus-within:ring-[#B45309]/12 shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)]"
                       : isVehicleTheme
                       ? "border-[#F3DDE3]/85 focus-within:border-[#881337]/60 focus-within:ring-2 focus-within:ring-[#881337]/12 shadow-[0_4px_20px_-6px_rgba(74,13,29,0.06)]"
@@ -987,6 +991,7 @@ function InviteMemberSheetBody({
                       setSelectedCountry(c);
                       setHasManualCountry(true);
                       setPhoneInput((prev) => prev.replace(/\D/g, "").slice(0, c.maxDigits));
+                      if (whatsappError) setWhatsappError(null);
                     }}
                     onAfterSelect={() => phoneInputRef.current?.focus()}
                     className="rounded-l-[19px] pl-3.5"
@@ -1005,16 +1010,42 @@ function InviteMemberSheetBody({
                     type="tel"
                     autoFocus
                     inputMode="numeric"
-                    maxLength={selectedCountry.maxDigits + 4}
+                    autoComplete="tel-national"
+                    maxLength={selectedCountry.maxDigits}
                     placeholder="WhatsApp number"
                     value={phoneInput}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (raw.trim().startsWith("+")) {
-                        setPhoneInput(raw);
-                        return;
+                    onPaste={(e) => {
+                      const pasted = e.clipboardData.getData("text");
+                      if (!pasted) return;
+                      e.preventDefault();
+                      let cleaned = pasted.replace(/\D/g, "");
+                      let activeCountry = selectedCountry;
+
+                      if (pasted.trim().startsWith("+") && cleaned.length > 0) {
+                        const matched = [...COUNTRY_DIAL_CODES]
+                          .sort((a, b) => b.dial.length - a.dial.length)
+                          .find((c) => cleaned.startsWith(c.dial.replace(/\D/g, "")));
+                        if (matched) {
+                          activeCountry = matched;
+                          setSelectedCountry(matched);
+                          setHasManualCountry(true);
+                          cleaned = cleaned.slice(matched.dial.replace(/\D/g, "").length);
+                        }
+                      } else {
+                        const dialDigits = activeCountry.dial.replace(/\D/g, "");
+                        if (cleaned.length > activeCountry.maxDigits && cleaned.startsWith(dialDigits)) {
+                          cleaned = cleaned.slice(dialDigits.length);
+                        }
                       }
-                      let cleaned = raw.replace(/\D/g, "");
+
+                      if (cleaned.length > activeCountry.maxDigits && cleaned.startsWith("0")) {
+                        cleaned = cleaned.replace(/^0+/, "");
+                      }
+                      setPhoneInput(cleaned.slice(0, activeCountry.maxDigits));
+                      if (whatsappError) setWhatsappError(null);
+                    }}
+                    onChange={(e) => {
+                      let cleaned = e.target.value.replace(/\D/g, "");
                       const dialDigits = selectedCountry.dial.replace(/\D/g, "");
                       if (cleaned.length > selectedCountry.maxDigits && cleaned.startsWith(dialDigits)) {
                         cleaned = cleaned.slice(dialDigits.length);
@@ -1023,6 +1054,7 @@ function InviteMemberSheetBody({
                         cleaned = cleaned.replace(/^0+/, "");
                       }
                       setPhoneInput(cleaned.slice(0, selectedCountry.maxDigits));
+                      if (whatsappError) setWhatsappError(null);
                     }}
                     className={cn(
                       "flex-1 min-w-0 h-full px-3 bg-transparent text-[15px] sm:text-sm font-bold placeholder:font-medium focus:outline-none tabular-nums",
@@ -1033,7 +1065,11 @@ function InviteMemberSheetBody({
                   {phoneInput && (
                     <button
                       type="button"
-                      onClick={() => setPhoneInput("")}
+                      onClick={() => {
+                        setPhoneInput("");
+                        setWhatsappError(null);
+                        phoneInputRef.current?.focus();
+                      }}
                       aria-label="Clear phone number"
                       className="w-6 h-6 mr-3 rounded-full text-[#8C7A63] hover:text-[#141210] hover:bg-[#F4F1EB] flex items-center justify-center shrink-0 cursor-pointer"
                     >
@@ -1042,11 +1078,18 @@ function InviteMemberSheetBody({
                   )}
                 </div>
 
-                <p className="text-[11px] font-medium text-[#786852] px-1 leading-relaxed">
-                  {normalizedPhoneDigits
-                    ? "Opens this exact person’s WhatsApp chat with the invite link & code ready to send."
-                    : "Leave empty to pick any contact or group directly inside WhatsApp."}
-                </p>
+                {whatsappError ? (
+                  <div className="flex items-center gap-1.5 text-[#F43F5E] text-[11px] font-semibold px-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{whatsappError}</span>
+                  </div>
+                ) : (
+                  <p className="text-[11px] font-medium text-[#786852] px-1 leading-relaxed">
+                    {normalizedPhoneDigits
+                      ? "Opens this exact person’s WhatsApp chat with the invite link & code ready to send."
+                      : "Leave empty to pick any contact or group directly inside WhatsApp."}
+                  </p>
+                )}
               </div>
             ) : (
             /* Recipient Card */
@@ -1216,10 +1259,8 @@ function InviteMemberSheetBody({
           >
             {inviteChannel === "whatsapp" ? (
               <button
-                type="button"
-                disabled={isPhonePartial}
-                onClick={handleOpenWhatsApp}
-                className="w-full h-12 min-h-[48px] rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-extrabold shadow-md shadow-[#25D366]/25 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-55 flex items-center justify-center gap-2 touch-manipulation"
+                type="submit"
+                className="w-full h-12 min-h-[48px] rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-extrabold shadow-md shadow-[#25D366]/25 transition-all cursor-pointer active:scale-[0.99] flex items-center justify-center gap-2 touch-manipulation"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
                 <span>Send Invite</span>
