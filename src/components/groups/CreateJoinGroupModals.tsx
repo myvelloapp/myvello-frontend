@@ -628,6 +628,34 @@ interface InviteMemberModalProps {
   onCopyToast?: (msg: string) => void;
 }
 
+const COUNTRY_CODES = [
+  { code: "91", label: "+91", name: "IN" },
+  { code: "971", label: "+971", name: "AE" },
+  { code: "966", label: "+966", name: "SA" },
+  { code: "974", label: "+974", name: "QA" },
+  { code: "968", label: "+968", name: "OM" },
+  { code: "965", label: "+965", name: "KW" },
+  { code: "973", label: "+973", name: "BH" },
+  { code: "1", label: "+1", name: "US" },
+  { code: "44", label: "+44", name: "UK" },
+  { code: "65", label: "+65", name: "SG" },
+  { code: "60", label: "+60", name: "MY" },
+  { code: "61", label: "+61", name: "AU" },
+];
+
+function WhatsAppIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={cn(className, "shrink-0")}
+    >
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m0 1.67c2.2 0 4.26.86 5.82 2.42a8.23 8.23 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.39c.01-4.54 3.7-8.24 8.26-8.24M8.53 7.33c-.16 0-.43.06-.65.3-.23.25-.86.84-.86 2.05 0 1.21.88 2.38 1 2.54.12.16 1.73 2.65 4.2 3.71 2.08.9 2.5.72 2.95.67.45-.05 1.46-.6 1.66-1.17.21-.57.21-1.06.15-1.17-.06-.1-.23-.16-.47-.28s-1.46-.72-1.69-.8c-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.15.16-.29.18-.53.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.22-1.46-1.36-1.71-.15-.25-.02-.38.1-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.47-.41-.41-.56-.42-.14 0-.31-.01-.47-.01" />
+    </svg>
+  );
+}
+
 function InviteMemberSheetBody({
   group,
   onClose,
@@ -640,13 +668,51 @@ function InviteMemberSheetBody({
   onCopyToast?: (msg: string) => void;
 }) {
   const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
+  const [inviteChannel, setInviteChannel] = useState<"email" | "whatsapp">("email");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [countryCode, setCountryCode] = useState("91");
+  const [phoneInput, setPhoneInput] = useState("");
   const [inviteRole, setInviteRole] = useState<"member" | "admin">("member");
   const [isSending, setIsSending] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [generatedToken, setGeneratedToken] = useState<string | null>(null);
   const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
+
+  const normalizedPhoneDigits = (() => {
+    const raw = phoneInput.trim();
+    if (!raw) return "";
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) return "";
+    // If user pasted full international number with leading "+", trust it directly
+    if (raw.startsWith("+")) return digits;
+    const stripped = digits.replace(/^0+/, "");
+    if (!stripped) return "";
+    return `${countryCode}${stripped}`;
+  })();
+
+  const isPhonePartial =
+    phoneInput.trim().length > 0 && normalizedPhoneDigits.length < 10;
+
+  const handleOpenWhatsApp = () => {
+    const message = buildWhatsAppInviteMessage({
+      familyName: group.name,
+      inviteCode: group.invite_code,
+    });
+    const encoded = encodeURIComponent(message);
+    const url = normalizedPhoneDigits
+      ? `https://wa.me/${normalizedPhoneDigits}?text=${encoded}`
+      : `https://wa.me/?text=${encoded}`;
+    if (typeof window !== "undefined") {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+    onCopyToast?.(
+      normalizedPhoneDigits
+        ? "Opening WhatsApp chat..."
+        : "Opening WhatsApp share..."
+    );
+    onClose();
+  };
 
   const copyInviteUrl = (token: string) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -656,6 +722,10 @@ function InviteMemberSheetBody({
 
   const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inviteChannel === "whatsapp") {
+      if (!isPhonePartial) handleOpenWhatsApp();
+      return;
+    }
     if (!inviteEmail.trim()) return;
 
     setIsSending(true);
@@ -794,6 +864,160 @@ function InviteMemberSheetBody({
               </div>
             )}
 
+            {/* Channel Switcher: Email (automatic) | WhatsApp (free direct chat) */}
+            <div
+              role="tablist"
+              aria-label="Invite method"
+              className={cn(
+                "bg-white rounded-2xl border p-1 grid grid-cols-2 gap-1",
+                isDashboardTheme
+                  ? "border-[#EAE3D7]/70"
+                  : isVehicleTheme
+                  ? "border-[#F3DDE3]/75"
+                  : isDocumentTheme
+                  ? "border-amber-100/80"
+                  : isSubscriptionTheme
+                  ? "border-violet-100/80"
+                  : "border-emerald-100/80"
+              )}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inviteChannel === "email"}
+                onClick={() => {
+                  setInviteChannel("email");
+                  setInviteError(null);
+                }}
+                className={cn(
+                  "h-9 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer touch-manipulation",
+                  inviteChannel === "email"
+                    ? isDashboardTheme
+                      ? "bg-[#F4F1EB] text-[#141210] border border-[#D8D1C4]/70 shadow-2xs"
+                      : isVehicleTheme
+                      ? "bg-[#FCEEF1] text-[#4A0D1D] border border-[#F2CFD7]/70 shadow-2xs"
+                      : isDocumentTheme
+                      ? "bg-[#FFF3EB] text-[#451A03] border border-[#FED7AA] shadow-2xs"
+                      : isSubscriptionTheme
+                      ? "bg-[#EFE7FE] text-[#1E1042] border border-[#DDD6FE] shadow-2xs"
+                      : "bg-[#E7F8EE] text-[#02361B] border border-[#BDEBD0] shadow-2xs"
+                    : "text-[#786852] hover:bg-[#FAF8F4] border border-transparent"
+                )}
+              >
+                <MailOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                <span>Email</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inviteChannel === "whatsapp"}
+                onClick={() => {
+                  setInviteChannel("whatsapp");
+                  setInviteError(null);
+                }}
+                className={cn(
+                  "h-9 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer touch-manipulation",
+                  inviteChannel === "whatsapp"
+                    ? "bg-[#E8FBEF] text-[#15803D] border border-[#B7ECCB] shadow-2xs"
+                    : "text-[#786852] hover:bg-[#FAF8F4] border border-transparent"
+                )}
+              >
+                <WhatsAppIcon className="w-3.5 h-3.5 text-[#16A34A]" />
+                <span>WhatsApp</span>
+              </button>
+            </div>
+
+            {inviteChannel === "whatsapp" ? (
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between px-0.5">
+                    <h4
+                      className={cn(
+                        "text-[14px] font-black",
+                        isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                      )}
+                    >
+                      WhatsApp Number
+                    </h4>
+                    <span className="text-[10.5px] font-semibold text-[#8C7A63]">
+                      Optional &bull; Free
+                    </span>
+                  </div>
+
+                  <div className="bg-white rounded-[20px] border border-[#EAE3D7]/70 divide-y divide-[#EFE9DF] shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)] overflow-hidden">
+                    <div className="min-h-[54px] px-3.5 flex items-center gap-2">
+                      <select
+                        aria-label="Country code"
+                        value={countryCode}
+                        onChange={(e) => setCountryCode(e.target.value)}
+                        className="h-9 px-2 rounded-xl bg-[#FAF8F4] border border-[#EAE3D7]/80 text-xs font-extrabold text-[#141210] focus:outline-none cursor-pointer shrink-0"
+                      >
+                        {COUNTRY_CODES.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.label} {c.name}
+                          </option>
+                        ))}
+                      </select>
+
+                      <input
+                        id="invite-whatsapp-phone"
+                        type="tel"
+                        autoFocus
+                        inputMode="tel"
+                        placeholder="98765 43210"
+                        value={phoneInput}
+                        onChange={(e) => setPhoneInput(e.target.value)}
+                        className="flex-1 min-w-0 py-3 bg-transparent text-[15px] sm:text-sm font-bold text-[#141210] placeholder:text-[#8C7A63] placeholder:font-medium focus:outline-none tabular-nums"
+                      />
+
+                      {phoneInput && (
+                        <button
+                          type="button"
+                          onClick={() => setPhoneInput("")}
+                          aria-label="Clear phone number"
+                          className="w-6 h-6 rounded-full text-[#8C7A63] hover:text-[#141210] hover:bg-[#F4F1EB] flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="px-4 py-3 bg-[#FAF8F4]/60 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-none">
+                          Message Preview
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#5C4E3C] block truncate mt-1">
+                          Join &ldquo;{group.name}&rdquo;
+                          {group.invite_code ? ` • Code: ${group.invite_code}` : ""}
+                        </span>
+                      </div>
+                      {group.invite_code && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(group.invite_code!);
+                            onCopyToast?.(`Copied code ${group.invite_code}`);
+                          }}
+                          className="h-7 px-2.5 rounded-lg bg-white border border-[#EAE3D7]/80 text-[10.5px] font-bold text-[#141210] hover:bg-[#F4F1EB] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3 text-[#786852]" />
+                          <span>Copy</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-[11px] font-medium text-[#786852] px-1 leading-relaxed">
+                  {normalizedPhoneDigits
+                    ? "Opens this exact person’s WhatsApp chat with the invite link & code ready to send — no need to save the number."
+                    : "Leave empty to pick any contact or group directly inside WhatsApp."}
+                </p>
+              </div>
+            ) : (
+            <>
             {/* Recipient Card */}
             <div className="space-y-2">
               <h4
@@ -923,7 +1147,12 @@ function InviteMemberSheetBody({
                     >
                       Admin
                     </span>
-                    <span className="text-[10px] text-slate-500 block truncate">
+                    <span
+                      className={cn(
+                        "text-[10px] block truncate",
+                        isDashboardTheme ? "text-[#786852]" : isVehicleTheme ? "text-[#7E525E]" : isDocumentTheme ? "text-[#8C6A4A]" : isSubscriptionTheme ? "text-[#6B5B8A]" : "text-[#5A7D6B]"
+                      )}
+                    >
                       Also invite others
                     </span>
                   </div>
@@ -940,34 +1169,52 @@ function InviteMemberSheetBody({
                 </button>
               </div>
             </div>
+            </>
+            )}
           </div>
 
           <div
             className={cn(
-              "px-4 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white/90 backdrop-blur-md border-t shrink-0",
-              isDashboardTheme ? "border-[#E7E5E0]" : isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
+              "px-4 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-white/95 backdrop-blur-md border-t shrink-0",
+              isDashboardTheme ? "border-[#EAE3D7]/80" : isVehicleTheme ? "border-[#F7E5E9]" : isDocumentTheme ? "border-amber-100/80" : isSubscriptionTheme ? "border-violet-100/80" : "border-emerald-100/80"
             )}
           >
-            <button
-              type="submit"
-              disabled={isSending || !inviteEmail.trim()}
-              className={cn(
-                "w-full h-12 min-h-[48px] rounded-2xl text-white text-sm font-extrabold shadow-md transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 touch-manipulation",
-                isDashboardTheme ? "btn-gradient-obsidian shadow-[#141210]/25" : isVehicleTheme ? "btn-gradient-maroon shadow-[#881337]/25" : isDocumentTheme ? "btn-gradient-amber shadow-orange-600/25" : isSubscriptionTheme ? "btn-gradient-violet shadow-violet-600/25" : "btn-gradient-glow shadow-emerald-600/25"
-              )}
-            >
-              {isSending ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Sending Invite...</span>
-                </>
-              ) : (
-                <>
-                  <span>Send Invite</span>
-                  <Check className="w-4 h-4 stroke-[2.8]" />
-                </>
-              )}
-            </button>
+            {inviteChannel === "whatsapp" ? (
+              <button
+                type="button"
+                disabled={isPhonePartial}
+                onClick={handleOpenWhatsApp}
+                className="w-full h-12 min-h-[48px] rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-extrabold shadow-md shadow-[#25D366]/25 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-55 flex items-center justify-center gap-2 touch-manipulation"
+              >
+                <WhatsAppIcon className="w-4 h-4 text-white" />
+                <span>
+                  {normalizedPhoneDigits
+                    ? "Send on WhatsApp"
+                    : "Choose Contact in WhatsApp"}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={isSending || !inviteEmail.trim()}
+                className={cn(
+                  "w-full h-12 min-h-[48px] rounded-2xl text-white text-sm font-extrabold shadow-md transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 touch-manipulation",
+                  isDashboardTheme ? "btn-gradient-obsidian shadow-[#141210]/25" : isVehicleTheme ? "btn-gradient-maroon shadow-[#881337]/25" : isDocumentTheme ? "btn-gradient-amber shadow-orange-600/25" : isSubscriptionTheme ? "btn-gradient-violet shadow-violet-600/25" : "btn-gradient-glow shadow-emerald-600/25"
+                )}
+              >
+                {isSending ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>Sending Invite...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Send Invite</span>
+                    <Check className="w-4 h-4 stroke-[2.8]" />
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </form>
       )}
