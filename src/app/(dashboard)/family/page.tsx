@@ -1244,7 +1244,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 members={row.family.members_preview}
                                 count={row.family.members_count}
                                 type="family"
-                                size="xs"
+                                size="sm"
                                 theme="obsidian"
                               />
 
@@ -1262,7 +1262,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                   aria-label={`Invite member to ${row.family.name}`}
                                   title="Invite member"
                                   className={cn(
-                                    "w-5.5 h-5.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
+                                    "w-6.5 h-6.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
                                     themeDivider,
                                     themeMuted,
                                     pickTheme(
@@ -1274,7 +1274,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                     )
                                   )}
                                 >
-                                  <Plus className="w-3 h-3 stroke-[2.4]" />
+                                  <Plus className="w-3.5 h-3.5 stroke-[2.4]" />
                                 </button>
                               )}
                             </div>
