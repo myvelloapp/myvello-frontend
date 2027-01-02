@@ -70,6 +70,12 @@ const MAROON_SUCCESS_STYLE = {
   text: "text-[#4A0D1D]",
 };
 
+const OBSIDIAN_SUCCESS_STYLE = {
+  container: "border-[#EAE3D7] shadow-[0_14px_38px_-8px_rgba(20,18,16,0.18)]",
+  iconWrap: "bg-[#F4F1EB] border-[#D8D1C4]/75 text-[#92400E]",
+  text: "text-[#141210]",
+};
+
 function resolveVariant(message: string, explicit?: ToastVariant): ToastVariant {
   if (explicit) return explicit;
   return ERROR_PATTERN.test(message.trim()) ? "error" : "success";
@@ -77,12 +83,13 @@ function resolveVariant(message: string, explicit?: ToastVariant): ToastVariant 
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme } = useWorkspace();
+  const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
   const isVioletWindow = isWindowSubscriptionTheme(isSubscriptionTheme, pathname);
   const isAmberWindow =
     isDocumentTheme || Boolean(pathname && pathname.startsWith("/documents"));
   const isMaroonWindow =
     isVehicleTheme || Boolean(pathname && pathname.startsWith("/vehicles"));
+  const isObsidianWindow = isDashboardTheme && !isVioletWindow && !isAmberWindow && !isMaroonWindow;
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextIdRef = useRef(1);
   const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
@@ -148,7 +155,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         >
           {toasts.map((toast) => {
             const styles =
-              toast.variant === "success" && isMaroonWindow
+              toast.variant === "success" && isObsidianWindow
+                ? OBSIDIAN_SUCCESS_STYLE
+                : toast.variant === "success" && isMaroonWindow
                 ? MAROON_SUCCESS_STYLE
                 : toast.variant === "success" && isAmberWindow
                 ? AMBER_SUCCESS_STYLE
@@ -192,7 +201,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => dismissToast(toast.id)}
                   aria-label="Dismiss notification"
-                  className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 flex items-center justify-center transition-colors shrink-0 cursor-pointer active:scale-95 touch-manipulation"
+                  className={cn(
+                    "w-7 h-7 rounded-lg flex items-center justify-center transition-colors shrink-0 cursor-pointer active:scale-95 touch-manipulation",
+                    isObsidianWindow
+                      ? "text-[#8C7A63] hover:text-[#141210] hover:bg-[#F4F1EB]"
+                      : isMaroonWindow
+                      ? "text-[#A07A85] hover:text-[#4A0D1D] hover:bg-[#FCEEF1]"
+                      : isAmberWindow
+                      ? "text-[#A8896A] hover:text-[#451A03] hover:bg-amber-50"
+                      : isVioletWindow
+                      ? "text-[#8F84A8] hover:text-[#1E1042] hover:bg-violet-50"
+                      : "text-[#7A9E8B] hover:text-[#02361B] hover:bg-emerald-50"
+                  )}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
