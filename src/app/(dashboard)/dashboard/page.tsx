@@ -762,9 +762,9 @@ function DashboardContent() {
                   type="button"
                   onClick={() => setIsDiscoveriesOpen(true)}
                   aria-label="Open Smart Discoveries"
-                  className="relative w-11 h-11 rounded-full bg-gradient-to-br from-[#FBBF24] via-[#D97706] to-[#92400E] text-white flex items-center justify-center cursor-pointer touch-manipulation border border-[#FDE68A]/70 shadow-[0_6px_18px_-4px_rgba(146,64,14,0.55),inset_0_1px_1px_rgba(255,255,255,0.55)] active:scale-95 transition-transform"
+                  className="relative w-11 h-11 rounded-full btn-liquid-glass-gold text-white flex items-center justify-center cursor-pointer touch-manipulation"
                 >
-                  <Sparkles className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1px_2px_rgba(69,26,3,0.45)]" />
+                  <Sparkles className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1.5px_2px_rgba(69,26,3,0.45)]" />
                 </button>
                 <span className="pointer-events-none absolute -top-1 -right-1 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#FDFBF7] shadow-xs">
                   {discoveries.length > 9 ? "9+" : discoveries.length}
