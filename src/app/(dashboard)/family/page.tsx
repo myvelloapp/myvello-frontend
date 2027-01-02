@@ -1290,11 +1290,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         return (
                           <div
                             className={cn(
-                              "w-[52px] h-[52px] rounded-[14px] border border-[#EAE3D7]/65 shrink-0 flex items-center justify-center",
+                              "w-[68px] h-[68px] sm:w-[70px] sm:h-[70px] rounded-[16px] border border-[#EAE3D7]/65 shrink-0 flex items-center justify-center",
                               featureTileColors[row.feature]
                             )}
                           >
-                            <SingleIcon className="w-[22px] h-[22px]" />
+                            <SingleIcon className="w-[26px] h-[26px] sm:w-[27px] sm:h-[27px]" />
                           </div>
                         );
                       }
@@ -1313,19 +1313,19 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         );
                       };
                       const mosaicFrameClass =
-                        "relative w-[52px] h-[52px] rounded-[14px] shrink-0 overflow-hidden bg-white";
+                        "relative w-[68px] h-[68px] sm:w-[70px] sm:h-[70px] rounded-[16px] shrink-0 overflow-hidden bg-white";
                       const borderOverlay = (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-[#EAE3D7]/65"
+                          className="pointer-events-none absolute inset-0 rounded-[16px] ring-1 ring-inset ring-[#EAE3D7]/65"
                         />
                       );
                       if (enabledFeatures.length === 2) {
                         return (
                           <div className={mosaicFrameClass}>
                             <div className="w-full h-full grid grid-cols-2 gap-[1.5px] bg-white">
-                              {renderCell(enabledFeatures[0], "w-[15.5px] h-[15.5px]")}
-                              {renderCell(enabledFeatures[1], "w-[15.5px] h-[15.5px]")}
+                              {renderCell(enabledFeatures[0], "w-[17px] h-[17px]")}
+                              {renderCell(enabledFeatures[1], "w-[17px] h-[17px]")}
                             </div>
                             {borderOverlay}
                           </div>
@@ -1335,10 +1335,10 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         return (
                           <div className={mosaicFrameClass}>
                             <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
-                              {renderCell(enabledFeatures[0], "w-[13.5px] h-[13.5px]")}
-                              {renderCell(enabledFeatures[1], "w-[13.5px] h-[13.5px]")}
+                              {renderCell(enabledFeatures[0], "w-[15.5px] h-[15.5px]")}
+                              {renderCell(enabledFeatures[1], "w-[15.5px] h-[15.5px]")}
                               <div className="col-span-2 w-full h-full">
-                                {renderCell(enabledFeatures[2], "w-[14.5px] h-[14.5px]")}
+                                {renderCell(enabledFeatures[2], "w-[16.5px] h-[16.5px]")}
                               </div>
                             </div>
                             {borderOverlay}
@@ -1348,7 +1348,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                       return (
                         <div className={mosaicFrameClass}>
                           <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
-                            {enabledFeatures.slice(0, 4).map((f) => renderCell(f, "w-[13.5px] h-[13.5px]"))}
+                            {enabledFeatures.slice(0, 4).map((f) => renderCell(f, "w-[15.5px] h-[15.5px]"))}
                           </div>
                           {borderOverlay}
                         </div>
@@ -1413,99 +1413,99 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           "hover:bg-[#FAF9F7]"
                         )}
                       >
-                        {/* Left + Middle Column: Top Row (Icon/Mosaic + Name/Badges/Meta) + Bottom Row (Avatars + '+' under Icon) */}
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <div className="flex items-start gap-2.5 min-w-0">
-                            {renderMosaicTile()}
+                        {/* Left: Thumbnail matching 3-line height | Middle: Name + Meta + Avatars | Right: Vertical Module Badges */}
+                        <div className="min-w-0 flex-1 flex items-start gap-3">
+                          {renderMosaicTile()}
 
-                            <div className="min-w-0 flex-1 space-y-1">
-                              {/* Line 1: Group Name */}
-                              <div className="min-w-0">
-                                <span
-                                  className={cn(
-                                    "text-[14px] sm:text-[15px] font-black truncate block transition-colors leading-tight",
-                                    pickTheme(
-                                      "text-[#02361B] group-hover:text-emerald-800",
-                                      "text-[#1E1042] group-hover:text-[#5B21B6]",
-                                      "text-[#451A03] group-hover:text-[#C2410C]",
-                                      "text-[#4A0D1D] group-hover:text-[#881337]",
-                                      "text-[#141210] group-hover:text-[#92400E]"
-                                    )
-                                  )}
-                                >
-                                  {row.family.name}
-                                </span>
-                              </div>
-
-                              {/* Line 2: Module Badge(s) below Group Name */}
-                              <div className="flex items-center gap-1 flex-wrap">
-                                {isUnifiedMulti ? (
-                                  enabledFeatures.map((feat) => {
-                                    const fm = GROUP_FEATURE_CONFIG[feat];
-                                    const compactTag =
-                                      feat === "vehicle"
-                                        ? "Garage"
-                                        : feat === "emi"
-                                        ? "EMI"
-                                        : feat === "subscription"
-                                        ? "Sub"
-                                        : "Doc";
-                                    return (
-                                      <span
-                                        key={feat}
-                                        className={cn(
-                                          "px-1.5 py-0.5 rounded-full text-[8.5px] sm:text-[9px] font-bold border leading-none whitespace-nowrap",
-                                          fm.badgeClass,
-                                          featureBorderColors[feat]
-                                        )}
-                                      >
-                                        {compactTag}
-                                      </span>
-                                    );
-                                  })
-                                ) : (
-                                  <span
-                                    className={cn(
-                                      "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap",
-                                      meta.badgeClass,
-                                      featureBorderColors[row.feature]
-                                    )}
-                                  >
-                                    {meta.rowBadgeLabel}
-                                  </span>
+                          <div className="min-w-0 flex-1">
+                            {/* Line 1: Group Name */}
+                            <div className="min-w-0">
+                              <span
+                                className={cn(
+                                  "text-[14px] sm:text-[15px] font-black truncate block transition-colors leading-tight",
+                                  pickTheme(
+                                    "text-[#02361B] group-hover:text-emerald-800",
+                                    "text-[#1E1042] group-hover:text-[#5B21B6]",
+                                    "text-[#451A03] group-hover:text-[#C2410C]",
+                                    "text-[#4A0D1D] group-hover:text-[#881337]",
+                                    "text-[#141210] group-hover:text-[#92400E]"
+                                  )
                                 )}
-                              </div>
+                              >
+                                {row.family.name}
+                              </span>
+                            </div>
 
-                              {/* Line 3: Shared Items Meta */}
-                              <div className={cn("text-[10.5px] sm:text-[11.5px] font-medium leading-tight", themeMuted)}>
-                                <span>{metaText}</span>
-                              </div>
+                            {/* Line 2: Shared Items Meta (moved directly under Group Name) */}
+                            <div className={cn("mt-0.5 text-[10.5px] sm:text-[11.5px] font-medium leading-tight truncate", themeMuted)}>
+                              <span>{metaText}</span>
+                            </div>
+
+                            {/* Line 3: Dynamic-width latest avatars + left '+N' overflow + overlapping '+' + total members */}
+                            <div className="pt-1.5">
+                              <ResponsiveMemberFacepile
+                                members={row.family.members_preview}
+                                totalCount={row.family.members_count}
+                                canInvite={canInvite}
+                                onInvite={() =>
+                                  setInviteTargetGroup({
+                                    id: row.family.id,
+                                    name: row.family.name,
+                                    invite_code: row.family.invite_code,
+                                  })
+                                }
+                                inviteAriaLabel={`Invite member to ${row.family.name}`}
+                                dividerClass={themeDivider}
+                                mutedClass={themeMuted}
+                                inviteHoverClass={pickTheme(
+                                  "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
+                                  "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
+                                  "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
+                                  "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
+                                  "hover:bg-[#EAE3D7] hover:border-[#D8D1C4] hover:text-[#92400E]"
+                                )}
+                              />
                             </div>
                           </div>
+                        </div>
 
-                          {/* Bottom Row: Dynamic-width latest avatars + left '+N' overflow + overlapping '+' + total members */}
-                          <ResponsiveMemberFacepile
-                            members={row.family.members_preview}
-                            totalCount={row.family.members_count}
-                            canInvite={canInvite}
-                            onInvite={() =>
-                              setInviteTargetGroup({
-                                id: row.family.id,
-                                name: row.family.name,
-                                invite_code: row.family.invite_code,
-                              })
-                            }
-                            inviteAriaLabel={`Invite member to ${row.family.name}`}
-                            dividerClass={themeDivider}
-                            mutedClass={themeMuted}
-                            inviteHoverClass={pickTheme(
-                              "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
-                              "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
-                              "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
-                              "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
-                              "hover:bg-[#EAE3D7] hover:border-[#D8D1C4] hover:text-[#92400E]"
-                            )}
-                          />
+                        {/* Right Column: Module Badge(s) stacked vertically top-to-bottom */}
+                        <div className="shrink-0 flex flex-col items-end gap-1 pt-0.5">
+                          {isUnifiedMulti ? (
+                            enabledFeatures.map((feat) => {
+                              const fm = GROUP_FEATURE_CONFIG[feat];
+                              const compactTag =
+                                feat === "vehicle"
+                                  ? "Garage"
+                                  : feat === "emi"
+                                  ? "EMI"
+                                  : feat === "subscription"
+                                  ? "Sub"
+                                  : "Doc";
+                              return (
+                                <span
+                                  key={feat}
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[8.5px] sm:text-[9px] font-bold border leading-none whitespace-nowrap",
+                                    fm.badgeClass,
+                                    featureBorderColors[feat]
+                                  )}
+                                >
+                                  {compactTag}
+                                </span>
+                              );
+                            })
+                          ) : (
+                            <span
+                              className={cn(
+                                "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap",
+                                meta.badgeClass,
+                                featureBorderColors[row.feature]
+                              )}
+                            >
+                              {meta.rowBadgeLabel}
+                            </span>
+                          )}
                         </div>
                       </SwipeableGroupRow>
                     );

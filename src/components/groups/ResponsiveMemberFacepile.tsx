@@ -65,7 +65,7 @@ export function ResponsiveMemberFacepile({
   const inviteReserve = canInvite ? 20 : 0;
 
   const availablePoolWidth =
-    containerWidth > 0 ? containerWidth - labelReserve - inviteReserve : 220;
+    containerWidth > 0 ? containerWidth - labelReserve - inviteReserve : 120;
 
   const maxCandidate = Math.min(20, Math.max(1, members.length || 1));
   let computedMax = Math.floor((availablePoolWidth - avatarSize) / step) + 1;
@@ -83,7 +83,7 @@ export function ResponsiveMemberFacepile({
   }
 
   return (
-    <div ref={containerRef} className="w-full flex items-center min-w-0 pt-0.5">
+    <div ref={containerRef} className="w-full flex items-center min-w-0">
       {canInvite ? (
         <button
           type="button"
