@@ -47,7 +47,7 @@ import {
   buildWhatsAppInviteMessage,
   InviteMemberModal,
 } from "@/components/groups/CreateJoinGroupModals";
-import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
+import { ResponsiveMemberFacepile } from "@/components/groups/ResponsiveMemberFacepile";
 import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { familyService, FamilyDetail } from "@/services/familyService";
 import {
@@ -621,7 +621,7 @@ function GroupDetailContent() {
           <div className="p-3.5 sm:p-4 space-y-3">
             {/* Top Row: Mosaic Tile | Avatars + Role underneath | Invite Button */}
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex-1 flex items-center gap-3 min-w-0">
                 {(() => {
                   const tileColors: Record<GroupFeatureType, string> = {
                     emi: "bg-[#E9F9EF] text-[#0B8F3B]",
@@ -692,19 +692,26 @@ function GroupDetailContent() {
                     </div>
                   );
                 })()}
-                <div className="min-w-0 flex flex-col items-start gap-1">
-                  <MemberAvatarStack
-                    members={detail.members.map((m) => ({
-                      id: m.user_id,
-                      name: m.name,
-                      profile_photo: m.profile_photo,
-                    }))}
-                    count={detail.members.length}
-                    type="family"
+                <div className="min-w-0 flex-1 flex flex-col items-start gap-1">
+                  <ResponsiveMemberFacepile
+                    members={[...detail.members]
+                      .sort((a, b) => (b.id || 0) - (a.id || 0))
+                      .slice(0, 20)
+                      .map((m) => ({
+                        id: m.user_id,
+                        name: m.name,
+                        profile_photo: m.profile_photo,
+                      }))}
+                    totalCount={detail.members.length}
+                    canInvite={canManageInvites}
+                    onInvite={() => setIsInviteModalOpen(true)}
+                    inviteAriaLabel={`Invite member to ${detail.name}`}
+                    dividerClass="border-[#EAE3D7]/70"
+                    mutedClass="text-[#786852]"
+                    inviteHoverClass=""
+                    showInviteButton={false}
+                    showCountLabel={false}
                     size="md"
-                    theme="obsidian"
-                    maxVisible={5}
-                    overflowPosition="left"
                   />
                   <span className="text-[11px] font-bold text-[#786852] capitalize leading-none pl-0.5">
                     {detail.my_role}

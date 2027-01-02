@@ -15,12 +15,15 @@ interface ResponsiveMemberFacepileProps {
   inviteHoverClass: string;
   dividerClass: string;
   mutedClass: string;
+  showInviteButton?: boolean;
+  showCountLabel?: boolean;
+  size?: "md" | "lg";
 }
 
 /**
  * Dynamically fits as many latest member avatars as the row width allows (up to 20).
  * When total members exceed what fits, shows `+N` overflow pill on the LEFT side,
- * followed by the most recent avatars, the overlapping `+` invite button, and total count.
+ * followed by the most recent avatars, optional overlapping `+` invite button, and optional total count.
  */
 export function ResponsiveMemberFacepile({
   members = [],
@@ -31,6 +34,9 @@ export function ResponsiveMemberFacepile({
   inviteHoverClass,
   dividerClass,
   mutedClass,
+  showInviteButton = true,
+  showCountLabel = true,
+  size = "lg",
 }: ResponsiveMemberFacepileProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -55,14 +61,12 @@ export function ResponsiveMemberFacepile({
     return () => observer.disconnect();
   }, []);
 
-  const avatarSize = 28; // matches MemberAvatarStack size="lg" (w-7 h-7)
-  const overlap = 8; // matches -space-x-2
-  const step = avatarSize - overlap; // 20px per extra item
+  const avatarSize = size === "md" ? 24 : 28; // md=w-6 h-6, lg=w-7 h-7
+  const overlap = size === "md" ? 6 : 8; // md=-space-x-1.5, lg=-space-x-2
+  const step = avatarSize - overlap;
   const labelText = `${totalCount} ${totalCount === 1 ? "Member" : "Members"}`;
-  // Generous estimate for "30 Members" + ml-2.5 (10px) + safety padding
-  const labelReserve = Math.ceil(labelText.length * 6.8) + 16;
-  // Overlapping '+' invite button (w-7 = 28px, -ml-2 = -8px => +20px net width)
-  const inviteReserve = canInvite ? 20 : 0;
+  const labelReserve = showCountLabel ? Math.ceil(labelText.length * 6.8) + 16 : 2;
+  const inviteReserve = canInvite && showInviteButton ? step : 0;
 
   const availablePoolWidth =
     containerWidth > 0 ? containerWidth - labelReserve - inviteReserve : 120;
@@ -74,7 +78,7 @@ export function ResponsiveMemberFacepile({
   // If totalCount exceeds what we can render, reserve space on the LEFT for "+N" pill
   if (totalCount > computedMax) {
     const remainingEst = totalCount - computedMax;
-    const pillWidth = Math.max(28, `+${remainingEst}`.length * 6.8 + 12);
+    const pillWidth = Math.max(avatarSize, `+${remainingEst}`.length * 6.8 + 12);
     const remainingForAvatars = availablePoolWidth - (pillWidth - overlap);
     computedMax = Math.max(
       1,
@@ -99,43 +103,47 @@ export function ResponsiveMemberFacepile({
             members={members}
             count={totalCount}
             type="family"
-            size="lg"
+            size={size}
             theme="obsidian"
             maxVisible={computedMax}
             overflowPosition="left"
           />
-          <span
-            className={cn(
-              "relative z-10 -ml-2 w-7 h-7 rounded-full ring-[1.6px] ring-white border bg-[#F4F1EB] flex items-center justify-center shrink-0 transition-colors shadow-2xs",
-              dividerClass,
-              mutedClass,
-              inviteHoverClass,
-              "group-hover/facepile:bg-[#EAE3D7] group-hover/facepile:border-[#D8D1C4] group-hover/facepile:text-[#92400E]"
-            )}
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-          </span>
+          {showInviteButton && (
+            <span
+              className={cn(
+                "relative z-10 -ml-2 w-7 h-7 rounded-full ring-[1.6px] ring-white border bg-[#F4F1EB] flex items-center justify-center shrink-0 transition-colors shadow-2xs",
+                dividerClass,
+                mutedClass,
+                inviteHoverClass,
+                "group-hover/facepile:bg-[#EAE3D7] group-hover/facepile:border-[#D8D1C4] group-hover/facepile:text-[#92400E]"
+              )}
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            </span>
+          )}
         </button>
       ) : (
         <MemberAvatarStack
           members={members}
           count={totalCount}
           type="family"
-          size="lg"
+          size={size}
           theme="obsidian"
           maxVisible={computedMax}
           overflowPosition="left"
         />
       )}
 
-      <span
-        className={cn(
-          "ml-2.5 text-[11px] sm:text-[11.5px] font-semibold leading-none whitespace-nowrap shrink-0",
-          mutedClass
-        )}
-      >
-        {labelText}
-      </span>
+      {showCountLabel && (
+        <span
+          className={cn(
+            "ml-2.5 text-[11px] sm:text-[11.5px] font-semibold leading-none whitespace-nowrap shrink-0",
+            mutedClass
+          )}
+        >
+          {labelText}
+        </span>
+      )}
     </div>
   );
 }
