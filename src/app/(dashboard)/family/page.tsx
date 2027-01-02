@@ -1248,12 +1248,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         return (
                           <div
                             className={cn(
-                              "w-[38px] h-[38px] rounded-[11px] border shrink-0 flex items-center justify-center",
+                              "w-[52px] h-[52px] rounded-[14px] border shrink-0 flex items-center justify-center",
                               featureTileColors[row.feature],
                               featureBorderColors[row.feature]
                             )}
                           >
-                            <SingleIcon className="w-[18px] h-[18px]" />
+                            <SingleIcon className="w-[22px] h-[22px]" />
                           </div>
                         );
                       }
@@ -1271,28 +1271,45 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           </div>
                         );
                       };
+                      const mosaicFrameClass =
+                        "relative w-[52px] h-[52px] rounded-[14px] shrink-0 overflow-hidden bg-white";
+                      const borderOverlay = (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-[#DCD3C4]"
+                        />
+                      );
                       if (enabledFeatures.length === 2) {
                         return (
-                          <div className="w-[38px] h-[38px] rounded-[11px] border border-[#E7E0D4] overflow-hidden shrink-0 grid grid-cols-2 gap-[1px] bg-white">
-                            {renderCell(enabledFeatures[0], "w-[12.5px] h-[12.5px]")}
-                            {renderCell(enabledFeatures[1], "w-[12.5px] h-[12.5px]")}
+                          <div className={mosaicFrameClass}>
+                            <div className="w-full h-full grid grid-cols-2 gap-[1.5px] bg-white">
+                              {renderCell(enabledFeatures[0], "w-[15.5px] h-[15.5px]")}
+                              {renderCell(enabledFeatures[1], "w-[15.5px] h-[15.5px]")}
+                            </div>
+                            {borderOverlay}
                           </div>
                         );
                       }
                       if (enabledFeatures.length === 3) {
                         return (
-                          <div className="w-[38px] h-[38px] rounded-[11px] border border-[#E7E0D4] overflow-hidden shrink-0 grid grid-cols-2 grid-rows-2 gap-[1px] bg-white">
-                            {renderCell(enabledFeatures[0], "w-[11px] h-[11px]")}
-                            {renderCell(enabledFeatures[1], "w-[11px] h-[11px]")}
-                            <div className="col-span-2 w-full h-full">
-                              {renderCell(enabledFeatures[2], "w-[11.5px] h-[11.5px]")}
+                          <div className={mosaicFrameClass}>
+                            <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
+                              {renderCell(enabledFeatures[0], "w-[13.5px] h-[13.5px]")}
+                              {renderCell(enabledFeatures[1], "w-[13.5px] h-[13.5px]")}
+                              <div className="col-span-2 w-full h-full">
+                                {renderCell(enabledFeatures[2], "w-[14.5px] h-[14.5px]")}
+                              </div>
                             </div>
+                            {borderOverlay}
                           </div>
                         );
                       }
                       return (
-                        <div className="w-[38px] h-[38px] rounded-[11px] border border-[#E7E0D4] overflow-hidden shrink-0 grid grid-cols-2 grid-rows-2 gap-[1px] bg-white">
-                          {enabledFeatures.slice(0, 4).map((f) => renderCell(f, "w-[11px] h-[11px]"))}
+                        <div className={mosaicFrameClass}>
+                          <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
+                            {enabledFeatures.slice(0, 4).map((f) => renderCell(f, "w-[13.5px] h-[13.5px]"))}
+                          </div>
+                          {borderOverlay}
                         </div>
                       );
                     };
