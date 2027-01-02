@@ -873,16 +873,13 @@ function GroupDetailContent() {
                 </ScrollFadeRow>
               )}
 
-              {/* Inner Clean White Area Holding Shared Module Sections */}
-              <div className="p-3 sm:p-4 bg-white space-y-3">
+              {/* Inner Clean Flat Sections Separated by Hairline Dividers */}
+              <div className="divide-y divide-[#EFE9DF]">
                 {orderedVisibleFeatures.map((feat) => {
                   if (feat === "emi") {
                     const emis = detail.shared_emis || [];
                     return (
-                      <div
-                        key="emi"
-                        className="bg-white rounded-[18px] border border-[#EAE3D7]/60 p-3.5 sm:p-4 space-y-3 shadow-[0_2px_10px_-6px_rgba(20,18,16,0.06)]"
-                      >
+                      <div key="emi" className="p-4 sm:p-5 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-7 h-7 rounded-[9px] bg-[#E9F9EF] border border-[#CBEFE0]/65 text-[#0B8F3B] flex items-center justify-center shrink-0">
@@ -911,7 +908,7 @@ function GroupDetailContent() {
                             to track one together.
                           </p>
                         ) : (
-                          <div className="space-y-2">
+                          <div className="divide-y divide-[#F3EFE8] -mx-1">
                             {emis.map((emi) => {
                               const visualTheme = getCategoryVisualTheme(
                                 emi.loan_category,
@@ -925,7 +922,7 @@ function GroupDetailContent() {
                                 <Link
                                   key={emi.id}
                                   href={`/emis/${emi.id}`}
-                                  className="group p-2.5 rounded-[14px] border border-[#EAE3D7]/55 hover:border-[#CBEFE0] bg-[#FAF8F4]/70 hover:bg-[#F1FBF5]/60 flex items-center justify-between gap-3 transition-all"
+                                  className="group px-1 py-2.5 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 flex items-center justify-between gap-3 transition-colors"
                                 >
                                   <div className="flex items-center gap-3 min-w-0">
                                     <div
@@ -1001,10 +998,7 @@ function GroupDetailContent() {
                   if (feat === "subscription") {
                     const subs = detail.shared_subscriptions || [];
                     return (
-                      <div
-                        key="subscription"
-                        className="bg-white rounded-[18px] border border-[#EAE3D7]/60 p-3.5 sm:p-4 space-y-3 shadow-[0_2px_10px_-6px_rgba(20,18,16,0.06)]"
-                      >
+                      <div key="subscription" className="p-4 sm:p-5 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-7 h-7 rounded-[9px] bg-[#F3EEFE] border border-[#DFD2FB]/65 text-[#6D28D9] flex items-center justify-center shrink-0">
@@ -1033,12 +1027,12 @@ function GroupDetailContent() {
                             to track one together.
                           </p>
                         ) : (
-                          <div className="space-y-2">
+                          <div className="divide-y divide-[#F3EFE8] -mx-1">
                             {subs.map((sub) => (
                               <Link
                                 key={sub.id}
                                 href={`/subscriptions/${sub.id}`}
-                                className="group p-2.5 rounded-[14px] border border-[#EAE3D7]/55 hover:border-[#DFD2FB] bg-[#FAF8F4]/70 hover:bg-[#F7F3FF]/60 flex items-center justify-between gap-3 transition-all"
+                                className="group px-1 py-2.5 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 flex items-center justify-between gap-3 transition-colors"
                               >
                                 <div className="flex items-center gap-3 min-w-0">
                                   <SubscriptionLogo
@@ -1084,10 +1078,7 @@ function GroupDetailContent() {
                   if (feat === "vehicle") {
                     const vehicles = detail.shared_vehicles || [];
                     return (
-                      <div
-                        key="vehicle"
-                        className="bg-white rounded-[18px] border border-[#EAE3D7]/60 p-3.5 sm:p-4 space-y-3 shadow-[0_2px_10px_-6px_rgba(20,18,16,0.06)]"
-                      >
+                      <div key="vehicle" className="p-4 sm:p-5 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-7 h-7 rounded-[9px] bg-[#FCEEF1] border border-[#F2CFD7]/65 text-[#881337] flex items-center justify-center shrink-0">
@@ -1116,12 +1107,12 @@ function GroupDetailContent() {
                             to share RC, Insurance &amp; PUC reminders.
                           </p>
                         ) : (
-                          <div className="space-y-2">
+                          <div className="divide-y divide-[#F3EFE8] -mx-1">
                             {vehicles.map((veh) => (
                               <Link
                                 key={veh.id}
                                 href={`/vehicles/${veh.id}`}
-                                className="p-2.5 rounded-[14px] border border-[#EAE3D7]/55 hover:border-[#F2CFD7] bg-[#FAF8F4]/70 hover:bg-[#FDF6F7]/70 transition-colors flex items-center justify-between gap-3"
+                                className="px-1 py-2.5 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 transition-colors flex items-center justify-between gap-3"
                               >
                                 <div className="min-w-0">
                                   <p className="text-[13px] font-bold text-[#141210] truncate">
@@ -1158,10 +1149,7 @@ function GroupDetailContent() {
                   }
 
                   return (
-                    <div
-                      key="document"
-                      className="bg-white rounded-[18px] border border-[#EAE3D7]/60 p-3.5 sm:p-4 space-y-2 shadow-[0_2px_10px_-6px_rgba(20,18,16,0.06)]"
-                    >
+                    <div key="document" className="p-4 sm:p-5 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="w-7 h-7 rounded-[9px] bg-[#FFF6E2] border border-[#FCE2B4]/65 text-[#EA580C] flex items-center justify-center shrink-0">
