@@ -557,8 +557,8 @@ export function SubscriptionDetailHeroCard({
             </div>
           </div>
 
-          {/* Recurring Plan Spotlight + Billing Cycle Progress Bar */}
-          <div className="pt-3 border-t border-violet-100/90 space-y-2">
+          {/* Recurring Plan Spotlight */}
+          <div className="pt-3 border-t border-violet-100/90">
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-[#6B5B8A]">
@@ -600,34 +600,6 @@ export function SubscriptionDetailHeroCard({
                   {dueLabel}
                 </span>
               </div>
-            </div>
-
-            <div className="w-full h-2.5 bg-[#EDE9FE] rounded-full overflow-hidden">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-700 ease-out",
-                  progressPercent > 0
-                    ? isOverdue
-                      ? "bg-gradient-to-r from-rose-500 to-red-600"
-                      : "bg-gradient-to-r from-violet-500 to-[#6D28D9]"
-                    : "bg-transparent"
-                )}
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[10.5px] font-semibold">
-              <span className="text-[#6B5B8A]">
-                {progressPercent}% of billing cycle elapsed
-              </span>
-              <span
-                className={cn(
-                  "tabular-nums font-bold",
-                  isOverdue ? "text-rose-600" : "text-[#5B21B6]"
-                )}
-              >
-                {dueLabel}
-              </span>
             </div>
           </div>
         </div>
