@@ -677,7 +677,7 @@ function InviteMemberSheetBody({
   }, []);
   const phoneInputRef = React.useRef<HTMLInputElement>(null);
 
-  const [inviteChannel, setInviteChannel] = useState<"email" | "whatsapp">("email");
+  const [inviteChannel, setInviteChannel] = useState<"email" | "whatsapp">("whatsapp");
   const [inviteEmail, setInviteEmail] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryDialOption>(initialCountry);
   const [hasManualCountry, setHasManualCountry] = useState(false);
@@ -906,6 +906,25 @@ function InviteMemberSheetBody({
               <button
                 type="button"
                 role="tab"
+                aria-selected={inviteChannel === "whatsapp"}
+                onClick={() => {
+                  setInviteChannel("whatsapp");
+                  setInviteError(null);
+                }}
+                className={cn(
+                  "h-9 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer touch-manipulation",
+                  inviteChannel === "whatsapp"
+                    ? "bg-[#E8FBEF] text-[#15803D] border border-[#B7ECCB] shadow-2xs"
+                    : "text-[#786852] hover:bg-[#FAF8F4] border border-transparent"
+                )}
+              >
+                <WhatsAppIcon className="w-3.5 h-3.5 text-[#16A34A]" />
+                <span>WhatsApp</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
                 aria-selected={inviteChannel === "email"}
                 onClick={() => {
                   setInviteChannel("email");
@@ -928,25 +947,6 @@ function InviteMemberSheetBody({
               >
                 <MailOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
                 <span>Email</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={inviteChannel === "whatsapp"}
-                onClick={() => {
-                  setInviteChannel("whatsapp");
-                  setInviteError(null);
-                }}
-                className={cn(
-                  "h-9 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer touch-manipulation",
-                  inviteChannel === "whatsapp"
-                    ? "bg-[#E8FBEF] text-[#15803D] border border-[#B7ECCB] shadow-2xs"
-                    : "text-[#786852] hover:bg-[#FAF8F4] border border-transparent"
-                )}
-              >
-                <WhatsAppIcon className="w-3.5 h-3.5 text-[#16A34A]" />
-                <span>WhatsApp</span>
               </button>
             </div>
 
