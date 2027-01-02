@@ -746,8 +746,8 @@ function GroupDetailContent() {
             </div>
           </div>
 
-          {/* Integrated Invite Code & WhatsApp Share Strip */}
-          <div className="px-4 sm:px-5 py-3 bg-[#FAF8F4]/85 border-t border-[#EFE9DF] flex items-center gap-2">
+            {/* Integrated Invite Code & WhatsApp Share Strip */}
+          <div className="px-4 sm:px-5 py-3 bg-white border-t border-[#EFE9DF] flex items-center gap-2">
             <div className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#EAE3D7]/65 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <span className="text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#8C7A63] block leading-none">
@@ -873,8 +873,8 @@ function GroupDetailContent() {
                 </ScrollFadeRow>
               )}
 
-              {/* Inner Warm Well Holding All Shared Module Sections */}
-              <div className="p-3 sm:p-4 bg-[#FAF8F4]/80 space-y-3">
+              {/* Inner Clean White Area Holding Shared Module Sections */}
+              <div className="p-3 sm:p-4 bg-white space-y-3">
                 {orderedVisibleFeatures.map((feat) => {
                   if (feat === "emi") {
                     const emis = detail.shared_emis || [];

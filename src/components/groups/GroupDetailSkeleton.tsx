@@ -57,7 +57,7 @@ export function GroupDetailSkeleton() {
             </div>
           </div>
 
-          <div className="px-4 sm:px-5 py-3 bg-[#FAF8F4]/85 border-t border-[#EFE9DF] flex items-center gap-2">
+          <div className="px-4 sm:px-5 py-3 bg-white border-t border-[#EFE9DF] flex items-center gap-2">
             <div className="h-[46px] flex-1 rounded-xl bg-white border border-[#EAE3D7]/65" />
             <div className="h-[46px] w-24 rounded-xl bg-[#25D366]/35" />
           </div>
@@ -72,7 +72,7 @@ export function GroupDetailSkeleton() {
               <div className="h-7 w-16 rounded-full bg-[#F5F1EB]" />
               <div className="h-7 w-16 rounded-full bg-[#F5F1EB]" />
             </div>
-            <div className="p-3 sm:p-4 bg-[#FAF8F4]/80 space-y-3">
+            <div className="p-3 sm:p-4 bg-white space-y-3">
               {[0, 1].map((card) => (
                 <div
                   key={card}
