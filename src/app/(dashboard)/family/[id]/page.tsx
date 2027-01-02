@@ -12,16 +12,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
-  Car as CarOutline,
   Copy as CopyOutline,
-  CreditCard as CreditCardOutline,
-  FileText as FileTextOutline,
   LogOut as LogOutOutline,
-  RefreshCw as RefreshCwOutline,
   ShieldCheck as ShieldCheckOutline,
   Trash2 as Trash2Outline,
   UserPlus as UserPlusOutline,
 } from "lucide-react";
+import {
+  NavDocumentsIcon,
+  NavEmiIcon,
+  NavGarageIcon,
+  NavGroupsIcon,
+  NavSubscriptionsIcon,
+} from "@/components/icons/NavIcons";
 import {
   AlertCircle,
   ArrowLeft,
@@ -654,7 +657,7 @@ function GroupDetailContent() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-[#F4F1EB] to-[#ECE4D5] border border-[#EAE3D7]/70 flex items-center justify-center shrink-0">
-                  <Users className="w-5.5 h-5.5 text-[#92400E]" />
+                  <NavGroupsIcon.Outline className="w-5.5 h-5.5 text-[#92400E]" />
                 </div>
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -888,7 +891,7 @@ function GroupDetailContent() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-7 h-7 rounded-[9px] bg-[#E9F9EF] border border-[#CBEFE0]/65 text-[#0B8F3B] flex items-center justify-center shrink-0">
-                              <CreditCardOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                              <NavEmiIcon.Outline className="w-4 h-4" />
                             </span>
                             <span className="text-[12px] font-black text-[#141210] truncate">
                               Shared Loans ({emis.length})
@@ -1007,7 +1010,7 @@ function GroupDetailContent() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-7 h-7 rounded-[9px] bg-[#F3EEFE] border border-[#DFD2FB]/65 text-[#6D28D9] flex items-center justify-center shrink-0">
-                              <RefreshCwOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                              <NavSubscriptionsIcon.Outline className="w-4 h-4" />
                             </span>
                             <span className="text-[12px] font-black text-[#141210] truncate">
                               Shared Subscriptions ({subs.length})
@@ -1087,7 +1090,7 @@ function GroupDetailContent() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-7 h-7 rounded-[9px] bg-[#FCEEF1] border border-[#F2CFD7]/65 text-[#881337] flex items-center justify-center shrink-0">
-                              <CarOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                              <NavGarageIcon.Outline className="w-4 h-4" />
                             </span>
                             <span className="text-[12px] font-black text-[#141210] truncate">
                               Shared Vehicles ({vehicles.length})
@@ -1158,7 +1161,7 @@ function GroupDetailContent() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="w-7 h-7 rounded-[9px] bg-[#FFF6E2] border border-[#FCE2B4]/65 text-[#EA580C] flex items-center justify-center shrink-0">
-                            <FileTextOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                            <NavDocumentsIcon.Outline className="w-4 h-4" />
                           </span>
                           <span className="text-[12px] font-black text-[#141210] truncate">
                             Document Vault

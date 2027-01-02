@@ -10,11 +10,11 @@ import React, {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Car as CarOutline,
-  FileText as FileTextOutline,
-  RefreshCw as RefreshCwOutline,
-  Wallet as WalletOutline,
-} from "lucide-react";
+  NavDocumentsIcon,
+  NavEmiIcon,
+  NavGarageIcon,
+  NavSubscriptionsIcon,
+} from "@/components/icons/NavIcons";
 import {
   AlertCircle,
   Check,
@@ -1155,12 +1155,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         : "bg-[#FFF6E2] border-[#FCE2B4]/65 text-[#EA580C]";
                     const FeatureIcon =
                       row.feature === "emi"
-                        ? WalletOutline
+                        ? NavEmiIcon.Outline
                         : row.feature === "subscription"
-                        ? RefreshCwOutline
+                        ? NavSubscriptionsIcon.Outline
                         : row.feature === "vehicle"
-                        ? CarOutline
-                        : FileTextOutline;
+                        ? NavGarageIcon.Outline
+                        : NavDocumentsIcon.Outline;
 
                     return (
                       <SwipeableGroupRow
@@ -1203,7 +1203,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                               featureTileClass
                             )}
                           >
-                            <FeatureIcon className="w-[18.5px] h-[18.5px]" strokeWidth={1.85} />
+                            <FeatureIcon className="w-[20px] h-[20px]" />
                           </div>
 
                           <div className="min-w-0 flex-1 space-y-1">
