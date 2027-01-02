@@ -14,6 +14,8 @@ interface SwipeableGroupRowProps {
   onNavigate: () => void;
   onInvite?: () => void;
   animationDelayMs?: number;
+  peekTrigger?: number;
+  peekDelayMs?: number;
   cardBorderClassName?: string;
   rowHoverClassName: string;
   children: React.ReactNode;
@@ -50,6 +52,8 @@ export function SwipeableGroupRow({
   onNavigate,
   onInvite,
   animationDelayMs = 0,
+  peekTrigger = 0,
+  peekDelayMs = 420,
   cardBorderClassName = "border-[#ECE7DE]",
   rowHoverClassName,
   children,
@@ -57,6 +61,7 @@ export function SwipeableGroupRow({
   const maxReveal = canInvite ? 148 : 80;
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [isPeeking, setIsPeeking] = useState(false);
 
   const touchRef = useRef<{
     startX: number;
@@ -65,19 +70,84 @@ export function SwipeableGroupRow({
     axis: "x" | "y" | null;
   } | null>(null);
   const suppressClickRef = useRef(false);
+  const peekTimerRef = useRef<number | null>(null);
+  const peekRafRef = useRef<number | null>(null);
+
+  const cancelPeek = () => {
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current);
+      peekTimerRef.current = null;
+    }
+    if (peekRafRef.current !== null) {
+      window.cancelAnimationFrame(peekRafRef.current);
+      peekRafRef.current = null;
+    }
+    setIsPeeking(false);
+  };
 
   const targetOffset = isOpen ? -maxReveal : 0;
-  const currentX = isDragging ? dragX : targetOffset;
+  const currentX = isDragging || isPeeking ? dragX : targetOffset;
   const isRevealed = currentX < -1;
 
   useEffect(() => {
-    if (!isDragging) {
+    if (!isDragging && !isPeeking) {
       setDragX(targetOffset);
     }
-  }, [targetOffset, isDragging]);
+  }, [targetOffset, isDragging, isPeeking]);
+
+  // First-row swipe peek demo on mobile (Web only): 0 -> -46px -> hold -> 0 (no shadow)
+  useEffect(() => {
+    if (!peekTrigger || isOpen) return;
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+
+    const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+    const easeInOutCubic = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const duration = 1150;
+    const peakOffset = -46;
+
+    cancelPeek();
+    peekTimerRef.current = window.setTimeout(() => {
+      peekTimerRef.current = null;
+      const start = performance.now();
+      setIsPeeking(true);
+
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - start) / duration);
+        let offset = 0;
+        if (p < 0.28) {
+          offset = peakOffset * easeOutCubic(p / 0.28);
+        } else if (p < 0.52) {
+          offset = peakOffset;
+        } else {
+          offset = peakOffset * (1 - easeInOutCubic((p - 0.52) / 0.48));
+        }
+        setDragX(offset);
+
+        if (p < 1) {
+          peekRafRef.current = window.requestAnimationFrame(tick);
+        } else {
+          peekRafRef.current = null;
+          setDragX(0);
+          setIsPeeking(false);
+        }
+      };
+
+      peekRafRef.current = window.requestAnimationFrame(tick);
+    }, peekDelayMs);
+
+    return () => {
+      cancelPeek();
+    };
+  }, [peekTrigger, isOpen, peekDelayMs]);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length !== 1) return;
+    if (isPeeking || peekTimerRef.current !== null) {
+      cancelPeek();
+      setDragX(isOpen ? -maxReveal : 0);
+    }
     const t = e.touches[0];
     touchRef.current = {
       startX: t.clientX,
@@ -243,9 +313,10 @@ export function SwipeableGroupRow({
         onTouchCancel={handleTouchCancel}
         style={{
           transform: currentX !== 0 ? `translate3d(${currentX}px, 0, 0)` : undefined,
-          transition: isDragging
-            ? "none"
-            : "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition:
+            isDragging || isPeeking
+              ? "none"
+              : "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         className={cn(
           "relative z-10 bg-white px-4 sm:px-5 py-2.5 transition-colors flex items-start justify-between gap-3 cursor-pointer group touch-pan-y",

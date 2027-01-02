@@ -110,6 +110,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
   const [swipeDragX, setSwipeDragX] = useState(0);
   const [swipeDir, setSwipeDir] = useState<"left" | "right" | null>(null);
   const [openRowKey, setOpenRowKey] = useState<string | null>(null);
+  const [peekTrigger, setPeekTrigger] = useState(1);
   const swipeTabRefs = useRef<Partial<Record<GroupFilterTab, HTMLButtonElement | null>>>({});
   const toolbarRef = useRef<HTMLDivElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
@@ -143,10 +144,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
 
   const selectFilterWithDir = useCallback(
     (next: GroupFilterTab) => {
+      setOpenRowKey(null);
+      setPeekTrigger((p) => p + 1);
       if (next === activeFilter) return;
       const curIdx = orderedFilters.indexOf(activeFilter);
       const nextIdx = orderedFilters.indexOf(next);
-      setOpenRowKey(null);
       setSwipeDir(nextIdx > curIdx ? "left" : "right");
       setActiveFilter(next);
     },
@@ -1371,6 +1373,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                             : undefined
                         }
                         animationDelayMs={Math.min(idx, 6) * 45}
+                        peekTrigger={idx === 0 && !searchQuery ? peekTrigger : 0}
+                        peekDelayMs={420}
                         rowHoverClassName={pickTheme(
                           "hover:bg-[#F8FCFA]",
                           "hover:bg-[#FAF8FE]",
