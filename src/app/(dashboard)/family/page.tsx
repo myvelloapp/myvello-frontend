@@ -548,25 +548,6 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
     }
   };
 
-  const totalMembersCount = useMemo(() => {
-    const seenIds = new Set<number>();
-    let fallbackTotal = 0;
-    for (const f of families) {
-      const preview = f.members_preview || [];
-      if (preview.length > 0) {
-        for (const m of preview) {
-          if (typeof m.id === "number") seenIds.add(m.id);
-        }
-        if ((f.members_count || 0) > preview.length) {
-          fallbackTotal += (f.members_count || 0) - preview.length;
-        }
-      } else {
-        fallbackTotal += f.members_count || 0;
-      }
-    }
-    return seenIds.size + fallbackTotal;
-  }, [families]);
-
   const activeHeadingLabel =
     activeFilter === "all"
       ? "All Groups"
@@ -773,138 +754,123 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
             !embedded && "sm:px-1 lg:px-3 xl:px-5"
           )}
         >
-          {/* Row 1 & 2: Uniform Tab Bar & Sub-Header */}
-          <div>
-            {/* Row 1: Standard Soft-Tinted Horizontal Tab Bar */}
-            <ScrollFadeRow
-              className={cn("border-b", themeDivider)}
-              scrollClassName="px-3 sm:px-5 pt-3 pb-2.5"
-            >
-              <div
-                role="tablist"
-                aria-label="Filter groups by feature"
-                className="flex items-center gap-1.5 w-max min-w-full sm:w-auto"
+          {/* Single Unified Tab Bar + Search/Sort Row */}
+          <div className={cn("border-b", themeDivider)}>
+            <div className="flex items-center gap-1.5 sm:gap-3">
+              {/* Left: Soft-Tinted Box-Style Horizontal Tab Bar */}
+              <ScrollFadeRow
+                className="flex-1 min-w-0"
+                scrollClassName="pl-3 sm:pl-5 pr-2 sm:pr-2 py-2.5"
               >
-                <button
-                  ref={(el) => {
-                    swipeTabRefs.current.all = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeFilter === "all"}
-                  onClick={() => selectFilterWithDir("all")}
-                  className={cn(
-                    "px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
-                    activeFilter === "all"
-                      ? pickTheme(
-                          "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8]/55 font-bold shadow-2xs",
-                          "bg-[#EFE7FE] text-[#1E1042] border-[#DBC9FA]/65 font-bold shadow-2xs",
-                          "bg-[#FFF3EB] text-[#451A03] border-orange-200/55 font-bold shadow-2xs",
-                          "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4]/60 font-bold shadow-2xs",
-                          "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]/55 font-bold shadow-2xs"
-                        )
-                      : cn("font-semibold", themeInactiveTab)
-                  )}
+                <div
+                  role="tablist"
+                  aria-label="Filter groups by feature"
+                  className="flex items-center gap-1.5 w-max"
                 >
-                  <span className="sm:hidden">All</span>
-                  <span className="hidden sm:inline">All Groups</span>
-                  <span
+                  <button
+                    ref={(el) => {
+                      swipeTabRefs.current.all = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeFilter === "all"}
+                    onClick={() => selectFilterWithDir("all")}
                     className={cn(
-                      "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center tabular-nums",
+                      "h-8 px-2.5 sm:px-3 rounded-[10px] text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                       activeFilter === "all"
                         ? pickTheme(
-                            "bg-[#1C9E30] text-white",
-                            "bg-[#6D28D9] text-white",
-                            "bg-[#EA580C] text-white",
-                            "bg-[#881337] text-white",
-                            "bg-[#1C1917] text-amber-300"
+                            "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8]/65 font-bold shadow-2xs",
+                            "bg-[#EFE7FE] text-[#1E1042] border-[#DBC9FA]/70 font-bold shadow-2xs",
+                            "bg-[#FFF3EB] text-[#451A03] border-orange-200/65 font-bold shadow-2xs",
+                            "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4]/70 font-bold shadow-2xs",
+                            "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]/70 font-bold shadow-2xs"
                           )
-                        : themeInactiveBadge
+                        : cn("font-semibold", themeInactiveTab)
                     )}
                   >
-                    {families.length}
-                  </span>
-                </button>
-
-                {GROUP_FEATURE_ORDER.map((featureKey) => {
-                  const meta = GROUP_FEATURE_CONFIG[featureKey];
-                  const isActive = activeFilter === featureKey;
-                  const count = featureCounts[featureKey] ?? 0;
-                  const compactLabel =
-                    featureKey === "vehicle"
-                      ? "Garage"
-                      : featureKey === "emi"
-                      ? "EMI"
-                      : featureKey === "subscription"
-                      ? "Sub"
-                      : "Doc";
-
-                  return (
-                    <button
-                      key={featureKey}
-                      ref={(el) => {
-                        swipeTabRefs.current[featureKey] = el;
-                      }}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => selectFilterWithDir(featureKey)}
+                    <span className="sm:hidden">All</span>
+                    <span className="hidden sm:inline">All Groups</span>
+                    <span
                       className={cn(
-                        "px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
-                        isActive
-                          ? cn(meta.activeTabClass, "font-bold shadow-2xs")
-                          : cn("font-semibold", themeInactiveTab)
+                        "px-1.5 h-[18px] rounded-[6px] text-[10px] font-bold leading-none min-w-[18px] inline-flex items-center justify-center tabular-nums",
+                        activeFilter === "all"
+                          ? pickTheme(
+                              "bg-[#1C9E30] text-white",
+                              "bg-[#6D28D9] text-white",
+                              "bg-[#EA580C] text-white",
+                              "bg-[#881337] text-white",
+                              "bg-[#1C1917] text-amber-300"
+                            )
+                          : themeInactiveBadge
                       )}
                     >
-                      <span className="sm:hidden">{compactLabel}</span>
-                      <span className="hidden sm:inline">{meta.desktopTabLabel}</span>
-                      <span
+                      {families.length}
+                    </span>
+                  </button>
+
+                  {GROUP_FEATURE_ORDER.map((featureKey) => {
+                    const meta = GROUP_FEATURE_CONFIG[featureKey];
+                    const isActive = activeFilter === featureKey;
+                    const count = featureCounts[featureKey] ?? 0;
+                    const compactLabel =
+                      featureKey === "vehicle"
+                        ? "Garage"
+                        : featureKey === "emi"
+                        ? "EMI"
+                        : featureKey === "subscription"
+                        ? "Sub"
+                        : "Doc";
+
+                    return (
+                      <button
+                        key={featureKey}
+                        ref={(el) => {
+                          swipeTabRefs.current[featureKey] = el;
+                        }}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => selectFilterWithDir(featureKey)}
                         className={cn(
-                          "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center tabular-nums",
+                          "h-8 px-2.5 sm:px-3 rounded-[10px] text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                           isActive
-                            ? pickTheme(
-                                "bg-white/90 text-[#02361B]",
-                                "bg-white/90 text-[#1E1042]",
-                                "bg-white/90 text-[#451A03]",
-                                "bg-white/90 text-[#4A0D1D]",
-                                "bg-white/90 text-[#141210]"
-                              )
-                            : themeInactiveBadge
+                            ? cn(meta.activeTabClass, "font-bold shadow-2xs")
+                            : cn("font-semibold", themeInactiveTab)
                         )}
                       >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </ScrollFadeRow>
-
-            {/* Row 2: Section Sub-Header + Search / Sort Controls */}
-            <div className={cn("px-4 sm:px-5 py-2.5 border-b space-y-2.5", themeDivider)}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-baseline gap-2 min-w-0">
-                  <h2
-                    className={cn(
-                      "text-[14px] sm:text-[15px] font-black tracking-tight truncate",
-                      pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                    )}
-                  >
-                    {activeHeadingLabel}
-                  </h2>
-                  <span className={cn("text-[11px] font-semibold truncate tabular-nums", themeSoftMuted)}>
-                    {visibleRows.length} {visibleRows.length === 1 ? "group" : "groups"} &bull; {totalMembersCount} {totalMembersCount === 1 ? "member" : "members"}
-                  </span>
+                        <span className="sm:hidden">{compactLabel}</span>
+                        <span className="hidden sm:inline">{meta.desktopTabLabel}</span>
+                        <span
+                          className={cn(
+                            "px-1.5 h-[18px] rounded-[6px] text-[10px] font-bold leading-none min-w-[18px] inline-flex items-center justify-center tabular-nums",
+                            isActive
+                              ? pickTheme(
+                                  "bg-white/90 text-[#02361B]",
+                                  "bg-white/90 text-[#1E1042]",
+                                  "bg-white/90 text-[#451A03]",
+                                  "bg-white/90 text-[#4A0D1D]",
+                                  "bg-white/90 text-[#141210]"
+                                )
+                              : themeInactiveBadge
+                          )}
+                        >
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
+              </ScrollFadeRow>
 
-                {/* Mobile / Tablet Search Icon Toggle (exact Garage w-9 h-9 metric; hides when open) */}
-                {!isMobileSearchOpen && (
+              {/* Right (Mobile): Search Icon Toggle inside Tab Row (hides when open) */}
+              {!isMobileSearchOpen && (
+                <div className="sm:hidden pr-3 shrink-0">
                   <button
                     type="button"
                     onClick={toggleMobileSearch}
                     aria-label="Search groups"
                     className={cn(
-                      "sm:hidden w-9 h-9 rounded-full border shrink-0 flex items-center justify-center shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation",
+                      "w-8 h-8 rounded-[10px] border flex items-center justify-center shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation",
                       searchQuery
                         ? pickTheme(
                             "bg-emerald-100 border-emerald-300 text-emerald-800",
@@ -922,136 +888,136 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           )
                     )}
                   >
-                    <Search className="w-4 h-4" />
-                  </button>
-                )}
-
-                {/* Desktop / Tablet Search Input + Sort Dropdown */}
-                <div className="hidden sm:flex items-center gap-2 shrink-0">
-                  <div className="relative">
-                    <Search
-                      className={cn(
-                        "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
-                        themeSoftMuted
-                      )}
-                    />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search groups..."
-                      className={cn(
-                        "h-9 w-48 md:w-56 pl-8.5 pr-7 rounded-xl border bg-[#FAF9F7]/70 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 transition-all",
-                        themeDivider,
-                        pickTheme(
-                          "text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20 focus:border-emerald-400",
-                          "text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20 focus:border-violet-400",
-                          "text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20 focus:border-orange-400",
-                          "text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20 focus:border-[#ECCBD4]",
-                          "text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20 focus:border-[#D8D1C4]"
-                        )
-                      )}
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery("")}
-                        className={cn(
-                          "absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer",
-                          themeMuted
-                        )}
-                        aria-label="Clear search"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  <CustomDropdown
-                    value={sortMode}
-                    onChange={(val) => setSortMode(val as GroupSortMode)}
-                    align="right"
-                    options={[
-                      { value: "updated", label: "Last Updated" },
-                      { value: "name", label: "Name (A–Z)" },
-                      { value: "members", label: "Most Members" },
-                      { value: "amount", label: "Highest Total" },
-                    ]}
-                    triggerClassName="h-9 rounded-xl min-w-[138px]"
-                    menuClassName="min-w-[165px]"
-                  />
-                </div>
-              </div>
-
-              {/* Mobile Minimal Garage-style Pill Search Bar + Right 36×36 Close Circle */}
-              {isMobileSearchOpen && (
-                <div className="sm:hidden flex items-center gap-2 animate-emi-loan-in">
-                  <div className="relative flex-1 min-w-0">
-                    <Search
-                      className={cn(
-                        "w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none",
-                        pickTheme("text-emerald-700", "text-[#6D28D9]", "text-[#EA580C]", "text-[#881337]", "text-[#92400E]")
-                      )}
-                    />
-                    <input
-                      ref={mobileSearchInputRef}
-                      type="text"
-                      inputMode="search"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={`Search ${activeHeadingLabel.toLowerCase()}...`}
-                      className={cn(
-                        "w-full h-9 pl-9 pr-8 rounded-full border text-xs font-medium bg-[#FFFDF9] focus:outline-none shadow-2xs transition-colors",
-                        pickTheme(
-                          "border-emerald-300 focus:border-emerald-600 text-[#02361B] placeholder:text-[#7A9E8B]",
-                          "border-violet-300 focus:border-[#6D28D9] text-[#1E1042] placeholder:text-[#8F84A8]",
-                          "border-amber-300 focus:border-[#EA580C] text-[#451A03] placeholder:text-[#A8896A]",
-                          "border-[#F2CBD5] focus:border-[#881337] text-[#4A0D1D] placeholder:text-[#9F6B78]",
-                          "border-[#D8D1C4] focus:border-[#92400E]/70 text-[#141210] placeholder:text-[#8C7A63]"
-                        )
-                      )}
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery("");
-                          mobileSearchInputRef.current?.focus();
-                        }}
-                        className={cn(
-                          "absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer",
-                          themeMuted
-                        )}
-                        aria-label="Clear search"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={toggleMobileSearch}
-                    aria-label="Close search"
-                    className={cn(
-                      "w-9 h-9 rounded-full border shrink-0 flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs",
-                      pickTheme(
-                        "bg-[#F5FCF8] border-[#CBEBD9] text-[#047857]",
-                        "bg-[#F9F6FE] border-[#DDD0F8] text-[#6D28D9]",
-                        "bg-[#FFFBF2] border-[#F8DFB1] text-[#C2410C]",
-                        "bg-[#FDF6F7] border-[#F2CBD5] text-[#881337]",
-                        "bg-[#FAF8F4] border-[#EAE3D7] text-[#92400E]"
-                      )
-                    )}
-                  >
-                    <X className="w-3.5 h-3.5" />
+                    <Search className="w-[15px] h-[15px]" />
                   </button>
                 </div>
               )}
+
+              {/* Right (Desktop / Tablet): Inline Search Input + Sort Dropdown */}
+              <div className="hidden sm:flex items-center gap-2 pr-5 shrink-0">
+                <div className="relative">
+                  <Search
+                    className={cn(
+                      "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+                      themeSoftMuted
+                    )}
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search groups..."
+                    className={cn(
+                      "h-8.5 w-44 md:w-52 pl-8.5 pr-7 rounded-[10px] border bg-[#FAF9F7]/70 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 transition-all",
+                      themeDivider,
+                      pickTheme(
+                        "text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20 focus:border-emerald-400",
+                        "text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20 focus:border-violet-400",
+                        "text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20 focus:border-orange-400",
+                        "text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20 focus:border-[#ECCBD4]",
+                        "text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20 focus:border-[#D8D1C4]"
+                      )
+                    )}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className={cn(
+                        "absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer",
+                        themeMuted
+                      )}
+                      aria-label="Clear search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <CustomDropdown
+                  value={sortMode}
+                  onChange={(val) => setSortMode(val as GroupSortMode)}
+                  align="right"
+                  options={[
+                    { value: "updated", label: "Last Updated" },
+                    { value: "name", label: "Name (A–Z)" },
+                    { value: "members", label: "Most Members" },
+                    { value: "amount", label: "Highest Total" },
+                  ]}
+                  triggerClassName="h-8.5 rounded-[10px] min-w-[132px]"
+                  menuClassName="min-w-[165px]"
+                />
+              </div>
             </div>
+
+            {/* Mobile Search Bar (slides directly below tab bar when Search icon is clicked) */}
+            {isMobileSearchOpen && (
+              <div className={cn("sm:hidden px-3.5 py-2.5 border-t flex items-center gap-2 animate-emi-loan-in", themeDivider)}>
+                <div className="relative flex-1 min-w-0">
+                  <Search
+                    className={cn(
+                      "w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none",
+                      pickTheme("text-emerald-700", "text-[#6D28D9]", "text-[#EA580C]", "text-[#881337]", "text-[#92400E]")
+                    )}
+                  />
+                  <input
+                    ref={mobileSearchInputRef}
+                    type="text"
+                    inputMode="search"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={`Search ${activeHeadingLabel.toLowerCase()}...`}
+                    className={cn(
+                      "w-full h-9 pl-9 pr-8 rounded-full border text-xs font-medium bg-[#FFFDF9] focus:outline-none shadow-2xs transition-colors",
+                      pickTheme(
+                        "border-emerald-300 focus:border-emerald-600 text-[#02361B] placeholder:text-[#7A9E8B]",
+                        "border-violet-300 focus:border-[#6D28D9] text-[#1E1042] placeholder:text-[#8F84A8]",
+                        "border-amber-300 focus:border-[#EA580C] text-[#451A03] placeholder:text-[#A8896A]",
+                        "border-[#F2CBD5] focus:border-[#881337] text-[#4A0D1D] placeholder:text-[#9F6B78]",
+                        "border-[#D8D1C4] focus:border-[#92400E]/70 text-[#141210] placeholder:text-[#8C7A63]"
+                      )
+                    )}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        mobileSearchInputRef.current?.focus();
+                      }}
+                      className={cn(
+                        "absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer",
+                        themeMuted
+                      )}
+                      aria-label="Clear search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleMobileSearch}
+                  aria-label="Close search"
+                  className={cn(
+                    "w-9 h-9 rounded-full border shrink-0 flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs",
+                    pickTheme(
+                      "bg-[#F5FCF8] border-[#CBEBD9] text-[#047857]",
+                      "bg-[#F9F6FE] border-[#DDD0F8] text-[#6D28D9]",
+                      "bg-[#FFFBF2] border-[#F8DFB1] text-[#C2410C]",
+                      "bg-[#FDF6F7] border-[#F2CBD5] text-[#881337]",
+                      "bg-[#FAF8F4] border-[#EAE3D7] text-[#92400E]"
+                    )
+                  )}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Incoming Invitations Strip (if user has pending invitations) */}

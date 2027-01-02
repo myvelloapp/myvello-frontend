@@ -213,7 +213,7 @@ export function FamilyWorkspaceSkeleton({
         >
         <div
           className={cn(
-            "px-3 sm:px-5 pt-3 pb-2.5 border-b flex items-center gap-1.5 overflow-hidden",
+            "px-3 sm:px-5 py-2.5 border-b flex items-center justify-between gap-2 overflow-hidden",
             pickTheme(
               "border-emerald-100/80",
               "border-violet-100/80",
@@ -223,90 +223,53 @@ export function FamilyWorkspaceSkeleton({
             )
           )}
         >
-          <div
-            className={cn(
-              "h-8 w-20 sm:w-28 rounded-full border shrink-0 px-2.5 flex items-center justify-between gap-1.5",
-              pickTheme(
-                "bg-[#E9F9EF] border-[#9ADBB8]",
-                "bg-[#EFE7FE] border-[#DBC9FA]",
-                "bg-[#FFF3EB] border-orange-200/90",
-                "bg-[#FCEEF1] border-[#ECCBD4]",
-                "bg-[#F4F1EB] border-[#D8D1C4]"
-              )
-            )}
-          >
-            <div className="h-2.5 w-8 sm:w-14 rounded bg-current opacity-20" />
+          <div className="flex items-center gap-1.5 overflow-hidden flex-1 min-w-0">
             <div
               className={cn(
-                "w-4.5 h-4 rounded-full",
+                "h-8 w-20 sm:w-28 rounded-[10px] border shrink-0 px-2.5 flex items-center justify-between gap-1.5",
                 pickTheme(
-                  "bg-[#1C9E30]/50",
-                  "bg-[#6D28D9]/50",
-                  "bg-[#EA580C]/50",
-                  "bg-[#881337]/50",
-                  "bg-[#1C1917]/60"
+                  "bg-[#E9F9EF] border-[#9ADBB8]",
+                  "bg-[#EFE7FE] border-[#DBC9FA]",
+                  "bg-[#FFF3EB] border-orange-200/90",
+                  "bg-[#FCEEF1] border-[#ECCBD4]",
+                  "bg-[#F4F1EB] border-[#D8D1C4]"
                 )
               )}
-            />
-          </div>
-          {["w-20", "w-16", "w-16", "hidden sm:block w-20"].map((wClass, i) => (
-            <div
-              key={i}
-              className={cn(
-                "h-8 rounded-full shrink-0",
-                wClass,
-                pickTheme(
-                  "bg-[#EAF5EE]",
-                  "bg-[#F3EFFC]",
-                  "bg-[#FDF3E3]",
-                  "bg-[#F9EDF0]",
-                  "bg-[#F5F1EB]"
-                )
-              )}
-            />
-          ))}
-        </div>
-        <div
-          className={cn(
-            "px-4 sm:px-5 py-2.5 border-b flex items-center justify-between gap-3",
-            pickTheme(
-              "border-emerald-100/80",
-              "border-violet-100/80",
-              "border-amber-100/80",
-              "border-[#F3DDE3]",
-              "border-[#EFE9DF]"
-            )
-          )}
-        >
-          <div className="flex items-center gap-2">
-            <div
-              className={cn(
-                "h-4 w-24 rounded-md",
-                pickTheme(
-                  "bg-emerald-950/15",
-                  "bg-violet-950/15",
-                  "bg-amber-950/15",
-                  "bg-[#4A0D1D]/15",
-                  "bg-[#E7E0D5]"
-                )
-              )}
-            />
-            <div
-              className={cn(
-                "h-3 w-28 rounded-md",
-                pickTheme(
-                  "bg-[#E2F2E8]",
-                  "bg-[#EDE6FA]",
-                  "bg-[#FBEED9]",
-                  "bg-[#F5E4E8]",
-                  "bg-[#EFE9DF]"
-                )
-              )}
-            />
+            >
+              <div className="h-2.5 w-8 sm:w-14 rounded bg-current opacity-20" />
+              <div
+                className={cn(
+                  "w-4.5 h-4 rounded-[6px]",
+                  pickTheme(
+                    "bg-[#1C9E30]/50",
+                    "bg-[#6D28D9]/50",
+                    "bg-[#EA580C]/50",
+                    "bg-[#881337]/50",
+                    "bg-[#1C1917]/60"
+                  )
+                )}
+              />
+            </div>
+            {["w-20", "w-16", "w-16", "hidden sm:block w-20"].map((wClass, i) => (
+              <div
+                key={i}
+                className={cn(
+                  "h-8 rounded-[10px] shrink-0",
+                  wClass,
+                  pickTheme(
+                    "bg-[#EAF5EE]",
+                    "bg-[#F3EFFC]",
+                    "bg-[#FDF3E3]",
+                    "bg-[#F9EDF0]",
+                    "bg-[#F5F1EB]"
+                  )
+                )}
+              />
+            ))}
           </div>
           <div
             className={cn(
-              "sm:hidden w-8 h-8 rounded-full shrink-0",
+              "sm:hidden w-8 h-8 rounded-[10px] shrink-0",
               pickTheme(
                 "bg-[#EAF5EE]",
                 "bg-[#F3EFFC]",
@@ -319,7 +282,7 @@ export function FamilyWorkspaceSkeleton({
           <div className="hidden sm:flex items-center gap-2 shrink-0">
             <div
               className={cn(
-                "h-9 w-48 rounded-xl border",
+                "h-8.5 w-44 rounded-[10px] border",
                 pickTheme(
                   "bg-[#F6FBF8] border-emerald-100",
                   "bg-[#F9F6FE] border-violet-100",
@@ -331,7 +294,7 @@ export function FamilyWorkspaceSkeleton({
             />
             <div
               className={cn(
-                "h-9 w-32 rounded-xl border",
+                "h-8.5 w-32 rounded-[10px] border",
                 pickTheme(
                   "bg-[#F6FBF8] border-emerald-100",
                   "bg-[#F9F6FE] border-violet-100",
