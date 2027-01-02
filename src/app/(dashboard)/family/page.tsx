@@ -47,6 +47,7 @@ import {
   JoinGroupModal,
 } from "@/components/groups/CreateJoinGroupModals";
 import { SwipeableGroupRow } from "@/components/groups/SwipeableGroupRow";
+import { ResponsiveMemberFacepile } from "@/components/groups/ResponsiveMemberFacepile";
 import { FamilyWorkspaceSkeleton } from "@/components/groups/FamilyWorkspaceSkeleton";
 import {
   GROUP_FEATURE_CONFIG,
@@ -1441,56 +1442,29 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                             </div>
                           </div>
 
-                          {/* Bottom Row: Overlapping Avatars + '+' Ring Button + "3 Members" */}
-                          <div className="flex items-center">
-                            <MemberAvatarStack
-                              members={row.family.members_preview}
-                              count={row.family.members_count}
-                              type="family"
-                              size="sm"
-                              theme="obsidian"
-                            />
-
-                            {canInvite && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setInviteTargetGroup({
-                                    id: row.family.id,
-                                    name: row.family.name,
-                                    invite_code: row.family.invite_code,
-                                  });
-                                }}
-                                aria-label={`Invite member to ${row.family.name}`}
-                                title="Invite member"
-                                className={cn(
-                                  "relative z-10 -ml-2 w-6.5 h-6.5 rounded-full ring-[1.8px] ring-white border bg-[#F4F1EB] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95 shadow-2xs",
-                                  themeDivider,
-                                  themeMuted,
-                                  pickTheme(
-                                    "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
-                                    "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
-                                    "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
-                                    "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
-                                    "hover:bg-[#EAE3D7] hover:border-[#D8D1C4] hover:text-[#92400E]"
-                                  )
-                                )}
-                              >
-                                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                              </button>
+                          {/* Bottom Row: Dynamic-width latest avatars + left '+N' overflow + overlapping '+' + total members */}
+                          <ResponsiveMemberFacepile
+                            members={row.family.members_preview}
+                            totalCount={row.family.members_count}
+                            canInvite={canInvite}
+                            onInvite={() =>
+                              setInviteTargetGroup({
+                                id: row.family.id,
+                                name: row.family.name,
+                                invite_code: row.family.invite_code,
+                              })
+                            }
+                            inviteAriaLabel={`Invite member to ${row.family.name}`}
+                            dividerClass={themeDivider}
+                            mutedClass={themeMuted}
+                            inviteHoverClass={pickTheme(
+                              "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
+                              "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
+                              "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
+                              "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
+                              "hover:bg-[#EAE3D7] hover:border-[#D8D1C4] hover:text-[#92400E]"
                             )}
-
-                            <span
-                              className={cn(
-                                "ml-2 text-[10.5px] sm:text-[11px] font-semibold leading-none whitespace-nowrap",
-                                themeMuted
-                              )}
-                            >
-                              {row.family.members_count}{" "}
-                              {row.family.members_count === 1 ? "Member" : "Members"}
-                            </span>
-                          </div>
+                          />
                         </div>
                       </SwipeableGroupRow>
                     );

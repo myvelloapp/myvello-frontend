@@ -14,6 +14,8 @@ interface MemberAvatarStackProps {
   className?: string;
   ringClass?: string;
   theme?: "emerald" | "violet" | "amber" | "maroon" | "obsidian";
+  maxVisible?: number;
+  overflowPosition?: "left" | "right";
 }
 
 type MemberAvatarTheme = "emerald" | "violet" | "amber" | "maroon" | "obsidian";
@@ -119,6 +121,8 @@ export function MemberAvatarStack({
   className,
   ringClass,
   theme = "emerald",
+  maxVisible = 5,
+  overflowPosition = "right",
 }: MemberAvatarStackProps) {
   const config = {
     xs: {
@@ -210,12 +214,29 @@ export function MemberAvatarStack({
     );
   }
 
-  const displayed = members.slice(0, 5);
+  const safeMax = Math.max(1, maxVisible);
+  const displayed = members.slice(0, safeMax);
   const totalCount = count || members.length;
-  const remaining = totalCount - displayed.length;
+  const remaining = Math.max(0, totalCount - displayed.length);
+
+  const overflowBubble = remaining > 0 ? (
+    <div
+      className={cn(
+        "relative z-10 rounded-full overflow-hidden shrink-0 shadow-2xs border border-white/60 bg-[#F4F1EB] text-[#141210] font-black flex items-center justify-center select-none tabular-nums px-1.5",
+        size === "xs" ? "h-4.5 text-[8px]" : size === "md" ? "h-7 text-[9.5px]" : "h-5 text-[9px]",
+        ringClass || config.ring
+      )}
+      style={{ minWidth: size === "xs" ? "18px" : size === "md" ? "28px" : "22px" }}
+      title={`${remaining} more member${remaining > 1 ? "s" : ""}`}
+    >
+      +{remaining}
+    </div>
+  ) : null;
 
   return (
     <div className={cn("flex items-center shrink-0", config.overlap, className)}>
+      {overflowPosition === "left" && overflowBubble}
+
       {displayed.map((m, idx) => (
         <SingleAvatarItem
           key={m.id || idx}
@@ -228,19 +249,7 @@ export function MemberAvatarStack({
         />
       ))}
 
-      {remaining > 0 && (
-        <div
-          className={cn(
-            "relative rounded-full overflow-hidden shrink-0 shadow-2xs border border-white/60 bg-slate-100 text-slate-700 font-black flex items-center justify-center select-none",
-            config.avatar,
-            config.text,
-            ringClass || config.ring
-          )}
-          title={`${remaining} more member${remaining > 1 ? "s" : ""}`}
-        >
-          +{remaining}
-        </div>
-      )}
+      {overflowPosition === "right" && overflowBubble}
     </div>
   );
 }
