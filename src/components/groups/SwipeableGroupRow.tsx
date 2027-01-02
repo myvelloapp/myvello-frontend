@@ -246,7 +246,7 @@ export function SwipeableGroupRow({
             : "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         className={cn(
-          "relative z-10 bg-white px-4 sm:px-5 py-3.5 transition-colors flex items-center justify-between gap-3 cursor-pointer group touch-pan-y",
+          "relative z-10 bg-white px-4 sm:px-5 py-2.5 transition-colors flex items-start justify-between gap-3 cursor-pointer group touch-pan-y",
           isRevealed && "shadow-[4px_0_16px_-6px_rgba(20,18,16,0.18)]",
           rowHoverClassName
         )}

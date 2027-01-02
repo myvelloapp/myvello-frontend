@@ -1212,107 +1212,109 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           "hover:bg-[#FAF9F7]"
                         )}
                       >
-                        {/* Left Column: Feature Icon Tile + 3-Line Stack (Name+Badge / Meta / Avatars+Invite) */}
-                        <div className="min-w-0 flex-1 flex items-center gap-3">
-                          <div
-                            className={cn(
-                              "w-[42px] h-[42px] rounded-[13px] border shrink-0 flex items-center justify-center",
-                              featureTileClass
-                            )}
-                          >
-                            <FeatureIcon className="w-[20px] h-[20px]" />
-                          </div>
-
-                          <div className="min-w-0 flex-1 space-y-1">
-                            {/* Line 1: Group Name + Module Badge Pill */}
-                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                              <span
-                                className={cn(
-                                  "text-[14px] sm:text-[15px] font-black truncate transition-colors leading-tight",
-                                  pickTheme(
-                                    "text-[#02361B] group-hover:text-emerald-800",
-                                    "text-[#1E1042] group-hover:text-[#5B21B6]",
-                                    "text-[#451A03] group-hover:text-[#C2410C]",
-                                    "text-[#4A0D1D] group-hover:text-[#881337]",
-                                    "text-[#141210] group-hover:text-[#92400E]"
-                                  )
-                                )}
-                              >
-                                {row.family.name}
-                              </span>
-
-                              <span
-                                className={cn(
-                                  "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap shrink-0",
-                                  meta.badgeClass,
-                                  row.feature === "emi"
-                                    ? "border-[#CBEFE0]/65"
-                                    : row.feature === "subscription"
-                                    ? "border-[#DFD2FB]/65"
-                                    : row.feature === "vehicle"
-                                    ? "border-[#F2CFD7]/65"
-                                    : "border-[#F8DFAC]/65"
-                                )}
-                              >
-                                {meta.rowBadgeLabel}
-                              </span>
+                        {/* Left + Middle Column: Top Row (Icon + Name/Badge/Meta) + Bottom Row (Avatars + '+' under Icon) */}
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <div
+                              className={cn(
+                                "w-[38px] h-[38px] rounded-[11px] border shrink-0 flex items-center justify-center",
+                                featureTileClass
+                              )}
+                            >
+                              <FeatureIcon className="w-[18px] h-[18px]" />
                             </div>
 
-                            {/* Line 2: Members & Count Meta */}
-                            <div className={cn("flex items-center gap-1.5 text-[10.5px] sm:text-[11.5px] font-medium leading-tight", themeMuted)}>
-                              <span>
-                                {row.family.members_count}{" "}
-                                {row.family.members_count === 1 ? "Member" : "Members"}
-                              </span>
-                              <span className="opacity-45">&bull;</span>
-                              <span>
-                                {row.itemCount}{" "}
-                                {row.itemCount === 1
-                                  ? meta.itemSingular
-                                  : meta.itemPlural}
-                              </span>
-                            </div>
-
-                            {/* Line 3: Larger Member Avatars + Round '+' Invite Button */}
-                            <div className="flex items-center gap-1.5 pt-1">
-                              <MemberAvatarStack
-                                members={row.family.members_preview}
-                                count={row.family.members_count}
-                                type="family"
-                                size="sm"
-                                theme="obsidian"
-                              />
-
-                              {canInvite && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setInviteTargetGroup({
-                                      id: row.family.id,
-                                      name: row.family.name,
-                                      invite_code: row.family.invite_code,
-                                    });
-                                  }}
-                                  aria-label={`Invite member to ${row.family.name}`}
-                                  title="Invite member"
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              {/* Line 1: Group Name + Module Badge Pill */}
+                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                <span
                                   className={cn(
-                                    "w-7 h-7 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
-                                    themeDivider,
-                                    themeMuted,
+                                    "text-[14px] sm:text-[15px] font-black truncate transition-colors leading-tight",
                                     pickTheme(
-                                      "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
-                                      "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
-                                      "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
-                                      "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
-                                      "hover:bg-[#F4F1EB] hover:border-[#D8D1C4] hover:text-[#92400E]"
+                                      "text-[#02361B] group-hover:text-emerald-800",
+                                      "text-[#1E1042] group-hover:text-[#5B21B6]",
+                                      "text-[#451A03] group-hover:text-[#C2410C]",
+                                      "text-[#4A0D1D] group-hover:text-[#881337]",
+                                      "text-[#141210] group-hover:text-[#92400E]"
                                     )
                                   )}
                                 >
-                                  <Plus className="w-3.5 h-3.5 stroke-[2.4]" />
-                                </button>
-                              )}
+                                  {row.family.name}
+                                </span>
+
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap shrink-0",
+                                    meta.badgeClass,
+                                    row.feature === "emi"
+                                      ? "border-[#CBEFE0]/65"
+                                      : row.feature === "subscription"
+                                      ? "border-[#DFD2FB]/65"
+                                      : row.feature === "vehicle"
+                                      ? "border-[#F2CFD7]/65"
+                                      : "border-[#F8DFAC]/65"
+                                  )}
+                                >
+                                  {meta.rowBadgeLabel}
+                                </span>
+                              </div>
+
+                              {/* Line 2: Members & Count Meta */}
+                              <div className={cn("flex items-center gap-1.5 text-[10.5px] sm:text-[11.5px] font-medium leading-tight", themeMuted)}>
+                                <span>
+                                  {row.family.members_count}{" "}
+                                  {row.family.members_count === 1 ? "Member" : "Members"}
+                                </span>
+                                <span className="opacity-45">&bull;</span>
+                                <span>
+                                  {row.itemCount}{" "}
+                                  {row.itemCount === 1
+                                    ? meta.itemSingular
+                                    : meta.itemPlural}
+                                </span>
+                              </div>
                             </div>
+                          </div>
+
+                          {/* Bottom Row: Member Avatars + Round '+' Invite directly under Icon */}
+                          <div className="flex items-center gap-1.5">
+                            <MemberAvatarStack
+                              members={row.family.members_preview}
+                              count={row.family.members_count}
+                              type="family"
+                              size="sm"
+                              theme="obsidian"
+                            />
+
+                            {canInvite && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setInviteTargetGroup({
+                                    id: row.family.id,
+                                    name: row.family.name,
+                                    invite_code: row.family.invite_code,
+                                  });
+                                }}
+                                aria-label={`Invite member to ${row.family.name}`}
+                                title="Invite member"
+                                className={cn(
+                                  "w-6.5 h-6.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
+                                  themeDivider,
+                                  themeMuted,
+                                  pickTheme(
+                                    "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
+                                    "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
+                                    "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
+                                    "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
+                                    "hover:bg-[#F4F1EB] hover:border-[#D8D1C4] hover:text-[#92400E]"
+                                  )
+                                )}
+                              >
+                                <Plus className="w-3.5 h-3.5 stroke-[2.4]" />
+                              </button>
+                            )}
                           </div>
                         </div>
 
