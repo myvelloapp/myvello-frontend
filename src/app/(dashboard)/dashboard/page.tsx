@@ -951,7 +951,7 @@ function DashboardContent() {
                     />
                   )}
 
-                  {/* Option A Editorial Brand Signature + Minimal Cashflow Ledger */}
+                  {/* Option A Editorial Brand Signature + Stylish Bottom Swiper */}
                   {!isLoading && (
                     <DashboardBottomPulseOutro
                       monthlyOutflow={miniStats.monthlyOutflow}
@@ -959,12 +959,11 @@ function DashboardContent() {
                       overdueCount={miniStats.overdueCount}
                       dueIn30Days={miniStats.dueIn30Days}
                       totalActiveItems={miniStats.totalActiveItems}
-                      monthlyEmis={financialPulse.monthlyEmis}
-                      monthlySubs={financialPulse.monthlySubs}
                       totalLoanRemaining={financialPulse.totalLoanRemaining}
                       totalLoanOriginal={financialPulse.totalLoanOriginal}
                       activeEmisCount={financialPulse.activeEmisCount}
                       activeSubsCount={financialPulse.activeSubsCount}
+                      annualSubs={financialPulse.monthlySubs * 12}
                       onOpenCalendar={() => setIsMobileCalendarOpen(true)}
                       onOpenEmis={() => navigateToModule("emi")}
                       onOpenSubscriptions={() => navigateToModule("subscription")}

@@ -18,12 +18,11 @@ interface DashboardBottomPulseOutroProps {
   overdueCount: number;
   dueIn30Days: number;
   totalActiveItems: number;
-  monthlyEmis: number;
-  monthlySubs: number;
   totalLoanRemaining: number;
   totalLoanOriginal: number;
   activeEmisCount: number;
   activeSubsCount: number;
+  annualSubs: number;
   onOpenCalendar?: () => void;
   onOpenEmis?: () => void;
   onOpenSubscriptions?: () => void;
@@ -50,12 +49,11 @@ export function DashboardBottomPulseOutro({
   overdueCount,
   dueIn30Days,
   totalActiveItems,
-  monthlyEmis,
-  monthlySubs,
   totalLoanRemaining,
   totalLoanOriginal,
   activeEmisCount,
   activeSubsCount,
+  annualSubs,
   onOpenCalendar,
   onOpenEmis,
   onOpenSubscriptions,
@@ -91,12 +89,6 @@ export function DashboardBottomPulseOutro({
       ? `Combined monthly outflow  •  ${overdueCount} overdue`
       : "Combined monthly outflow  •  All caught up";
 
-  const hasCashflow = activeEmisCount > 0 || activeSubsCount > 0;
-  const splitTotal = monthlyEmis + monthlySubs;
-  const emiShare = splitTotal > 0 ? Math.min(1, Math.max(0, monthlyEmis / splitTotal)) : 0;
-  const subShare = splitTotal > 0 ? Math.min(1, Math.max(0, monthlySubs / splitTotal)) : 0;
-  const emiPct = Math.round(emiShare * 100);
-  const subPct = splitTotal > 0 ? Math.max(0, 100 - emiPct) : 0;
   const paidOffPct =
     totalLoanOriginal > 0
       ? Math.min(
@@ -104,7 +96,6 @@ export function DashboardBottomPulseOutro({
           Math.max(0, Math.round(((totalLoanOriginal - totalLoanRemaining) / totalLoanOriginal) * 100))
         )
       : 0;
-  const annualSubs = monthlySubs * 12;
   const hasOverdue = overdueCount > 0;
 
   const swipeCards = [
@@ -225,67 +216,8 @@ export function DashboardBottomPulseOutro({
         </p>
       </div>
 
-      {/* ── Cashflow Split Hairline Bar ── */}
-      {hasCashflow && (
-        <div className="mt-6 px-4 w-full max-w-[380px] sm:max-w-[420px]">
-          <div className="flex h-[6px] w-full rounded-full overflow-hidden bg-[#EFE7D6]">
-            {emiShare > 0 && (
-              <div
-                style={{ width: `${emiShare * 100}%` }}
-                className="h-full bg-[#1C1917] transition-all duration-500"
-              />
-            )}
-            {emiShare > 0 && subShare > 0 && (
-              <div className="w-[2px] h-full bg-[#FDFBF7] shrink-0" />
-            )}
-            {subShare > 0 && (
-              <div
-                style={{ width: `${subShare * 100}%` }}
-                className="h-full bg-gradient-to-r from-[#F59E0B] to-[#B45309] transition-all duration-500"
-              />
-            )}
-          </div>
-
-          <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] font-semibold">
-            {activeEmisCount > 0 ? (
-              <button
-                type="button"
-                onClick={onOpenEmis}
-                className="inline-flex items-center gap-1.5 text-[#5C4B37] hover:text-[#141210] transition-colors cursor-pointer"
-              >
-                <span className="w-[6px] h-[6px] rounded-full bg-[#1C1917] shrink-0" />
-                <span>EMIs</span>
-                <span suppressHydrationWarning className="font-bold text-[#141210] tabular-nums">
-                  {formatCompactMoney(monthlyEmis, currency)}
-                </span>
-                <span className="text-[#8C7A63] tabular-nums">({emiPct}%)</span>
-              </button>
-            ) : (
-              <span />
-            )}
-
-            {activeSubsCount > 0 ? (
-              <button
-                type="button"
-                onClick={onOpenSubscriptions}
-                className="inline-flex items-center gap-1.5 text-[#5C4B37] hover:text-[#B45309] transition-colors cursor-pointer"
-              >
-                <span className="w-[6px] h-[6px] rounded-full bg-[#F59E0B] shrink-0" />
-                <span>Subs</span>
-                <span suppressHydrationWarning className="font-bold text-[#141210] tabular-nums">
-                  {formatCompactMoney(monthlySubs, currency)}
-                </span>
-                <span className="text-[#8C7A63] tabular-nums">({subPct}%)</span>
-              </button>
-            ) : (
-              <span />
-            )}
-          </div>
-        </div>
-      )}
-
       {/* ── Stylish Pastel-Gradient Horizontal Swiper inside Warm Gold Band ── */}
-      <div className="mt-5 w-full">
+      <div className="mt-6 w-full">
         <div className="-mx-3.5 px-3.5 py-3 sm:mx-0 sm:px-3.5 sm:rounded-[18px] bg-gradient-to-r from-[#F6EFE0]/85 via-[#FAF5E9]/90 to-[#F6EFE0]/85 border-y sm:border border-[#ECE2CB]/85">
           <div className="flex flex-nowrap gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 py-0.5 lg:justify-center lg:flex-wrap">
             {swipeCards.map((card) => {
