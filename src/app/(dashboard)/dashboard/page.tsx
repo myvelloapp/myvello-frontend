@@ -18,7 +18,10 @@ import {
 } from "@/components/dashboard/DashboardHeroCarousel3D";
 import { DashboardWorkspaceSwitcher } from "@/components/dashboard/DashboardWorkspaceSwitcher";
 import { UnifiedDashboardCalendar } from "@/components/dashboard/UnifiedDashboardCalendar";
-import { type DashboardMiniStats } from "@/components/dashboard/DashboardStatRow";
+import {
+  DashboardStatRow,
+  type DashboardMiniStats,
+} from "@/components/dashboard/DashboardStatRow";
 import { DashboardBottomPulseOutro } from "@/components/dashboard/DashboardBottomPulseOutro";
 import {
   GarageSwipeSection,
@@ -801,6 +804,38 @@ function DashboardContent() {
                     </div>
                   </div>
 
+                  {/* Desktop Classic Summary Cards + New Loan Remaining & Annual Sub Spend (Desktop ONLY) */}
+                  <div className="hidden lg:block !mt-0 !mb-7">
+                    <DashboardStatRow
+                      stats={miniStats}
+                      currency={currency}
+                      isLoading={isLoading}
+                      onOpenDueCalendar={() => setIsMobileCalendarOpen(true)}
+                      loanRemaining={financialPulse.totalLoanRemaining}
+                      loanPaidOffPct={
+                        financialPulse.totalLoanOriginal > 0
+                          ? Math.min(
+                              100,
+                              Math.max(
+                                0,
+                                Math.round(
+                                  ((financialPulse.totalLoanOriginal -
+                                    financialPulse.totalLoanRemaining) /
+                                    financialPulse.totalLoanOriginal) *
+                                    100
+                                )
+                              )
+                            )
+                          : 0
+                      }
+                      annualSubSpend={financialPulse.monthlySubs * 12}
+                      activeEmisCount={financialPulse.activeEmisCount}
+                      activeSubsCount={financialPulse.activeSubsCount}
+                      onOpenEmis={() => navigateToModule("emi")}
+                      onOpenSubscriptions={() => navigateToModule("subscription")}
+                    />
+                  </div>
+
                   {/* Quick Module Launcher Row (Exact pastel circle + pop-out 3D artwork style - mobile only) */}
                   <div className="grid lg:hidden grid-cols-4 gap-2 sm:gap-4 pt-4 pb-0 !mb-0 sm:pt-2 sm:pb-0 sm:!mb-0">
                     {(
@@ -925,23 +960,25 @@ function DashboardContent() {
                     />
                   )}
 
-                  {/* Option A Editorial Brand Signature + Stylish Bottom Swiper */}
+                  {/* Option A Editorial Brand Signature + Stylish Bottom Swiper (Mobile Web ONLY) */}
                   {!isLoading && (
-                    <DashboardBottomPulseOutro
-                      monthlyOutflow={miniStats.monthlyOutflow}
-                      currency={currency}
-                      overdueCount={miniStats.overdueCount}
-                      dueIn30Days={miniStats.dueIn30Days}
-                      totalActiveItems={miniStats.totalActiveItems}
-                      totalLoanRemaining={financialPulse.totalLoanRemaining}
-                      totalLoanOriginal={financialPulse.totalLoanOriginal}
-                      activeEmisCount={financialPulse.activeEmisCount}
-                      activeSubsCount={financialPulse.activeSubsCount}
-                      annualSubs={financialPulse.monthlySubs * 12}
-                      onOpenCalendar={() => setIsMobileCalendarOpen(true)}
-                      onOpenEmis={() => navigateToModule("emi")}
-                      onOpenSubscriptions={() => navigateToModule("subscription")}
-                    />
+                    <div className="lg:hidden">
+                      <DashboardBottomPulseOutro
+                        monthlyOutflow={miniStats.monthlyOutflow}
+                        currency={currency}
+                        overdueCount={miniStats.overdueCount}
+                        dueIn30Days={miniStats.dueIn30Days}
+                        totalActiveItems={miniStats.totalActiveItems}
+                        totalLoanRemaining={financialPulse.totalLoanRemaining}
+                        totalLoanOriginal={financialPulse.totalLoanOriginal}
+                        activeEmisCount={financialPulse.activeEmisCount}
+                        activeSubsCount={financialPulse.activeSubsCount}
+                        annualSubs={financialPulse.monthlySubs * 12}
+                        onOpenCalendar={() => setIsMobileCalendarOpen(true)}
+                        onOpenEmis={() => navigateToModule("emi")}
+                        onOpenSubscriptions={() => navigateToModule("subscription")}
+                      />
+                    </div>
                   )}
                 </div>
 

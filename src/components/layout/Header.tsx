@@ -16,6 +16,8 @@ import {
 import { normalizePlanId } from "@/components/admin/PlanBadge";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { BellOffIcon as BellOffLinear } from "@solar-icons/react/linear";
+import { Sparkles } from "lucide-react";
+import dynamic from "next/dynamic";
 import { NavRemindersIcon, NavSettingsIcon } from "@/components/icons/NavIcons";
 import { useNotifications } from "@/context/NotificationContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -33,8 +35,21 @@ import { MemberAvatarStack } from "@/components/common/MemberAvatarStack";
 import { WorkspaceSwitcherMenu } from "@/components/layout/WorkspaceSwitcherMenu";
 import { familyService } from "@/services/familyService";
 import { NotificationItem, type NotificationFilter } from "@/services/notificationService";
+import {
+  detectedEventService,
+  type DetectedEventRecord,
+} from "@/services/detectedEventService";
+import { listenQuickSync } from "@/lib/quickSync";
 import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
+
+const SmartDiscoveriesSheet = dynamic(
+  () =>
+    import("@/components/capture/SmartDiscoveriesSheet").then(
+      (mod) => mod.SmartDiscoveriesSheet
+    ),
+  { ssr: false }
+);
 
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
@@ -87,6 +102,34 @@ export function Header({
     : "emerald";
   const showWorkspaceSelector = !isPopupMode && activeFeature !== null;
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [discoveries, setDiscoveries] = useState<DetectedEventRecord[]>([]);
+  const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
+
+  const loadDiscoveries = useCallback(async () => {
+    try {
+      const res = await detectedEventService.getEvents({
+        status: "pending_review",
+        per_page: 50,
+      });
+      setDiscoveries(res.events || []);
+    } catch {
+      // keep existing state on transient error
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hideNotifications) return;
+    const raf = window.requestAnimationFrame(() => {
+      void loadDiscoveries();
+    });
+    const unsub = listenQuickSync(["discoveries"], () => {
+      void loadDiscoveries();
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      unsub();
+    };
+  }, [hideNotifications, loadDiscoveries]);
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
   const [workspaceMenuPos, setWorkspaceMenuPos] = useState<{ top: number; right: number } | null>(null);
   const [workspaceTriggerRect, setWorkspaceTriggerRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
@@ -583,6 +626,54 @@ export function Header({
         </div>
         )}
 
+        {/* Desktop Smart Discoveries Icon (left of Notification Bell, monochrome, visible only when > 0) */}
+        {!hideNotifications && discoveries.length > 0 && (
+          <div className="relative hidden lg:block">
+            <button
+              type="button"
+              onClick={() => {
+                setIsDiscoveriesOpen(true);
+                if (isNotificationsOpen) setIsNotificationsOpen(false);
+                if (isWorkspaceOpen) setIsWorkspaceOpen(false);
+              }}
+              className={cn(
+                "relative w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] sm:rounded-[16px] backdrop-blur-md transition-all cursor-pointer flex items-center justify-center active:scale-[0.98] touch-manipulation",
+                isDiscoveriesOpen
+                  ? isDashboardTheme
+                    ? "bg-[#141210] text-amber-300 shadow-[0_4px_16px_-4px_rgba(20,18,16,0.45)] border border-[#292524]"
+                    : isSubscriptionTheme
+                    ? "bg-[#7C3AED] text-white shadow-[0_4px_16px_-4px_rgba(124,58,237,0.45)] border border-[#6D28D9]"
+                    : isDocumentTheme
+                    ? "bg-[#EA580C] text-white shadow-[0_4px_16px_-4px_rgba(234,88,12,0.45)] border border-[#C2410C]"
+                    : isVehicleTheme
+                    ? "bg-[#881337] text-white shadow-[0_4px_16px_-4px_rgba(136,19,55,0.45)] border border-[#6B0F2B]"
+                    : "bg-[#1C9E30] text-white shadow-[0_4px_16px_-4px_rgba(28,158,48,0.4)] border border-[#119230]"
+                  : "bg-white/90 hover:bg-white text-slate-700 hover:text-slate-900 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] border border-white/60"
+              )}
+              aria-label="Open Smart Discoveries"
+              title="Smart Discoveries"
+            >
+              <Sparkles className="w-[19px] h-[19px] stroke-[1.9]" />
+              <span
+                className={cn(
+                  "absolute top-0.5 right-0.5 sm:top-1 sm:right-1 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9px] font-black leading-none flex items-center justify-center ring-2 ring-white shadow-xs",
+                  isDashboardTheme
+                    ? "bg-[#B45309]"
+                    : isSubscriptionTheme
+                    ? "bg-[#7C3AED]"
+                    : isDocumentTheme
+                    ? "bg-[#EA580C]"
+                    : isVehicleTheme
+                    ? "bg-[#881337]"
+                    : "bg-[#009345]"
+                )}
+              >
+                {discoveries.length > 9 ? "9+" : discoveries.length}
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Notification Bell (Desktop popover; omitted when hideNotifications is true or in popup mode) */}
         {!hideNotifications && (
           <div ref={containerRef} className="relative hidden lg:block">
@@ -909,6 +1000,42 @@ export function Header({
           </button>
         )}
       </div>
+
+      {/* Desktop Header Smart Discoveries Modal */}
+      {isDiscoveriesOpen && (
+        <SmartDiscoveriesSheet
+          isOpen={isDiscoveriesOpen}
+          onClose={() => setIsDiscoveriesOpen(false)}
+          module={
+            pathname?.startsWith("/emis")
+              ? "emi"
+              : pathname?.startsWith("/subscriptions")
+              ? "subscription"
+              : "all"
+          }
+          theme={
+            pathname?.startsWith("/emis")
+              ? "emerald"
+              : pathname?.startsWith("/subscriptions")
+              ? "violet"
+              : "obsidian"
+          }
+          events={discoveries}
+          onRefresh={() => {
+            void loadDiscoveries();
+          }}
+          onEditDiscovery={(event) => {
+            if (event.suggested_module === "emi") {
+              router.push("/emis/new");
+            } else {
+              router.push("/subscriptions/new");
+            }
+          }}
+          onApprovalSuccess={() => {
+            void loadDiscoveries();
+          }}
+        />
+      )}
     </header>
     </>
   );

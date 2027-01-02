@@ -7,6 +7,7 @@ import {
   DangerCircleIcon,
   LayersIcon,
   CheckCircleIcon,
+  RefreshIcon,
 } from "@solar-icons/react/linear";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -65,16 +66,39 @@ interface DashboardStatRowProps {
   currency: string;
   isLoading?: boolean;
   onOpenDueCalendar?: () => void;
+  loanRemaining?: number;
+  loanPaidOffPct?: number;
+  annualSubSpend?: number;
+  activeEmisCount?: number;
+  activeSubsCount?: number;
+  onOpenEmis?: () => void;
+  onOpenSubscriptions?: () => void;
+}
+
+function formatCompactMoney(amount: number, currency: string): string {
+  if (amount >= 100000) {
+    const lakhs = amount / 100000;
+    const sym = currency.toUpperCase() === "INR" ? "₹" : `${currency.toUpperCase()} `;
+    return `${sym}${lakhs >= 10 ? lakhs.toFixed(1) : lakhs.toFixed(2)}L`;
+  }
+  return formatCurrency(amount, currency);
 }
 
 /**
- * Compact PhonePe-style horizontal pill swiper sized strictly to content width (`w-fit`).
+ * Compact PhonePe-style horizontal pill swiper on mobile, and clean desktop KPI card grid.
  */
 export function DashboardStatRow({
   stats,
   currency,
   isLoading = false,
   onOpenDueCalendar,
+  loanRemaining = 0,
+  loanPaidOffPct = 0,
+  annualSubSpend = 0,
+  activeEmisCount = 0,
+  activeSubsCount = 0,
+  onOpenEmis,
+  onOpenSubscriptions,
 }: DashboardStatRowProps) {
   const animatedOutflow = useCountUpOnMount(
     Math.round(stats.monthlyOutflow),
@@ -189,10 +213,58 @@ export function DashboardStatRow({
       accentTextClass: "text-[#141210]",
       onClick: undefined,
     },
+    ...(activeEmisCount > 0
+      ? [
+          {
+            key: "loan-remaining",
+            textPrefix: formatCompactMoney(loanRemaining, currency),
+            textSuffix: `Loan Remaining • ${loanPaidOffPct}% paid`,
+            icon: WalletMoneyIcon,
+            gradientClass:
+              "bg-gradient-to-br from-[#1C1917] via-[#24201D] to-[#12100E]",
+            borderClass: "border-[#3A3229]",
+            iconColorClass: "text-[#FCD34D]",
+            iconBgClass: "lg:bg-[#FCD34D]/15 lg:border lg:border-[#FCD34D]/25",
+            accentTextClass: "text-[#FDFBF7]",
+            suffixTextClass: "lg:text-[#FCD34D]/90",
+            onClick: onOpenEmis,
+          },
+        ]
+      : []),
+    ...(activeSubsCount > 0
+      ? [
+          {
+            key: "annual-subs",
+            textPrefix: formatCompactMoney(annualSubSpend, currency),
+            textSuffix: "Annual Sub Spend • /yr",
+            icon: RefreshIcon,
+            gradientClass:
+              "bg-gradient-to-r from-[#F6EBD4] via-[#FEFCF6] to-[#FFFFFF]",
+            borderClass: "border-[#E3D1AE]",
+            iconColorClass: "text-[#92400E]",
+            iconBgClass: "lg:bg-[#EEDBB5]/85",
+            accentTextClass: "text-[#141210]",
+            suffixTextClass: "lg:text-[#8C6A2E]",
+            onClick: onOpenSubscriptions,
+          },
+        ]
+      : []),
   ];
 
+  const desktopGridClass =
+    pills.length >= 6
+      ? "lg:grid-cols-3"
+      : pills.length === 5
+      ? "lg:grid-cols-3"
+      : "lg:grid-cols-4";
+
   return (
-    <div className="flex flex-nowrap gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 pt-1 pb-3 -mt-1 -mb-2 lg:grid lg:grid-cols-4 lg:gap-3.5 lg:overflow-visible lg:py-0 lg:m-0">
+    <div
+      className={cn(
+        "flex flex-nowrap gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 pt-1 pb-3 -mt-1 -mb-2 lg:grid lg:gap-3.5 lg:overflow-visible lg:py-0 lg:m-0",
+        desktopGridClass
+      )}
+    >
       {pills.map((pill, idx) => {
         const Icon = pill.icon;
         const interactive = Boolean(pill.onClick);
@@ -238,7 +310,14 @@ export function DashboardStatRow({
               >
                 {pill.textPrefix}
               </span>
-              <span className="text-[11.5px] lg:text-[11.5px] font-semibold text-[#1C1917]/85 lg:text-[#57534E] leading-none lg:leading-tight whitespace-nowrap truncate">
+              <span
+                className={cn(
+                  "text-[11.5px] lg:text-[11.5px] font-semibold leading-none lg:leading-tight whitespace-nowrap truncate",
+                  "suffixTextClass" in pill && pill.suffixTextClass
+                    ? pill.suffixTextClass
+                    : "text-[#1C1917]/85 lg:text-[#57534E]"
+                )}
+              >
                 {pill.textSuffix}
               </span>
             </div>
