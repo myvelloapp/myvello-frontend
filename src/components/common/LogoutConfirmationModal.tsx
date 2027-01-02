@@ -97,7 +97,7 @@ export function LogoutConfirmationModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0A0908]/60 backdrop-blur-xs animate-popup-backdrop select-none"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#1F0A10]/55 backdrop-blur-xs animate-popup-backdrop select-none"
       onClick={() => !isLoggingOut && handleClose()}
       role="dialog"
       aria-modal="true"
@@ -105,7 +105,7 @@ export function LogoutConfirmationModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full sm:max-w-[440px] bg-[#FFF5F6] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-rose-200/75 overflow-hidden flex flex-col animate-sheet-up sm:animate-popup-enter"
+        className="relative w-full sm:max-w-[440px] bg-[#FFF1F2] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border border-rose-200/80 overflow-hidden flex flex-col animate-sheet-up sm:animate-popup-enter"
       >
         {/* Header: Drag handle + Bold Title/Subtitle + Floating White Close Squircle */}
         <div className="px-5 sm:px-6 pt-3 sm:pt-5 pb-3.5 shrink-0">
