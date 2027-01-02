@@ -1248,9 +1248,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         return (
                           <div
                             className={cn(
-                              "w-[52px] h-[52px] rounded-[14px] border shrink-0 flex items-center justify-center",
-                              featureTileColors[row.feature],
-                              featureBorderColors[row.feature]
+                              "w-[52px] h-[52px] rounded-[14px] border border-[#EAE3D7]/65 shrink-0 flex items-center justify-center",
+                              featureTileColors[row.feature]
                             )}
                           >
                             <SingleIcon className="w-[22px] h-[22px]" />
@@ -1276,7 +1275,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                       const borderOverlay = (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-[#DCD3C4]"
+                          className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-[#EAE3D7]/65"
                         />
                       );
                       if (enabledFeatures.length === 2) {
