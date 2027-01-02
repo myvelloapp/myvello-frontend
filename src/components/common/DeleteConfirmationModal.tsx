@@ -46,8 +46,8 @@ const DELETE_MODAL_THEMES: Record<
     title: "text-[#451A03]",
   },
   obsidian: {
-    backdrop: "bg-[#141210]/45",
-    sheet: "bg-[#FAF8F4] border-[#E7E5E0]",
+    backdrop: "bg-[#0A0908]/60",
+    sheet: "bg-[#FDFBF7] border-[#ECE3CC]",
     handle: "bg-[#141210]/15",
     title: "text-[#141210]",
   },
@@ -171,13 +171,13 @@ export function DeleteConfirmationModal({
           </div>
         )}
 
-        {/* Primary Full-Width Red Pill CTA */}
+        {/* Primary Full-Width Red Box/Squircle CTA */}
         <div className="pt-1">
           <button
             type="button"
             disabled={isDeleting}
             onClick={() => void onConfirm()}
-            className="w-full min-h-[46px] h-11.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer active:scale-95 touch-manipulation disabled:opacity-60 flex items-center justify-center gap-2"
+            className="w-full min-h-[48px] h-12 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer active:scale-[0.99] touch-manipulation disabled:opacity-60 flex items-center justify-center gap-2"
           >
             {isDeleting ? (
               <>

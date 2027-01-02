@@ -129,7 +129,7 @@ export function LogoutConfirmationModal({
             type="button"
             disabled={isLoggingOut}
             onClick={handleClose}
-            className="min-h-[46px] h-11.5 rounded-full border border-rose-200/80 bg-white hover:bg-rose-50/40 text-slate-700 text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+            className="min-h-[48px] h-12 rounded-2xl border border-rose-200/80 bg-white hover:bg-rose-50/40 text-slate-700 text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer active:scale-[0.99] disabled:opacity-50"
           >
             Stay
           </button>
@@ -138,7 +138,7 @@ export function LogoutConfirmationModal({
             type="button"
             disabled={isLoggingOut}
             onClick={handleConfirmLogout}
-            className="min-h-[46px] h-11.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 active:scale-95 transition-all cursor-pointer touch-manipulation inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+            className="min-h-[48px] h-12 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-600/20 active:scale-[0.99] transition-all cursor-pointer touch-manipulation inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
           >
             {isLoggingOut ? (
               <>
