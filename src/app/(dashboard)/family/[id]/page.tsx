@@ -16,6 +16,7 @@ import {
   LogOut as LogOutOutline,
   ShieldCheck as ShieldCheckOutline,
   Trash2 as Trash2Outline,
+  UserMinus as UserMinusOutline,
   UserPlus as UserPlusOutline,
 } from "lucide-react";
 import {
@@ -35,7 +36,6 @@ import {
   Pencil,
   Plus,
   Trash2,
-  UserMinus,
   Users,
   X,
 } from "@/components/icons/SolarIcons";
@@ -982,8 +982,25 @@ function GroupDetailContent() {
                                   className="group py-2 first:pt-1 last:pb-0.5 rounded-xl hover:bg-[#FAF8F4]/70 flex items-center justify-between gap-2.5 transition-colors"
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-9 h-9 rounded-[11px] bg-[#E9F9EF] border border-[#CBEFE0]/70 text-[#0E6A39] flex items-center justify-center shrink-0">
-                                      <NavEmiIcon.Outline className="w-[17px] h-[17px]" />
+                                    <div
+                                      style={{ background: visualTheme.heroGradient }}
+                                      className="relative w-9 h-9 rounded-[11px] p-[3px] flex items-center justify-center overflow-hidden shrink-0"
+                                    >
+                                      <Image
+                                        src={visualTheme.imageUrl}
+                                        alt={emi.loan_category}
+                                        width={36}
+                                        height={36}
+                                        unoptimized
+                                        className={cn(
+                                          "max-h-full max-w-full w-auto h-auto object-contain pointer-events-none select-none",
+                                          visualTheme.isPhoto && "mix-blend-multiply scale-105"
+                                        )}
+                                      />
+                                      <span
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute inset-0 rounded-[11px] ring-1 ring-inset ring-[#EAE3D7]/65"
+                                      />
                                     </div>
 
                                     <div className="min-w-0">
@@ -1366,7 +1383,7 @@ function GroupDetailContent() {
                             title="Remove member"
                             className="w-7 h-7 rounded-lg text-[#A89882] hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
                           >
-                            <UserMinus className="w-3.5 h-3.5" />
+                            <UserMinusOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
                           </button>
                         )}
                       </div>
