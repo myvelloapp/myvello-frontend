@@ -29,7 +29,6 @@ import {
   AlertCircle,
   ArrowLeft,
   Check,
-  ChevronDown,
   ChevronLeft,
   LogOut,
   MoreHorizontal,
@@ -44,7 +43,6 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { DeleteConfirmationModal } from "@/components/common/DeleteConfirmationModal";
 import { StatusMenuPortal } from "@/components/common/StatusMenuPortal";
 import { GroupDetailSkeleton } from "@/components/groups/GroupDetailSkeleton";
-import { FeatureScopeSelector } from "@/components/groups/GroupFormFields";
 import {
   buildWhatsAppInviteMessage,
   InviteMemberModal,
@@ -65,7 +63,6 @@ import { useToast } from "@/context/ToastContext";
 import { useAppNavigation } from "@/context/NavigationContext";
 import {
   GROUP_FEATURE_CONFIG,
-  GROUP_FEATURE_ORDER,
   GroupFeatureType,
   normalizeGroupFeatures,
 } from "@/lib/groupFeatures";
@@ -113,11 +110,8 @@ function GroupDetailContent() {
   // Header & interactive UI state
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DetailContentTab>("all");
-  const [isModulesExpanded, setIsModulesExpanded] = useState(false);
 
-  // Module toggles & invite state
-  const [togglingFeature, setTogglingFeature] =
-    useState<GroupFeatureType | null>(null);
+  // Invite state
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -306,41 +300,6 @@ function GroupDetailContent() {
     router.push(
       `/family/new?edit=${detail.id}&returnTo=${encodeURIComponent(selfReturn)}`
     );
-  };
-
-  const handleToggleFeature = async (feature: GroupFeatureType) => {
-    if (!detail || !detail.is_owner || togglingFeature) return;
-
-    const currentlyEnabled = enabledFeatures.includes(feature);
-    if (currentlyEnabled && enabledFeatures.length === 1) {
-      setActionError("A group must keep at least one module enabled.");
-      return;
-    }
-
-    const nextFeatures = currentlyEnabled
-      ? enabledFeatures.filter((f) => f !== feature)
-      : GROUP_FEATURE_ORDER.filter(
-          (f) => enabledFeatures.includes(f) || f === feature
-        );
-
-    setTogglingFeature(feature);
-    setActionError(null);
-    try {
-      await familyService.updateFamily(detail.id, { features: nextFeatures });
-      await Promise.all([fetchDetail(true), refreshWorkspaces(true)]);
-      showToast(
-        currentlyEnabled
-          ? `Disabled ${GROUP_FEATURE_CONFIG[feature].rowBadgeLabel}.`
-          : `Enabled ${GROUP_FEATURE_CONFIG[feature].rowBadgeLabel} for ${detail.name}.`
-      );
-    } catch (err: unknown) {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      setActionError(
-        errorObj.response?.data?.message || "Could not update enabled modules."
-      );
-    } finally {
-      setTogglingFeature(null);
-    }
   };
 
   const handleToggleMemberRole = async (
@@ -1219,7 +1178,7 @@ function GroupDetailContent() {
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Members, Collapsible Enabled Modules & Group Controls */}
+          {/* RIGHT COLUMN: Members & Group Controls */}
           <div className="lg:col-span-5 space-y-4 sm:space-y-5">
             {/* Members Card */}
             <div
@@ -1373,48 +1332,6 @@ function GroupDetailContent() {
                     </div>
                   </div>
                 )}
-            </div>
-
-            {/* Collapsible Enabled Modules Card (Always expanded on lg+, toggleable on mobile!) */}
-            <div className="bg-white rounded-[24px] border border-[#EAE3D7]/60 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)] overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setIsModulesExpanded((prev) => !prev)}
-                className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 cursor-pointer lg:cursor-default text-left"
-              >
-                <div className="min-w-0">
-                  <h2 className="text-[12.5px] font-black text-[#141210]">
-                    Enabled Modules ({enabledFeatures.length}/4)
-                  </h2>
-                  <p className="text-[10.5px] font-medium text-[#8C7A63] truncate">
-                    {detail.is_owner
-                      ? "Tap to enable or disable workspaces"
-                      : "Active pages for this group"}
-                  </p>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    "w-4 h-4 text-[#786852] transition-transform duration-200 lg:hidden shrink-0",
-                    isModulesExpanded && "rotate-180"
-                  )}
-                />
-              </button>
-
-              <div
-                className={cn(
-                  "px-4 sm:px-5 pb-4 pt-1 border-t border-[#EFE9DF]",
-                  isModulesExpanded ? "block" : "hidden lg:block"
-                )}
-              >
-                <FeatureScopeSelector
-                  selectedFeatures={enabledFeatures}
-                  onToggleFeature={handleToggleFeature}
-                  disabled={!detail.is_owner}
-                  busyFeature={togglingFeature}
-                  showStatusText
-                  compact
-                />
-              </div>
             </div>
 
             {/* Privacy Status & Delete / Leave Group Control Card */}

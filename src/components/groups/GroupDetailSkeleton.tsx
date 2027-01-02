@@ -118,11 +118,6 @@ export function GroupDetailSkeleton() {
               </div>
             </div>
 
-            <div className="bg-white rounded-[24px] border border-[#EAE3D7]/60 px-4 sm:px-5 py-4">
-              <div className="h-3.5 w-32 rounded bg-[#E7E0D5]" />
-              <div className="h-2.5 w-44 rounded bg-[#EFE9DF] mt-2" />
-            </div>
-
             <div className="bg-white rounded-[20px] border border-[#EAE3D7]/60 px-4 py-3.5 flex items-center justify-between">
               <div className="h-3 w-36 rounded bg-[#EFE9DF]" />
               <div className="h-6 w-24 rounded-xl bg-rose-50" />
