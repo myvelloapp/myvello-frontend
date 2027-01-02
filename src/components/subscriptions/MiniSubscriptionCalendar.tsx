@@ -397,6 +397,8 @@ export function MiniSubscriptionCalendar({
                     name={item.name}
                     merchant={item.merchant}
                     categoryName={item.category?.name}
+                    logoUrl={item.logo_url}
+                    websiteUrl={item.website_url}
                     size="md"
                   />
                   <div className="min-w-0">
@@ -428,13 +430,20 @@ export function MiniSubscriptionCalendar({
               </div>
             ))}
           </div>
-        ) : selectedDay !== null ? (
+        ) : (
           <div className="mt-4 px-3.5 py-2.5 rounded-[16px] bg-[#F7F4FE] border border-[#E5DDFD]/75 text-center">
-            <p className="text-[11.5px] font-semibold text-slate-500">
-              No renewals scheduled on {formatCalendarDateLabel(selectedDay, month, year)}
+            <p className="text-[11.5px] font-semibold text-[#6B5B8A]">
+              {selectedDay !== null
+                ? `No renewals scheduled on ${formatCalendarDateLabel(selectedDay, month, year)}`
+                : (() => {
+                    const monthTotal = Object.values(eventsByDay).reduce((sum, list) => sum + list.length, 0);
+                    return monthTotal === 0
+                      ? `No renewals scheduled in ${monthNames[month - 1]} ${year}`
+                      : `Select a highlighted date to view ${monthTotal} ${monthTotal === 1 ? "renewal" : "renewals"}`;
+                  })()}
             </p>
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );

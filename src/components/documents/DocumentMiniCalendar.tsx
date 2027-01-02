@@ -438,13 +438,24 @@ export function DocumentMiniCalendar({
               );
             })}
           </div>
-        ) : effectiveSelectedDay !== null ? (
+        ) : (
           <div className="mt-4 px-3.5 py-2.5 rounded-[16px] bg-[#FFF9F2] border border-[#FFEDD5]/75 text-center">
-            <p className="text-[11.5px] font-semibold text-slate-500">
-              No expiry or renewal on {selectedFormattedDate}
+            <p className="text-[11.5px] font-semibold text-[#8C5A3C]">
+              {effectiveSelectedDay !== null
+                ? `No expiry or renewal on ${selectedFormattedDate}`
+                : (() => {
+                    const prefix = `${viewMonth.year}-${String(viewMonth.month).padStart(2, "0")}-`;
+                    let monthTotal = 0;
+                    eventMap.forEach((list, ymd) => {
+                      if (ymd.startsWith(prefix)) monthTotal += list.length;
+                    });
+                    return monthTotal === 0
+                      ? `No expiry or renewal in ${monthTitle}`
+                      : `Select a highlighted date to view ${monthTotal} ${monthTotal === 1 ? "document" : "documents"}`;
+                  })()}
             </p>
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );

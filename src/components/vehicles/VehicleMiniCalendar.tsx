@@ -379,13 +379,20 @@ export function VehicleMiniCalendar({
               );
             })}
           </div>
-        ) : selectedDay !== null ? (
+        ) : (
           <div className="mt-4 px-3.5 py-2.5 rounded-[16px] bg-[#FDF6F7] border border-[#F7E5E9]/75 text-center">
-            <p className="text-[11.5px] font-semibold text-slate-500">
-              No vehicle renewals on {formatCalendarDateLabel(selectedDay, month, year)}
+            <p className="text-[11.5px] font-semibold text-[#8F5A66]">
+              {selectedDay !== null
+                ? `No vehicle renewals on ${formatCalendarDateLabel(selectedDay, month, year)}`
+                : (() => {
+                    const monthTotal = Object.values(eventsByDay).reduce((sum, list) => sum + list.length, 0);
+                    return monthTotal === 0
+                      ? `No vehicle renewals in ${MONTH_NAMES[month - 1]} ${year}`
+                      : `Select a highlighted date to view ${monthTotal} ${monthTotal === 1 ? "renewal" : "renewals"}`;
+                  })()}
             </p>
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );

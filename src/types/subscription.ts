@@ -184,6 +184,8 @@ export interface SubscriptionCalendarData {
       status: string;
       billing_cycle: string;
       category: SubscriptionCategory | null;
+      logo_url?: string | null;
+      website_url?: string | null;
     }>
   >;
 }

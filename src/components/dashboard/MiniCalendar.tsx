@@ -440,13 +440,17 @@ export function MiniCalendar({ onSelectEvent: _onSelectEvent, isExternalLoading 
               );
             })}
           </div>
-        ) : selectedDay !== null ? (
-          <div className="mt-4 px-3.5 py-2.5 rounded-[16px] bg-[#F5FBF7] border border-[#E0F3E7]/70 text-center">
-            <p className="text-[11.5px] font-semibold text-slate-500">
-              No EMIs scheduled on {formatCalendarDateLabel(selectedDay, month, year)}
+        ) : (
+          <div className="mt-4 px-3.5 py-2.5 rounded-[16px] bg-[#F5FBF7] border border-[#E0F3E7]/75 text-center">
+            <p className="text-[11.5px] font-semibold text-[#5D7A6C]">
+              {selectedDay !== null
+                ? `No EMIs scheduled on ${formatCalendarDateLabel(selectedDay, month, year)}`
+                : events.length === 0
+                ? `No EMIs scheduled in ${monthNames[month - 1]} ${year}`
+                : `Select a highlighted date to view ${events.length} ${events.length === 1 ? "EMI" : "EMIs"}`}
             </p>
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );
