@@ -407,7 +407,7 @@ export function EmiDetailHeroCard({
       : `In ${nextDueDays}d`;
 
   // Circular payoff ring geometry (mobile hero)
-  const ringRadius = 29;
+  const ringRadius = 32;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - Math.min(100, Math.max(0, progressPercent)) / 100);
 
@@ -417,28 +417,28 @@ export function EmiDetailHeroCard({
       <div className="sm:hidden pt-1 space-y-3 animate-emi-loan-in">
         {/* Identity + Payoff Ring + Remaining Balance Card */}
         <div className="bg-white/95 rounded-[24px] border border-emerald-200/80 shadow-[0_8px_28px_-10px_rgba(2,54,27,0.14)] p-4 space-y-4">
-          {/* Top row: Circular Bank Payoff Ring + Identity */}
+          {/* Top row: Circular Category Artwork Payoff Ring + Identity with inline Bank Logo */}
           <div className="flex items-center gap-3.5">
-            <div className="relative w-[68px] h-[68px] shrink-0 select-none flex items-center justify-center">
+            <div className="relative w-[74px] h-[74px] shrink-0 select-none flex items-center justify-center">
               <svg
-                viewBox="0 0 68 68"
+                viewBox="0 0 74 74"
                 className="absolute inset-0 w-full h-full -rotate-90"
                 aria-hidden="true"
               >
                 <circle
-                  cx="34"
-                  cy="34"
+                  cx="37"
+                  cy="37"
                   r={ringRadius}
                   fill="none"
                   stroke="#E2F4EA"
                   strokeWidth="4.5"
                 />
                 <circle
-                  cx="34"
-                  cy="34"
+                  cx="37"
+                  cy="37"
                   r={ringRadius}
                   fill="none"
-                  stroke={isClosed ? "#94A3B8" : isCompleted ? "#0284C7" : "#16A34A"}
+                  stroke={isClosed ? "#7A9E8B" : isCompleted ? "#0284C7" : "#16A34A"}
                   strokeWidth="4.5"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
@@ -446,8 +446,21 @@ export function EmiDetailHeroCard({
                   className="transition-all duration-700 ease-out"
                 />
               </svg>
-              <div className="w-[50px] h-[50px] rounded-full bg-white shadow-xs border border-emerald-100/80 flex items-center justify-center overflow-hidden">
-                <BankLogo bankName={loan.lender_name} size="md" />
+              <div
+                style={{ background: visualTheme.heroGradient }}
+                className="w-[56px] h-[56px] rounded-full shadow-xs border border-white/90 flex items-center justify-center overflow-hidden p-1.5"
+              >
+                <Image
+                  src={visualTheme.imageUrl}
+                  alt={loan.loan_category}
+                  width={56}
+                  height={56}
+                  unoptimized
+                  className={cn(
+                    "max-h-full max-w-full w-auto h-auto object-contain pointer-events-none select-none",
+                    visualTheme.isPhoto && "mix-blend-multiply scale-110"
+                  )}
+                />
               </div>
               <span
                 className={cn(
@@ -475,9 +488,12 @@ export function EmiDetailHeroCard({
                 )}
               </div>
 
-              <p className="text-[11.5px] font-semibold text-[#5A7D6B] truncate">
-                {loan.lender_name} &bull; {loan.loan_category}
-              </p>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <BankLogo bankName={loan.lender_name} size="sm" />
+                <p className="text-[11.5px] font-semibold text-[#5A7D6B] truncate">
+                  {loan.lender_name} &bull; {loan.loan_category}
+                </p>
+              </div>
 
               <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                 <span
