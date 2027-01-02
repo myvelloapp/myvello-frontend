@@ -284,65 +284,67 @@ export function DashboardBottomPulseOutro({
         </div>
       )}
 
-      {/* ── Stylish Pastel-Gradient Horizontal Swiper (no Monthly Outflow duplicate) ── */}
+      {/* ── Stylish Pastel-Gradient Horizontal Swiper inside Warm Gold Band ── */}
       <div className="mt-5 w-full">
-        <div className="flex flex-nowrap gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 py-1.5 lg:justify-center lg:flex-wrap">
-          {swipeCards.map((card) => {
-            const Icon = card.icon;
-            const interactive = Boolean(card.onClick);
-            return (
-              <div
-                key={card.key}
-                role={interactive ? "button" : undefined}
-                tabIndex={interactive ? 0 : undefined}
-                onClick={card.onClick}
-                onKeyDown={(e) => {
-                  if (interactive && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault();
-                    card.onClick?.();
-                  }
-                }}
-                className={cn(
-                  "min-w-[152px] sm:min-w-[164px] shrink-0 snap-start h-[68px] sm:h-[74px] rounded-[18px] border px-3.5 flex items-center gap-3 text-left shadow-[0_6px_18px_-10px_rgba(20,18,16,0.16)] transition-all",
-                  card.gradientClass,
-                  card.borderClass,
-                  interactive && "cursor-pointer hover:-translate-y-0.5 active:scale-[0.98]"
-                )}
-              >
-                <span
+        <div className="-mx-3.5 px-3.5 py-3 sm:mx-0 sm:px-3.5 sm:rounded-[18px] bg-gradient-to-r from-[#F6EFE0]/85 via-[#FAF5E9]/90 to-[#F6EFE0]/85 border-y sm:border border-[#ECE2CB]/85">
+          <div className="flex flex-nowrap gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 py-0.5 lg:justify-center lg:flex-wrap">
+            {swipeCards.map((card) => {
+              const Icon = card.icon;
+              const interactive = Boolean(card.onClick);
+              return (
+                <div
+                  key={card.key}
+                  role={interactive ? "button" : undefined}
+                  tabIndex={interactive ? 0 : undefined}
+                  onClick={card.onClick}
+                  onKeyDown={(e) => {
+                    if (interactive && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      card.onClick?.();
+                    }
+                  }}
                   className={cn(
-                    "w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0",
-                    card.iconBgClass
+                    "min-w-[152px] sm:min-w-[164px] shrink-0 snap-start h-[68px] sm:h-[74px] rounded-[18px] border px-3.5 flex items-center gap-3 text-left shadow-[0_6px_18px_-10px_rgba(20,18,16,0.16)] transition-all",
+                    card.gradientClass,
+                    card.borderClass,
+                    interactive && "cursor-pointer hover:-translate-y-0.5 active:scale-[0.98]"
                   )}
                 >
-                  <Icon className={cn("w-4.5 h-4.5", card.iconColorClass)} />
-                </span>
+                  <span
+                    className={cn(
+                      "w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0",
+                      card.iconBgClass
+                    )}
+                  >
+                    <Icon className={cn("w-4.5 h-4.5", card.iconColorClass)} />
+                  </span>
 
-                <div className="min-w-0 leading-tight">
-                  <div
-                    suppressHydrationWarning
-                    className={cn(
-                      "text-[15.5px] sm:text-[16.5px] font-black tabular-nums tracking-tight whitespace-nowrap",
-                      card.valueColorClass
-                    )}
-                  >
-                    {card.value}
-                  </div>
-                  <div className="mt-0.5 text-[10.5px] font-bold text-[#4A3F32] whitespace-nowrap">
-                    {card.label}
-                  </div>
-                  <div
-                    className={cn(
-                      "mt-0.5 text-[9.5px] font-semibold whitespace-nowrap",
-                      card.metaColorClass
-                    )}
-                  >
-                    {card.meta}
+                  <div className="min-w-0 leading-tight">
+                    <div
+                      suppressHydrationWarning
+                      className={cn(
+                        "text-[15.5px] sm:text-[16.5px] font-black tabular-nums tracking-tight whitespace-nowrap",
+                        card.valueColorClass
+                      )}
+                    >
+                      {card.value}
+                    </div>
+                    <div className="mt-0.5 text-[10.5px] font-bold text-[#4A3F32] whitespace-nowrap">
+                      {card.label}
+                    </div>
+                    <div
+                      className={cn(
+                        "mt-0.5 text-[9.5px] font-semibold whitespace-nowrap",
+                        card.metaColorClass
+                      )}
+                    >
+                      {card.meta}
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
 
