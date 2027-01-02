@@ -776,7 +776,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     aria-selected={activeFilter === "all"}
                     onClick={() => selectFilterWithDir("all")}
                     className={cn(
-                      "h-8 px-2.5 sm:px-3 rounded-[10px] text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                      "h-8 px-2.5 sm:px-3 rounded-full text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                       activeFilter === "all"
                         ? pickTheme(
                             "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8]/65 font-bold shadow-2xs",
@@ -792,7 +792,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     <span className="hidden sm:inline">All Groups</span>
                     <span
                       className={cn(
-                        "px-1.5 h-[18px] rounded-[6px] text-[10px] font-bold leading-none min-w-[18px] inline-flex items-center justify-center tabular-nums",
+                        "px-1.5 h-[18px] rounded-full text-[10px] font-bold leading-none min-w-[18px] inline-flex items-center justify-center tabular-nums",
                         activeFilter === "all"
                           ? pickTheme(
                               "bg-[#1C9E30] text-white",
@@ -832,7 +832,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         aria-selected={isActive}
                         onClick={() => selectFilterWithDir(featureKey)}
                         className={cn(
-                          "h-8 px-2.5 sm:px-3 rounded-[10px] text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                          "h-8 px-2.5 sm:px-3 rounded-full text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                           isActive
                             ? cn(meta.activeTabClass, "font-bold shadow-2xs")
                             : cn("font-semibold", themeInactiveTab)
@@ -842,7 +842,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         <span className="hidden sm:inline">{meta.desktopTabLabel}</span>
                         <span
                           className={cn(
-                            "px-1.5 h-[18px] rounded-[6px] text-[10px] font-bold leading-none min-w-[18px] inline-flex items-center justify-center tabular-nums",
+                            "px-1.5 h-[18px] rounded-full text-[10px] font-bold leading-none min-w-[18px] inline-flex items-center justify-center tabular-nums",
                             isActive
                               ? pickTheme(
                                   "bg-white/90 text-[#02361B]",
@@ -870,7 +870,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     onClick={toggleMobileSearch}
                     aria-label="Search groups"
                     className={cn(
-                      "w-8 h-8 rounded-[10px] border flex items-center justify-center shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation",
+                      "w-8 h-8 rounded-full border flex items-center justify-center shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation",
                       searchQuery
                         ? pickTheme(
                             "bg-emerald-100 border-emerald-300 text-emerald-800",
@@ -908,7 +908,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search groups..."
                     className={cn(
-                      "h-8.5 w-44 md:w-52 pl-8.5 pr-7 rounded-[10px] border bg-[#FAF9F7]/70 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 transition-all",
+                      "h-8.5 w-44 md:w-52 pl-8.5 pr-7 rounded-full border bg-[#FAF9F7]/70 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 transition-all",
                       themeDivider,
                       pickTheme(
                         "text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20 focus:border-emerald-400",
@@ -944,7 +944,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     { value: "members", label: "Most Members" },
                     { value: "amount", label: "Highest Total" },
                   ]}
-                  triggerClassName="h-8.5 rounded-[10px] min-w-[132px]"
+                  triggerClassName="h-8.5 rounded-full min-w-[132px]"
                   menuClassName="min-w-[165px]"
                 />
               </div>

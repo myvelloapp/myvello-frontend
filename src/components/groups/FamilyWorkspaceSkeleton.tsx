@@ -226,7 +226,7 @@ export function FamilyWorkspaceSkeleton({
           <div className="flex items-center gap-1.5 overflow-hidden flex-1 min-w-0">
             <div
               className={cn(
-                "h-8 w-20 sm:w-28 rounded-[10px] border shrink-0 px-2.5 flex items-center justify-between gap-1.5",
+                "h-8 w-20 sm:w-28 rounded-full border shrink-0 px-2.5 flex items-center justify-between gap-1.5",
                 pickTheme(
                   "bg-[#E9F9EF] border-[#9ADBB8]",
                   "bg-[#EFE7FE] border-[#DBC9FA]",
@@ -239,7 +239,7 @@ export function FamilyWorkspaceSkeleton({
               <div className="h-2.5 w-8 sm:w-14 rounded bg-current opacity-20" />
               <div
                 className={cn(
-                  "w-4.5 h-4 rounded-[6px]",
+                  "w-4.5 h-4 rounded-full",
                   pickTheme(
                     "bg-[#1C9E30]/50",
                     "bg-[#6D28D9]/50",
@@ -254,7 +254,7 @@ export function FamilyWorkspaceSkeleton({
               <div
                 key={i}
                 className={cn(
-                  "h-8 rounded-[10px] shrink-0",
+                  "h-8 rounded-full shrink-0",
                   wClass,
                   pickTheme(
                     "bg-[#EAF5EE]",
@@ -269,7 +269,7 @@ export function FamilyWorkspaceSkeleton({
           </div>
           <div
             className={cn(
-              "sm:hidden w-8 h-8 rounded-[10px] shrink-0",
+              "sm:hidden w-8 h-8 rounded-full shrink-0",
               pickTheme(
                 "bg-[#EAF5EE]",
                 "bg-[#F3EFFC]",
@@ -282,7 +282,7 @@ export function FamilyWorkspaceSkeleton({
           <div className="hidden sm:flex items-center gap-2 shrink-0">
             <div
               className={cn(
-                "h-8.5 w-44 rounded-[10px] border",
+                "h-8.5 w-44 rounded-full border",
                 pickTheme(
                   "bg-[#F6FBF8] border-emerald-100",
                   "bg-[#F9F6FE] border-violet-100",
@@ -294,7 +294,7 @@ export function FamilyWorkspaceSkeleton({
             />
             <div
               className={cn(
-                "h-8.5 w-32 rounded-[10px] border",
+                "h-8.5 w-32 rounded-full border",
                 pickTheme(
                   "bg-[#F6FBF8] border-emerald-100",
                   "bg-[#F9F6FE] border-violet-100",
