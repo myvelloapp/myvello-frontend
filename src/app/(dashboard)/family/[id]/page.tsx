@@ -841,13 +841,13 @@ function GroupDetailContent() {
           <div className="lg:col-span-7 space-y-4 sm:space-y-5">
             <div
               style={{ animationDelay: "60ms" }}
-              className="bg-white rounded-[24px] border border-[#EAE3D7]/60 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)] overflow-hidden animate-emi-loan-in"
+              className="-mx-3.5 sm:-mx-6 lg:mx-0 bg-white rounded-none lg:rounded-[24px] border-y border-x-0 lg:border border-[#EAE3D7]/70 shadow-none lg:shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)] overflow-hidden animate-emi-loan-in"
             >
               {/* Uniform Tab Bar for Shared Modules */}
               {enabledFeatures.length > 1 && (
                 <ScrollFadeRow
                   className="border-b border-[#EFE9DF]"
-                  scrollClassName="px-3 sm:px-5 pt-3 pb-2.5"
+                  scrollClassName="px-3.5 sm:px-5 py-2.5"
                 >
                   <div
                     role="tablist"
