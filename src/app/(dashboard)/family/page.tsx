@@ -889,30 +889,28 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                   </span>
                 </div>
 
-                {/* Mobile / Tablet Search Icon Toggle */}
-                <button
-                  type="button"
-                  onClick={toggleMobileSearch}
-                  aria-label="Search groups"
-                  className={cn(
-                    "sm:hidden w-8 h-8 rounded-full border shrink-0 flex items-center justify-center transition-colors cursor-pointer",
-                    isMobileSearchOpen || searchQuery
-                      ? pickTheme(
-                          "bg-emerald-50 border-emerald-300 text-emerald-800",
-                          "bg-violet-50 border-violet-300 text-[#5B21B6]",
-                          "bg-amber-50 border-amber-300 text-[#9A3412]",
-                          "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]",
-                          "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]"
-                        )
-                      : cn("bg-[#FAF9F7]", themeDivider, themeMuted)
-                  )}
-                >
-                  {isMobileSearchOpen ? (
-                    <X className="w-3.5 h-3.5" />
-                  ) : (
+                {/* Mobile / Tablet Search Icon Toggle (hides when search bar is open) */}
+                {!isMobileSearchOpen && (
+                  <button
+                    type="button"
+                    onClick={toggleMobileSearch}
+                    aria-label="Search groups"
+                    className={cn(
+                      "sm:hidden w-8 h-8 rounded-full border shrink-0 flex items-center justify-center transition-colors cursor-pointer",
+                      searchQuery
+                        ? pickTheme(
+                            "bg-emerald-50 border-emerald-300 text-emerald-800",
+                            "bg-violet-50 border-violet-300 text-[#5B21B6]",
+                            "bg-amber-50 border-amber-300 text-[#9A3412]",
+                            "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]",
+                            "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]"
+                          )
+                        : cn("bg-[#FAF9F7]", themeDivider, themeMuted)
+                    )}
+                  >
                     <Search className="w-3.5 h-3.5" />
-                  )}
-                </button>
+                  </button>
+                )}
 
                 {/* Desktop / Tablet Search Input + Sort Dropdown */}
                 <div className="hidden sm:flex items-center gap-2 shrink-0">
@@ -971,43 +969,72 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                 </div>
               </div>
 
-              {/* Mobile Expandable Search Input */}
+              {/* Mobile Garage-style Pill Search Bar + Right Circular Close Button */}
               {isMobileSearchOpen && (
-                <div className="sm:hidden relative animate-fade-in">
-                  <Search
-                    className={cn(
-                      "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
-                      themeSoftMuted
+                <div className="sm:hidden flex items-center gap-2 animate-emi-loan-in">
+                  <div className="relative flex-1 min-w-0">
+                    <Search
+                      className={cn(
+                        "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none",
+                        pickTheme("text-emerald-700", "text-[#6D28D9]", "text-[#EA580C]", "text-[#881337]", "text-[#92400E]")
+                      )}
+                    />
+                    <input
+                      ref={mobileSearchInputRef}
+                      type="text"
+                      inputMode="search"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={`Search ${activeHeadingLabel.toLowerCase()}...`}
+                      className={cn(
+                        "w-full h-10 pl-9.5 pr-9 rounded-full border text-[13px] font-medium bg-[#FAF8F4] focus:outline-none shadow-2xs transition-colors",
+                        pickTheme(
+                          "border-emerald-300 focus:border-emerald-600 text-[#02361B] placeholder:text-[#7A9E8B]",
+                          "border-violet-300 focus:border-[#6D28D9] text-[#1E1042] placeholder:text-[#8F84A8]",
+                          "border-amber-300 focus:border-[#EA580C] text-[#451A03] placeholder:text-[#A8896A]",
+                          "border-[#F2CBD5] focus:border-[#881337] text-[#4A0D1D] placeholder:text-[#9F6B78]",
+                          "border-[#D8D1C4] focus:border-[#B45309] text-[#141210] placeholder:text-[#8C7A63]"
+                        )
+                      )}
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery("");
+                          mobileSearchInputRef.current?.focus();
+                        }}
+                        className={cn(
+                          "absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer",
+                          themeMuted
+                        )}
+                        aria-label="Clear search"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     )}
-                  />
-                  <input
-                    ref={mobileSearchInputRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={`Search ${activeHeadingLabel.toLowerCase()}...`}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={toggleMobileSearch}
+                    aria-label="Close search"
                     className={cn(
-                      "w-full h-10 pl-9 pr-8 rounded-xl border bg-[#FAF9F7] text-[13px] font-semibold focus:outline-none focus:ring-2",
-                      themeDivider,
+                      "w-10 h-10 rounded-full border shrink-0 flex items-center justify-center transition-colors cursor-pointer active:scale-95 shadow-2xs",
                       pickTheme(
-                        "text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20",
-                        "text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20",
-                        "text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20",
-                        "text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20",
-                        "text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20"
+                        "bg-emerald-50 border-emerald-200 text-emerald-800",
+                        "bg-violet-50 border-violet-200 text-[#5B21B6]",
+                        "bg-amber-50 border-amber-200 text-[#9A3412]",
+                        "bg-[#FCEEF1] border-[#F2CBD5] text-[#881337]",
+                        "bg-[#F4F1EB] border-[#EAE3D7] text-[#141210]"
                       )
                     )}
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className={cn("absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer", themeSoftMuted)}
-                      aria-label="Clear search"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
               )}
             </div>
