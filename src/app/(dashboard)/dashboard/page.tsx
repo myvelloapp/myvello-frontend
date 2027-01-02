@@ -67,6 +67,12 @@ import {
   computeMonthlyEquivalent,
   getSubscriptionVisualTheme,
 } from "@/lib/subscriptionBrands";
+import {
+  buildDraftFromExtractedEvent,
+  saveScannedEmiDraft,
+  buildSubscriptionDraftFromEvent,
+  saveScannedSubscriptionDraft,
+} from "@/lib/omniParser";
 import { getPresetMeta } from "@/lib/documents/presets";
 import type { Vehicle, VehicleDocumentItem } from "@/types/vehicle";
 import type { Subscription } from "@/types/subscription";
@@ -104,6 +110,14 @@ const SmartDiscoveriesSheet = dynamic(
   { ssr: false }
 );
 
+const ReceiptDropzoneModal = dynamic(
+  () =>
+    import("@/components/capture/ReceiptDropzoneModal").then(
+      (mod) => mod.ReceiptDropzoneModal
+    ),
+  { ssr: false }
+);
+
 function DashboardContent() {
   const router = useRouter();
   const { user } = useAuth();
@@ -135,6 +149,7 @@ function DashboardContent() {
   // Interactive modals
   const [isMobileCalendarOpen, setIsMobileCalendarOpen] = useState(false);
   const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
+  const [isDropzoneOpen, setIsDropzoneOpen] = useState(false);
   const [isAddRecordOpen, setIsAddRecordOpen] = useState(false);
   const [selectedEmiForPay, setSelectedEmiForPay] = useState<MarkAsPaidTarget | null>(null);
   const [selectedSubForPay, setSelectedSubForPay] = useState<Subscription | null>(null);
@@ -1206,17 +1221,43 @@ function DashboardContent() {
         onRefresh={() => {
           void loadDiscoveries();
         }}
+        onOpenScanModal={() => setIsDropzoneOpen(true)}
         onEditDiscovery={(event) => {
           if (event.suggested_module === "emi") {
-            router.push("/emis/new");
+            saveScannedEmiDraft(
+              buildDraftFromExtractedEvent(event.extracted_data, {
+                discoveryId: event.id,
+                source: event.source,
+              })
+            );
+            router.push("/emis/new?from_scan=1");
           } else {
-            router.push("/subscriptions/new");
+            saveScannedSubscriptionDraft(
+              buildSubscriptionDraftFromEvent(event.extracted_data, {
+                discoveryId: event.id,
+                source: event.source,
+              })
+            );
+            router.push("/subscriptions/new?from_scan=1");
           }
         }}
         onApprovalSuccess={() => {
           void loadDiscoveries();
           void loadAllModules(true);
         }}
+      />
+
+      {/* Web Receipt / PDF / Ctrl+V / SMS Scanner Modal (Obsidian Theme) */}
+      <ReceiptDropzoneModal
+        isOpen={isDropzoneOpen}
+        onClose={() => setIsDropzoneOpen(false)}
+        onSuccess={() => {
+          void loadDiscoveries();
+          void loadAllModules(true);
+          setIsDiscoveriesOpen(true);
+        }}
+        theme="obsidian"
+        defaultModule="auto"
       />
 
       {/* Delete Confirmation Modal (Unified MyVello Standard) */}

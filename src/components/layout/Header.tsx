@@ -39,6 +39,12 @@ import {
   detectedEventService,
   type DetectedEventRecord,
 } from "@/services/detectedEventService";
+import {
+  buildDraftFromExtractedEvent,
+  saveScannedEmiDraft,
+  buildSubscriptionDraftFromEvent,
+  saveScannedSubscriptionDraft,
+} from "@/lib/omniParser";
 import { listenQuickSync } from "@/lib/quickSync";
 import { ScrollFadeRow } from "@/components/common/ScrollFadeRow";
 import { cn } from "@/lib/utils";
@@ -47,6 +53,14 @@ const SmartDiscoveriesSheet = dynamic(
   () =>
     import("@/components/capture/SmartDiscoveriesSheet").then(
       (mod) => mod.SmartDiscoveriesSheet
+    ),
+  { ssr: false }
+);
+
+const ReceiptDropzoneModal = dynamic(
+  () =>
+    import("@/components/capture/ReceiptDropzoneModal").then(
+      (mod) => mod.ReceiptDropzoneModal
     ),
   { ssr: false }
 );
@@ -104,6 +118,7 @@ export function Header({
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [discoveries, setDiscoveries] = useState<DetectedEventRecord[]>([]);
   const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
+  const [isDropzoneOpen, setIsDropzoneOpen] = useState(false);
 
   const scopedDiscoveryModule = pathname?.startsWith("/emis")
     ? "emi"
@@ -1032,16 +1047,54 @@ export function Header({
           onRefresh={() => {
             void loadDiscoveries();
           }}
+          onOpenScanModal={() => setIsDropzoneOpen(true)}
           onEditDiscovery={(event) => {
             if (event.suggested_module === "emi") {
-              router.push("/emis/new");
+              saveScannedEmiDraft(
+                buildDraftFromExtractedEvent(event.extracted_data, {
+                  discoveryId: event.id,
+                  source: event.source,
+                })
+              );
+              router.push("/emis/new?from_scan=1");
             } else {
-              router.push("/subscriptions/new");
+              saveScannedSubscriptionDraft(
+                buildSubscriptionDraftFromEvent(event.extracted_data, {
+                  discoveryId: event.id,
+                  source: event.source,
+                })
+              );
+              router.push("/subscriptions/new?from_scan=1");
             }
           }}
           onApprovalSuccess={() => {
             void loadDiscoveries();
           }}
+        />
+      )}
+
+      {isDropzoneOpen && (
+        <ReceiptDropzoneModal
+          isOpen={isDropzoneOpen}
+          onClose={() => setIsDropzoneOpen(false)}
+          onSuccess={() => {
+            void loadDiscoveries();
+            setIsDiscoveriesOpen(true);
+          }}
+          theme={
+            scopedDiscoveryModule === "emi"
+              ? "emerald"
+              : scopedDiscoveryModule === "subscription"
+              ? "violet"
+              : "obsidian"
+          }
+          defaultModule={
+            scopedDiscoveryModule === "emi"
+              ? "emi"
+              : scopedDiscoveryModule === "subscription"
+              ? "subscription"
+              : "auto"
+          }
         />
       )}
     </header>

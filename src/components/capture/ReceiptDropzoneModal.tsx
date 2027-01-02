@@ -21,8 +21,8 @@ interface ReceiptDropzoneModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  theme?: "emerald" | "violet";
-  defaultModule?: "subscription" | "emi";
+  theme?: "emerald" | "violet" | "obsidian";
+  defaultModule?: "subscription" | "emi" | "auto";
 }
 
 export function ReceiptDropzoneModal({
@@ -35,11 +35,14 @@ export function ReceiptDropzoneModal({
   const router = useRouter();
   const { activeWorkspace } = useWorkspace();
   const isViolet = theme === "violet";
+  const isObsidian = theme === "obsidian";
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [rawText, setRawText] = useState("");
   const [extractingStatus, setExtractingStatus] = useState<string | null>(null);
   const [parsed, setParsed] = useState<ParsedFinancialEvent | null>(null);
-  const [moduleOverride, setModuleOverride] = useState<"subscription" | "emi">(defaultModule);
+  const [moduleOverride, setModuleOverride] = useState<"subscription" | "emi">(
+    defaultModule === "emi" ? "emi" : "subscription"
+  );
   const [merchantEdit, setMerchantEdit] = useState("");
   const [amountEdit, setAmountEdit] = useState("");
   const [cycleEdit, setCycleEdit] = useState("monthly");
@@ -55,13 +58,20 @@ export function ReceiptDropzoneModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setAllowDuplicateAnyway(false);
-    setModuleOverride(defaultModule);
+    const raf = window.requestAnimationFrame(() => {
+      setAllowDuplicateAnyway(false);
+      setModuleOverride(defaultModule === "emi" ? "emi" : "subscription");
+    });
+    const familyParam =
+      activeWorkspace.type === "family" && activeWorkspace.id
+        ? activeWorkspace.id
+        : "personal";
     emiService
-      .getEmis({ family_id: "all" })
+      .getEmis({ family_id: familyParam })
       .then((res) => setExistingEmis(res.emis || []))
       .catch(() => {});
-  }, [isOpen, defaultModule]);
+    return () => window.cancelAnimationFrame(raf);
+  }, [isOpen, defaultModule, activeWorkspace.type, activeWorkspace.id]);
 
   const duplicateEmiMatch = useMemo(() => {
     if (!parsed?.extracted_data || moduleOverride !== "emi") return null;
@@ -124,7 +134,9 @@ export function ReceiptDropzoneModal({
         ? "emi"
         : result.suggested_module === "subscription"
         ? "subscription"
-        : defaultModule
+        : defaultModule === "emi"
+        ? "emi"
+        : "subscription"
     );
     setMerchantEdit(result.extracted_data.merchant_name);
     setAmountEdit(String(result.extracted_data.amount));
@@ -153,7 +165,9 @@ export function ReceiptDropzoneModal({
         ? "emi"
         : result.suggested_module === "subscription"
         ? "subscription"
-        : defaultModule
+        : defaultModule === "emi"
+        ? "emi"
+        : "subscription"
     );
     setMerchantEdit(result.extracted_data.merchant_name);
     setAmountEdit(String(result.extracted_data.amount));
@@ -316,45 +330,95 @@ export function ReceiptDropzoneModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[105] flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+    <div
+      onClick={onClose}
+      onPaste={(e) => {
+        const items = e.clipboardData?.items;
+        if (items) {
+          for (const item of Array.from(items)) {
+            if (item.kind === "file" && item.type.startsWith("image/")) {
+              const file = item.getAsFile();
+              if (file) {
+                e.preventDefault();
+                void handleFileSelected(file);
+                return;
+              }
+            }
+          }
+        }
+      }}
+      className={cn(
+        "fixed inset-0 z-[105] flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs animate-popup-backdrop",
+        isObsidian ? "bg-[#141210]/45" : isViolet ? "bg-[#1E1042]/45" : "bg-[#02361B]/45"
+      )}
+    >
       <div
+        onClick={(e) => e.stopPropagation()}
         className={cn(
-          "bg-white rounded-3xl border max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative",
-          isViolet ? "border-violet-200/80" : "border-emerald-100"
+          "rounded-t-[28px] sm:rounded-[28px] border-t sm:border max-w-lg w-full max-h-[90dvh] overflow-y-auto px-5 sm:px-6 pt-2.5 sm:pt-5 pb-6 shadow-2xl relative animate-sheet-up sm:animate-popup-enter",
+          isObsidian
+            ? "bg-[#FDFBF7] border-[#ECE2CB]"
+            : isViolet
+            ? "bg-[#F3EFFC] border-violet-200/80"
+            : "bg-[#EDF8F2] border-emerald-200/80"
         )}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-5 right-5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        <div
+          className={cn(
+            "w-10 h-1 rounded-full mx-auto mb-3.5 sm:hidden",
+            isObsidian ? "bg-stone-900/15" : isViolet ? "bg-violet-950/15" : "bg-emerald-950/15"
+          )}
+        />
 
-        <div className="flex items-center gap-3 mb-4">
-          <div
-            className={cn(
-              "w-10 h-10 rounded-xl border flex items-center justify-center",
-              isViolet
-                ? "bg-violet-50 border-violet-200 text-[#6D28D9]"
-                : "bg-emerald-50 border-emerald-200 text-emerald-700"
-            )}
-          >
-            <FileText className="w-5 h-5" />
-          </div>
-          <div>
-            <h3
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
               className={cn(
-                "text-base font-black",
-                isViolet ? "text-[#1E1042]" : "text-[#02361B]"
+                "w-10 h-10 rounded-[13px] border flex items-center justify-center shrink-0 bg-white",
+                isObsidian
+                  ? "border-[#ECE2CB] text-[#B45309]"
+                  : isViolet
+                  ? "border-violet-200 text-[#6D28D9]"
+                  : "border-emerald-200 text-emerald-700"
               )}
             >
-              On-Device Receipt &amp; SMS Scanner
-            </h3>
-            <p className="text-xs text-slate-500">
-              Drop a PDF invoice, payment screenshot, or paste an AutoPay/EMI SMS. Parsed locally — raw files never upload.
-            </p>
+              <FileText className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3
+                className={cn(
+                  "text-[17px] font-black leading-tight",
+                  isObsidian ? "text-[#141210]" : isViolet ? "text-[#1E1042]" : "text-[#02361B]"
+                )}
+              >
+                Scan Receipt or Paste SMS
+              </h3>
+              <p
+                className={cn(
+                  "text-[11.5px] font-medium truncate mt-0.5",
+                  isObsidian ? "text-[#786852]" : isViolet ? "text-[#64597E]" : "text-[#4D7260]"
+                )}
+              >
+                Upload PDF/image, press Ctrl+V, or paste a bank/UPI alert.
+              </p>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close scanner"
+            className={cn(
+              "w-10 h-10 rounded-[14px] bg-white hover:bg-white/95 border border-white flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0",
+              isObsidian
+                ? "text-[#141210] hover:text-[#B45309] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.16)]"
+                : isViolet
+                ? "text-[#1E1042] hover:text-violet-700 shadow-[0_4px_14px_-4px_rgba(46,16,101,0.16)]"
+                : "text-[#02361B] hover:text-emerald-700 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.16)]"
+            )}
+          >
+            <X className="w-4.5 h-4.5 stroke-[2.2]" />
+          </button>
         </div>
 
         {/* Drag and Drop Area */}
@@ -367,10 +431,12 @@ export function ReceiptDropzoneModal({
           }}
           onClick={() => fileInputRef.current?.click()}
           className={cn(
-            "border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors",
-            isViolet
-              ? "border-violet-200 hover:border-violet-400 bg-violet-50/40"
-              : "border-emerald-200 hover:border-emerald-400 bg-emerald-50/40"
+            "border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors bg-white",
+            isObsidian
+              ? "border-[#E3D5BA] hover:border-[#B45309]"
+              : isViolet
+              ? "border-violet-200 hover:border-violet-400"
+              : "border-emerald-200 hover:border-emerald-400"
           )}
         >
           <input
@@ -386,19 +452,24 @@ export function ReceiptDropzoneModal({
           <Upload
             className={cn(
               "w-7 h-7 mx-auto mb-2",
-              isViolet ? "text-[#6D28D9]" : "text-emerald-600"
+              isObsidian ? "text-[#B45309]" : isViolet ? "text-[#6D28D9]" : "text-emerald-600"
             )}
           />
           <p
             className={cn(
               "text-xs font-bold",
-              isViolet ? "text-[#1E1042]" : "text-[#02361B]"
+              isObsidian ? "text-[#141210]" : isViolet ? "text-[#1E1042]" : "text-[#02361B]"
             )}
           >
-            {extractingStatus || "Drop Invoice PDF / Screenshot here, or click to browse"}
+            {extractingStatus || "Drop PDF / Screenshot here, Ctrl+V, or click to browse"}
           </p>
-          <p className="text-[11px] text-slate-400 mt-1">
-            Supports PDF, PNG, JPG, TXT &bull; 100% browser-side OCR &amp; parsing
+          <p
+            className={cn(
+              "text-[11px] mt-1",
+              isObsidian ? "text-[#8C7A63]" : isViolet ? "text-[#64597E]/80" : "text-[#5A7D6B]"
+            )}
+          >
+            Supports PDF, PNG, JPG, TXT &bull; AI Vision with local OCR fallback
           </p>
         </div>
 

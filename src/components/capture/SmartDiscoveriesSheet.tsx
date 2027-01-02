@@ -103,14 +103,14 @@ const THEME_STYLES = {
     headerBorder: "border-[#ECE2CB]/85",
     titleText: "text-[#141210]",
     mutedText: "text-[#786852]",
-    divider: "border-[#F1E8D5]",
+    divider: "border-[#EFE4CF]",
     badge: "bg-[#FEF6E4] text-[#92400E] border-[#F3D9A4]",
     closeBtn:
       "text-[#141210] hover:text-[#B45309] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.16)]",
     scanBtn: "text-[#141210] hover:bg-[#FAF5E9] border-[#ECE2CB]",
     scanIcon: "text-[#B45309]",
-    primaryBtn: "bg-[#1C1917] hover:bg-[#292524]",
-    primaryShadow: "shadow-stone-900/20",
+    primaryBtn: "btn-gradient-obsidian",
+    primaryShadow: "shadow-[#B45309]/25",
     cardBorder:
       "border-[#ECE2CB] shadow-[0_4px_18px_-6px_rgba(120,53,15,0.08)]",
     emptyWrap:
@@ -450,14 +450,9 @@ export function SmartDiscoveriesSheet({
                 Pending Review
               </p>
 
-              {/* Unified Soft White Grouped Container (Matches Mark EMI as Paid Cards) */}
-              <div
-                className={cn(
-                  "bg-white rounded-[22px] shadow-[0_6px_24px_-10px_rgba(20,18,16,0.10)] overflow-hidden divide-y",
-                  styles.divider
-                )}
-              >
-                {filteredEvents.map((event) => {
+              {/* Unified Soft White Grouped Container (Explicit per-row soft border-t — zero dark divide-y leak) */}
+              <div className="bg-white rounded-[22px] shadow-[0_6px_24px_-10px_rgba(20,18,16,0.10)] overflow-hidden">
+                {filteredEvents.map((event, idx) => {
                   const data = event.extracted_data;
                   const cycle = data.billing_cycle || "monthly";
                   const isBusy = busyId === event.id || approvingAll;
@@ -498,7 +493,13 @@ export function SmartDiscoveriesSheet({
                       : getBillingCycleLabel(cycle, true);
 
                   return (
-                    <div key={event.id} className="px-4 py-3.5 space-y-2.5">
+                    <div
+                      key={event.id}
+                      className={cn(
+                        "px-4 py-3.5 space-y-2.5",
+                        idx > 0 && cn("border-t", styles.divider)
+                      )}
+                    >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           {itemModule === "emi" && emiVisualTheme ? (
