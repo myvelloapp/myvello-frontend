@@ -9,6 +9,7 @@ import {
   WalletMoneyIcon,
   RefreshIcon,
 } from "@solar-icons/react/linear";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
@@ -38,10 +39,9 @@ function formatCompactMoney(amount: number, currency: string): string {
 }
 
 /**
- * Option A — Editorial Typography Poster at the bottom of the Dashboard.
- * - Keeps the approved `THIS MONTH` hero and `MyVello` wordmark untouched.
- * - Uses a taller, wider, stylish pastel-gradient horizontal swiper (no `Monthly Outflow` duplicate)
- *   right below the bare-cream Cashflow Split hairline bar.
+ * Option A — Flagship Obsidian & Warm Gold Dashboard Outro.
+ * Tightened spacing, cohesive Obsidian/Champagne/Gold swipe cards (with one dark anchor card),
+ * and the official MyVello `BrandLogo` (`dashboard` theme).
  */
 export function DashboardBottomPulseOutro({
   monthlyOutflow,
@@ -105,12 +105,13 @@ export function DashboardBottomPulseOutro({
       label: "Due in 30d",
       meta: dueIn30Days === 1 ? "Upcoming item" : "Upcoming items",
       icon: ClockCircleIcon,
-      gradientClass: "bg-gradient-to-r from-[#FCDDE3] via-[#FFF6F8] to-[#FFFFFF]",
-      borderClass: "border-[#F4CCD4]",
-      iconBgClass: "bg-[#FBD1DA]/85",
-      iconColorClass: "text-[#E11D48]",
-      valueColorClass: "text-[#9F1239]",
-      metaColorClass: "text-[#BE123C]/75",
+      cardClass: "bg-gradient-to-r from-[#FBF4E6] via-[#FFFDF9] to-[#FFFFFF] border-[#E7D8BA]",
+      iconBgClass: "bg-[#F3E4C4]",
+      iconColorClass: "text-[#B45309]",
+      valueColorClass: "text-[#141210]",
+      labelColorClass: "text-[#4A3F32]",
+      metaColorClass: "text-[#8C7A63]",
+      shadowClass: "shadow-[0_4px_14px_-8px_rgba(120,53,15,0.22)]",
       onClick: onOpenCalendar,
     },
     {
@@ -123,14 +124,17 @@ export function DashboardBottomPulseOutro({
         : "Zero Overdue",
       meta: hasOverdue ? "Needs review" : "All caught up",
       icon: hasOverdue ? DangerCircleIcon : CheckCircleIcon,
-      gradientClass: hasOverdue
-        ? "bg-gradient-to-r from-[#FEF0CF] via-[#FFF9EE] to-[#FFFFFF]"
-        : "bg-gradient-to-r from-[#DCF7EA] via-[#F4FCF8] to-[#FFFFFF]",
-      borderClass: hasOverdue ? "border-[#F6E2B8]" : "border-[#C4EBD8]",
-      iconBgClass: hasOverdue ? "bg-[#FDE6B2]/85" : "bg-[#C6F2DC]/85",
-      iconColorClass: hasOverdue ? "text-[#D97706]" : "text-[#059669]",
-      valueColorClass: hasOverdue ? "text-[#B45309]" : "text-[#065F46]",
-      metaColorClass: hasOverdue ? "text-[#B45309]/75" : "text-[#059669]/80",
+      cardClass: hasOverdue
+        ? "bg-gradient-to-r from-[#FDF0F1] via-[#FFFAFA] to-[#FFFFFF] border-[#F0CFD3]"
+        : "bg-gradient-to-r from-[#F1F7F4] via-[#FBFDFC] to-[#FFFFFF] border-[#CFE3D9]",
+      iconBgClass: hasOverdue ? "bg-[#F9DDE0]" : "bg-[#D9EFE4]",
+      iconColorClass: hasOverdue ? "text-[#BE123C]" : "text-[#047857]",
+      valueColorClass: hasOverdue ? "text-[#9F1239]" : "text-[#065F46]",
+      labelColorClass: "text-[#4A3F32]",
+      metaColorClass: hasOverdue ? "text-[#BE123C]/80" : "text-[#047857]/80",
+      shadowClass: hasOverdue
+        ? "shadow-[0_4px_14px_-8px_rgba(190,18,60,0.20)]"
+        : "shadow-[0_4px_14px_-8px_rgba(4,120,87,0.16)]",
       onClick: onOpenCalendar,
     },
     ...(activeEmisCount > 0
@@ -141,12 +145,14 @@ export function DashboardBottomPulseOutro({
             label: "Loan Remaining",
             meta: `${paidOffPct}% paid off`,
             icon: WalletMoneyIcon,
-            gradientClass: "bg-gradient-to-r from-[#E6F4EE] via-[#F5FBF8] to-[#FFFFFF]",
-            borderClass: "border-[#C9E6D8]",
-            iconBgClass: "bg-[#CEEFE0]/85",
-            iconColorClass: "text-[#047857]",
-            valueColorClass: "text-[#064E3B]",
-            metaColorClass: "text-[#047857]/80",
+            cardClass:
+              "bg-gradient-to-br from-[#1C1917] via-[#24201D] to-[#12100E] border-[#3A3229]",
+            iconBgClass: "bg-[#FCD34D]/15 border border-[#FCD34D]/25",
+            iconColorClass: "text-[#FCD34D]",
+            valueColorClass: "text-[#FDFBF7]",
+            labelColorClass: "text-[#E6DCC8]",
+            metaColorClass: "text-[#FCD34D]",
+            shadowClass: "shadow-[0_6px_18px_-8px_rgba(20,18,16,0.45)]",
             onClick: onOpenEmis,
           },
         ]
@@ -159,12 +165,13 @@ export function DashboardBottomPulseOutro({
             label: "Annual Sub Spend",
             meta: "Projected / yr",
             icon: RefreshIcon,
-            gradientClass: "bg-gradient-to-r from-[#EAE7FA] via-[#F7F5FD] to-[#FFFFFF]",
-            borderClass: "border-[#DFDAF6]",
-            iconBgClass: "bg-[#E0D9F8]/85",
-            iconColorClass: "text-[#6D28D9]",
-            valueColorClass: "text-[#1E1042]",
-            metaColorClass: "text-[#6D28D9]/75",
+            cardClass: "bg-gradient-to-r from-[#F6EBD4] via-[#FEFCF6] to-[#FFFFFF] border-[#E3D1AE]",
+            iconBgClass: "bg-[#EEDBB5]",
+            iconColorClass: "text-[#92400E]",
+            valueColorClass: "text-[#141210]",
+            labelColorClass: "text-[#4A3F32]",
+            metaColorClass: "text-[#8C6A2E]",
+            shadowClass: "shadow-[0_4px_14px_-8px_rgba(120,53,15,0.22)]",
             onClick: onOpenSubscriptions,
           },
         ]
@@ -175,12 +182,13 @@ export function DashboardBottomPulseOutro({
       label: "Active Records",
       meta: "All 4 modules",
       icon: LayersIcon,
-      gradientClass: "bg-gradient-to-r from-[#F3EBD8] via-[#FCF9F2] to-[#FFFFFF]",
-      borderClass: "border-[#E6DFCE]",
-      iconBgClass: "bg-[#EFE2C6]/85",
-      iconColorClass: "text-[#B45309]",
+      cardClass: "bg-gradient-to-r from-[#EFECE6] via-[#FBFAF8] to-[#FFFFFF] border-[#DDD6C9]",
+      iconBgClass: "bg-[#E3DDD2]",
+      iconColorClass: "text-[#292524]",
       valueColorClass: "text-[#141210]",
-      metaColorClass: "text-[#8C7A63]",
+      labelColorClass: "text-[#4A3F32]",
+      metaColorClass: "text-[#786852]",
+      shadowClass: "shadow-[0_4px_14px_-8px_rgba(20,18,16,0.16)]",
       onClick: undefined,
     },
   ];
@@ -189,11 +197,11 @@ export function DashboardBottomPulseOutro({
     <div
       ref={ref}
       className={cn(
-        "pt-8 pb-6 sm:pt-10 sm:pb-8 flex flex-col items-center text-center select-none transition-all duration-500 ease-out will-change-transform",
-        revealed ? "opacity-100 scale-100 translate-y-0" : "opacity-60 scale-[0.95] translate-y-1.5"
+        "!mt-2 sm:!mt-3 pt-4 pb-2 sm:pt-5 sm:pb-4 border-t border-[#ECE2CB]/75 flex flex-col items-center text-center select-none transition-all duration-500 ease-out will-change-transform",
+        revealed ? "opacity-100 scale-100 translate-y-0" : "opacity-65 scale-[0.96] translate-y-1.5"
       )}
     >
-      {/* ── Untouched THIS MONTH block ── */}
+      {/* ── THIS MONTH Summary Hero ── */}
       <div className="px-4 flex flex-col items-center">
         <span className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#8C7A63]">
           This Month
@@ -201,25 +209,25 @@ export function DashboardBottomPulseOutro({
 
         <div
           suppressHydrationWarning
-          className="mt-1.5 text-[30px] sm:text-[34px] font-black tracking-tight text-[#141210] tabular-nums leading-none"
+          className="mt-1 text-[28px] sm:text-[32px] font-black tracking-tight text-[#141210] tabular-nums leading-none"
         >
           {formatCurrency(monthlyOutflow, currency)}
         </div>
 
         <p
           className={cn(
-            "mt-2 text-[11.5px] font-medium",
-            overdueCount > 0 ? "text-rose-700/90" : "text-[#786852]"
+            "mt-1.5 text-[11px] font-semibold",
+            overdueCount > 0 ? "text-[#BE123C]" : "text-[#786852]"
           )}
         >
           {statusText}
         </p>
       </div>
 
-      {/* ── Stylish Pastel-Gradient Horizontal Swiper inside Warm Gold Band ── */}
-      <div className="mt-6 w-full">
-        <div className="-mx-3.5 px-3.5 py-3 sm:mx-0 sm:px-3.5 sm:rounded-[18px] bg-gradient-to-r from-[#F6EFE0]/85 via-[#FAF5E9]/90 to-[#F6EFE0]/85 border-y sm:border border-[#ECE2CB]/85">
-          <div className="flex flex-nowrap gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 py-0.5 lg:justify-center lg:flex-wrap">
+      {/* ── Cohesive Obsidian & Warm Gold Swiper inside Warm Gold Band ── */}
+      <div className="mt-4 w-full">
+        <div className="-mx-3.5 sm:mx-0 py-2.5 sm:px-2.5 sm:rounded-[18px] bg-gradient-to-r from-[#F6EFE0]/90 via-[#FAF5E9]/95 to-[#F6EFE0]/90 border-y sm:border border-[#E7DAC0]">
+          <div className="flex flex-nowrap gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory px-3.5 sm:px-0.5 py-0.5 scroll-px-3.5 lg:justify-center lg:flex-wrap">
             {swipeCards.map((card) => {
               const Icon = card.icon;
               const interactive = Boolean(card.onClick);
@@ -236,32 +244,37 @@ export function DashboardBottomPulseOutro({
                     }
                   }}
                   className={cn(
-                    "min-w-[152px] sm:min-w-[164px] shrink-0 snap-start h-[68px] sm:h-[74px] rounded-[18px] border px-3.5 flex items-center gap-3 text-left shadow-[0_6px_18px_-10px_rgba(20,18,16,0.16)] transition-all",
-                    card.gradientClass,
-                    card.borderClass,
+                    "min-w-[148px] sm:min-w-[160px] shrink-0 snap-start h-[62px] sm:h-[66px] rounded-[15px] border px-3 flex items-center gap-2.5 text-left transition-all",
+                    card.cardClass,
+                    card.shadowClass,
                     interactive && "cursor-pointer hover:-translate-y-0.5 active:scale-[0.98]"
                   )}
                 >
                   <span
                     className={cn(
-                      "w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0",
+                      "w-8.5 h-8.5 rounded-[11px] flex items-center justify-center shrink-0",
                       card.iconBgClass
                     )}
                   >
-                    <Icon className={cn("w-4.5 h-4.5", card.iconColorClass)} />
+                    <Icon className={cn("w-4 h-4", card.iconColorClass)} />
                   </span>
 
-                  <div className="min-w-0 leading-tight">
+                  <div className="min-w-0 leading-none">
                     <div
                       suppressHydrationWarning
                       className={cn(
-                        "text-[15.5px] sm:text-[16.5px] font-black tabular-nums tracking-tight whitespace-nowrap",
+                        "text-[15px] sm:text-[16px] font-black tabular-nums tracking-tight whitespace-nowrap",
                         card.valueColorClass
                       )}
                     >
                       {card.value}
                     </div>
-                    <div className="mt-0.5 text-[10.5px] font-bold text-[#4A3F32] whitespace-nowrap">
+                    <div
+                      className={cn(
+                        "mt-1 text-[10px] font-bold whitespace-nowrap",
+                        card.labelColorClass
+                      )}
+                    >
                       {card.label}
                     </div>
                     <div
@@ -280,16 +293,19 @@ export function DashboardBottomPulseOutro({
         </div>
       </div>
 
-      {/* ── Untouched MyVello wordmark & tagline ── */}
-      <div className="mt-7 w-full max-w-[260px] flex items-center justify-center gap-3.5">
-        <span className="flex-1 h-px bg-[#DFD2B8]" />
-        <span className="text-[19px] font-black tracking-[-0.02em] leading-none text-[#141210]">
-          My<span className="text-[#B45309]">V</span>ello
-        </span>
-        <span className="flex-1 h-px bg-[#DFD2B8]" />
+      {/* ── Original MyVello BrandLogo & Tagline ── */}
+      <div className="mt-5 w-full max-w-[268px] flex items-center justify-center gap-3">
+        <span className="flex-1 h-px bg-[#E3D5BA]" />
+        <BrandLogo
+          theme="dashboard"
+          href=""
+          priority={false}
+          className="h-[24px] sm:h-[26px] w-auto"
+        />
+        <span className="flex-1 h-px bg-[#E3D5BA]" />
       </div>
 
-      <p className="mt-2 px-4 text-[11.5px] font-medium tracking-[0.02em] text-[#786852]">
+      <p className="mt-1.5 px-4 text-[11px] font-medium tracking-[0.02em] text-[#786852]">
         Your Life. Your Records. One Place.
       </p>
     </div>
