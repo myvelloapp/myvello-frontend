@@ -863,8 +863,8 @@ function DashboardContent() {
                     })}
                   </div>
 
-                  {/* Symmetrical Hairline Divider (30px top gap, matching THIS MONTH outro line) */}
-                  <div className="lg:hidden !mt-[30px] !mb-0 border-t border-[#ECE2CB]/75" />
+                  {/* Symmetrical Hairline Divider (30px top gap, 22px bottom gap matching THIS MONTH outro line) */}
+                  <div className="lg:hidden !mt-[30px] !mb-0 pb-[22px] border-t border-[#ECE2CB]/75" />
 
                   {/* 4 Horizontal Swipeable Module Sections (Filtered by Option A) */}
                   {isModuleEnabled("vehicle") && (
