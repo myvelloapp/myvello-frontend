@@ -802,7 +802,7 @@ function DashboardContent() {
                   </div>
 
                   {/* Quick Module Launcher Row (Exact pastel circle + pop-out 3D artwork style - mobile only) */}
-                  <div className="grid lg:hidden grid-cols-4 gap-2 sm:gap-4 pt-4 pb-1 !mb-6 sm:pt-2 sm:pb-1 sm:!mb-7">
+                  <div className="grid lg:hidden grid-cols-4 gap-2 sm:gap-4 pt-4 pb-0 !mb-0 sm:pt-2 sm:pb-0 sm:!mb-0">
                     {(
                       [
                         {
@@ -862,6 +862,9 @@ function DashboardContent() {
                       );
                     })}
                   </div>
+
+                  {/* Symmetrical Hairline Divider (30px top gap, matching THIS MONTH outro line) */}
+                  <div className="lg:hidden !mt-[30px] !mb-0 border-t border-[#ECE2CB]/75" />
 
                   {/* 4 Horizontal Swipeable Module Sections (Filtered by Option A) */}
                   {isModuleEnabled("vehicle") && (
