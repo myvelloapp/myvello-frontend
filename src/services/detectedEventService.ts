@@ -97,6 +97,123 @@ export interface IngestEventPayload {
   extracted_data: ExtractedEventData;
 }
 
+/**
+ * Temporary fake Smart Discoveries for visual testing.
+ * - Always enabled in local dev (`NODE_ENV !== "production"`).
+ * - On live production, strictly opt-in per browser via `?demo_discoveries=1`
+ *   (stored in localStorage; disable via `?demo_discoveries=0`) so real users never see fake bills.
+ */
+const ENABLE_DEV_FAKE_DISCOVERIES = true;
+const DEMO_DISCOVERIES_STORAGE_KEY = "myvello_demo_discoveries";
+const devDismissedDiscoveryIds = new Set<number>();
+let devShowingFakeDiscoveries = false;
+
+function buildDevFakeDiscoveries(): DetectedEventRecord[] {
+  const now = Date.now();
+  return [
+    {
+      id: -101,
+      user_id: 0,
+      source: "android_notification",
+      source_app: "PhonePe",
+      event_fingerprint: "dev-fake-netflix-101",
+      suggested_module: "subscription",
+      confidence_score: 0.96,
+      status: "pending_review",
+      detected_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
+      extracted_data: {
+        merchant_name: "Netflix Standard",
+        amount: 649,
+        currency: "INR",
+        transaction_date: "2027-01-02",
+        transaction_type: "autopay_mandate",
+        billing_cycle: "monthly",
+        category_slug: "streaming",
+      },
+    },
+    {
+      id: -102,
+      user_id: 0,
+      source: "receipt_ocr",
+      source_app: "Gmail",
+      event_fingerprint: "dev-fake-hdfc-102",
+      suggested_module: "emi",
+      confidence_score: 0.94,
+      status: "pending_review",
+      detected_at: new Date(now - 22 * 60 * 60 * 1000).toISOString(),
+      extracted_data: {
+        merchant_name: "HDFC Bank",
+        amount: 8450,
+        currency: "INR",
+        transaction_date: "2027-01-01",
+        transaction_type: "emi_debit",
+        billing_cycle: "monthly",
+        emi_hint: {
+          loan_name: "HDFC Auto Loan EMI",
+          lender: "HDFC Bank",
+          loan_category: "Vehicle Loan",
+          tenure_months: 48,
+        },
+      },
+    },
+    {
+      id: -103,
+      user_id: 0,
+      source: "desktop_clip",
+      source_app: "Chrome",
+      event_fingerprint: "dev-fake-spotify-103",
+      suggested_module: "subscription",
+      confidence_score: 0.91,
+      status: "pending_review",
+      detected_at: new Date(now - 52 * 60 * 60 * 1000).toISOString(),
+      extracted_data: {
+        merchant_name: "Spotify Family",
+        amount: 179,
+        currency: "INR",
+        transaction_date: "2026-12-30",
+        transaction_type: "renewal",
+        billing_cycle: "monthly",
+        category_slug: "music",
+      },
+    },
+  ];
+}
+
+function getActiveDevFakeDiscoveries(suggestedModule?: string): DetectedEventRecord[] {
+  return buildDevFakeDiscoveries().filter((ev) => {
+    if (devDismissedDiscoveryIds.has(ev.id)) return false;
+    if (suggestedModule && suggestedModule !== "all" && ev.suggested_module !== suggestedModule) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function isDevFakeModeEnabled(): boolean {
+  if (!ENABLE_DEV_FAKE_DISCOVERIES) return false;
+  if (typeof window !== "undefined") {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const queryFlag = params.get("demo_discoveries");
+      if (queryFlag === "1") {
+        window.localStorage.setItem(DEMO_DISCOVERIES_STORAGE_KEY, "1");
+        return true;
+      }
+      if (queryFlag === "0") {
+        window.localStorage.removeItem(DEMO_DISCOVERIES_STORAGE_KEY);
+        devDismissedDiscoveryIds.clear();
+        return false;
+      }
+      if (window.localStorage.getItem(DEMO_DISCOVERIES_STORAGE_KEY) === "1") {
+        return true;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return process.env.NODE_ENV !== "production";
+}
+
 export const detectedEventService = {
   async getRules(): Promise<OmniParserRule[]> {
     const res = await apiClient.get<{
@@ -124,7 +241,26 @@ export const detectedEventService = {
       success: boolean;
       data: DetectedEventsListResponse;
     }>("/detected-events", { params });
-    return res.data.data;
+    const data = res.data.data;
+    if (
+      isDevFakeModeEnabled() &&
+      (!params?.status || params.status === "pending_review") &&
+      (data.events?.length ?? 0) === 0
+    ) {
+      const fake = getActiveDevFakeDiscoveries(params?.suggested_module);
+      devShowingFakeDiscoveries = fake.length > 0;
+      return {
+        ...data,
+        events: fake,
+        summary: {
+          ...data.summary,
+          pending_review: fake.length,
+          total: fake.length,
+        },
+      };
+    }
+    devShowingFakeDiscoveries = false;
+    return data;
   },
 
   async ingest(eventOrBatch: IngestEventPayload | IngestEventPayload[]): Promise<{
@@ -149,6 +285,12 @@ export const detectedEventService = {
     id: number,
     overrides?: Record<string, unknown>
   ): Promise<{ module: string; action: string; event: DetectedEventRecord }> {
+    if (isDevFakeModeEnabled() && id < 0) {
+      devDismissedDiscoveryIds.add(id);
+      const fake = buildDevFakeDiscoveries().find((ev) => ev.id === id) || buildDevFakeDiscoveries()[0];
+      emitQuickSync(["discoveries", "notifications"], { broadcast: true });
+      return { module: fake.suggested_module, action: "approved", event: fake };
+    }
     const res = await apiClient.post<{
       success: boolean;
       data: { module: string; action: string; event: DetectedEventRecord };
@@ -170,6 +312,12 @@ export const detectedEventService = {
     entityType: "subscription" | "emi",
     entityId: number
   ): Promise<{ module: string; action: string; event: DetectedEventRecord }> {
+    if (isDevFakeModeEnabled() && id < 0) {
+      devDismissedDiscoveryIds.add(id);
+      const fake = buildDevFakeDiscoveries().find((ev) => ev.id === id) || buildDevFakeDiscoveries()[0];
+      emitQuickSync(["discoveries", "notifications"], { broadcast: true });
+      return { module: entityType, action: "reconciled", event: fake };
+    }
     const res = await apiClient.post<{
       success: boolean;
       data: { module: string; action: string; event: DetectedEventRecord };
@@ -192,6 +340,13 @@ export const detectedEventService = {
     ownership_type?: "personal" | "family_shared";
     family_id?: number;
   }): Promise<{ approved_count: number }> {
+    if (isDevFakeModeEnabled() && devShowingFakeDiscoveries) {
+      const fake = getActiveDevFakeDiscoveries(params?.suggested_module);
+      fake.forEach((ev) => devDismissedDiscoveryIds.add(ev.id));
+      devShowingFakeDiscoveries = false;
+      emitQuickSync(["discoveries", "notifications"], { broadcast: true });
+      return { approved_count: fake.length };
+    }
     const res = await apiClient.post<{
       success: boolean;
       data: { approved_count: number };
@@ -204,6 +359,12 @@ export const detectedEventService = {
   },
 
   async ignore(id: number): Promise<DetectedEventRecord> {
+    if (isDevFakeModeEnabled() && id < 0) {
+      devDismissedDiscoveryIds.add(id);
+      const fake = buildDevFakeDiscoveries().find((ev) => ev.id === id) || buildDevFakeDiscoveries()[0];
+      emitQuickSync(["discoveries", "notifications"], { broadcast: true });
+      return { ...fake, status: "ignored" };
+    }
     const res = await apiClient.post<{ success: boolean; data: DetectedEventRecord }>(
       `/detected-events/${id}/ignore`
     );
@@ -212,6 +373,11 @@ export const detectedEventService = {
   },
 
   async deleteEvent(id: number): Promise<void> {
+    if (isDevFakeModeEnabled() && id < 0) {
+      devDismissedDiscoveryIds.add(id);
+      emitQuickSync(["discoveries", "notifications"], { broadcast: true });
+      return;
+    }
     await apiClient.delete(`/detected-events/${id}`);
     emitQuickSync(["discoveries", "notifications"], { broadcast: true });
   },

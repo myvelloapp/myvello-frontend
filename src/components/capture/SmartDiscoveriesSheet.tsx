@@ -36,8 +36,8 @@ import { cn } from "@/lib/utils";
 export interface SmartDiscoveriesSheetProps {
   isOpen: boolean;
   onClose: () => void;
-  module: "subscription" | "emi";
-  theme?: "violet" | "emerald";
+  module: "subscription" | "emi" | "all";
+  theme?: "violet" | "emerald" | "obsidian";
   events: DetectedEventRecord[];
   onRefresh: () => void;
   onOpenScanModal?: () => void;
@@ -98,6 +98,31 @@ const THEME_STYLES = {
     reconcileLabel: "text-emerald-800",
     editHover: "hover:bg-emerald-50 hover:text-emerald-800",
   },
+  obsidian: {
+    surface: "bg-[#FDFBF7]",
+    shellBorder: "border-[#ECE2CB]",
+    handle: "bg-stone-900/15",
+    headerBorder: "border-[#ECE2CB]/80",
+    titleText: "text-[#141210]",
+    badge: "bg-[#FEF6E4] text-[#92400E] border-[#F3D9A4]",
+    closeBtn:
+      "text-[#141210] hover:text-[#B45309] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.16)]",
+    syncBtn: "text-[#92400E] border-[#F3D9A4] hover:bg-[#FEF6E4]",
+    scanBtn: "text-[#141210] hover:bg-[#FAF5E9] border-[#ECE2CB]",
+    scanIcon: "text-[#B45309]",
+    primaryBtn: "bg-[#1C1917] hover:bg-[#292524]",
+    primaryShadow: "shadow-stone-900/20",
+    cardBorder:
+      "border-[#ECE2CB] shadow-[0_4px_18px_-4px_rgba(120,53,15,0.06)]",
+    emptyWrap:
+      "border-[#ECE2CB] shadow-[0_4px_20px_-4px_rgba(120,53,15,0.05)]",
+    emptyIcon: "bg-[#FEF6E4] border-[#F3D9A4] text-[#B45309]",
+    sourceIcon: "text-[#B45309]",
+    matchPill: "bg-[#FEF6E4] text-[#92400E] border-[#F3D9A4]",
+    reconcileBox: "bg-[#FEF6E4] border-[#F3D9A4] text-[#451A03]",
+    reconcileLabel: "text-[#B45309]",
+    editHover: "hover:bg-[#FAF5E9] hover:text-[#92400E]",
+  },
 } as const;
 
 const MODULE_COPY = {
@@ -116,6 +141,14 @@ const MODULE_COPY = {
       "New EMI debits or NACH mandates detected locally from bank & SMS notifications appear here for individual review. Use Add New EMI to upload loan PDFs.",
     matchHeading: "Matches Existing Loan:",
     editLabel: "Wizard",
+  },
+  all: {
+    subtitle:
+      "Auto-detected subscriptions & loan EMIs from alerts, clips & scanned receipts.",
+    emptySubtitle:
+      "New bills, AutoPay subscriptions, and EMI debits detected on-device will appear here for one-tap review.",
+    matchHeading: "Matches Existing Record:",
+    editLabel: "Edit",
   },
 } as const;
 
@@ -152,7 +185,7 @@ export function SmartDiscoveriesSheet({
   isOpen,
   onClose,
   module,
-  theme = module === "emi" ? "emerald" : "violet",
+  theme = module === "emi" ? "emerald" : module === "all" ? "obsidian" : "violet",
   events,
   onRefresh,
   onOpenScanModal,
@@ -171,7 +204,10 @@ export function SmartDiscoveriesSheet({
 
   const styles = THEME_STYLES[theme];
   const copy = MODULE_COPY[module];
-  const filteredEvents = events.filter((ev) => ev.suggested_module === module);
+  const filteredEvents =
+    module === "all"
+      ? events
+      : events.filter((ev) => ev.suggested_module === module);
   const showActionBar = Boolean(onOpenScanModal);
 
   useEffect(() => {
@@ -212,7 +248,7 @@ export function SmartDiscoveriesSheet({
         );
       } else {
         await detectedEventService.approve(event.id, {
-          target_module: module,
+          target_module: event.suggested_module === "emi" ? "emi" : module === "all" ? "subscription" : module,
           ...workspaceOverrides,
         });
       }
@@ -387,13 +423,14 @@ export function SmartDiscoveriesSheet({
               const confidencePct = Math.round((event.confidence_score || 0) * 100);
               const cycle = data.billing_cycle || "monthly";
               const isBusy = busyId === event.id;
+              const itemModule = event.suggested_module === "emi" ? "emi" : "subscription";
               const displayTitle =
-                module === "emi"
+                itemModule === "emi"
                   ? data.emi_hint?.loan_name || data.merchant_name
                   : data.merchant_name;
               const lenderName = data.emi_hint?.lender || data.merchant_name;
               const emiVisualTheme =
-                module === "emi"
+                itemModule === "emi"
                   ? getCategoryVisualTheme(
                       data.emi_hint?.loan_category || "",
                       displayTitle
@@ -404,7 +441,7 @@ export function SmartDiscoveriesSheet({
                 emiVisualTheme?.shortLabel ||
                 "EMI Loan";
               const amountSuffix =
-                module === "emi"
+                itemModule === "emi"
                   ? "per month"
                   : getBillingCycleLabel(cycle, true);
 
@@ -419,7 +456,7 @@ export function SmartDiscoveriesSheet({
                   {/* Top Row: Existing Category/Brand Thumbnail + Title/Meta + Amount */}
                   <div className="flex items-start justify-between gap-2.5 sm:gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      {module === "emi" && emiVisualTheme ? (
+                      {itemModule === "emi" && emiVisualTheme ? (
                         <div
                           style={{ background: emiVisualTheme.heroGradient }}
                           className="w-[74px] h-[54px] sm:w-[84px] sm:h-[60px] rounded-[12px] p-1 shrink-0 flex items-center justify-center overflow-hidden select-none"
@@ -447,13 +484,13 @@ export function SmartDiscoveriesSheet({
                         <h4
                           className={cn(
                             "text-[13.5px] sm:text-sm font-bold truncate leading-snug",
-                            module === "emi" ? "text-slate-900" : styles.titleText
+                            itemModule === "emi" ? "text-slate-900" : styles.titleText
                           )}
                         >
                           {displayTitle}
                         </h4>
 
-                        {module === "emi" ? (
+                        {itemModule === "emi" ? (
                           <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 truncate mt-0.5">
                             <BankLogo bankName={lenderName} size="xs" />
                             <span className="font-semibold text-slate-600 truncate max-w-[115px] sm:max-w-[160px]">
@@ -482,7 +519,7 @@ export function SmartDiscoveriesSheet({
                           >
                             {confidencePct}% match
                           </span>
-                          {module === "emi" && (
+                          {itemModule === "emi" && (
                             <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap">
                               {data.emi_hint?.tenure_months
                                 ? `${data.emi_hint.tenure_months}m`

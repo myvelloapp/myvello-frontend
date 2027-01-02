@@ -22,6 +22,11 @@ import {
   type DashboardMiniStats,
 } from "@/components/dashboard/DashboardStatRow";
 import {
+  DashboardDiscoveriesStrip,
+  DashboardFinancialPulseCard,
+} from "@/components/dashboard/DashboardFinancialPulseCard";
+import { DashboardBottomPulseOutro } from "@/components/dashboard/DashboardBottomPulseOutro";
+import {
   GarageSwipeSection,
   EmiSwipeSection,
   SubscriptionSwipeSection,
@@ -39,6 +44,10 @@ import { vehicleService } from "@/services/vehicleService";
 import { emiService, type EmiListItem } from "@/services/emiService";
 import { subscriptionService } from "@/services/subscriptionService";
 import { documentService } from "@/services/documentService";
+import {
+  detectedEventService,
+  type DetectedEventRecord,
+} from "@/services/detectedEventService";
 import {
   GROUP_FEATURE_ORDER,
   normalizeGroupFeatures,
@@ -90,6 +99,14 @@ const DocumentQuickViewer = dynamic(
   { ssr: false }
 );
 
+const SmartDiscoveriesSheet = dynamic(
+  () =>
+    import("@/components/capture/SmartDiscoveriesSheet").then(
+      (mod) => mod.SmartDiscoveriesSheet
+    ),
+  { ssr: false }
+);
+
 function DashboardContent() {
   const router = useRouter();
   const { user } = useAuth();
@@ -115,10 +132,12 @@ function DashboardContent() {
   const [emis, setEmis] = useState<EmiListItem[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [documents, setDocuments] = useState<VaultDocument[]>([]);
+  const [discoveries, setDiscoveries] = useState<DetectedEventRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Interactive modals
   const [isMobileCalendarOpen, setIsMobileCalendarOpen] = useState(false);
+  const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
   const [isAddRecordOpen, setIsAddRecordOpen] = useState(false);
   const [selectedEmiForPay, setSelectedEmiForPay] = useState<MarkAsPaidTarget | null>(null);
   const [selectedSubForPay, setSelectedSubForPay] = useState<Subscription | null>(null);
@@ -245,6 +264,17 @@ function DashboardContent() {
     [activeWorkspaceObj, activeModules, activeWorkspaceKey, vehicles, emis, subscriptions, documents]
   );
 
+  const loadDiscoveries = useCallback(async () => {
+    try {
+      const res = await dedupeRequest("dash:discoveries", () =>
+        detectedEventService.getEvents({ status: "pending_review", per_page: 50 })
+      );
+      setDiscoveries(res.events || []);
+    } catch {
+      // keep existing state on transient error
+    }
+  }, []);
+
   const loadAllModules = useCallback(
     async (isSilent = false) => {
       const seq = ++requestSeqRef.current;
@@ -271,7 +301,7 @@ function DashboardContent() {
       const workspaceType = isFamily ? "family" : "personal";
 
       try {
-        const [vehRes, emiRes, subRes, docRes] = await Promise.allSettled([
+        const [vehRes, emiRes, subRes, docRes, discRes] = await Promise.allSettled([
           activeModules.includes("vehicle")
             ? dedupeRequest(`dash:veh:${familyParam}`, () => vehicleService.getVehicles(familyParam))
             : Promise.resolve(null),
@@ -300,6 +330,9 @@ function DashboardContent() {
                 )
               )
             : Promise.resolve(null),
+          dedupeRequest("dash:discoveries", () =>
+            detectedEventService.getEvents({ status: "pending_review", per_page: 50 })
+          ),
         ]);
 
         // Discard stale response if a newer workspace request started
@@ -345,6 +378,9 @@ function DashboardContent() {
         if (docRes.status === "fulfilled" || !activeModules.includes("document")) {
           setDocuments(nextDocuments);
         }
+        if (discRes.status === "fulfilled" && discRes.value) {
+          setDiscoveries(discRes.value.events || []);
+        }
 
         setQuickCache(cacheKey, {
           vehicles: nextVehicles,
@@ -379,12 +415,13 @@ function DashboardContent() {
       loadAllModules(true);
     };
     const unsubSync = listenQuickSync(
-      ["emis", "subscriptions", "documents", "vehicles"],
+      ["emis", "subscriptions", "documents", "vehicles", "discoveries"],
       (channel) => {
         if (channel === "emis") void loadSingleModule("emi");
         else if (channel === "subscriptions") void loadSingleModule("subscription");
         else if (channel === "documents") void loadSingleModule("document");
         else if (channel === "vehicles") void loadSingleModule("vehicle");
+        else if (channel === "discoveries") void loadDiscoveries();
       }
     );
     window.addEventListener("focus", handleFocus);
@@ -392,7 +429,7 @@ function DashboardContent() {
       window.removeEventListener("focus", handleFocus);
       unsubSync();
     };
-  }, [loadAllModules, loadSingleModule]);
+  }, [loadAllModules, loadSingleModule, loadDiscoveries]);
 
   // Unified items for Hero Banner (strictly filtered to <= 30 days inside hero) & Unified Calendar
   const unifiedDueItems = useMemo<DashboardDueItem[]>(() => {
@@ -566,6 +603,39 @@ function DashboardContent() {
         activeVehiclesCount + activeEmis.length + activeSubs.length + activeDocsCount,
     };
   }, [vehicles, emis, subscriptions, documents, unifiedDueItems, isModuleEnabled, currency]);
+
+  const financialPulse = useMemo(() => {
+    const activeEmis = isModuleEnabled("emi")
+      ? emis.filter((e) => e.status === "active")
+      : [];
+    const activeSubs = isModuleEnabled("subscription")
+      ? subscriptions.filter((s) => s.status === "active")
+      : [];
+    const monthlyEmis = activeEmis.reduce((sum, e) => sum + (Number(e.emi_amount) || 0), 0);
+    const monthlySubs = activeSubs.reduce((sum, s) => {
+      const amount =
+        s.converted_amount != null && s.currency?.toUpperCase() !== currency.toUpperCase()
+          ? Number(s.converted_amount)
+          : Number(s.amount) || 0;
+      return sum + computeMonthlyEquivalent(amount, s.billing_cycle, s.billing_interval);
+    }, 0);
+    const totalLoanRemaining = activeEmis.reduce(
+      (sum, e) => sum + (Number(e.outstanding_principal) || 0),
+      0
+    );
+    const totalLoanOriginal = activeEmis.reduce(
+      (sum, e) => sum + (Number(e.original_loan_amount) || 0),
+      0
+    );
+    return {
+      monthlyEmis,
+      monthlySubs,
+      totalLoanRemaining,
+      totalLoanOriginal,
+      activeEmisCount: activeEmis.length,
+      activeSubsCount: activeSubs.length,
+    };
+  }, [emis, subscriptions, isModuleEnabled, currency]);
 
   // Navigate to a module (preserving active group if enabled, else switching to Personal)
   const navigateToModule = useCallback(
@@ -793,6 +863,35 @@ function DashboardContent() {
                     />
                   </div>
 
+                  {/* Smart Discoveries Strip & Cashflow Split Pulse Card (1:1 parity with Android) */}
+                  {!isLoading &&
+                    (discoveries.length > 0 ||
+                      financialPulse.activeEmisCount > 0 ||
+                      financialPulse.activeSubsCount > 0) && (
+                      <div className="!mt-0 !mb-7 sm:!mb-8 space-y-3">
+                        {discoveries.length > 0 && (
+                          <DashboardDiscoveriesStrip
+                            pendingCount={discoveries.length}
+                            onTap={() => setIsDiscoveriesOpen(true)}
+                          />
+                        )}
+                        {(financialPulse.activeEmisCount > 0 ||
+                          financialPulse.activeSubsCount > 0) && (
+                          <DashboardFinancialPulseCard
+                            monthlyEmis={financialPulse.monthlyEmis}
+                            monthlySubs={financialPulse.monthlySubs}
+                            totalLoanRemaining={financialPulse.totalLoanRemaining}
+                            totalLoanOriginal={financialPulse.totalLoanOriginal}
+                            activeEmisCount={financialPulse.activeEmisCount}
+                            activeSubsCount={financialPulse.activeSubsCount}
+                            currency={currency}
+                            onOpenEmis={() => navigateToModule("emi")}
+                            onOpenSubscriptions={() => navigateToModule("subscription")}
+                          />
+                        )}
+                      </div>
+                    )}
+
                   {/* 4 Horizontal Swipeable Module Sections (Filtered by Option A) */}
                   {isModuleEnabled("vehicle") && (
                     <GarageSwipeSection
@@ -849,6 +948,15 @@ function DashboardContent() {
                       onAdd={() => navigateToModule("document", "/documents/new")}
                       onViewAll={() => navigateToModule("document")}
                       onQuickView={handleQuickViewDocument}
+                    />
+                  )}
+
+                  {/* Option A Editorial Brand Signature Outro */}
+                  {!isLoading && (
+                    <DashboardBottomPulseOutro
+                      monthlyOutflow={miniStats.monthlyOutflow}
+                      currency={currency}
+                      overdueCount={miniStats.overdueCount}
                     />
                   )}
                 </div>
@@ -1066,6 +1174,29 @@ function DashboardContent() {
           onClose={() => setQuickViewTarget(null)}
         />
       )}
+
+      {/* Smart Discoveries Modal (Unified Dashboard view) */}
+      <SmartDiscoveriesSheet
+        isOpen={isDiscoveriesOpen}
+        onClose={() => setIsDiscoveriesOpen(false)}
+        module="all"
+        theme="obsidian"
+        events={discoveries}
+        onRefresh={() => {
+          void loadDiscoveries();
+        }}
+        onEditDiscovery={(event) => {
+          if (event.suggested_module === "emi") {
+            router.push("/emis/new");
+          } else {
+            router.push("/subscriptions/new");
+          }
+        }}
+        onApprovalSuccess={() => {
+          void loadDiscoveries();
+          void loadAllModules(true);
+        }}
+      />
 
       {/* Delete Confirmation Modal (Unified MyVello Standard) */}
       <DeleteConfirmationModal
