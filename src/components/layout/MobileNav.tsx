@@ -214,12 +214,8 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
   const isDocumentsActive = pathname.startsWith("/documents");
   const isNotificationActive = pathname === "/notifications";
 
-  const dockCapsuleSizeClass = isCompact
-    ? "w-[44px] h-[35px]"
-    : "w-[48px] h-[39px]";
-  const dockIconSizeClass = isCompact
-    ? "w-[18.5px] h-[18.5px]"
-    : "w-[20.5px] h-[20.5px]";
+  const dockCapsuleSizeClass = "w-[50px] h-[44px]";
+  const dockIconSizeClass = "w-[21.5px] h-[21.5px]";
 
   const dockItems: {
     label: string;
@@ -815,13 +811,15 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
         </div>
       )}
 
-      {/* Instagram-Style Frosted Liquid Glass Floating Dock (Matched 1:1 with Flutter app) */}
+      {/* Instagram-Style Frosted Liquid Glass Floating Dock (60fps GPU-composited shrink) */}
       <nav
         className={cn(
-          "lg:hidden fixed mx-auto z-40 overflow-hidden bg-[linear-gradient(135deg,rgba(255,255,255,0.68),rgba(255,255,255,0.44),rgba(255,255,255,0.58))] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-[0.5px] ring-slate-900/[0.09] rounded-full flex items-center justify-between select-none transition-all duration-[280ms] [transition-timing-function:cubic-bezier(0.33,1,0.68,1)] will-change-[transform,max-width,height,padding,bottom,left,right]",
+          "lg:hidden fixed inset-x-3.5 mx-auto z-40 overflow-hidden bg-[linear-gradient(135deg,rgba(255,255,255,0.72),rgba(255,255,255,0.48),rgba(255,255,255,0.62))] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-[0.5px] ring-slate-900/[0.09] rounded-full flex items-center justify-between select-none origin-bottom",
+          "bottom-[max(22px,calc(16px+env(safe-area-inset-bottom)))] h-[56px] max-w-[460px] px-[6px] py-[5px]",
+          "transition-[transform,box-shadow] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform",
           isCompact
-            ? "inset-x-8 bottom-[max(22px,calc(16px+env(safe-area-inset-bottom)))] h-[44px] max-w-[424px] px-[5px] py-[3.5px] shadow-[0_6px_20px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)]"
-            : "inset-x-3.5 bottom-[max(22px,calc(16px+env(safe-area-inset-bottom)))] h-[50px] max-w-[460px] px-[6px] py-[4.5px] shadow-[0_9px_28px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.06)]"
+            ? "scale-[0.91] translate-y-[2px] shadow-[0_6px_18px_rgba(15,23,42,0.12),0_2px_5px_rgba(15,23,42,0.06)]"
+            : "scale-100 translate-y-0 shadow-[0_10px_28px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.06)]"
         )}
         aria-label="Mobile Navigation"
       >
@@ -867,14 +865,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                   )}
                 />
                 {badgeCount && badgeCount > 0 && (
-                  <span
-                    className={cn(
-                      "absolute rounded-full bg-[#EF4444] text-white font-black leading-none flex items-center justify-center ring-white shadow-xs transition-all duration-[280ms]",
-                      isCompact
-                        ? "-top-1.5 -right-1.5 min-w-[13.5px] h-[13.5px] px-1 text-[7.5px] ring-[1.3px]"
-                        : "-top-1.5 -right-2 min-w-[15px] h-[15px] px-1 text-[8.2px] ring-[1.5px]"
-                    )}
-                  >
+                  <span className="absolute -top-1.5 -right-2 min-w-[15.5px] h-[15.5px] px-1 text-[8.4px] ring-[1.5px] rounded-full bg-[#EF4444] text-white font-black leading-none flex items-center justify-center ring-white shadow-xs">
                     {badgeCount > 9 ? "9+" : badgeCount}
                   </span>
                 )}
