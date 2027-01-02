@@ -55,17 +55,17 @@ export function ResponsiveMemberFacepile({
     return () => observer.disconnect();
   }, []);
 
-  const avatarSize = 20; // matches MemberAvatarStack size="sm" (w-5 h-5)
-  const overlap = 6; // matches -space-x-1.5
-  const step = avatarSize - overlap; // 14px per extra item
+  const avatarSize = 28; // matches MemberAvatarStack size="lg" (w-7 h-7)
+  const overlap = 8; // matches -space-x-2
+  const step = avatarSize - overlap; // 20px per extra item
   const labelText = `${totalCount} ${totalCount === 1 ? "Member" : "Members"}`;
-  // Generous estimate for "30 Members" + ml-2 (8px) + safety padding
-  const labelReserve = Math.ceil(labelText.length * 6.4) + 14;
-  // Overlapping '+' invite button (w-6.5 = 26px, -ml-2 = -8px => +18px net width)
-  const inviteReserve = canInvite ? 18 : 0;
+  // Generous estimate for "30 Members" + ml-2.5 (10px) + safety padding
+  const labelReserve = Math.ceil(labelText.length * 6.8) + 16;
+  // Overlapping '+' invite button (w-7 = 28px, -ml-2 = -8px => +20px net width)
+  const inviteReserve = canInvite ? 20 : 0;
 
   const availablePoolWidth =
-    containerWidth > 0 ? containerWidth - labelReserve - inviteReserve : 180;
+    containerWidth > 0 ? containerWidth - labelReserve - inviteReserve : 220;
 
   const maxCandidate = Math.min(20, Math.max(1, members.length || 1));
   let computedMax = Math.floor((availablePoolWidth - avatarSize) / step) + 1;
@@ -74,7 +74,7 @@ export function ResponsiveMemberFacepile({
   // If totalCount exceeds what we can render, reserve space on the LEFT for "+N" pill
   if (totalCount > computedMax) {
     const remainingEst = totalCount - computedMax;
-    const pillWidth = Math.max(22, `+${remainingEst}`.length * 6.5 + 10);
+    const pillWidth = Math.max(28, `+${remainingEst}`.length * 6.8 + 12);
     const remainingForAvatars = availablePoolWidth - (pillWidth - overlap);
     computedMax = Math.max(
       1,
@@ -83,12 +83,12 @@ export function ResponsiveMemberFacepile({
   }
 
   return (
-    <div ref={containerRef} className="w-full flex items-center min-w-0">
+    <div ref={containerRef} className="w-full flex items-center min-w-0 pt-0.5">
       <MemberAvatarStack
         members={members}
         count={totalCount}
         type="family"
-        size="sm"
+        size="lg"
         theme="obsidian"
         maxVisible={computedMax}
         overflowPosition="left"
@@ -104,7 +104,7 @@ export function ResponsiveMemberFacepile({
           aria-label={inviteAriaLabel}
           title="Invite member"
           className={cn(
-            "relative z-10 -ml-2 w-6.5 h-6.5 rounded-full ring-[1.8px] ring-white border bg-[#F4F1EB] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95 shadow-2xs",
+            "relative z-10 -ml-2 w-7 h-7 rounded-full ring-[1.6px] ring-white border bg-[#F4F1EB] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95 shadow-2xs",
             dividerClass,
             mutedClass,
             inviteHoverClass
@@ -116,7 +116,7 @@ export function ResponsiveMemberFacepile({
 
       <span
         className={cn(
-          "ml-2 text-[10.5px] sm:text-[11px] font-semibold leading-none whitespace-nowrap shrink-0",
+          "ml-2.5 text-[11px] sm:text-[11.5px] font-semibold leading-none whitespace-nowrap shrink-0",
           mutedClass
         )}
       >

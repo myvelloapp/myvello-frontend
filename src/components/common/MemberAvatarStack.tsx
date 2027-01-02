@@ -10,7 +10,7 @@ interface MemberAvatarStackProps {
   members?: FamilyMemberPreview[];
   count?: number;
   type?: "personal" | "family" | "all";
-  size?: "xs" | "sm" | "md";
+  size?: "xs" | "sm" | "md" | "lg";
   className?: string;
   ringClass?: string;
   theme?: "emerald" | "violet" | "amber" | "maroon" | "obsidian";
@@ -149,6 +149,14 @@ export function MemberAvatarStack({
       iconBox: "w-7 h-7 rounded-full",
       iconSize: "w-3.5 h-3.5",
     },
+    lg: {
+      avatar: "w-7 h-7",
+      overlap: "-space-x-2",
+      text: "text-[10.5px]",
+      ring: "ring-[1.6px] ring-white",
+      iconBox: "w-7 h-7 rounded-full",
+      iconSize: "w-3.5 h-3.5",
+    },
   }[size];
 
   // Personal Vault always renders a dedicated Vault icon badge (avoiding duplicate personal profile photo)
@@ -223,10 +231,19 @@ export function MemberAvatarStack({
     <div
       className={cn(
         "relative z-10 rounded-full overflow-hidden shrink-0 shadow-2xs border border-white/60 bg-[#F4F1EB] text-[#141210] font-black flex items-center justify-center select-none tabular-nums px-1.5",
-        size === "xs" ? "h-4.5 text-[8px]" : size === "md" ? "h-7 text-[9.5px]" : "h-5 text-[9px]",
+        size === "xs"
+          ? "h-4.5 text-[8px]"
+          : size === "lg"
+          ? "h-7 text-[10px]"
+          : size === "md"
+          ? "h-6 text-[9.5px]"
+          : "h-5 text-[9px]",
         ringClass || config.ring
       )}
-      style={{ minWidth: size === "xs" ? "18px" : size === "md" ? "28px" : "22px" }}
+      style={{
+        minWidth:
+          size === "xs" ? "18px" : size === "lg" ? "28px" : size === "md" ? "24px" : "20px",
+      }}
       title={`${remaining} more member${remaining > 1 ? "s" : ""}`}
     >
       +{remaining}
