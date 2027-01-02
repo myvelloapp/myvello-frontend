@@ -99,6 +99,139 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [sortMode, setSortMode] = useState<GroupSortMode>("updated");
+  const [swipeDragX, setSwipeDragX] = useState(0);
+  const [swipeDir, setSwipeDir] = useState<"left" | "right" | null>(null);
+  const swipeTabRefs = useRef<Partial<Record<GroupFilterTab, HTMLButtonElement | null>>>({});
+  const touchStateRef = useRef<{
+    startX: number;
+    startY: number;
+    axis: "x" | "y" | null;
+  } | null>(null);
+
+  const orderedFilters = useMemo<GroupFilterTab[]>(
+    () => ["all", ...GROUP_FEATURE_ORDER],
+    []
+  );
+
+  const selectFilterWithDir = useCallback(
+    (next: GroupFilterTab) => {
+      if (next === activeFilter) return;
+      const curIdx = orderedFilters.indexOf(activeFilter);
+      const nextIdx = orderedFilters.indexOf(next);
+      setSwipeDir(nextIdx > curIdx ? "left" : "right");
+      setActiveFilter(next);
+    },
+    [activeFilter, orderedFilters]
+  );
+
+  // Auto-center the active tab pill inside the horizontal ScrollFadeRow on mobile
+  useEffect(() => {
+    const el = swipeTabRefs.current[activeFilter];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }, [activeFilter]);
+
+  // Clear directional slide class after animation completes
+  useEffect(() => {
+    if (!swipeDir) return;
+    const t = window.setTimeout(() => setSwipeDir(null), 260);
+    return () => window.clearTimeout(t);
+  }, [swipeDir, activeFilter]);
+
+  const handleListTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touchStateRef.current = { startX: t.clientX, startY: t.clientY, axis: null };
+    setSwipeDragX(0);
+  };
+
+  const handleListTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const st = touchStateRef.current;
+    if (!st || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - st.startX;
+    const dy = t.clientY - st.startY;
+    if (st.axis === null) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        st.axis = "x";
+      } else if (Math.abs(dy) > 10) {
+        st.axis = "y";
+      }
+    }
+    if (st.axis === "x") {
+      const idx = orderedFilters.indexOf(activeFilter);
+      const atStart = idx === 0 && dx > 0;
+      const atEnd = idx === orderedFilters.length - 1 && dx < 0;
+      const resistance = atStart || atEnd ? 0.22 : 0.45;
+      setSwipeDragX(Math.max(-28, Math.min(28, dx * resistance)));
+    }
+  };
+
+  const handleListTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const st = touchStateRef.current;
+    touchStateRef.current = null;
+    setSwipeDragX(0);
+    if (!st || st.axis !== "x") return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - st.startX;
+    if (Math.abs(dx) < 46) return;
+    const curIdx = orderedFilters.indexOf(activeFilter);
+    if (dx < 0 && curIdx < orderedFilters.length - 1) {
+      selectFilterWithDir(orderedFilters[curIdx + 1]);
+    } else if (dx > 0 && curIdx > 0) {
+      selectFilterWithDir(orderedFilters[curIdx - 1]);
+    }
+  };
+
+  const handleListTouchCancel = () => {
+    touchStateRef.current = null;
+    setSwipeDragX(0);
+  };
+
+  // Warm theme tokens (replaces cold slate grays across all 5 themes)
+  const themeDivider = pickTheme(
+    "border-emerald-100/80",
+    "border-violet-100/80",
+    "border-amber-100/80",
+    "border-[#F5E4E8]",
+    "border-[#ECE7DE]"
+  );
+  const themeDivideY = pickTheme(
+    "divide-emerald-100/70",
+    "divide-violet-100/70",
+    "divide-amber-100/70",
+    "divide-[#F5E4E8]",
+    "divide-[#ECE7DE]"
+  );
+  const themeMuted = pickTheme(
+    "text-[#5A7D6B]",
+    "text-[#6B5B8A]",
+    "text-[#8C6A4A]",
+    "text-[#7E525E]",
+    "text-[#786852]"
+  );
+  const themeSoftMuted = pickTheme(
+    "text-[#7A9E8B]",
+    "text-[#8F84A8]",
+    "text-[#A8896A]",
+    "text-[#A07A85]",
+    "text-[#8C7A63]"
+  );
+  const themeInactiveTab = pickTheme(
+    "text-[#4A6B59] hover:bg-emerald-50/70 hover:text-[#02361B]",
+    "text-[#5F507D] hover:bg-violet-50/70 hover:text-[#1E1042]",
+    "text-[#7A5433] hover:bg-amber-50/70 hover:text-[#451A03]",
+    "text-[#6E404C] hover:bg-[#FCEEF1]/60 hover:text-[#4A0D1D]",
+    "text-[#695A47] hover:bg-[#F4F1EB] hover:text-[#141210]"
+  );
+  const themeInactiveBadge = pickTheme(
+    "bg-[#EAF5EE] text-[#4A6B59]",
+    "bg-[#F3EFFC] text-[#5F507D]",
+    "bg-[#FDF3E3] text-[#7A5433]",
+    "bg-[#F9EDF0] text-[#6E404C]",
+    "bg-[#F3EFE8] text-[#695A47]"
+  );
 
   // Modal states
   const [isJoinOpen, setIsJoinOpen] = useState(false);
@@ -510,11 +643,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
           </div>
         )}
 
-        {/* 2. Top 3 Feature Category Cards (2-Full + 3rd-Peek Mobile Swiper / 3-Col Desktop Grid) */}
+        {/* 2. Top 4 Feature Category Cards (Horizontal Peek Swiper on Mobile / 4-Col Desktop Grid) */}
         <GroupFeatureCards
           counts={featureCounts}
           activeFilter={activeFilter}
-          onSelectFeature={(feature) => setActiveFilter(feature)}
+          onSelectFeature={selectFilterWithDir}
         />
 
         {/* 3. Main Groups Container Card */}
@@ -532,9 +665,9 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
               )
             )}
           >
-            {/* Filter Tabs Row (Horizontally scrollable on mobile) */}
+            {/* Filter Tabs Row (Compact pills on mobile, full labels on sm+, auto-centered on swipe) */}
             <ScrollFadeRow
-              className="border-b border-slate-100"
+              className={cn("border-b", themeDivider)}
               scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
             >
               <div
@@ -543,12 +676,15 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                 className="flex items-center gap-1.5 w-max min-w-full sm:w-auto"
               >
                 <button
+                  ref={(el) => {
+                    swipeTabRefs.current.all = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={activeFilter === "all"}
-                  onClick={() => setActiveFilter("all")}
+                  onClick={() => selectFilterWithDir("all")}
                   className={cn(
-                    "px-3 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                    "px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                     activeFilter === "all"
                       ? pickTheme(
                           "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8] font-bold shadow-2xs",
@@ -557,22 +693,14 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-bold shadow-2xs",
                           "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4] font-bold shadow-2xs"
                         )
-                      : cn(
-                          "bg-transparent border-transparent text-slate-600 hover:bg-slate-50 font-semibold",
-                          pickTheme(
-                            "hover:text-[#02361B]",
-                            "hover:text-[#1E1042]",
-                            "hover:text-[#451A03]",
-                            "hover:text-[#4A0D1D]",
-                            "hover:text-[#141210]"
-                          )
-                        )
+                      : cn("bg-transparent border-transparent font-semibold", themeInactiveTab)
                   )}
                 >
-                  <span>All Groups</span>
+                  <span className="sm:hidden">All</span>
+                  <span className="hidden sm:inline">All Groups</span>
                   <span
                     className={cn(
-                      "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center",
+                      "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center tabular-nums",
                       activeFilter === "all"
                         ? pickTheme(
                             "bg-[#1C9E30] text-white",
@@ -581,7 +709,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                             "bg-[#881337] text-white",
                             "bg-[#1C1917] text-amber-300"
                           )
-                        : "bg-slate-100 text-slate-500"
+                        : themeInactiveBadge
                     )}
                   >
                     {allExpandedRows.length}
@@ -592,35 +720,37 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                   const meta = GROUP_FEATURE_CONFIG[featureKey];
                   const isActive = activeFilter === featureKey;
                   const count = featureCounts[featureKey] ?? 0;
+                  const compactLabel =
+                    featureKey === "vehicle"
+                      ? "Garage"
+                      : featureKey === "emi"
+                      ? "EMI"
+                      : featureKey === "subscription"
+                      ? "Sub"
+                      : "Doc";
 
                   return (
                     <button
                       key={featureKey}
+                      ref={(el) => {
+                        swipeTabRefs.current[featureKey] = el;
+                      }}
                       type="button"
                       role="tab"
                       aria-selected={isActive}
-                      onClick={() => setActiveFilter(featureKey)}
+                      onClick={() => selectFilterWithDir(featureKey)}
                       className={cn(
-                        "px-3 py-1.5 rounded-full text-[12px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                        "px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                         isActive
                           ? cn(meta.activeTabClass, "font-bold shadow-2xs")
-                          : cn(
-                              "bg-transparent border-transparent text-slate-600 hover:bg-slate-50 font-semibold",
-                              pickTheme(
-                            "hover:text-[#02361B]",
-                            "hover:text-[#1E1042]",
-                            "hover:text-[#451A03]",
-                            "hover:text-[#4A0D1D]",
-                            "hover:text-[#141210]"
-                          )
-                            )
+                          : cn("bg-transparent border-transparent font-semibold", themeInactiveTab)
                       )}
                     >
-                      <span className="sm:hidden">{meta.mobileTabLabel}</span>
+                      <span className="sm:hidden">{compactLabel}</span>
                       <span className="hidden sm:inline">{meta.desktopTabLabel}</span>
                       <span
                         className={cn(
-                          "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center",
+                          "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center tabular-nums",
                           isActive
                             ? pickTheme(
                                 "bg-white/90 text-[#02361B]",
@@ -629,7 +759,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 "bg-white/90 text-[#4A0D1D]",
                                 "bg-white/90 text-[#141210]"
                               )
-                            : "bg-slate-100 text-slate-500"
+                            : themeInactiveBadge
                         )}
                       >
                         {count}
@@ -641,7 +771,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
             </ScrollFadeRow>
 
             {/* Section Sub-Header & Search / Sort Controls */}
-            <div className="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-slate-100/80 space-y-2.5">
+            <div className={cn("px-4 sm:px-6 py-2.5 sm:py-3 border-b space-y-2.5", themeDivider)}>
               <div className="flex items-center justify-between gap-3">
                 <h2
                   className={cn(
@@ -667,7 +797,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]",
                           "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]"
                         )
-                      : "bg-slate-50/70 border-slate-200/80 text-slate-500 hover:text-slate-700"
+                      : cn(
+                          "bg-[#FAF9F7]",
+                          themeDivider,
+                          themeMuted
+                        )
                   )}
                 >
                   {isMobileSearchOpen ? (
@@ -680,20 +814,26 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                 {/* Desktop / Tablet Search Input + Sort Dropdown */}
                 <div className="hidden sm:flex items-center gap-2">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search
+                      className={cn(
+                        "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+                        themeSoftMuted
+                      )}
+                    />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search groups..."
                       className={cn(
-                        "h-9 w-48 md:w-56 pl-8.5 pr-7 rounded-xl border border-slate-200/90 bg-slate-50/60 focus:bg-white text-xs font-semibold placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all",
+                        "h-9 w-48 md:w-56 pl-8.5 pr-7 rounded-xl border bg-[#FAF9F7]/70 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 transition-all",
+                        themeDivider,
                         pickTheme(
-                          "text-[#02361B] focus:ring-emerald-500/20 focus:border-emerald-400",
-                          "text-[#1E1042] focus:ring-violet-500/20 focus:border-violet-400",
-                          "text-[#451A03] focus:ring-orange-500/20 focus:border-orange-400",
-                          "text-[#4A0D1D] focus:ring-[#881337]/20 focus:border-[#ECCBD4]",
-                          "text-[#141210] focus:ring-amber-500/20 focus:border-[#D8D1C4]"
+                          "text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20 focus:border-emerald-400",
+                          "text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20 focus:border-violet-400",
+                          "text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20 focus:border-orange-400",
+                          "text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20 focus:border-[#ECCBD4]",
+                          "text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20 focus:border-[#D8D1C4]"
                         )
                       )}
                     />
@@ -701,7 +841,10 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                       <button
                         type="button"
                         onClick={() => setSearchQuery("")}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        className={cn(
+                          "absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer",
+                          themeMuted
+                        )}
                         aria-label="Clear search"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -728,7 +871,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
               {/* Mobile Expandable Search Input */}
               {isMobileSearchOpen && (
                 <div className="sm:hidden relative animate-fade-in">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search
+                    className={cn(
+                      "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+                      themeSoftMuted
+                    )}
+                  />
                   <input
                     type="text"
                     autoFocus
@@ -736,13 +884,13 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search group name or feature..."
                     className={cn(
-                      "w-full h-10 pl-9 pr-8 rounded-xl border text-[13px] font-semibold placeholder:text-slate-400 focus:outline-none focus:ring-2",
+                      "w-full h-10 pl-9 pr-8 rounded-xl border text-[13px] font-semibold focus:outline-none focus:ring-2",
                       pickTheme(
-                        "border-emerald-200 bg-emerald-50/30 text-[#02361B] focus:ring-emerald-500/20",
-                        "border-violet-200 bg-violet-50/30 text-[#1E1042] focus:ring-violet-500/20",
-                        "border-amber-200 bg-amber-50/30 text-[#451A03] focus:ring-orange-500/20",
-                        "border-[#F7E5E9] bg-[#FDF6F7] text-[#4A0D1D] focus:ring-[#881337]/20",
-                        "border-[#D8D1C4] bg-[#FAF9F7] text-[#141210] focus:ring-amber-500/20"
+                        "border-emerald-200 bg-emerald-50/30 text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20",
+                        "border-violet-200 bg-violet-50/30 text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20",
+                        "border-amber-200 bg-amber-50/30 text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20",
+                        "border-[#F7E5E9] bg-[#FDF6F7] text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20",
+                        "border-[#D8D1C4] bg-[#FAF9F7] text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20"
                       )
                     )}
                   />
@@ -750,7 +898,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      className={cn("absolute right-2.5 top-1/2 -translate-y-1/2", themeSoftMuted)}
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -804,9 +952,20 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                               </span>
                             ))}
                           </div>
-                          <p className="text-[11px] text-slate-500 font-medium">
-                            Invited by <strong className="text-slate-700">{inv.invited_by_name}</strong> as{" "}
-                            <span className="capitalize">{inv.role}</span>
+                          <p className={cn("text-[11px] font-medium", themeMuted)}>
+                            Invited by{" "}
+                            <strong
+                              className={pickTheme(
+                                "text-[#02361B]",
+                                "text-[#1E1042]",
+                                "text-[#451A03]",
+                                "text-[#4A0D1D]",
+                                "text-[#141210]"
+                              )}
+                            >
+                              {inv.invited_by_name}
+                            </strong>{" "}
+                            as <span className="capitalize">{inv.role}</span>
                           </p>
                         </div>
 
@@ -827,7 +986,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                             type="button"
                             disabled={isAccepting || isDeclining}
                             onClick={() => handleDeclineInvite(inv.id)}
-                            className="h-8 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                            className={cn(
+                              "h-8 px-3 rounded-lg border hover:bg-[#FAF9F7] text-xs font-semibold cursor-pointer disabled:opacity-50",
+                              themeDivider,
+                              themeMuted
+                            )}
                           >
                             {isDeclining ? "..." : "Decline"}
                           </button>
@@ -839,6 +1002,28 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
               </div>
             )}
 
+            {/* Swipeable Groups Content Area (Left/Right swipe switches active category on mobile) */}
+            <div
+              onTouchStart={handleListTouchStart}
+              onTouchMove={handleListTouchMove}
+              onTouchEnd={handleListTouchEnd}
+              onTouchCancel={handleListTouchCancel}
+              className="touch-pan-y overflow-x-clip"
+            >
+              <div
+                key={activeFilter}
+                style={{
+                  transform: swipeDragX ? `translateX(${swipeDragX}px)` : undefined,
+                  transition: swipeDragX ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+                className={cn(
+                  swipeDir === "left"
+                    ? "animate-fade-in"
+                    : swipeDir === "right"
+                    ? "animate-fade-in"
+                    : ""
+                )}
+              >
             {/* Groups Rows List */}
             {visibleRows.length === 0 ? (
               <div className="py-12 px-6 text-center max-w-md mx-auto space-y-4">
@@ -869,7 +1054,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                       ? "No Groups Yet"
                       : `No ${GROUP_FEATURE_CONFIG[activeFilter].cardTitle} Yet`}
                   </h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">
+                  <p className={cn("text-xs leading-relaxed", themeMuted)}>
                     {searchQuery
                       ? "Try clearing your search or switching to another group filter."
                       : activeFilter === "all"
@@ -883,7 +1068,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                      className={cn(
+                        "h-9 px-4 rounded-xl border bg-white hover:bg-[#FAF9F7] text-xs font-bold cursor-pointer",
+                        themeDivider,
+                        themeMuted
+                      )}
                     >
                       Clear Search
                     </button>
@@ -907,7 +1096,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           setIsJoinOpen(true);
                         }}
                         className={cn(
-                          "h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold cursor-pointer",
+                          "h-9 px-4 rounded-xl border bg-white hover:bg-[#FAF9F7] text-xs font-bold cursor-pointer",
+                          themeDivider,
                           pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
                         )}
                       >
@@ -918,7 +1108,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                 </div>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className={cn("divide-y", themeDivideY)}>
                 {visibleRows.map((row, idx) => {
                   const meta = GROUP_FEATURE_CONFIG[row.feature];
                   const canInvite = row.family.is_owner || row.family.my_role === "admin";
@@ -982,7 +1172,9 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                               aria-label={`Invite member to ${row.family.name}`}
                               title="Invite member"
                               className={cn(
-                                "w-5.5 h-5.5 rounded-full border border-slate-200/90 bg-slate-50 text-slate-500 flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
+                                "w-5.5 h-5.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
+                                themeDivider,
+                                themeMuted,
                                 pickTheme(
                                   "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
                                   "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
@@ -997,12 +1189,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] sm:text-xs font-medium text-slate-500">
+                        <div className={cn("flex items-center gap-1.5 flex-wrap text-[11px] sm:text-xs font-medium", themeMuted)}>
                           <span>
                             {row.family.members_count}{" "}
                             {row.family.members_count === 1 ? "Member" : "Members"}
                           </span>
-                          <span className="text-slate-300">•</span>
+                          <span className="opacity-45">•</span>
                           <span>
                             {row.itemCount}{" "}
                             {row.itemCount === 1
@@ -1026,13 +1218,13 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           <>
                             <span
                               className={cn(
-                                "text-[13.5px] sm:text-[15px] font-black block leading-tight",
+                                "text-[13.5px] sm:text-[15px] font-black block leading-tight tabular-nums",
                                 pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
                               )}
                             >
                               {formatCurrency(row.metricAmount, row.currency)}
                             </span>
-                            <span className="text-[9.5px] sm:text-[10.5px] font-medium text-slate-400 block leading-tight mt-0.5">
+                            <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5", themeSoftMuted)}>
                               {meta.metricLabel}
                             </span>
                           </>
@@ -1040,16 +1232,16 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           <>
                             <span
                               className={cn(
-                                "text-[13.5px] sm:text-[15px] font-black block leading-tight",
+                                "text-[13.5px] sm:text-[15px] font-black block leading-tight tabular-nums",
                                 pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
                               )}
                             >
                               {formatCurrency(row.metricAmount, row.currency)}
-                              <span className="text-[10px] font-semibold text-slate-400">
+                              <span className={cn("text-[10px] font-semibold", themeSoftMuted)}>
                                 /mo
                               </span>
                             </span>
-                            <span className="text-[9.5px] sm:text-[10.5px] font-medium text-slate-400 block leading-tight mt-0.5">
+                            <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5", themeSoftMuted)}>
                               {meta.metricLabel}
                             </span>
                           </>
@@ -1059,7 +1251,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                               className={cn(
                                 "text-[13.5px] sm:text-[15px] font-black block leading-tight",
                                 row.itemCount === 0
-                                  ? "text-slate-400"
+                                  ? themeSoftMuted
                                   : row.metricAmount > 0
                                   ? "text-amber-700"
                                   : "text-emerald-700"
@@ -1071,7 +1263,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 ? `${row.metricAmount} Missing`
                                 : "All Set"}
                             </span>
-                            <span className="text-[9.5px] sm:text-[10.5px] font-medium text-slate-400 block leading-tight mt-0.5">
+                            <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5", themeSoftMuted)}>
                               {row.itemCount === 0
                                 ? meta.metricLabel
                                 : row.metricAmount > 0
@@ -1081,10 +1273,10 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           </>
                         ) : (
                           <>
-                            <span className="text-[13.5px] sm:text-[15px] font-black text-slate-400 block leading-tight">
+                            <span className={cn("text-[13.5px] sm:text-[15px] font-black block leading-tight", themeSoftMuted)}>
                               —
                             </span>
-                            <span className="text-[9.5px] sm:text-[10.5px] font-medium text-slate-400 block leading-tight mt-0.5">
+                            <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5", themeSoftMuted)}>
                               Coming Soon
                             </span>
                           </>
@@ -1095,6 +1287,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                 })}
               </div>
             )}
+              </div>
+            </div>
           </div>
         </div>
       </div>

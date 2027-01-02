@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import { ArrowRight } from "@/components/icons/SolarIcons";
 import {
@@ -16,7 +16,7 @@ export type GroupFilterTab = "all" | GroupFeatureType;
 interface GroupFeatureCardsProps {
   counts: Record<GroupFeatureType, number>;
   activeFilter: GroupFilterTab;
-  onSelectFeature: (feature: GroupFeatureType) => void;
+  onSelectFeature: (feature: GroupFilterTab) => void;
 }
 
 /**
@@ -29,6 +29,17 @@ export function GroupFeatureCards({
   activeFilter,
   onSelectFeature,
 }: GroupFeatureCardsProps) {
+  const cardRefs = useRef<Partial<Record<GroupFeatureType, HTMLButtonElement | null>>>({});
+
+  // Keep the active category card visible in the horizontal mobile swiper
+  useEffect(() => {
+    if (activeFilter === "all") return;
+    const el = cardRefs.current[activeFilter];
+    if (el && el.parentElement && el.parentElement.scrollWidth > el.parentElement.clientWidth) {
+      el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }, [activeFilter]);
+
   return (
     <div
       className={cn(
@@ -63,8 +74,11 @@ export function GroupFeatureCards({
         return (
           <button
             key={featureKey}
+            ref={(el) => {
+              cardRefs.current[featureKey] = el;
+            }}
             type="button"
-            onClick={() => onSelectFeature(featureKey)}
+            onClick={() => onSelectFeature(isSelected ? "all" : featureKey)}
             aria-pressed={isSelected}
             style={{ animationDelay: `${idx * 65}ms` }}
             className={cn(
@@ -118,7 +132,7 @@ export function GroupFeatureCards({
                       : "text-amber-700"
                   )}
                 >
-                  {isSelected ? "Filtered" : "View all"}
+                  {isSelected ? "Clear filter" : "View all"}
                 </span>
               </div>
 
