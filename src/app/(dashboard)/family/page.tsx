@@ -1259,13 +1259,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 </span>
                               </div>
 
-                              {/* Line 2: Members & Count Meta */}
-                              <div className={cn("flex items-center gap-1.5 text-[10.5px] sm:text-[11.5px] font-medium leading-tight", themeMuted)}>
-                                <span>
-                                  {row.family.members_count}{" "}
-                                  {row.family.members_count === 1 ? "Member" : "Members"}
-                                </span>
-                                <span className="opacity-45">&bull;</span>
+                              {/* Line 2: Item Count Meta */}
+                              <div className={cn("text-[10.5px] sm:text-[11.5px] font-medium leading-tight", themeMuted)}>
                                 <span>
                                   {row.itemCount}{" "}
                                   {row.itemCount === 1
@@ -1276,8 +1271,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                             </div>
                           </div>
 
-                          {/* Bottom Row: Member Avatars + Round '+' Invite directly under Icon */}
-                          <div className="flex items-center gap-1.5">
+                          {/* Bottom Row: Member Avatars + snug '+' Invite + "3 Members" */}
+                          <div className="flex items-center">
                             <MemberAvatarStack
                               members={row.family.members_preview}
                               count={row.family.members_count}
@@ -1300,7 +1295,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 aria-label={`Invite member to ${row.family.name}`}
                                 title="Invite member"
                                 className={cn(
-                                  "w-6.5 h-6.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
+                                  "ml-1 w-6.5 h-6.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
                                   themeDivider,
                                   themeMuted,
                                   pickTheme(
@@ -1315,6 +1310,16 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 <Plus className="w-3.5 h-3.5 stroke-[2.4]" />
                               </button>
                             )}
+
+                            <span
+                              className={cn(
+                                "ml-2 text-[10.5px] sm:text-[11px] font-semibold leading-none whitespace-nowrap",
+                                themeMuted
+                              )}
+                            >
+                              {row.family.members_count}{" "}
+                              {row.family.members_count === 1 ? "Member" : "Members"}
+                            </span>
                           </div>
                         </div>
 
