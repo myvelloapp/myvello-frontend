@@ -192,7 +192,7 @@ export function DashboardBottomPulseOutro({
     <div
       ref={ref}
       className={cn(
-        "!mt-[50px] pt-5 pb-2 sm:pt-6 sm:pb-4 border-t border-[#ECE2CB]/75 flex flex-col items-center text-center select-none transition-all duration-500 ease-out will-change-transform",
+        "!mt-[30px] pt-5 pb-2 sm:pt-6 sm:pb-4 border-t border-[#ECE2CB]/75 flex flex-col items-center text-center select-none transition-all duration-500 ease-out will-change-transform",
         revealed ? "opacity-100 scale-100 translate-y-0" : "opacity-65 scale-[0.96] translate-y-1.5"
       )}
     >
