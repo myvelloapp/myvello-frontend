@@ -1356,12 +1356,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           <div className="flex items-start gap-2.5 min-w-0">
                             {renderMosaicTile()}
 
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              {/* Line 1: Group Name + Module Badge(s) */}
-                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              {/* Line 1: Group Name */}
+                              <div className="min-w-0">
                                 <span
                                   className={cn(
-                                    "text-[14px] sm:text-[15px] font-black truncate transition-colors leading-tight",
+                                    "text-[14px] sm:text-[15px] font-black truncate block transition-colors leading-tight",
                                     pickTheme(
                                       "text-[#02361B] group-hover:text-emerald-800",
                                       "text-[#1E1042] group-hover:text-[#5B21B6]",
@@ -1373,29 +1373,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 >
                                   {row.family.name}
                                 </span>
-
-                                {!isUnifiedMulti && (
-                                  <span
-                                    className={cn(
-                                      "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap shrink-0",
-                                      meta.badgeClass,
-                                      row.feature === "emi"
-                                        ? "border-[#CBEFE0]/65"
-                                        : row.feature === "subscription"
-                                        ? "border-[#DFD2FB]/65"
-                                        : row.feature === "vehicle"
-                                        ? "border-[#F2CFD7]/65"
-                                        : "border-[#F8DFAC]/65"
-                                    )}
-                                  >
-                                    {meta.rowBadgeLabel}
-                                  </span>
-                                )}
                               </div>
 
-                              {isUnifiedMulti && (
-                                <div className="flex items-center gap-1 flex-wrap pt-0.5">
-                                  {enabledFeatures.map((feat) => {
+                              {/* Line 2: Module Badge(s) below Group Name */}
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {isUnifiedMulti ? (
+                                  enabledFeatures.map((feat) => {
                                     const fm = GROUP_FEATURE_CONFIG[feat];
                                     const compactTag =
                                       feat === "vehicle"
@@ -1417,11 +1400,21 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                         {compactTag}
                                       </span>
                                     );
-                                  })}
-                                </div>
-                              )}
+                                  })
+                                ) : (
+                                  <span
+                                    className={cn(
+                                      "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap",
+                                      meta.badgeClass,
+                                      featureBorderColors[row.feature]
+                                    )}
+                                  >
+                                    {meta.rowBadgeLabel}
+                                  </span>
+                                )}
+                              </div>
 
-                              {/* Line 2/3: Item Count Meta */}
+                              {/* Line 3: Shared Items Meta */}
                               <div className={cn("text-[10.5px] sm:text-[11.5px] font-medium leading-tight", themeMuted)}>
                                 <span>{metaText}</span>
                               </div>
