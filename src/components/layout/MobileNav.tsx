@@ -83,7 +83,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
             } else {
               const delta = offset - scrollAnchor;
               if (!compactRef.current) {
-                if (delta >= 22 && offset > 48) {
+                if (delta >= 40 && offset > 64) {
                   scrollAnchor = offset;
                   compactRef.current = true;
                   setIsCompact(true);
@@ -91,7 +91,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                   scrollAnchor = offset;
                 }
               } else {
-                if (delta <= -18) {
+                if (delta <= -28) {
                   scrollAnchor = offset;
                   compactRef.current = false;
                   setIsCompact(false);
@@ -830,14 +830,14 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
         </div>
       )}
 
-      {/* Instagram-Style Frosted Liquid Glass Floating Dock (1:1 Android `main_shell.dart` metrics + GPU scale) */}
+      {/* Instagram-Style Frosted Liquid Glass Floating Dock (silky 520ms GPU 0.90 scale) */}
       <nav
         className={cn(
           "lg:hidden fixed inset-x-3.5 mx-auto z-40 overflow-hidden bg-[linear-gradient(135deg,rgba(255,255,255,0.72),rgba(255,255,255,0.48),rgba(255,255,255,0.62))] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-[0.5px] ring-slate-900/[0.09] rounded-full flex items-center justify-between select-none origin-bottom",
           "bottom-[max(22px,calc(16px+env(safe-area-inset-bottom)))] h-[50px] max-w-[460px] px-[6px] py-[4.5px]",
-          "transition-[transform,box-shadow] duration-[280ms] ease-[cubic-bezier(0.33,1,0.68,1)] will-change-transform",
+          "transition-[transform,box-shadow] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform",
           isCompact
-            ? "scale-[0.80] translate-y-[2px] shadow-[0_6px_20px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)]"
+            ? "scale-[0.90] translate-y-[1px] shadow-[0_6px_20px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)]"
             : "scale-100 translate-y-0 shadow-[0_9px_28px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.06)]"
         )}
         aria-label="Mobile Navigation"
