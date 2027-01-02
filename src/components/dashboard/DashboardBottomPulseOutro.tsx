@@ -192,24 +192,24 @@ export function DashboardBottomPulseOutro({
     <div
       ref={ref}
       className={cn(
-        "!mt-[30px] pt-5 pb-2 sm:pt-6 sm:pb-4 border-t border-[#ECE2CB]/75 flex flex-col items-center text-center select-none transition-all duration-500 ease-out will-change-transform",
+        "!mt-[30px] pt-3.5 pb-1.5 sm:pt-4 sm:pb-3 border-t border-[#ECE2CB]/75 flex flex-col items-center text-center select-none transition-all duration-500 ease-out will-change-transform",
         revealed ? "opacity-100 scale-100 translate-y-0" : "opacity-65 scale-[0.96] translate-y-1.5"
       )}
     >
-      {/* ── THIS MONTH Summary Hero ── */}
+      {/* ── THIS MONTH Summary Hero (compact refined scale) ── */}
       <div className="px-4 flex flex-col items-center">
-        <span className="text-[10px] font-extrabold tracking-[0.22em] uppercase text-[#8C7A63]">
+        <span className="text-[9px] font-extrabold tracking-[0.2em] uppercase text-[#8C7A63]">
           This Month
         </span>
 
         <div
           suppressHydrationWarning
-          className="mt-1 text-[28px] sm:text-[32px] font-black tracking-tight text-[#141210] tabular-nums leading-none"
+          className="mt-0.5 text-[23px] sm:text-[26px] font-black tracking-tight text-[#141210] tabular-nums leading-none"
         >
           {formatCurrency(monthlyOutflow, currency)}
         </div>
 
-        <p className="mt-1.5 text-[11px] font-semibold text-[#786852]">
+        <p className="mt-1 text-[10.5px] font-semibold text-[#786852]">
           <span>Combined monthly outflow</span>
           <span className="mx-1.5 opacity-60">&bull;</span>
           {hasOverdue ? (
@@ -221,9 +221,9 @@ export function DashboardBottomPulseOutro({
       </div>
 
       {/* ── Cohesive Obsidian & Warm Gold Swiper inside Warm Gold Band ── */}
-      <div className="mt-4 w-full">
-        <div className="-mx-3.5 sm:mx-0 py-2.5 sm:px-2.5 sm:rounded-[18px] bg-gradient-to-r from-[#F6EFE0]/90 via-[#FAF5E9]/95 to-[#F6EFE0]/90 border-y sm:border border-[#E7DAC0]">
-          <div className="flex flex-nowrap gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory px-3.5 sm:px-0.5 py-0.5 scroll-px-3.5 lg:justify-center lg:flex-wrap">
+      <div className="mt-3 w-full">
+        <div className="-mx-3.5 sm:mx-0 py-2 sm:px-2 sm:rounded-[16px] bg-gradient-to-r from-[#F6EFE0]/90 via-[#FAF5E9]/95 to-[#F6EFE0]/90 border-y sm:border border-[#E7DAC0]">
+          <div className="flex flex-nowrap gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory px-3.5 sm:px-0.5 py-0.5 scroll-px-3.5 lg:justify-center lg:flex-wrap">
             {swipeCards.map((card) => {
               const Icon = card.icon;
               const interactive = Boolean(card.onClick);
@@ -240,7 +240,7 @@ export function DashboardBottomPulseOutro({
                     }
                   }}
                   className={cn(
-                    "min-w-[148px] sm:min-w-[160px] shrink-0 snap-start h-[62px] sm:h-[66px] rounded-[15px] border px-3 flex items-center gap-2.5 text-left transition-all",
+                    "min-w-[132px] sm:min-w-[144px] shrink-0 snap-start h-[52px] sm:h-[56px] rounded-[13px] border px-2.5 flex items-center gap-2 text-left transition-all",
                     card.cardClass,
                     card.shadowClass,
                     interactive && "cursor-pointer hover:-translate-y-0.5 active:scale-[0.98]"
@@ -248,18 +248,18 @@ export function DashboardBottomPulseOutro({
                 >
                   <span
                     className={cn(
-                      "w-8.5 h-8.5 rounded-[11px] flex items-center justify-center shrink-0",
+                      "w-7 h-7 rounded-[9px] flex items-center justify-center shrink-0",
                       card.iconBgClass
                     )}
                   >
-                    <Icon className={cn("w-4 h-4", card.iconColorClass)} />
+                    <Icon className={cn("w-3.5 h-3.5", card.iconColorClass)} />
                   </span>
 
                   <div className="min-w-0 leading-none">
                     <div
                       suppressHydrationWarning
                       className={cn(
-                        "text-[15px] sm:text-[16px] font-black tabular-nums tracking-tight whitespace-nowrap",
+                        "text-[13px] sm:text-[13.5px] font-black tabular-nums tracking-tight whitespace-nowrap",
                         card.valueColorClass
                       )}
                     >
@@ -267,7 +267,7 @@ export function DashboardBottomPulseOutro({
                     </div>
                     <div
                       className={cn(
-                        "mt-1 text-[10px] font-bold whitespace-nowrap",
+                        "mt-0.5 text-[9.2px] font-bold whitespace-nowrap",
                         card.labelColorClass
                       )}
                     >
@@ -275,7 +275,7 @@ export function DashboardBottomPulseOutro({
                     </div>
                     <div
                       className={cn(
-                        "mt-0.5 text-[9.5px] font-semibold whitespace-nowrap",
+                        "mt-0.5 text-[8.5px] font-semibold whitespace-nowrap",
                         card.metaColorClass
                       )}
                     >
@@ -290,14 +290,14 @@ export function DashboardBottomPulseOutro({
       </div>
 
       {/* ── Original MyVello BrandLogo & Tagline (no side hairlines) ── */}
-      <div className="mt-5 flex flex-col items-center justify-center">
+      <div className="mt-4 flex flex-col items-center justify-center">
         <BrandLogo
           theme="dashboard"
           href=""
           priority={false}
-          className="h-[34px] sm:h-[38px] w-auto"
+          className="h-[28px] sm:h-[32px] w-auto"
         />
-        <p className="mt-1.5 px-4 text-[11px] font-medium tracking-[0.02em] text-[#786852]">
+        <p className="mt-1 px-4 text-[10px] font-medium tracking-[0.02em] text-[#786852]">
           Your Life. Your Records. One Place.
         </p>
       </div>
