@@ -1006,7 +1006,7 @@ function InviteMemberSheetBody({
                     autoFocus
                     inputMode="numeric"
                     maxLength={selectedCountry.maxDigits + 4}
-                    placeholder={selectedCountry.example}
+                    placeholder="WhatsApp number"
                     value={phoneInput}
                     onChange={(e) => {
                       const raw = e.target.value;
