@@ -16,6 +16,7 @@ import {
   CreditCard as CreditCardOutline,
   FileText as FileTextOutline,
   RefreshCw as RefreshCwOutline,
+  ShieldCheck as ShieldCheckOutline,
 } from "lucide-react";
 import {
   AlertCircle,
@@ -29,7 +30,6 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
-  ShieldCheck,
   Trash2,
   UserMinus,
   UserPlus,
@@ -658,6 +658,7 @@ function GroupDetailContent() {
                       count={detail.members.length}
                       type="family"
                       size="xs"
+                      theme="obsidian"
                     />
                     <span className="text-[11px] font-bold text-[#786852] capitalize">
                       {detail.my_role}
@@ -1215,7 +1216,7 @@ function GroupDetailContent() {
                       className="py-2.5 flex items-center justify-between gap-2.5"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-tr from-[#B45309] to-[#141210] text-white text-xs font-black flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-tr from-[#44403C] to-[#1C1917] text-amber-300 text-xs font-black flex items-center justify-center shrink-0">
                           {member.profile_photo ? (
                             <Image
                               src={member.profile_photo}
@@ -1376,8 +1377,10 @@ function GroupDetailContent() {
             {/* Privacy Status & Delete / Leave Group Control Card */}
             <div ref={dangerSectionRef}>
               <div className="bg-white rounded-[20px] border border-[#EAE3D7]/60 shadow-[0_4px_18px_-10px_rgba(20,18,16,0.05)] px-4 py-3 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#786852]">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#92400E] shrink-0" />
+                <span className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#786852]">
+                  <span className="w-7 h-7 rounded-[9px] bg-[#F4F1EB] border border-[#EAE3D7]/70 text-[#92400E] flex items-center justify-center shrink-0">
+                    <ShieldCheckOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                  </span>
                   <span>Private to group members</span>
                 </span>
 

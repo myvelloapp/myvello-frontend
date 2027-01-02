@@ -1228,6 +1228,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 count={row.family.members_count}
                                 type="family"
                                 size="xs"
+                                theme="obsidian"
                               />
 
                               {canInvite && (
