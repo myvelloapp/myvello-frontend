@@ -190,6 +190,7 @@ export function SmartDiscoveriesSheet({
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [approvingAll, setApprovingAll] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const onRefreshRef = useRef(onRefresh);
   useEffect(() => {
@@ -204,22 +205,22 @@ export function SmartDiscoveriesSheet({
       : events.filter((ev) => ev.suggested_module === module);
   const showActionBar = Boolean(onOpenScanModal);
 
-  const countSubtitle =
+  const countLabel =
     filteredEvents.length === 0
-      ? "All caught up"
+      ? ""
       : `${filteredEvents.length} ${
           module === "emi"
             ? filteredEvents.length === 1
-              ? "EMI"
-              : "EMIs"
+              ? "detected EMI"
+              : "detected EMIs"
             : module === "subscription"
             ? filteredEvents.length === 1
-              ? "subscription"
-              : "subscriptions"
+              ? "detected subscription"
+              : "detected subscriptions"
             : filteredEvents.length === 1
-            ? "bill"
-            : "bills"
-        } ready to review`;
+            ? "detected bill"
+            : "detected bills"
+        }`;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -297,6 +298,45 @@ export function SmartDiscoveriesSheet({
     }
   };
 
+  const handleApproveAll = async () => {
+    if (filteredEvents.length === 0) {
+      onClose();
+      return;
+    }
+    if (filteredEvents.length === 1) {
+      await handleApproveOne(filteredEvents[0]);
+      return;
+    }
+    setApprovingAll(true);
+    setActionError(null);
+    try {
+      await detectedEventService.approveAll({
+        event_ids: filteredEvents.map((ev) => ev.id),
+        suggested_module: module,
+        ...workspaceOverrides,
+      });
+      onApprovalSuccess();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("myvello:refresh_notifications"));
+      }
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || "Failed to add discoveries.";
+      setActionError(msg);
+    } finally {
+      setApprovingAll(false);
+    }
+  };
+
+  const singleItem = filteredEvents.length === 1 ? filteredEvents[0] : null;
+  const singleTitle = singleItem
+    ? singleItem.suggested_module === "emi"
+      ? singleItem.extracted_data.emi_hint?.loan_name ||
+        singleItem.extracted_data.merchant_name
+      : singleItem.extracted_data.merchant_name
+    : "";
+
   return createPortal(
     <div
       onClick={onClose}
@@ -311,34 +351,37 @@ export function SmartDiscoveriesSheet({
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "relative w-full max-w-[560px] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-hidden flex flex-col max-h-[88dvh] sm:max-h-[84vh] animate-sheet-up sm:animate-popup-enter",
+          "relative w-full max-w-[500px] rounded-t-[28px] sm:rounded-[28px] shadow-2xl border-t sm:border overflow-hidden flex flex-col max-h-[88dvh] sm:max-h-[84vh] animate-sheet-up sm:animate-popup-enter",
           styles.surface,
           styles.shellBorder
         )}
       >
-        {/* Header (Web Popup Standard: Grab Bar + Clean Title + Squircle Close) */}
-        <div
-          className={cn(
-            "px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3.5 shrink-0 border-b",
-            styles.surface,
-            styles.headerBorder
-          )}
-        >
-          <div className={cn("w-10 h-1 rounded-full mx-auto mb-3 sm:hidden", styles.handle)} />
+        {/* Seamless Header (Matches Mark EMI as Paid Standard) */}
+        <div className={cn("px-5 sm:px-6 pt-2.5 sm:pt-5 pb-2.5 shrink-0", styles.surface)}>
+          <div className={cn("w-10 h-1 rounded-full mx-auto mb-3.5 sm:hidden", styles.handle)} />
 
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h3
                 id="smart-discoveries-title"
                 className={cn(
-                  "text-[19px] sm:text-[21px] font-black tracking-tight leading-tight",
+                  "text-[20px] sm:text-[22px] font-black tracking-tight leading-tight",
                   styles.titleText
                 )}
               >
                 Smart Discoveries
               </h3>
-              <p className={cn("text-xs font-medium mt-0.5", styles.mutedText)}>
-                {countSubtitle}
+              <p className={cn("text-[12.5px] font-medium mt-0.5 truncate", styles.mutedText)}>
+                {filteredEvents.length === 0 ? (
+                  "All caught up — no pending items"
+                ) : (
+                  <>
+                    Review{" "}
+                    <span className={cn("font-bold", styles.titleText)}>
+                      {countLabel}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
 
@@ -346,7 +389,7 @@ export function SmartDiscoveriesSheet({
               type="button"
               onClick={onClose}
               className={cn(
-                "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/90 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0",
+                "w-10 h-10 rounded-[14px] bg-white hover:bg-white/95 border border-white flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0",
                 styles.closeBtn
               )}
               aria-label="Close Smart Discoveries"
@@ -364,7 +407,7 @@ export function SmartDiscoveriesSheet({
                   onOpenScanModal?.();
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 h-8.5 px-3.5 rounded-full text-[11.5px] font-bold bg-white border shadow-2xs transition-all cursor-pointer active:scale-95",
+                  "inline-flex items-center gap-1.5 h-8.5 px-3.5 rounded-full text-[11.5px] font-bold bg-white shadow-[0_3px_12px_-4px_rgba(20,18,16,0.10)] border transition-all cursor-pointer active:scale-95",
                   styles.scanBtn
                 )}
               >
@@ -376,7 +419,7 @@ export function SmartDiscoveriesSheet({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-3">
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 pt-2 pb-5 space-y-3">
           {actionError && (
             <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -385,304 +428,299 @@ export function SmartDiscoveriesSheet({
           )}
 
           {filteredEvents.length === 0 ? (
-            <div className={cn("bg-white rounded-[22px] border p-7 sm:p-9 text-center", styles.emptyWrap)}>
+            <div className="bg-white rounded-[22px] shadow-[0_6px_22px_-10px_rgba(20,18,16,0.08)] p-8 text-center">
               <div
                 className={cn(
-                  "w-13 h-13 rounded-2xl border flex items-center justify-center mx-auto mb-3 shadow-2xs",
+                  "w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto mb-3",
                   styles.emptyIcon
                 )}
               >
-                <Sparkles className="w-6 h-6" />
+                <Sparkles className="w-5.5 h-5.5" />
               </div>
-              <h4 className={cn("text-base font-black", styles.titleText)}>
-                No Pending Discoveries
+              <h4 className={cn("text-[15px] font-black", styles.titleText)}>
+                All caught up
               </h4>
-              <p className={cn("text-xs max-w-sm mx-auto mt-1.5 leading-relaxed", styles.mutedText)}>
+              <p className={cn("text-xs max-w-xs mx-auto mt-1 leading-relaxed", styles.mutedText)}>
                 {copy.emptySubtitle}
               </p>
-              {onOpenScanModal && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenScanModal();
-                  }}
-                  className={cn(
-                    "mt-5 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-bold text-white shadow-md cursor-pointer active:scale-95 transition-all",
-                    styles.primaryBtn,
-                    styles.primaryShadow
-                  )}
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Scan Receipt / Paste SMS</span>
-                </button>
-              )}
             </div>
           ) : (
-            filteredEvents.map((event) => {
-              const data = event.extracted_data;
-              const cycle = data.billing_cycle || "monthly";
-              const isBusy = busyId === event.id;
-              const itemModule = event.suggested_module === "emi" ? "emi" : "subscription";
-              const eventDate = data.transaction_date || event.detected_at;
-              const txLabel = formatEventTypeLabel(data.transaction_type, itemModule);
-              const sourceApp = event.source_app?.trim() || "";
-              const displayTitle =
-                itemModule === "emi"
-                  ? data.emi_hint?.loan_name || data.merchant_name
-                  : data.merchant_name;
-              const lenderName = data.emi_hint?.lender || data.merchant_name;
-              const emiVisualTheme =
-                itemModule === "emi"
-                  ? getCategoryVisualTheme(
-                      data.emi_hint?.loan_category || "",
-                      displayTitle
-                    )
-                  : null;
-              const emiCategoryLabel =
-                data.emi_hint?.loan_category ||
-                emiVisualTheme?.shortLabel ||
-                "Loan";
-              const maskedAcct = data.emi_hint?.debit_account_number?.trim();
-              const emiMetaExtra = [
-                data.emi_hint?.tenure_months ? `${data.emi_hint.tenure_months} mos` : null,
-                data.emi_hint?.interest_rate ? `${data.emi_hint.interest_rate}% p.a.` : null,
-                data.emi_hint?.original_loan_amount
-                  ? `${formatCompactLoan(data.emi_hint.original_loan_amount, data.currency || "INR")} loan`
-                  : null,
-                data.emi_hint?.due_day ? `Due ${data.emi_hint.due_day}th` : null,
-              ]
-                .filter(Boolean)
-                .join(" • ");
-              const amountSuffix =
-                itemModule === "emi"
-                  ? "/ month"
-                  : getBillingCycleLabel(cycle, true);
+            <div className="space-y-2.5">
+              <p className={cn("text-[12.5px] font-extrabold tracking-tight px-0.5", styles.titleText)}>
+                Pending Review
+              </p>
 
-              return (
-                <div
-                  key={event.id}
-                  className={cn(
-                    "bg-white rounded-[18px] border p-3.5 sm:p-4 space-y-3",
-                    styles.cardBorder
-                  )}
-                >
-                  {/* Top Row: Uniform 52x52 Artwork + Research-Backed Details + Amount */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {itemModule === "emi" && emiVisualTheme ? (
-                        <div
-                          style={{ background: emiVisualTheme.heroGradient }}
-                          className="w-[52px] h-[52px] rounded-[14px] p-1 shrink-0 flex items-center justify-center overflow-hidden select-none border border-[#EAE2D2]/60"
-                        >
-                          <img
-                            src={emiVisualTheme.imageUrl}
-                            alt={emiCategoryLabel}
-                            className={cn(
-                              "max-h-full max-w-full object-contain pointer-events-none select-none",
-                              emiVisualTheme.isPhoto && "mix-blend-multiply scale-105"
+              {/* Unified Soft White Grouped Container (Matches Mark EMI as Paid Cards) */}
+              <div
+                className={cn(
+                  "bg-white rounded-[22px] shadow-[0_6px_24px_-10px_rgba(20,18,16,0.10)] overflow-hidden divide-y",
+                  styles.divider
+                )}
+              >
+                {filteredEvents.map((event) => {
+                  const data = event.extracted_data;
+                  const cycle = data.billing_cycle || "monthly";
+                  const isBusy = busyId === event.id || approvingAll;
+                  const itemModule = event.suggested_module === "emi" ? "emi" : "subscription";
+                  const eventDate = data.transaction_date || event.detected_at;
+                  const txLabel = formatEventTypeLabel(data.transaction_type, itemModule);
+                  const sourceApp = event.source_app?.trim() || "";
+                  const displayTitle =
+                    itemModule === "emi"
+                      ? data.emi_hint?.loan_name || data.merchant_name
+                      : data.merchant_name;
+                  const lenderName = data.emi_hint?.lender || data.merchant_name;
+                  const emiVisualTheme =
+                    itemModule === "emi"
+                      ? getCategoryVisualTheme(
+                          data.emi_hint?.loan_category || "",
+                          displayTitle
+                        )
+                      : null;
+                  const emiCategoryLabel =
+                    data.emi_hint?.loan_category ||
+                    emiVisualTheme?.shortLabel ||
+                    "Loan";
+                  const maskedAcct = data.emi_hint?.debit_account_number?.trim();
+                  const emiMetaExtra = [
+                    data.emi_hint?.tenure_months ? `${data.emi_hint.tenure_months} mos` : null,
+                    data.emi_hint?.interest_rate ? `${data.emi_hint.interest_rate}% p.a.` : null,
+                    data.emi_hint?.original_loan_amount
+                      ? `${formatCompactLoan(data.emi_hint.original_loan_amount, data.currency || "INR")} loan`
+                      : null,
+                    data.emi_hint?.due_day ? `Due ${data.emi_hint.due_day}th` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" • ");
+                  const amountSuffix =
+                    itemModule === "emi"
+                      ? "/ month"
+                      : getBillingCycleLabel(cycle, true);
+
+                  return (
+                    <div key={event.id} className="px-4 py-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {itemModule === "emi" && emiVisualTheme ? (
+                            <div
+                              style={{ background: emiVisualTheme.heroGradient }}
+                              className="w-[46px] h-[46px] rounded-[13px] p-1 shrink-0 flex items-center justify-center overflow-hidden select-none"
+                            >
+                              <img
+                                src={emiVisualTheme.imageUrl}
+                                alt={emiCategoryLabel}
+                                className={cn(
+                                  "max-h-full max-w-full object-contain pointer-events-none select-none",
+                                  emiVisualTheme.isPhoto && "mix-blend-multiply scale-105"
+                                )}
+                                loading="lazy"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-[46px] h-[46px] shrink-0 flex items-center justify-center">
+                              <SubscriptionLogo
+                                name={data.merchant_name}
+                                merchant={data.merchant_name}
+                                categoryName={data.category_slug}
+                                size="md"
+                              />
+                            </div>
+                          )}
+
+                          <div className="min-w-0">
+                            <h4
+                              className={cn(
+                                "text-[13.5px] sm:text-[14px] font-extrabold truncate leading-snug",
+                                styles.titleText
+                              )}
+                            >
+                              {displayTitle}
+                            </h4>
+
+                            {itemModule === "emi" ? (
+                              <>
+                                <div
+                                  className={cn(
+                                    "text-[11px] font-medium flex items-center gap-1.5 truncate mt-0.5",
+                                    styles.mutedText
+                                  )}
+                                >
+                                  <BankLogo bankName={lenderName} size="xs" />
+                                  <span className="truncate">{lenderName}</span>
+                                  <span className="opacity-45">&bull;</span>
+                                  <span className="truncate">
+                                    {maskedAcct ? `A/c ${maskedAcct}` : emiCategoryLabel}
+                                  </span>
+                                  <span className="opacity-45">&bull;</span>
+                                  <span className="shrink-0">{formatSubscriptionDate(eventDate)}</span>
+                                </div>
+                                {emiMetaExtra && (
+                                  <p className={cn("text-[10.5px] font-medium truncate mt-0.5 opacity-80", styles.mutedText)}>
+                                    {emiMetaExtra}
+                                    {module === "all" && " • EMI"}
+                                  </p>
+                                )}
+                                {!emiMetaExtra && module === "all" && (
+                                  <p className={cn("text-[10.5px] font-semibold truncate mt-0.5 opacity-80", styles.mutedText)}>
+                                    EMI{sourceApp ? ` • via ${sourceApp}` : ""}
+                                  </p>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <p className={cn("text-[11px] font-medium truncate mt-0.5", styles.mutedText)}>
+                                  {txLabel}
+                                  <span className="mx-1.5 opacity-45">&bull;</span>
+                                  {formatSubscriptionDate(eventDate)}
+                                </p>
+                                {(sourceApp || module === "all") && (
+                                  <p className={cn("text-[10.5px] font-medium truncate mt-0.5 opacity-80", styles.mutedText)}>
+                                    {sourceApp ? `via ${sourceApp}` : ""}
+                                    {sourceApp && module === "all" && " • "}
+                                    {module === "all" && "Subscription"}
+                                  </p>
+                                )}
+                              </>
                             )}
-                            loading="lazy"
-                          />
+                          </div>
                         </div>
-                      ) : (
-                        <div className="w-[52px] h-[52px] shrink-0 flex items-center justify-center">
-                          <SubscriptionLogo
-                            name={data.merchant_name}
-                            merchant={data.merchant_name}
-                            categoryName={data.category_slug}
-                            size="md"
-                          />
+
+                        <div className="text-right shrink-0">
+                          <span
+                            suppressHydrationWarning
+                            className={cn(
+                              "text-[15px] font-black block leading-tight tracking-tight tabular-nums",
+                              styles.titleText
+                            )}
+                          >
+                            {formatCurrency(data.amount, data.currency || "INR")}
+                          </span>
+                          <span className={cn("text-[10px] font-semibold block mt-0.5", styles.mutedText)}>
+                            {amountSuffix}
+                          </span>
+                        </div>
+                      </div>
+
+                      {data.is_trial_trap && (
+                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-900 flex items-center gap-2">
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span>
+                            <span className="font-bold">Trial charge:</span> Review before full auto-debit begins.
+                          </span>
                         </div>
                       )}
 
-                      <div className="min-w-0">
-                        <h4
+                      {event.reconcile_match && (
+                        <div
                           className={cn(
-                            "text-[14px] sm:text-[14.5px] font-bold truncate leading-snug",
-                            styles.titleText
+                            "px-2.5 py-1.5 rounded-xl border text-[11px] truncate",
+                            styles.reconcileBox
                           )}
                         >
-                          {displayTitle}
-                        </h4>
-
-                        {itemModule === "emi" ? (
-                          <>
-                            <div
-                              className={cn(
-                                "text-[11.5px] font-medium flex items-center gap-1.5 truncate mt-0.5",
-                                styles.mutedText
-                              )}
-                            >
-                              <BankLogo bankName={lenderName} size="xs" />
-                              <span className="truncate">{lenderName}</span>
-                              <span className="opacity-50">&bull;</span>
-                              <span className="truncate">
-                                {maskedAcct ? `A/c ${maskedAcct}` : emiCategoryLabel}
-                              </span>
-                              <span className="opacity-50">&bull;</span>
-                              <span className="shrink-0">{formatSubscriptionDate(eventDate)}</span>
-                            </div>
-                            {emiMetaExtra && (
-                              <p
-                                className={cn(
-                                  "text-[10.5px] font-medium truncate mt-0.5 opacity-85",
-                                  styles.mutedText
-                                )}
-                              >
-                                {emiMetaExtra}
-                                {module === "all" && (
-                                  <>
-                                    <span className="mx-1.5 opacity-50">&bull;</span>
-                                    <span className="font-semibold">EMI</span>
-                                  </>
-                                )}
-                              </p>
-                            )}
-                            {!emiMetaExtra && module === "all" && (
-                              <p
-                                className={cn(
-                                  "text-[10.5px] font-semibold truncate mt-0.5 opacity-85",
-                                  styles.mutedText
-                                )}
-                              >
-                                EMI{sourceApp ? ` • via ${sourceApp}` : ""}
-                              </p>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <p
-                              className={cn(
-                                "text-[11.5px] font-medium truncate mt-0.5",
-                                styles.mutedText
-                              )}
-                            >
-                              <span>{txLabel}</span>
-                              <span className="mx-1.5 opacity-50">&bull;</span>
-                              <span>{formatSubscriptionDate(eventDate)}</span>
-                            </p>
-                            {(sourceApp || module === "all") && (
-                              <p
-                                className={cn(
-                                  "text-[10.5px] font-medium truncate mt-0.5 opacity-85",
-                                  styles.mutedText
-                                )}
-                              >
-                                {sourceApp ? `via ${sourceApp}` : ""}
-                                {sourceApp && module === "all" && (
-                                  <span className="mx-1.5 opacity-50">&bull;</span>
-                                )}
-                                {module === "all" && (
-                                  <span className="font-semibold">Subscription</span>
-                                )}
-                              </p>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <span
-                        suppressHydrationWarning
-                        className={cn(
-                          "text-[15.5px] sm:text-[16px] font-black block leading-tight tracking-tight tabular-nums",
-                          styles.titleText
-                        )}
-                      >
-                        {formatCurrency(data.amount, data.currency || "INR")}
-                      </span>
-                      <span className={cn("text-[10.5px] font-medium block mt-0.5", styles.mutedText)}>
-                        {amountSuffix}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Trial Mandate Guard Warning */}
-                  {data.is_trial_trap && (
-                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                      <div>
-                        <span className="font-bold">Trial charge:</span> Review before full auto-debit begins.
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Auto-Reconciliation Banner */}
-                  {event.reconcile_match && (
-                    <div
-                      className={cn(
-                        "p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2",
-                        styles.reconcileBox
+                          <span className={cn("font-bold", styles.reconcileLabel)}>
+                            {copy.matchHeading}
+                          </span>{" "}
+                          <span className="font-semibold">{event.reconcile_match.title}</span>
+                        </div>
                       )}
-                    >
-                      <div className="min-w-0 truncate">
-                        <span className={cn("font-bold", styles.reconcileLabel)}>
-                          {copy.matchHeading}
-                        </span>{" "}
-                        <span className="font-semibold">{event.reconcile_match.title}</span>
-                      </div>
-                    </div>
-                  )}
 
-                  {/* Clean Single-Line Footer Actions */}
-                  <div className={cn("flex items-center justify-between gap-2 pt-2.5 border-t flex-nowrap", styles.divider)}>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => handleIgnore(event.id)}
-                      className={cn(
-                        "inline-flex items-center h-8 px-2.5 rounded-full text-[11.5px] font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0 touch-manipulation",
-                        styles.ignoreBtn
-                      )}
-                    >
-                      Ignore
-                    </button>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {!event.reconcile_match && (
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => {
-                            onClose();
-                            onEditDiscovery(event);
-                          }}
+                          onClick={() => handleIgnore(event.id)}
                           className={cn(
-                            "inline-flex items-center gap-1.5 h-8.5 px-3.5 rounded-full text-[11.5px] font-bold border bg-white transition-all cursor-pointer active:scale-95 disabled:opacity-50 whitespace-nowrap shrink-0 touch-manipulation",
-                            styles.editBtn
+                            "inline-flex items-center h-7 px-2 rounded-full text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0 touch-manipulation",
+                            styles.ignoreBtn
                           )}
                         >
-                          <Edit2 className="w-3 h-3 shrink-0" />
-                          <span>{copy.editLabel}</span>
+                          Ignore
                         </button>
-                      )}
 
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleApproveOne(event)}
-                        className={cn(
-                          "inline-flex items-center justify-center gap-1.5 h-8.5 px-4 rounded-full text-[11.5px] font-extrabold text-white shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation",
-                          styles.primaryBtn
-                        )}
-                      >
-                        <Check className="w-3.5 h-3.5 stroke-[2.6] shrink-0" />
-                        <span>
-                          {busyId === event.id
-                            ? "Adding..."
-                            : event.reconcile_match
-                            ? "Mark Paid"
-                            : "Add"}
-                        </span>
-                      </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {!event.reconcile_match && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                onClose();
+                                onEditDiscovery(event);
+                              }}
+                              className={cn(
+                                "inline-flex items-center gap-1 h-7.5 px-3 rounded-full text-[11px] font-bold border bg-white transition-all cursor-pointer active:scale-95 disabled:opacity-50 whitespace-nowrap shrink-0 touch-manipulation",
+                                styles.editBtn
+                              )}
+                            >
+                              <Edit2 className="w-2.5 h-2.5 shrink-0" />
+                              <span>{copy.editLabel}</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleApproveOne(event)}
+                            className={cn(
+                              "inline-flex items-center gap-1 h-7.5 px-3 rounded-full text-[11px] font-extrabold border transition-all active:scale-95 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation",
+                              styles.badge
+                            )}
+                          >
+                            <Check className="w-3 h-3 stroke-[2.5] shrink-0" />
+                            <span>
+                              {busyId === event.id
+                                ? "Adding..."
+                                : event.reconcile_match
+                                ? "Mark Paid"
+                                : "Add"}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              );
-            })
+                  );
+                })}
+              </div>
+            </div>
           )}
+        </div>
+
+        {/* Pure White Docked Footer Bar (Exact Signature of Mark EMI as Paid) */}
+        <div
+          className={cn(
+            "shrink-0 bg-white border-t px-5 sm:px-6 pt-3.5 pb-[max(14px,env(safe-area-inset-bottom))]",
+            styles.divider
+          )}
+        >
+          <button
+            type="button"
+            disabled={approvingAll || busyId !== null}
+            onClick={handleApproveAll}
+            className={cn(
+              "w-full h-[46px] rounded-[16px] text-[14px] font-extrabold text-white flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer active:scale-[0.985] disabled:opacity-60 touch-manipulation",
+              styles.primaryBtn,
+              styles.primaryShadow
+            )}
+          >
+            {filteredEvents.length === 0 ? (
+              <span>Done</span>
+            ) : approvingAll ? (
+              <span>Adding all...</span>
+            ) : singleItem ? (
+              <>
+                <span className="truncate max-w-[260px]">
+                  {singleItem.reconcile_match
+                    ? `Mark ${singleTitle} Paid`
+                    : `Add ${singleTitle}`}
+                </span>
+                <Check className="w-4 h-4 stroke-[2.6] shrink-0" />
+              </>
+            ) : (
+              <>
+                <span>Confirm &amp; Add All ({filteredEvents.length})</span>
+                <Check className="w-4 h-4 stroke-[2.6] shrink-0" />
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>,
