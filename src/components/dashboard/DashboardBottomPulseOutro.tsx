@@ -84,11 +84,6 @@ export function DashboardBottomPulseOutro({
     return () => observer.disconnect();
   }, []);
 
-  const statusText =
-    overdueCount > 0
-      ? `Combined monthly outflow  •  ${overdueCount} overdue`
-      : "Combined monthly outflow  •  All caught up";
-
   const paidOffPct =
     totalLoanOriginal > 0
       ? Math.min(
@@ -214,13 +209,14 @@ export function DashboardBottomPulseOutro({
           {formatCurrency(monthlyOutflow, currency)}
         </div>
 
-        <p
-          className={cn(
-            "mt-1.5 text-[11px] font-semibold",
-            overdueCount > 0 ? "text-[#BE123C]" : "text-[#786852]"
+        <p className="mt-1.5 text-[11px] font-semibold text-[#786852]">
+          <span>Combined monthly outflow</span>
+          <span className="mx-1.5 opacity-60">&bull;</span>
+          {hasOverdue ? (
+            <span className="text-[#BE123C]">{overdueCount} overdue</span>
+          ) : (
+            <span>All caught up</span>
           )}
-        >
-          {statusText}
         </p>
       </div>
 
@@ -293,21 +289,18 @@ export function DashboardBottomPulseOutro({
         </div>
       </div>
 
-      {/* ── Original MyVello BrandLogo & Tagline ── */}
-      <div className="mt-5 w-full max-w-[268px] flex items-center justify-center gap-3">
-        <span className="flex-1 h-px bg-[#E3D5BA]" />
+      {/* ── Original MyVello BrandLogo & Tagline (no side hairlines) ── */}
+      <div className="mt-5 flex flex-col items-center justify-center">
         <BrandLogo
           theme="dashboard"
           href=""
           priority={false}
-          className="h-[24px] sm:h-[26px] w-auto"
+          className="h-[34px] sm:h-[38px] w-auto"
         />
-        <span className="flex-1 h-px bg-[#E3D5BA]" />
+        <p className="mt-1.5 px-4 text-[11px] font-medium tracking-[0.02em] text-[#786852]">
+          Your Life. Your Records. One Place.
+        </p>
       </div>
-
-      <p className="mt-1.5 px-4 text-[11px] font-medium tracking-[0.02em] text-[#786852]">
-        Your Life. Your Records. One Place.
-      </p>
     </div>
   );
 }
