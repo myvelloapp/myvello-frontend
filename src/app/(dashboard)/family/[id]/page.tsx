@@ -551,7 +551,7 @@ function GroupDetailContent() {
                     <span className="w-6.5 h-6.5 rounded-[8px] bg-[#F4F1EB] border border-[#EAE3D7]/80 text-[#92400E] flex items-center justify-center shrink-0">
                       <UserPlusOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
                     </span>
-                    <span>Invite by Email</span>
+                    <span>Invite Member</span>
                   </button>
                 )}
 
@@ -617,15 +617,82 @@ function GroupDetailContent() {
         )}
 
         {/* 1. Executive Group Hero Card + Integrated Invite Strip */}
-        <div className="bg-white rounded-[24px] border border-[#EAE3D7]/60 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.07)] overflow-hidden animate-emi-stat-in">
+        <div className="bg-white rounded-[24px] border border-[#EAE3D7]/65 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.07)] overflow-hidden animate-emi-stat-in">
           <div className="p-4 sm:p-5 space-y-4">
-            {/* Top Row: Avatar Stack + Summary Meta + Module Badges */}
+            {/* Top Row: Dynamic 1/2/3/4-Module Mosaic Tile + Avatar Stack / Role / Full Badges + Invite */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-[#F4F1EB] to-[#ECE4D5] border border-[#EAE3D7]/70 flex items-center justify-center shrink-0">
-                  <NavGroupsIcon.Outline className="w-5.5 h-5.5 text-[#92400E]" />
-                </div>
-                <div className="min-w-0 space-y-1">
+                {(() => {
+                  const tileColors: Record<GroupFeatureType, string> = {
+                    emi: "bg-[#E9F9EF] text-[#0B8F3B]",
+                    subscription: "bg-[#F3EEFE] text-[#6D28D9]",
+                    vehicle: "bg-[#FCEEF1] text-[#881337]",
+                    document: "bg-[#FFF6E2] text-[#EA580C]",
+                  };
+                  const TileIconMap: Record<GroupFeatureType, React.ComponentType<{ className?: string }>> = {
+                    emi: NavEmiIcon.Outline,
+                    subscription: NavSubscriptionsIcon.Outline,
+                    vehicle: NavGarageIcon.Outline,
+                    document: NavDocumentsIcon.Outline,
+                  };
+                  if (enabledFeatures.length <= 1) {
+                    const f = enabledFeatures[0] || "emi";
+                    const SingleIcon = TileIconMap[f];
+                    return (
+                      <div
+                        className={cn(
+                          "w-[56px] h-[56px] rounded-[16px] border border-[#EAE3D7]/65 flex items-center justify-center shrink-0",
+                          tileColors[f]
+                        )}
+                      >
+                        <SingleIcon className="w-[24px] h-[24px]" />
+                      </div>
+                    );
+                  }
+                  const renderCell = (feat: GroupFeatureType, iconClass: string) => {
+                    const Icon = TileIconMap[feat];
+                    return (
+                      <div
+                        key={feat}
+                        className={cn(
+                          "flex items-center justify-center w-full h-full",
+                          tileColors[feat]
+                        )}
+                      >
+                        <Icon className={iconClass} />
+                      </div>
+                    );
+                  };
+                  return (
+                    <div className="relative w-[56px] h-[56px] rounded-[16px] shrink-0 overflow-hidden bg-white">
+                      {enabledFeatures.length === 2 ? (
+                        <div className="w-full h-full grid grid-cols-2 gap-[1.5px] bg-white">
+                          {renderCell(enabledFeatures[0], "w-[15.5px] h-[15.5px]")}
+                          {renderCell(enabledFeatures[1], "w-[15.5px] h-[15.5px]")}
+                        </div>
+                      ) : enabledFeatures.length === 3 ? (
+                        <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
+                          {renderCell(enabledFeatures[0], "w-[13.5px] h-[13.5px]")}
+                          {renderCell(enabledFeatures[1], "w-[13.5px] h-[13.5px]")}
+                          <div className="col-span-2 w-full h-full">
+                            {renderCell(enabledFeatures[2], "w-[14.5px] h-[14.5px]")}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
+                          {enabledFeatures.slice(0, 4).map((f) =>
+                            renderCell(f, "w-[13.5px] h-[13.5px]")
+                          )}
+                        </div>
+                      )}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-[16px] ring-1 ring-inset ring-[#EAE3D7]/65"
+                      />
+                    </div>
+                  );
+                })()}
+                <div className="min-w-0 space-y-1.5">
                   <div className="flex items-center gap-2 flex-wrap">
                     <MemberAvatarStack
                       members={detail.members.map((m) => ({
@@ -635,30 +702,32 @@ function GroupDetailContent() {
                       }))}
                       count={detail.members.length}
                       type="family"
-                      size="xs"
+                      size="md"
                       theme="obsidian"
+                      maxVisible={5}
+                      overflowPosition="left"
                     />
                     <span className="text-[11px] font-bold text-[#786852] capitalize">
                       {detail.my_role}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-1 flex-wrap">
                     {enabledFeatures.map((feat) => (
                       <span
                         key={feat}
                         className={cn(
-                          "px-2 py-0.5 rounded-full text-[9.5px] font-bold border leading-none",
+                          "px-2 py-0.5 rounded-full text-[9px] font-bold border leading-none whitespace-nowrap",
                           GROUP_FEATURE_CONFIG[feat].badgeClass,
                           feat === "emi"
-                            ? "border-[#CBEFE0]/60"
+                            ? "border-[#CBEFE0]/65"
                             : feat === "subscription"
-                            ? "border-[#DFD2FB]/60"
+                            ? "border-[#DFD2FB]/65"
                             : feat === "vehicle"
-                            ? "border-[#F2CFD7]/60"
-                            : "border-[#F8DFAC]/60"
+                            ? "border-[#F2CFD7]/65"
+                            : "border-[#F8DFAC]/65"
                         )}
                       >
-                        {GROUP_FEATURE_CONFIG[feat].shortLabel}
+                        {GROUP_FEATURE_CONFIG[feat].rowBadgeLabel}
                       </span>
                     ))}
                   </div>
@@ -669,11 +738,10 @@ function GroupDetailContent() {
                 <button
                   type="button"
                   onClick={() => setIsInviteModalOpen(true)}
-                  className="h-9 px-3 rounded-xl bg-[#F4F1EB] hover:bg-[#EAE4D9] border border-[#D8D1C4]/60 text-[#141210] text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  className="h-9 px-3 rounded-xl bg-[#F4F1EB] hover:bg-[#EAE4D9] border border-[#D8D1C4]/65 text-[#141210] text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <UserPlusOutline className="w-3.5 h-3.5 text-[#92400E]" strokeWidth={1.9} />
-                  <span className="hidden sm:inline">Invite by Email</span>
-                  <span className="sm:hidden">Invite</span>
+                  <span>Invite</span>
                 </button>
               )}
             </div>
@@ -792,16 +860,16 @@ function GroupDetailContent() {
                       aria-selected={activeTab === "all"}
                       onClick={() => setActiveTab("all")}
                       className={cn(
-                        "px-3 py-1.5 rounded-full text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation",
+                        "h-8 px-2.5 sm:px-3 rounded-full text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation",
                         activeTab === "all"
-                          ? "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]/60 font-bold shadow-2xs"
+                          ? "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]/70 font-bold shadow-2xs"
                           : "bg-transparent border-transparent text-[#695A47] hover:bg-[#F4F1EB]/70 font-semibold"
                       )}
                     >
                       <span>All</span>
                       <span
                         className={cn(
-                          "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums",
+                          "px-1.5 h-[18px] min-w-[18px] rounded-full text-[10px] font-bold leading-none inline-flex items-center justify-center tabular-nums",
                           activeTab === "all"
                             ? "bg-[#1C1917] text-amber-300"
                             : "bg-[#F3EFE8] text-[#695A47]"
@@ -823,7 +891,7 @@ function GroupDetailContent() {
                           aria-selected={isActive}
                           onClick={() => setActiveTab(feat)}
                           className={cn(
-                            "px-3 py-1.5 rounded-full text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation",
+                            "h-8 px-2.5 sm:px-3 rounded-full text-[11.5px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation",
                             isActive
                               ? cn(meta.activeTabClass, "font-bold shadow-2xs")
                               : "bg-transparent border-transparent text-[#695A47] hover:bg-[#F4F1EB]/70 font-semibold"
@@ -832,7 +900,7 @@ function GroupDetailContent() {
                           <span>{meta.shortLabel}</span>
                           <span
                             className={cn(
-                              "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums",
+                              "px-1.5 h-[18px] min-w-[18px] rounded-full text-[10px] font-bold leading-none inline-flex items-center justify-center tabular-nums",
                               isActive
                                 ? "bg-white/90 text-[#141210]"
                                 : "bg-[#F3EFE8] text-[#695A47]"
