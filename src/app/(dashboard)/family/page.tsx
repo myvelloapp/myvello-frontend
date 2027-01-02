@@ -200,11 +200,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
 
   // Warm theme tokens (replaces cold slate grays across all 5 themes)
   const themeDivider = pickTheme(
-    "border-emerald-100/90",
-    "border-violet-100/90",
-    "border-amber-100/90",
-    "border-[#F3DDE3]",
-    "border-[#EAE3D7]"
+    "border-emerald-100/60",
+    "border-violet-100/60",
+    "border-amber-100/60",
+    "border-[#F3DDE3]/60",
+    "border-[#EAE3D7]/55"
   );
   const themeMuted = pickTheme(
     "text-[#5A7D6B]",
@@ -677,11 +677,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
           className={cn(
             "animate-emi-calendar-in bg-white rounded-[24px] border overflow-hidden",
             pickTheme(
-              "border-emerald-100/90 shadow-[0_6px_24px_-8px_rgba(2,54,27,0.09)]",
-              "border-violet-100/90 shadow-[0_6px_24px_-8px_rgba(46,16,101,0.09)]",
-              "border-amber-100/90 shadow-[0_6px_24px_-8px_rgba(120,53,15,0.09)]",
-              "border-[#F3DDE3] shadow-[0_6px_24px_-8px_rgba(74,13,29,0.09)]",
-              "border-[#EAE3D7] shadow-[0_6px_24px_-8px_rgba(20,18,16,0.09)]"
+              "border-emerald-100/65 shadow-[0_6px_24px_-10px_rgba(2,54,27,0.06)]",
+              "border-violet-100/65 shadow-[0_6px_24px_-10px_rgba(46,16,101,0.06)]",
+              "border-amber-100/65 shadow-[0_6px_24px_-10px_rgba(120,53,15,0.06)]",
+              "border-[#F3DDE3]/65 shadow-[0_6px_24px_-10px_rgba(74,13,29,0.06)]",
+              "border-[#EAE3D7]/55 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)]"
             )
           )}
         >
@@ -709,11 +709,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     "px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
                     activeFilter === "all"
                       ? pickTheme(
-                          "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8] font-bold shadow-2xs",
-                          "bg-[#EFE7FE] text-[#1E1042] border-[#DBC9FA] font-bold shadow-2xs",
-                          "bg-[#FFF3EB] text-[#451A03] border-orange-200/90 font-bold shadow-2xs",
-                          "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-bold shadow-2xs",
-                          "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4] font-bold shadow-2xs"
+                          "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8]/55 font-bold shadow-2xs",
+                          "bg-[#EFE7FE] text-[#1E1042] border-[#DBC9FA]/65 font-bold shadow-2xs",
+                          "bg-[#FFF3EB] text-[#451A03] border-orange-200/55 font-bold shadow-2xs",
+                          "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4]/60 font-bold shadow-2xs",
+                          "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4]/55 font-bold shadow-2xs"
                         )
                       : cn("font-semibold", themeInactiveTab)
                   )}
@@ -1147,12 +1147,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     const canInvite = row.family.is_owner || row.family.my_role === "admin";
                     const featureTileClass =
                       row.feature === "emi"
-                        ? "bg-[#E9F9EF] border-[#B7E4CC] text-[#0B8F3B]"
+                        ? "bg-[#E9F9EF] border-[#CBEFE0]/65 text-[#0B8F3B]"
                         : row.feature === "subscription"
-                        ? "bg-[#F3EEFE] border-[#D5C3FA] text-[#6D28D9]"
+                        ? "bg-[#F3EEFE] border-[#DFD2FB]/65 text-[#6D28D9]"
                         : row.feature === "vehicle"
-                        ? "bg-[#FCEEF1] border-[#E8B8C6] text-[#881337]"
-                        : "bg-[#FFF6E2] border-[#F3D19A] text-[#EA580C]";
+                        ? "bg-[#FCEEF1] border-[#F2CFD7]/65 text-[#881337]"
+                        : "bg-[#FFF6E2] border-[#FCE2B4]/65 text-[#EA580C]";
                     const FeatureIcon =
                       row.feature === "emi"
                         ? WalletOutline
@@ -1276,7 +1276,14 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                               <span
                                 className={cn(
                                   "px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold border leading-none whitespace-nowrap",
-                                  meta.badgeClass
+                                  meta.badgeClass,
+                                  row.feature === "emi"
+                                    ? "border-[#CBEFE0]/60"
+                                    : row.feature === "subscription"
+                                    ? "border-[#DFD2FB]/60"
+                                    : row.feature === "vehicle"
+                                    ? "border-[#F2CFD7]/60"
+                                    : "border-[#F8DFAC]/60"
                                 )}
                               >
                                 {meta.rowBadgeLabel}
