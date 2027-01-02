@@ -500,9 +500,9 @@ function CreateNewGroupContent() {
             >
               <button
                 type="submit"
-                disabled={isSubmitting || isPopupExiting}
+                disabled={isSubmitting || isPopupExiting || !name.trim()}
                 className={cn(
-                  "w-full h-12 sm:h-[52px] rounded-2xl text-white text-sm sm:text-[15px] font-bold shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-60 touch-manipulation",
+                  "w-full h-12 sm:h-[52px] rounded-2xl text-white text-sm sm:text-[15px] font-bold shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 disabled:shadow-none touch-manipulation",
                   isObsidianTheme ? "btn-gradient-obsidian shadow-amber-700/25" : isMaroonTheme ? "btn-gradient-maroon shadow-[#881337]/25" : isAmberTheme ? "btn-gradient-amber shadow-orange-600/20" : isVioletTheme ? "btn-gradient-violet shadow-violet-600/20" : "btn-gradient-glow shadow-emerald-600/20"
                 )}
               >
