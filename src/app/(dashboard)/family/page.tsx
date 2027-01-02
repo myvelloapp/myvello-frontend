@@ -10,17 +10,19 @@ import React, {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Car as CarOutline,
+  FileText as FileTextOutline,
+  RefreshCw as RefreshCwOutline,
+  Wallet as WalletOutline,
+} from "lucide-react";
+import {
   AlertCircle,
-  Car,
   Check,
-  FileText,
   Link as LinkIcon,
   Plus,
-  RefreshCw,
   Search,
   Sparkles,
   Users,
-  Wallet,
   X,
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
@@ -1145,20 +1147,20 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     const canInvite = row.family.is_owner || row.family.my_role === "admin";
                     const featureTileClass =
                       row.feature === "emi"
-                        ? "bg-[#E9F9EF] text-[#0B8F3B]"
+                        ? "bg-[#E9F9EF] border-[#B7E4CC] text-[#0B8F3B]"
                         : row.feature === "subscription"
-                        ? "bg-[#F3EEFE] text-[#6D28D9]"
+                        ? "bg-[#F3EEFE] border-[#D5C3FA] text-[#6D28D9]"
                         : row.feature === "vehicle"
-                        ? "bg-[#FCEEF1] text-[#881337]"
-                        : "bg-[#FFF6E2] text-[#EA580C]";
+                        ? "bg-[#FCEEF1] border-[#E8B8C6] text-[#881337]"
+                        : "bg-[#FFF6E2] border-[#F3D19A] text-[#EA580C]";
                     const FeatureIcon =
                       row.feature === "emi"
-                        ? Wallet
+                        ? WalletOutline
                         : row.feature === "subscription"
-                        ? RefreshCw
+                        ? RefreshCwOutline
                         : row.feature === "vehicle"
-                        ? Car
-                        : FileText;
+                        ? CarOutline
+                        : FileTextOutline;
 
                     return (
                       <SwipeableGroupRow
@@ -1197,11 +1199,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         <div className="min-w-0 flex-1 flex items-center gap-3">
                           <div
                             className={cn(
-                              "w-[42px] h-[42px] rounded-[13px] shrink-0 flex items-center justify-center",
+                              "w-[42px] h-[42px] rounded-[13px] border shrink-0 flex items-center justify-center",
                               featureTileClass
                             )}
                           >
-                            <FeatureIcon className="w-[19px] h-[19px]" />
+                            <FeatureIcon className="w-[18.5px] h-[18.5px]" strokeWidth={1.85} />
                           </div>
 
                           <div className="min-w-0 flex-1 space-y-1">
