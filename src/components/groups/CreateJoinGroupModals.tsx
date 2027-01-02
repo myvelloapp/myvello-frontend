@@ -24,6 +24,15 @@ import {
   FeatureNameSuggestions,
   FeatureScopeSelector,
 } from "@/components/groups/GroupFormFields";
+import {
+  CountryCodePicker,
+  CountryDialOption,
+  resolveCountryFromGeo,
+} from "@/components/ui/CountryCodePicker";
+import {
+  detectGeoPreferences,
+  fetchGeoIpPreferences,
+} from "@/lib/currencyTimezoneData";
 import { familyService, FamilySummary } from "@/services/familyService";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
@@ -55,14 +64,14 @@ export function buildWhatsAppInviteMessage(params: {
     ? `\n🔑 *Or enter Code in-app:*\n*${params.inviteCode}*\n`
     : "";
 
-  return `👋 *You've been invited to join '${params.familyName}' on myVello!*
+  return `👋 *You've been invited to join '${params.familyName}' on MyVello!*
 
 Collaborate on our shared group commitments and reminders together.
 
 Tap here to join:
 ${joinUrl}
 ${codeSnippet}
-_myVello — Your Life. Your Records. One Place._`;
+_MyVello app — Your Life. Your Records. One Place._`;
 }
 
 interface SheetModalShellProps {
@@ -628,21 +637,6 @@ interface InviteMemberModalProps {
   onCopyToast?: (msg: string) => void;
 }
 
-const COUNTRY_CODES = [
-  { code: "91", label: "+91", name: "IN" },
-  { code: "971", label: "+971", name: "AE" },
-  { code: "966", label: "+966", name: "SA" },
-  { code: "974", label: "+974", name: "QA" },
-  { code: "968", label: "+968", name: "OM" },
-  { code: "965", label: "+965", name: "KW" },
-  { code: "973", label: "+973", name: "BH" },
-  { code: "1", label: "+1", name: "US" },
-  { code: "44", label: "+44", name: "UK" },
-  { code: "65", label: "+65", name: "SG" },
-  { code: "60", label: "+60", name: "MY" },
-  { code: "61", label: "+61", name: "AU" },
-];
-
 function WhatsAppIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
     <svg
@@ -668,9 +662,25 @@ function InviteMemberSheetBody({
   onCopyToast?: (msg: string) => void;
 }) {
   const { isSubscriptionTheme, isDocumentTheme, isVehicleTheme, isDashboardTheme } = useWorkspace();
+  const pickerTheme = isDashboardTheme
+    ? "obsidian"
+    : isVehicleTheme
+    ? "maroon"
+    : isDocumentTheme
+    ? "amber"
+    : isSubscriptionTheme
+    ? "violet"
+    : "emerald";
+  const initialCountry = React.useMemo(() => {
+    const geo = detectGeoPreferences();
+    return resolveCountryFromGeo(geo.country, geo.currency);
+  }, []);
+  const phoneInputRef = React.useRef<HTMLInputElement>(null);
+
   const [inviteChannel, setInviteChannel] = useState<"email" | "whatsapp">("email");
   const [inviteEmail, setInviteEmail] = useState("");
-  const [countryCode, setCountryCode] = useState("91");
+  const [selectedCountry, setSelectedCountry] = useState<CountryDialOption>(initialCountry);
+  const [hasManualCountry, setHasManualCountry] = useState(false);
   const [phoneInput, setPhoneInput] = useState("");
   const [inviteRole, setInviteRole] = useState<"member" | "admin">("member");
   const [isSending, setIsSending] = useState(false);
@@ -678,6 +688,18 @@ function InviteMemberSheetBody({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [generatedToken, setGeneratedToken] = useState<string | null>(null);
   const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (hasManualCountry) return;
+    let cancelled = false;
+    fetchGeoIpPreferences().then((geo) => {
+      if (cancelled || !geo || hasManualCountry) return;
+      setSelectedCountry(resolveCountryFromGeo(geo.country, geo.currency));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasManualCountry]);
 
   const normalizedPhoneDigits = (() => {
     const raw = phoneInput.trim();
@@ -688,7 +710,7 @@ function InviteMemberSheetBody({
     if (raw.startsWith("+")) return digits;
     const stripped = digits.replace(/^0+/, "");
     if (!stripped) return "";
-    return `${countryCode}${stripped}`;
+    return `${selectedCountry.dial.replace(/\D/g, "")}${stripped}`;
   })();
 
   const isPhonePartial =
@@ -929,96 +951,105 @@ function InviteMemberSheetBody({
             </div>
 
             {inviteChannel === "whatsapp" ? (
-              <div className="space-y-3">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-0.5">
-                    <h4
-                      className={cn(
-                        "text-[14px] font-black",
-                        isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
-                      )}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-0.5">
+                  <h4
+                    className={cn(
+                      "text-[14px] font-black",
+                      isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                    )}
+                  >
+                    WhatsApp Number
+                  </h4>
+                  <span className="text-[10.5px] font-semibold text-[#8C7A63]">
+                    Optional &bull; Free
+                  </span>
+                </div>
+
+                <div
+                  className={cn(
+                    "relative flex items-center w-full min-h-[54px] h-[54px] rounded-[20px] border bg-white transition-all",
+                    isDashboardTheme
+                      ? "border-[#EAE3D7]/80 focus-within:border-[#B45309]/60 focus-within:ring-2 focus-within:ring-[#B45309]/12 shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)]"
+                      : isVehicleTheme
+                      ? "border-[#F3DDE3]/85 focus-within:border-[#881337]/60 focus-within:ring-2 focus-within:ring-[#881337]/12 shadow-[0_4px_20px_-6px_rgba(74,13,29,0.06)]"
+                      : isDocumentTheme
+                      ? "border-amber-200/80 focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-500/15 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)]"
+                      : isSubscriptionTheme
+                      ? "border-violet-200/80 focus-within:border-violet-600 focus-within:ring-2 focus-within:ring-violet-500/15 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)]"
+                      : "border-emerald-200/80 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/15 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]"
+                  )}
+                >
+                  <CountryCodePicker
+                    value={selectedCountry}
+                    theme={pickerTheme}
+                    onChange={(c) => {
+                      setSelectedCountry(c);
+                      setHasManualCountry(true);
+                      setPhoneInput((prev) => prev.replace(/\D/g, "").slice(0, c.maxDigits));
+                    }}
+                    onAfterSelect={() => phoneInputRef.current?.focus()}
+                    className="rounded-l-[19px] pl-3.5"
+                  />
+
+                  <div
+                    className={cn(
+                      "w-px h-6 shrink-0",
+                      isDashboardTheme ? "bg-[#EAE3D7]" : isVehicleTheme ? "bg-[#F3DDE3]" : isDocumentTheme ? "bg-amber-200/80" : isSubscriptionTheme ? "bg-violet-200/80" : "bg-emerald-200/80"
+                    )}
+                  />
+
+                  <input
+                    ref={phoneInputRef}
+                    id="invite-whatsapp-phone"
+                    type="tel"
+                    autoFocus
+                    inputMode="numeric"
+                    maxLength={selectedCountry.maxDigits + 4}
+                    placeholder={selectedCountry.example}
+                    value={phoneInput}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw.trim().startsWith("+")) {
+                        setPhoneInput(raw);
+                        return;
+                      }
+                      let cleaned = raw.replace(/\D/g, "");
+                      const dialDigits = selectedCountry.dial.replace(/\D/g, "");
+                      if (cleaned.length > selectedCountry.maxDigits && cleaned.startsWith(dialDigits)) {
+                        cleaned = cleaned.slice(dialDigits.length);
+                      }
+                      if (cleaned.length > selectedCountry.maxDigits && cleaned.startsWith("0")) {
+                        cleaned = cleaned.replace(/^0+/, "");
+                      }
+                      setPhoneInput(cleaned.slice(0, selectedCountry.maxDigits));
+                    }}
+                    className={cn(
+                      "flex-1 min-w-0 h-full px-3 bg-transparent text-[15px] sm:text-sm font-bold placeholder:font-medium focus:outline-none tabular-nums",
+                      isDashboardTheme ? "text-[#141210] placeholder:text-[#8C7A63]" : isVehicleTheme ? "text-[#4A0D1D] placeholder:text-[#A07A85]" : isDocumentTheme ? "text-[#451A03] placeholder:text-[#A8896A]" : isSubscriptionTheme ? "text-[#1E1042] placeholder:text-[#8F84A8]" : "text-[#02361B] placeholder:text-[#7A9E8B]"
+                    )}
+                  />
+
+                  {phoneInput && (
+                    <button
+                      type="button"
+                      onClick={() => setPhoneInput("")}
+                      aria-label="Clear phone number"
+                      className="w-6 h-6 mr-3 rounded-full text-[#8C7A63] hover:text-[#141210] hover:bg-[#F4F1EB] flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      WhatsApp Number
-                    </h4>
-                    <span className="text-[10.5px] font-semibold text-[#8C7A63]">
-                      Optional &bull; Free
-                    </span>
-                  </div>
-
-                  <div className="bg-white rounded-[20px] border border-[#EAE3D7]/70 divide-y divide-[#EFE9DF] shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)] overflow-hidden">
-                    <div className="min-h-[54px] px-3.5 flex items-center gap-2">
-                      <select
-                        aria-label="Country code"
-                        value={countryCode}
-                        onChange={(e) => setCountryCode(e.target.value)}
-                        className="h-9 px-2 rounded-xl bg-[#FAF8F4] border border-[#EAE3D7]/80 text-xs font-extrabold text-[#141210] focus:outline-none cursor-pointer shrink-0"
-                      >
-                        {COUNTRY_CODES.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.label} {c.name}
-                          </option>
-                        ))}
-                      </select>
-
-                      <input
-                        id="invite-whatsapp-phone"
-                        type="tel"
-                        autoFocus
-                        inputMode="tel"
-                        placeholder="98765 43210"
-                        value={phoneInput}
-                        onChange={(e) => setPhoneInput(e.target.value)}
-                        className="flex-1 min-w-0 py-3 bg-transparent text-[15px] sm:text-sm font-bold text-[#141210] placeholder:text-[#8C7A63] placeholder:font-medium focus:outline-none tabular-nums"
-                      />
-
-                      {phoneInput && (
-                        <button
-                          type="button"
-                          onClick={() => setPhoneInput("")}
-                          aria-label="Clear phone number"
-                          className="w-6 h-6 rounded-full text-[#8C7A63] hover:text-[#141210] hover:bg-[#F4F1EB] flex items-center justify-center shrink-0 cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="px-4 py-3 bg-[#FAF8F4]/60 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-none">
-                          Message Preview
-                        </span>
-                        <span className="text-[11px] font-semibold text-[#5C4E3C] block truncate mt-1">
-                          Join &ldquo;{group.name}&rdquo;
-                          {group.invite_code ? ` • Code: ${group.invite_code}` : ""}
-                        </span>
-                      </div>
-                      {group.invite_code && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(group.invite_code!);
-                            onCopyToast?.(`Copied code ${group.invite_code}`);
-                          }}
-                          className="h-7 px-2.5 rounded-lg bg-white border border-[#EAE3D7]/80 text-[10.5px] font-bold text-[#141210] hover:bg-[#F4F1EB] inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                        >
-                          <Copy className="w-3 h-3 text-[#786852]" />
-                          <span>Copy</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 <p className="text-[11px] font-medium text-[#786852] px-1 leading-relaxed">
                   {normalizedPhoneDigits
-                    ? "Opens this exact person’s WhatsApp chat with the invite link & code ready to send — no need to save the number."
+                    ? "Opens this exact person’s WhatsApp chat with the invite link & code ready to send."
                     : "Leave empty to pick any contact or group directly inside WhatsApp."}
                 </p>
               </div>
             ) : (
-            <>
-            {/* Recipient Card */}
+            /* Recipient Card */
             <div className="space-y-2">
               <h4
                 className={cn(
@@ -1070,8 +1101,9 @@ function InviteMemberSheetBody({
                 </label>
               </div>
             </div>
+            )}
 
-            {/* Member Role Card (Matches Mark EMI as Paid Payer Selector) */}
+            {/* Member Role Card (Shown on BOTH Email & WhatsApp tabs) */}
             <div className="space-y-2">
               <h4
                 className={cn(
@@ -1168,9 +1200,12 @@ function InviteMemberSheetBody({
                   )}
                 </button>
               </div>
+              {inviteChannel === "whatsapp" && inviteRole === "admin" && (
+                <p className="text-[10.5px] font-medium text-[#8C7A63] px-1">
+                  Code joins as Member first — switch to Admin under Members after they join.
+                </p>
+              )}
             </div>
-            </>
-            )}
           </div>
 
           <div

@@ -2,92 +2,18 @@
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, ChevronDown, ExternalLink, RefreshCw, X } from "@/components/icons/SolarIcons";
+import { AlertCircle, ExternalLink, RefreshCw, X } from "@/components/icons/SolarIcons";
 import { authService } from "@/services/authService";
 import { WhatsAppSuccessOverlay } from "@/components/auth/WhatsAppSuccessOverlay";
+import {
+  CountryCodePicker,
+  CountryDialOption,
+  resolveCountryFromGeo,
+  validateLocalPhone,
+} from "@/components/ui/CountryCodePicker";
 import { detectGeoPreferences, fetchGeoIpPreferences } from "@/lib/currencyTimezoneData";
-import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
-
-interface CountryDialOption {
-  iso: string;
-  name: string;
-  dial: string;
-  currency: string;
-  minDigits: number;
-  maxDigits: number;
-}
-
-const COUNTRY_DIAL_CODES: CountryDialOption[] = [
-  { iso: "IN", name: "India", dial: "+91", currency: "INR", minDigits: 10, maxDigits: 10 },
-  { iso: "AE", name: "UAE", dial: "+971", currency: "AED", minDigits: 9, maxDigits: 9 },
-  { iso: "SA", name: "Saudi Arabia", dial: "+966", currency: "SAR", minDigits: 9, maxDigits: 9 },
-  { iso: "QA", name: "Qatar", dial: "+974", currency: "QAR", minDigits: 8, maxDigits: 8 },
-  { iso: "KW", name: "Kuwait", dial: "+965", currency: "KWD", minDigits: 8, maxDigits: 8 },
-  { iso: "OM", name: "Oman", dial: "+968", currency: "OMR", minDigits: 8, maxDigits: 8 },
-  { iso: "BH", name: "Bahrain", dial: "+973", currency: "BHD", minDigits: 8, maxDigits: 8 },
-  { iso: "US", name: "United States", dial: "+1", currency: "USD", minDigits: 10, maxDigits: 10 },
-  { iso: "CA", name: "Canada", dial: "+1", currency: "CAD", minDigits: 10, maxDigits: 10 },
-  { iso: "GB", name: "United Kingdom", dial: "+44", currency: "GBP", minDigits: 10, maxDigits: 10 },
-  { iso: "AU", name: "Australia", dial: "+61", currency: "AUD", minDigits: 9, maxDigits: 9 },
-  { iso: "SG", name: "Singapore", dial: "+65", currency: "SGD", minDigits: 8, maxDigits: 8 },
-  { iso: "MY", name: "Malaysia", dial: "+60", currency: "MYR", minDigits: 9, maxDigits: 10 },
-];
-
-function validateLocalPhone(digits: string, country: CountryDialOption): string | null {
-  if (!digits) return "Please enter your WhatsApp number.";
-  if (digits.length < country.minDigits || digits.length > country.maxDigits) {
-    const req =
-      country.minDigits === country.maxDigits
-        ? `${country.minDigits}`
-        : `${country.minDigits}–${country.maxDigits}`;
-    return `Enter a valid ${req}-digit ${country.name} WhatsApp number.`;
-  }
-  if (/^(\d)\1+$/.test(digits)) return "Please enter a real WhatsApp number.";
-  if (country.iso === "IN" && !/^[6-9]\d{9}$/.test(digits)) {
-    return "Indian mobile numbers must start with 6, 7, 8, or 9.";
-  }
-  if ((country.iso === "AE" || country.iso === "SA") && !/^5\d{8}$/.test(digits)) {
-    return `${country.name} mobile numbers must start with 5.`;
-  }
-  return null;
-}
-
-function resolveCountryFromGeo(country?: string, currency?: string): CountryDialOption {
-  const countryLower = (country || "").toLowerCase().trim();
-  if (countryLower) {
-    const byName = COUNTRY_DIAL_CODES.find(
-      (c) =>
-        c.name.toLowerCase() === countryLower ||
-        countryLower.includes(c.name.toLowerCase()) ||
-        (countryLower === "united arab emirates" && c.iso === "AE")
-    );
-    if (byName) return byName;
-  }
-  if (currency) {
-    const byCurrency = COUNTRY_DIAL_CODES.find(
-      (c) => c.currency.toUpperCase() === currency.toUpperCase()
-    );
-    if (byCurrency) return byCurrency;
-  }
-  return COUNTRY_DIAL_CODES[0];
-}
-
-function CountryFlag({ iso, name }: { iso: string; name: string }) {
-  const code = iso.toLowerCase();
-  return (
-    <img
-      src={`https://flagcdn.com/w40/${code}.png`}
-      srcSet={`https://flagcdn.com/w80/${code}.png 2x`}
-      alt={`${name} flag`}
-      width={20}
-      height={14}
-      loading="lazy"
-      className="w-5 h-3.5 object-cover rounded-[2px] border border-black/10 shrink-0"
-    />
-  );
-}
 
 function WhatsAppLogo({ className }: { className?: string }) {
   return (
@@ -125,7 +51,6 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
   const [step, setStep] = useState<"input" | "waiting" | "verified" | "error">("input");
   const [selectedCountry, setSelectedCountry] = useState<CountryDialOption>(initialCountry);
   const [hasManualCountry, setHasManualCountry] = useState(false);
-  const [isCountryOpen, setIsCountryOpen] = useState(false);
   const [phoneDigits, setPhoneDigits] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -137,6 +62,7 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pendingSuccessRef = useRef(false);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
 
   const clearPolling = () => {
     if (pollTimerRef.current) {
@@ -162,7 +88,6 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
       clearPolling();
       pendingSuccessRef.current = false;
       setStep("input");
-      setIsCountryOpen(false);
       setPhoneDigits("");
       setError(null);
       setIsSubmitting(false);
@@ -376,69 +301,37 @@ export function LinkWhatsAppModal({ isOpen, onClose, onLinked }: LinkWhatsAppMod
         {step === "input" && (
           <form onSubmit={handleStart} className="space-y-3">
             <div className="relative flex items-center w-full min-h-[44px] h-11 rounded-xl border border-amber-300/90 bg-white focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-500/20">
-              <div className="relative h-full shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsCountryOpen((v) => !v)}
-                  aria-label="Select country code"
-                  className="h-full pl-2.5 pr-1.5 flex items-center gap-1.5 text-xs font-extrabold text-[#141210] hover:bg-amber-50 rounded-l-[11px] transition-colors cursor-pointer touch-manipulation"
-                >
-                  <CountryFlag iso={selectedCountry.iso} name={selectedCountry.name} />
-                  <span className="tabular-nums">{selectedCountry.dial}</span>
-                  <ChevronDown
-                    className={cn(
-                      "w-3 h-3 text-stone-500 transition-transform",
-                      isCountryOpen && "rotate-180 text-amber-700"
-                    )}
-                  />
-                </button>
-
-                {isCountryOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 z-50 w-56 max-h-52 overflow-y-auto bg-white rounded-xl border border-amber-200/80 shadow-[0_14px_32px_-8px_rgba(20,18,16,0.2)] p-1 space-y-0.5">
-                    {COUNTRY_DIAL_CODES.map((c) => {
-                      const active = c.iso === selectedCountry.iso;
-                      return (
-                        <button
-                          key={c.iso}
-                          type="button"
-                          onClick={() => {
-                            setSelectedCountry(c);
-                            setHasManualCountry(true);
-                            setPhoneDigits((prev) => prev.replace(/\D/g, "").slice(0, c.maxDigits));
-                            setError(null);
-                            setIsCountryOpen(false);
-                          }}
-                          className={cn(
-                            "w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left text-xs transition-colors cursor-pointer",
-                            active
-                              ? "bg-amber-50 text-[#141210] font-bold border border-amber-200/70"
-                              : "hover:bg-stone-50 text-stone-700 font-semibold"
-                          )}
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <CountryFlag iso={c.iso} name={c.name} />
-                            <span className="truncate">{c.name}</span>
-                          </span>
-                          <span className="font-mono text-[11px] text-stone-500 shrink-0 tabular-nums">
-                            {c.dial}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <CountryCodePicker
+                value={selectedCountry}
+                theme="amber"
+                onChange={(c) => {
+                  setSelectedCountry(c);
+                  setHasManualCountry(true);
+                  setPhoneDigits((prev) => prev.replace(/\D/g, "").slice(0, c.maxDigits));
+                  setError(null);
+                }}
+                onAfterSelect={() => phoneInputRef.current?.focus()}
+              />
 
               <div className="w-px h-5 bg-amber-300/60 shrink-0" />
 
               <input
+                ref={phoneInputRef}
                 type="tel"
                 inputMode="numeric"
                 autoFocus
                 maxLength={selectedCountry.maxDigits}
                 value={phoneDigits}
                 onChange={(e) => {
-                  setPhoneDigits(e.target.value.replace(/\D/g, "").slice(0, selectedCountry.maxDigits));
+                  let cleaned = e.target.value.replace(/\D/g, "");
+                  const dialDigits = selectedCountry.dial.replace(/\D/g, "");
+                  if (cleaned.length > selectedCountry.maxDigits && cleaned.startsWith(dialDigits)) {
+                    cleaned = cleaned.slice(dialDigits.length);
+                  }
+                  if (cleaned.length > selectedCountry.maxDigits && cleaned.startsWith("0")) {
+                    cleaned = cleaned.replace(/^0+/, "");
+                  }
+                  setPhoneDigits(cleaned.slice(0, selectedCountry.maxDigits));
                   if (error) setError(null);
                 }}
                 placeholder="WhatsApp number"

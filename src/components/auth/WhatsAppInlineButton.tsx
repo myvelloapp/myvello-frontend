@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
-  ChevronDown,
   ExternalLink,
   RefreshCw,
   X,
@@ -14,113 +13,17 @@ import { authService } from "@/services/authService";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { WhatsAppSuccessOverlay } from "@/components/auth/WhatsAppSuccessOverlay";
 import {
+  CountryCodePicker,
+  CountryDialOption,
+  resolveCountryFromGeo,
+  validateLocalPhone,
+} from "@/components/ui/CountryCodePicker";
+import {
   detectGeoPreferences,
   fetchGeoIpPreferences,
 } from "@/lib/currencyTimezoneData";
 import { cn } from "@/lib/utils";
 import { resolvePostAuthDestination } from "@/lib/postAuthRedirect";
-
-interface CountryDialOption {
-  iso: string;
-  name: string;
-  dial: string;
-  flag: string;
-  currency: string;
-  minDigits: number;
-  maxDigits: number;
-  example: string;
-}
-
-const COUNTRY_DIAL_CODES: CountryDialOption[] = [
-  { iso: "IN", name: "India", dial: "+91", flag: "🇮🇳", currency: "INR", minDigits: 10, maxDigits: 10, example: "9876543210" },
-  { iso: "AE", name: "UAE", dial: "+971", flag: "🇦🇪", currency: "AED", minDigits: 9, maxDigits: 9, example: "501234567" },
-  { iso: "SA", name: "Saudi Arabia", dial: "+966", flag: "🇸🇦", currency: "SAR", minDigits: 9, maxDigits: 9, example: "501234567" },
-  { iso: "QA", name: "Qatar", dial: "+974", flag: "🇶🇦", currency: "QAR", minDigits: 8, maxDigits: 8, example: "33123456" },
-  { iso: "KW", name: "Kuwait", dial: "+965", flag: "🇰🇼", currency: "KWD", minDigits: 8, maxDigits: 8, example: "50123456" },
-  { iso: "OM", name: "Oman", dial: "+968", flag: "🇴🇲", currency: "OMR", minDigits: 8, maxDigits: 8, example: "91234567" },
-  { iso: "BH", name: "Bahrain", dial: "+973", flag: "🇧🇭", currency: "BHD", minDigits: 8, maxDigits: 8, example: "36123456" },
-  { iso: "US", name: "United States", dial: "+1", flag: "🇺🇸", currency: "USD", minDigits: 10, maxDigits: 10, example: "4155550199" },
-  { iso: "CA", name: "Canada", dial: "+1", flag: "🇨🇦", currency: "CAD", minDigits: 10, maxDigits: 10, example: "4165550199" },
-  { iso: "GB", name: "United Kingdom", dial: "+44", flag: "🇬🇧", currency: "GBP", minDigits: 10, maxDigits: 10, example: "7700900123" },
-  { iso: "AU", name: "Australia", dial: "+61", flag: "🇦🇺", currency: "AUD", minDigits: 9, maxDigits: 9, example: "412345678" },
-  { iso: "SG", name: "Singapore", dial: "+65", flag: "🇸🇬", currency: "SGD", minDigits: 8, maxDigits: 8, example: "81234567" },
-  { iso: "MY", name: "Malaysia", dial: "+60", flag: "🇲🇾", currency: "MYR", minDigits: 9, maxDigits: 10, example: "123456789" },
-  { iso: "DE", name: "Germany", dial: "+49", flag: "🇩🇪", currency: "EUR", minDigits: 10, maxDigits: 11, example: "15123456789" },
-  { iso: "FR", name: "France", dial: "+33", flag: "🇫🇷", currency: "EUR", minDigits: 9, maxDigits: 9, example: "612345678" },
-  { iso: "IT", name: "Italy", dial: "+39", flag: "🇮🇹", currency: "EUR", minDigits: 9, maxDigits: 10, example: "3123456789" },
-  { iso: "ES", name: "Spain", dial: "+34", flag: "🇪🇸", currency: "EUR", minDigits: 9, maxDigits: 9, example: "612345678" },
-  { iso: "NL", name: "Netherlands", dial: "+31", flag: "🇳🇱", currency: "EUR", minDigits: 9, maxDigits: 9, example: "612345678" },
-  { iso: "IE", name: "Ireland", dial: "+353", flag: "🇮🇪", currency: "EUR", minDigits: 9, maxDigits: 9, example: "851234567" },
-  { iso: "PK", name: "Pakistan", dial: "+92", flag: "🇵🇰", currency: "PKR", minDigits: 10, maxDigits: 10, example: "3001234567" },
-  { iso: "BD", name: "Bangladesh", dial: "+880", flag: "🇧🇩", currency: "BDT", minDigits: 10, maxDigits: 10, example: "1712345678" },
-  { iso: "LK", name: "Sri Lanka", dial: "+94", flag: "🇱🇰", currency: "LKR", minDigits: 9, maxDigits: 9, example: "712345678" },
-  { iso: "NP", name: "Nepal", dial: "+977", flag: "🇳🇵", currency: "NPR", minDigits: 10, maxDigits: 10, example: "9841234567" },
-  { iso: "PH", name: "Philippines", dial: "+63", flag: "🇵🇭", currency: "PHP", minDigits: 10, maxDigits: 10, example: "9171234567" },
-  { iso: "ID", name: "Indonesia", dial: "+62", flag: "🇮🇩", currency: "IDR", minDigits: 9, maxDigits: 12, example: "81234567890" },
-  { iso: "NZ", name: "New Zealand", dial: "+64", flag: "🇳🇿", currency: "NZD", minDigits: 8, maxDigits: 10, example: "211234567" },
-  { iso: "ZA", name: "South Africa", dial: "+27", flag: "🇿🇦", currency: "ZAR", minDigits: 9, maxDigits: 9, example: "711234567" },
-];
-
-function validateLocalPhone(digits: string, country: CountryDialOption): string | null {
-  if (!digits) {
-    return "Please enter your WhatsApp number.";
-  }
-  if (digits.length < country.minDigits) {
-    const req =
-      country.minDigits === country.maxDigits
-        ? `${country.minDigits}`
-        : `${country.minDigits}–${country.maxDigits}`;
-    return `Enter a valid ${req}-digit ${country.name} WhatsApp number.`;
-  }
-  if (digits.length > country.maxDigits) {
-    return `${country.name} numbers cannot exceed ${country.maxDigits} digits.`;
-  }
-  if (/^(\d)\1+$/.test(digits)) {
-    return "Please enter a real WhatsApp number.";
-  }
-  if (country.iso === "IN" && !/^[6-9]\d{9}$/.test(digits)) {
-    return "Indian mobile numbers must start with 6, 7, 8, or 9.";
-  }
-  if ((country.iso === "AE" || country.iso === "SA") && !/^5\d{8}$/.test(digits)) {
-    return `${country.name} mobile numbers must start with 5.`;
-  }
-  return null;
-}
-
-function resolveCountryFromGeo(country?: string, currency?: string): CountryDialOption {
-  const countryLower = (country || "").toLowerCase().trim();
-  if (countryLower) {
-    const byName = COUNTRY_DIAL_CODES.find(
-      (c) =>
-        c.name.toLowerCase() === countryLower ||
-        countryLower.includes(c.name.toLowerCase()) ||
-        (countryLower === "united arab emirates" && c.iso === "AE")
-    );
-    if (byName) return byName;
-  }
-  if (currency) {
-    const byCurrency = COUNTRY_DIAL_CODES.find(
-      (c) => c.currency.toUpperCase() === currency.toUpperCase()
-    );
-    if (byCurrency) return byCurrency;
-  }
-  return COUNTRY_DIAL_CODES[0]; // Default India (+91)
-}
-
-function CountryFlag({ iso, name }: { iso: string; name: string }) {
-  const code = iso.toLowerCase();
-  return (
-    <img
-      src={`https://flagcdn.com/w40/${code}.png`}
-      srcSet={`https://flagcdn.com/w80/${code}.png 2x`}
-      alt={`${name} flag`}
-      width={20}
-      height={14}
-      loading="lazy"
-      className="w-5 h-3.5 object-cover rounded-[2px] border border-black/10 shrink-0"
-    />
-  );
-}
 
 function WhatsAppLogo({ className }: { className?: string }) {
   return (
@@ -167,7 +70,6 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
   const [selectedCountry, setSelectedCountry] =
     useState<CountryDialOption>(initialCountry);
   const [hasManualCountry, setHasManualCountry] = useState(false);
-  const [isCountryOpen, setIsCountryOpen] = useState(false);
   const [phoneDigits, setPhoneDigits] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -180,7 +82,6 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pendingSuccessRef = useRef(false);
-  const countryDropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const clearPolling = () => {
@@ -202,21 +103,6 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
       cancelled = true;
     };
   }, [hasManualCountry]);
-
-  // Close country dropdown on outside click
-  useEffect(() => {
-    if (!isCountryOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (
-        countryDropdownRef.current &&
-        !countryDropdownRef.current.contains(e.target as Node)
-      ) {
-        setIsCountryOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [isCountryOpen]);
 
   // Countdown timer (single interval per waiting session instead of recreating every second)
   useEffect(() => {
@@ -318,7 +204,6 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
   const handleCancel = () => {
     clearPolling();
     pendingSuccessRef.current = false;
-    setIsCountryOpen(false);
     setErrorMessage(null);
     setVerificationId(null);
     setCode(null);
@@ -423,60 +308,18 @@ export function WhatsAppInlineButton({ mode }: WhatsAppInlineButtonProps) {
               : "border-amber-300/90 focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-500/20 focus-within:bg-white"
           )}
         >
-          {/* Country Code Dropdown (Geo-Detected) */}
-          <div ref={countryDropdownRef} className="relative h-full shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsCountryOpen((v) => !v)}
-              aria-label="Select country code"
-              className="h-full pl-3 sm:pl-2.5 pr-2 sm:pr-1.5 flex items-center gap-1.5 sm:gap-1 text-[13px] sm:text-xs font-extrabold text-[#141210] hover:bg-amber-100/60 rounded-l-[11px] transition-colors cursor-pointer touch-manipulation"
-            >
-              <CountryFlag iso={selectedCountry.iso} name={selectedCountry.name} />
-              <span className="tabular-nums">{selectedCountry.dial}</span>
-              <ChevronDown
-                className={cn(
-                  "w-3 h-3 text-stone-500 transition-transform",
-                  isCountryOpen && "rotate-180 text-amber-700"
-                )}
-              />
-            </button>
-
-            {isCountryOpen && (
-              <div className="absolute left-0 top-full mt-1.5 z-50 w-56 max-h-56 overflow-y-auto bg-white rounded-xl border border-amber-200/80 shadow-[0_14px_32px_-8px_rgba(20,18,16,0.2)] p-1 space-y-0.5 animate-dropdown-down">
-                {COUNTRY_DIAL_CODES.map((c) => {
-                  const active = c.iso === selectedCountry.iso;
-                  return (
-                    <button
-                      key={c.iso}
-                      type="button"
-                      onClick={() => {
-                        setSelectedCountry(c);
-                        setHasManualCountry(true);
-                        setPhoneDigits((prev) => prev.replace(/\D/g, "").slice(0, c.maxDigits));
-                        setErrorMessage(null);
-                        setIsCountryOpen(false);
-                        inputRef.current?.focus();
-                      }}
-                      className={cn(
-                        "w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left text-xs transition-colors cursor-pointer",
-                        active
-                          ? "bg-amber-50 text-[#141210] font-bold border border-amber-200/70"
-                          : "hover:bg-stone-50 text-stone-700 font-semibold"
-                      )}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <CountryFlag iso={c.iso} name={c.name} />
-                        <span className="truncate">{c.name}</span>
-                      </span>
-                      <span className="font-mono text-[11px] text-stone-500 shrink-0 tabular-nums">
-                        {c.dial}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          {/* Country Code Dropdown (Geo-Detected & Searchable) */}
+          <CountryCodePicker
+            value={selectedCountry}
+            theme="amber"
+            onChange={(c) => {
+              setSelectedCountry(c);
+              setHasManualCountry(true);
+              setPhoneDigits((prev) => prev.replace(/\D/g, "").slice(0, c.maxDigits));
+              setErrorMessage(null);
+            }}
+            onAfterSelect={() => inputRef.current?.focus()}
+          />
 
           <div className="w-px h-5 bg-amber-300/60 shrink-0" />
 
