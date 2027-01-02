@@ -210,7 +210,7 @@ export function MemberAvatarStack({
     );
   }
 
-  const displayed = members.slice(0, 3);
+  const displayed = members.slice(0, 5);
   const totalCount = count || members.length;
   const remaining = totalCount - displayed.length;
 
