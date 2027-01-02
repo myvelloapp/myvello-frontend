@@ -1271,7 +1271,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                             </div>
                           </div>
 
-                          {/* Bottom Row: Member Avatars + snug '+' Invite + "3 Members" */}
+                          {/* Bottom Row: Overlapping Avatars + '+' Ring Button + "3 Members" */}
                           <div className="flex items-center">
                             <MemberAvatarStack
                               members={row.family.members_preview}
@@ -1295,7 +1295,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                 aria-label={`Invite member to ${row.family.name}`}
                                 title="Invite member"
                                 className={cn(
-                                  "ml-1 w-6.5 h-6.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
+                                  "relative z-10 -ml-2 w-6.5 h-6.5 rounded-full ring-[1.8px] ring-white border bg-[#F4F1EB] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95 shadow-2xs",
                                   themeDivider,
                                   themeMuted,
                                   pickTheme(
@@ -1303,11 +1303,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                                     "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
                                     "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
                                     "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
-                                    "hover:bg-[#F4F1EB] hover:border-[#D8D1C4] hover:text-[#92400E]"
+                                    "hover:bg-[#EAE3D7] hover:border-[#D8D1C4] hover:text-[#92400E]"
                                   )
                                 )}
                               >
-                                <Plus className="w-3.5 h-3.5 stroke-[2.4]" />
+                                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                               </button>
                             )}
 
