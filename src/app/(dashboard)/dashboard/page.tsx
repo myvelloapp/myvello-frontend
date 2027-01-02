@@ -951,12 +951,23 @@ function DashboardContent() {
                     />
                   )}
 
-                  {/* Option A Editorial Brand Signature Outro */}
+                  {/* Option A Editorial Brand Signature + Minimal Cashflow Ledger */}
                   {!isLoading && (
                     <DashboardBottomPulseOutro
                       monthlyOutflow={miniStats.monthlyOutflow}
                       currency={currency}
                       overdueCount={miniStats.overdueCount}
+                      dueIn30Days={miniStats.dueIn30Days}
+                      totalActiveItems={miniStats.totalActiveItems}
+                      monthlyEmis={financialPulse.monthlyEmis}
+                      monthlySubs={financialPulse.monthlySubs}
+                      totalLoanRemaining={financialPulse.totalLoanRemaining}
+                      totalLoanOriginal={financialPulse.totalLoanOriginal}
+                      activeEmisCount={financialPulse.activeEmisCount}
+                      activeSubsCount={financialPulse.activeSubsCount}
+                      onOpenCalendar={() => setIsMobileCalendarOpen(true)}
+                      onOpenEmis={() => navigateToModule("emi")}
+                      onOpenSubscriptions={() => navigateToModule("subscription")}
                     />
                   )}
                 </div>
