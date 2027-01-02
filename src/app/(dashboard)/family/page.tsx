@@ -40,6 +40,7 @@ import {
   InviteMemberModal,
   JoinGroupModal,
 } from "@/components/groups/CreateJoinGroupModals";
+import { SwipeableGroupRow } from "@/components/groups/SwipeableGroupRow";
 import { FamilyWorkspaceSkeleton } from "@/components/groups/FamilyWorkspaceSkeleton";
 import {
   GROUP_FEATURE_CONFIG,
@@ -101,6 +102,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
   const [sortMode, setSortMode] = useState<GroupSortMode>("updated");
   const [swipeDragX, setSwipeDragX] = useState(0);
   const [swipeDir, setSwipeDir] = useState<"left" | "right" | null>(null);
+  const [openRowKey, setOpenRowKey] = useState<string | null>(null);
   const swipeTabRefs = useRef<Partial<Record<GroupFilterTab, HTMLButtonElement | null>>>({});
   const touchStateRef = useRef<{
     startX: number;
@@ -118,6 +120,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
       if (next === activeFilter) return;
       const curIdx = orderedFilters.indexOf(activeFilter);
       const nextIdx = orderedFilters.indexOf(next);
+      setOpenRowKey(null);
       setSwipeDir(nextIdx > curIdx ? "left" : "right");
       setActiveFilter(next);
     },
@@ -1114,23 +1117,35 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                   const canInvite = row.family.is_owner || row.family.my_role === "admin";
 
                   return (
-                    <div
+                    <SwipeableGroupRow
                       key={row.rowKey}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() =>
+                      rowKey={row.rowKey}
+                      feature={row.feature}
+                      isOpen={openRowKey === row.rowKey}
+                      canInvite={canInvite}
+                      onOpenChange={(open) =>
+                        setOpenRowKey(open ? row.rowKey : openRowKey === row.rowKey ? null : openRowKey)
+                      }
+                      onNavigate={() =>
                         router.push(`/family/${row.family.id}?feature=${row.feature}`)
                       }
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          router.push(`/family/${row.family.id}?feature=${row.feature}`);
-                        }
-                      }}
-                      style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
-                      className={cn(
-                        "animate-emi-loan-in px-4 sm:px-6 py-3.5 transition-colors flex items-center justify-between gap-3 cursor-pointer group relative",
-                        pickTheme("hover:bg-[#F8FCFA]", "hover:bg-[#FAF8FE]", "hover:bg-[#FFFBF5]", "hover:bg-[#FDF6F7]", "hover:bg-[#FAF9F7]")
+                      onInvite={
+                        canInvite
+                          ? () =>
+                              setInviteTargetGroup({
+                                id: row.family.id,
+                                name: row.family.name,
+                                invite_code: row.family.invite_code,
+                              })
+                          : undefined
+                      }
+                      animationDelayMs={Math.min(idx, 6) * 45}
+                      rowHoverClassName={pickTheme(
+                        "hover:bg-[#F8FCFA]",
+                        "hover:bg-[#FAF8FE]",
+                        "hover:bg-[#FFFBF5]",
+                        "hover:bg-[#FDF6F7]",
+                        "hover:bg-[#FAF9F7]"
                       )}
                     >
                       {/* Left Column: Name + Avatars + Quick Invite + Meta + Feature Badge */}
@@ -1282,7 +1297,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           </>
                         )}
                       </div>
-                    </div>
+                    </SwipeableGroupRow>
                   );
                 })}
               </div>
