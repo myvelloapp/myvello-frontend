@@ -29,22 +29,22 @@ export const GROUP_FEATURE_ORDER: GroupFeatureType[] = [
 ];
 
 /**
- * Rich, feature-tailored name suggestions shown when creating a group.
+ * Rich, feature-tailored name suggestions for single-module groups.
  */
 export const GROUP_NAME_SUGGESTIONS: Record<GroupFeatureType, string[]> = {
   emi: [
     "Family Loans",
     "Home Loan",
-    "Car Co-owners",
     "Parents EMIs",
     "Joint EMIs",
+    "Car Co-owners",
   ],
   subscription: [
     "Family Plans",
     "Streaming Squad",
     "Roommates Split",
-    "Shared Apps",
     "OTT Bundle",
+    "Shared Apps",
   ],
   document: [
     "Family Vault",
@@ -55,12 +55,124 @@ export const GROUP_NAME_SUGGESTIONS: Record<GroupFeatureType, string[]> = {
   ],
   vehicle: [
     "Family Garage",
+    "Home Cars & Bikes",
     "Commercial Fleet",
     "Taxi Partners",
     "Company Vehicles",
-    "Home Cars & Bikes",
   ],
 };
+
+/**
+ * Smart combo-aware suggestions for every multi-feature combination
+ * (keyed canonically in GROUP_FEATURE_ORDER joined with "+").
+ */
+export const GROUP_COMBO_NAME_SUGGESTIONS: Record<string, string[]> = {
+  // ── Pairs (6) ──────────────────────────────────────────────
+  "vehicle+emi": [
+    "Vehicle & Loans",
+    "Car & EMI Share",
+    "Fleet Finance",
+    "Auto Co-owners",
+    "Bike & Loan Group",
+  ],
+  "vehicle+subscription": [
+    "Garage & Bills",
+    "Drive & Subs",
+    "Mobility & Plans",
+    "Car & OTT Share",
+    "Commute Squad",
+  ],
+  "vehicle+document": [
+    "Garage & Papers",
+    "Vehicle Vault",
+    "RC & Insurance Hub",
+    "Fleet Records",
+    "Family Auto Docs",
+  ],
+  "emi+subscription": [
+    "Household Bills",
+    "Family Finances",
+    "Shared Bills & EMIs",
+    "Home Split",
+    "Monthly Commitments",
+  ],
+  "emi+document": [
+    "Loan Papers Vault",
+    "Home Finance Docs",
+    "Joint Asset Records",
+    "Family Loans & IDs",
+    "Mortgage Vault",
+  ],
+  "subscription+document": [
+    "Bills & Vault",
+    "Family Plans & Docs",
+    "Household Records",
+    "Digital & Papers",
+    "Roommates Hub",
+  ],
+
+  // ── Triples (4) ────────────────────────────────────────────
+  "vehicle+emi+subscription": [
+    "Home & Mobility",
+    "Family Expenses",
+    "Garage, EMIs & Bills",
+    "Living & Auto Split",
+    "Shared Life Bills",
+  ],
+  "vehicle+emi+document": [
+    "Vehicle Finance Vault",
+    "Auto Loans & Papers",
+    "Fleet & Loan Docs",
+    "Joint Asset Hub",
+    "Family Garage & Loans",
+  ],
+  "vehicle+subscription+document": [
+    "Garage, Plans & Docs",
+    "Family Auto & Vault",
+    "Mobility Hub",
+    "Home & Vehicle Hub",
+    "Shared Records & Subs",
+  ],
+  "emi+subscription+document": [
+    "Family Finance Hub",
+    "Home Bills & Vault",
+    "Household Essentials",
+    "Shared Life Admin",
+    "Joint Finance & Docs",
+  ],
+
+  // ── All 4 Modules ──────────────────────────────────────────
+  "vehicle+emi+subscription+document": [
+    "My Family Hub",
+    "All-in-One Household",
+    "Joint Home Workspace",
+    "Complete Family Vault",
+    "Shared Life Hub",
+  ],
+};
+
+/**
+ * Return tailored group name suggestions matching the exact selected feature combo.
+ */
+export function getGroupNameSuggestions(selectedFeatures: GroupFeatureType[]): string[] {
+  const ordered = GROUP_FEATURE_ORDER.filter((f) => selectedFeatures.includes(f));
+  if (ordered.length === 0) return GROUP_NAME_SUGGESTIONS.emi;
+  if (ordered.length === 1) return GROUP_NAME_SUGGESTIONS[ordered[0]];
+  const key = ordered.join("+");
+  return GROUP_COMBO_NAME_SUGGESTIONS[key] ?? GROUP_COMBO_NAME_SUGGESTIONS["vehicle+emi+subscription+document"];
+}
+
+/**
+ * Concise combo label displayed above smart multi-feature name suggestions.
+ */
+export function getGroupComboLabel(selectedFeatures: GroupFeatureType[]): string {
+  const ordered = GROUP_FEATURE_ORDER.filter((f) => selectedFeatures.includes(f));
+  if (ordered.length === 0) return "EMI";
+  if (ordered.length === GROUP_FEATURE_ORDER.length) return "All 4 Modules";
+  return ordered
+    .map((f) => (f === "subscription" ? "Sub" : f === "document" ? "Doc" : f === "vehicle" ? "Garage" : "EMI"))
+    .join(" + ");
+}
 
 export const GROUP_FEATURE_CONFIG: Record<GroupFeatureType, GroupFeatureMeta> = {
   emi: {

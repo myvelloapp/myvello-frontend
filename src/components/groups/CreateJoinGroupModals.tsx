@@ -17,8 +17,8 @@ import {
 import { NavGroupsIcon } from "@/components/icons/NavIcons";
 import {
   GROUP_FEATURE_ORDER,
-  GROUP_NAME_SUGGESTIONS,
   GroupFeatureType,
+  getGroupNameSuggestions,
 } from "@/lib/groupFeatures";
 import {
   FeatureNameSuggestions,
@@ -215,9 +215,8 @@ function CreateGroupSheetBody({
     });
   };
 
-  const primaryFeature = selectedFeatures[0] || "emi";
   const placeholderExample =
-    GROUP_NAME_SUGGESTIONS[primaryFeature]?.[0] || "Family Loans";
+    getGroupNameSuggestions(selectedFeatures)[0] || "Family Loans";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -24,8 +24,8 @@ import { useToast } from "@/context/ToastContext";
 import { useAppNavigation } from "@/context/NavigationContext";
 import {
   GROUP_FEATURE_ORDER,
-  GROUP_NAME_SUGGESTIONS,
   GroupFeatureType,
+  getGroupNameSuggestions,
   normalizeGroupFeatures,
 } from "@/lib/groupFeatures";
 import { cn } from "@/lib/utils";
@@ -194,9 +194,8 @@ function CreateNewGroupContent() {
     });
   };
 
-  const primaryFeature = selectedFeatures[0] || "emi";
   const placeholderExample =
-    GROUP_NAME_SUGGESTIONS[primaryFeature]?.[0] || "Family Loans";
+    getGroupNameSuggestions(selectedFeatures)[0] || "Family Loans";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -369,7 +368,7 @@ function CreateNewGroupContent() {
                 >
                   Use Group For <span className="text-rose-500">*</span>
                 </h2>
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-[11px] font-semibold text-[#8C7A63]">
                   Tap 1 or multiple
                 </span>
               </div>
@@ -380,7 +379,7 @@ function CreateNewGroupContent() {
               />
             </div>
 
-            {/* Section 2: Group Name * White Card (Input + Divider + Stacked Dynamic Suggestions) */}
+            {/* Section 2: Group Name * Unified Card (Input + Soft-Tinted Suggestions Well) */}
             <div
               className="space-y-2.5 animate-emi-loan-in"
               style={{ animationDelay: "45ms" }}
@@ -396,18 +395,41 @@ function CreateNewGroupContent() {
 
               <div
                 className={cn(
-                  "bg-white rounded-[20px] border overflow-hidden divide-y divide-slate-100",
-                  isObsidianTheme ? "border-[#E7E5E0] shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)]" : isMaroonTheme ? "border-[#F5D5DC] shadow-[0_4px_20px_-6px_rgba(74,13,29,0.08)]" : isAmberTheme ? "border-amber-100/85 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)]" : isVioletTheme ? "border-violet-100/85 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)]" : "border-emerald-100/85 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]"
+                  "bg-white rounded-[24px] border overflow-hidden",
+                  isObsidianTheme
+                    ? "border-[#EAE3D7]/60 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.06)]"
+                    : isMaroonTheme
+                    ? "border-[#F3DDE3]/65 shadow-[0_6px_24px_-10px_rgba(74,13,29,0.06)]"
+                    : isAmberTheme
+                    ? "border-amber-100/65 shadow-[0_6px_24px_-10px_rgba(120,53,15,0.06)]"
+                    : isVioletTheme
+                    ? "border-violet-100/65 shadow-[0_6px_24px_-10px_rgba(46,16,101,0.06)]"
+                    : "border-emerald-100/65 shadow-[0_6px_24px_-10px_rgba(2,54,27,0.06)]"
                 )}
               >
                 {/* Input Row */}
-                <div className="flex items-center gap-3 px-4 min-h-[54px] sm:min-h-[58px]">
-                  <Users
+                <div
+                  className={cn(
+                    "flex items-center gap-3 px-4 min-h-[58px] sm:min-h-[62px] border-b",
+                    isObsidianTheme ? "border-[#EFE9DF]" : isMaroonTheme ? "border-[#F5E4E8]" : isAmberTheme ? "border-amber-100/60" : isVioletTheme ? "border-violet-100/60" : "border-emerald-100/60"
+                  )}
+                >
+                  <div
                     className={cn(
-                      "w-4.5 h-4.5 sm:w-5 sm:h-5 shrink-0",
-                      isObsidianTheme ? "text-[#B45309]" : isMaroonTheme ? "text-[#881337]" : isAmberTheme ? "text-[#EA580C]" : isVioletTheme ? "text-[#6D28D9]" : "text-[#13694B]"
+                      "w-9 h-9 rounded-[11px] border flex items-center justify-center shrink-0",
+                      isObsidianTheme
+                        ? "bg-[#F4F1EB] border-[#EAE3D7]/70 text-[#92400E]"
+                        : isMaroonTheme
+                        ? "bg-[#FCEEF1] border-[#F2CFD7]/70 text-[#881337]"
+                        : isAmberTheme
+                        ? "bg-[#FFF6E2] border-[#FCE2B4]/70 text-[#EA580C]"
+                        : isVioletTheme
+                        ? "bg-[#F3EEFE] border-[#DFD2FB]/70 text-[#6D28D9]"
+                        : "bg-[#E9F9EF] border-[#CBEFE0]/70 text-[#0B8F3B]"
                     )}
-                  />
+                  >
+                    <Users className="w-4.5 h-4.5" />
+                  </div>
                   <input
                     type="text"
                     required
@@ -420,8 +442,16 @@ function CreateNewGroupContent() {
                       if (errorMsg) setErrorMsg(null);
                     }}
                     className={cn(
-                      "w-full py-3 bg-transparent text-[15px] sm:text-[15px] font-bold placeholder:text-slate-400 placeholder:font-semibold focus:outline-none",
-                      isObsidianTheme ? "text-[#141210]" : isMaroonTheme ? "text-[#4A0D1D]" : isAmberTheme ? "text-[#451A03]" : isVioletTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                      "w-full py-3 bg-transparent text-[15px] font-bold placeholder:font-medium focus:outline-none",
+                      isObsidianTheme
+                        ? "text-[#141210] placeholder:text-[#8C7A63]"
+                        : isMaroonTheme
+                        ? "text-[#4A0D1D] placeholder:text-[#A07A85]"
+                        : isAmberTheme
+                        ? "text-[#451A03] placeholder:text-[#A8896A]"
+                        : isVioletTheme
+                        ? "text-[#1E1042] placeholder:text-[#8F84A8]"
+                        : "text-[#02361B] placeholder:text-[#7A9E8B]"
                     )}
                   />
                   {name && (
@@ -429,15 +459,28 @@ function CreateNewGroupContent() {
                       type="button"
                       onClick={() => setName("")}
                       aria-label="Clear group name"
-                      className="w-7 h-7 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      className="w-7 h-7 rounded-full text-[#8C7A63] hover:text-[#141210] hover:bg-[#F4F1EB] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
 
-                {/* Stacked Feature-Specific Suggestions Row */}
-                <div className="p-4 sm:px-5 sm:py-4">
+                {/* Soft-Tinted Smart Suggestions Well (matches My Groups inner well) */}
+                <div
+                  className={cn(
+                    "p-4 sm:px-5 sm:py-4",
+                    isObsidianTheme
+                      ? "bg-[#FAF8F4]/85"
+                      : isMaroonTheme
+                      ? "bg-[#FDF6F8]/80"
+                      : isAmberTheme
+                      ? "bg-[#FFFBF4]/80"
+                      : isVioletTheme
+                      ? "bg-[#F9F6FE]/80"
+                      : "bg-[#F6FBF8]/80"
+                  )}
+                >
                   <FeatureNameSuggestions
                     selectedFeatures={selectedFeatures}
                     currentName={name}
