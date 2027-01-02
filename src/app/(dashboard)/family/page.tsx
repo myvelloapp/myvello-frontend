@@ -889,26 +889,32 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                   </span>
                 </div>
 
-                {/* Mobile / Tablet Search Icon Toggle (hides when search bar is open) */}
+                {/* Mobile / Tablet Search Icon Toggle (exact Garage w-9 h-9 metric; hides when open) */}
                 {!isMobileSearchOpen && (
                   <button
                     type="button"
                     onClick={toggleMobileSearch}
                     aria-label="Search groups"
                     className={cn(
-                      "sm:hidden w-8 h-8 rounded-full border shrink-0 flex items-center justify-center transition-colors cursor-pointer",
+                      "sm:hidden w-9 h-9 rounded-full border shrink-0 flex items-center justify-center shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation",
                       searchQuery
                         ? pickTheme(
-                            "bg-emerald-50 border-emerald-300 text-emerald-800",
-                            "bg-violet-50 border-violet-300 text-[#5B21B6]",
-                            "bg-amber-50 border-amber-300 text-[#9A3412]",
-                            "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]",
+                            "bg-emerald-100 border-emerald-300 text-emerald-800",
+                            "bg-violet-100 border-violet-300 text-[#5B21B6]",
+                            "bg-amber-100 border-amber-300 text-[#9A3412]",
+                            "bg-[#FAE6EB] border-[#EDB7C4] text-[#6B0F2B]",
                             "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]"
                           )
-                        : cn("bg-[#FAF9F7]", themeDivider, themeMuted)
+                        : pickTheme(
+                            "bg-[#F5FCF8] border-[#CBEBD9] text-[#047857]",
+                            "bg-[#F9F6FE] border-[#DDD0F8] text-[#6D28D9]",
+                            "bg-[#FFFBF2] border-[#F8DFB1] text-[#C2410C]",
+                            "bg-[#FDF6F7] border-[#F2CBD5] text-[#881337]",
+                            "bg-[#FAF8F4] border-[#EAE3D7] text-[#92400E]"
+                          )
                     )}
                   >
-                    <Search className="w-3.5 h-3.5" />
+                    <Search className="w-4 h-4" />
                   </button>
                 )}
 
@@ -969,13 +975,13 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                 </div>
               </div>
 
-              {/* Mobile Garage-style Pill Search Bar + Right Circular Close Button */}
+              {/* Mobile Minimal Garage-style Pill Search Bar + Right 36×36 Close Circle */}
               {isMobileSearchOpen && (
                 <div className="sm:hidden flex items-center gap-2 animate-emi-loan-in">
                   <div className="relative flex-1 min-w-0">
                     <Search
                       className={cn(
-                        "w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none",
+                        "w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none",
                         pickTheme("text-emerald-700", "text-[#6D28D9]", "text-[#EA580C]", "text-[#881337]", "text-[#92400E]")
                       )}
                     />
@@ -990,13 +996,13 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={`Search ${activeHeadingLabel.toLowerCase()}...`}
                       className={cn(
-                        "w-full h-10 pl-9.5 pr-9 rounded-full border text-[13px] font-medium bg-[#FAF8F4] focus:outline-none shadow-2xs transition-colors",
+                        "w-full h-9 pl-9 pr-8 rounded-full border text-xs font-medium bg-[#FFFDF9] focus:outline-none shadow-2xs transition-colors",
                         pickTheme(
                           "border-emerald-300 focus:border-emerald-600 text-[#02361B] placeholder:text-[#7A9E8B]",
                           "border-violet-300 focus:border-[#6D28D9] text-[#1E1042] placeholder:text-[#8F84A8]",
                           "border-amber-300 focus:border-[#EA580C] text-[#451A03] placeholder:text-[#A8896A]",
                           "border-[#F2CBD5] focus:border-[#881337] text-[#4A0D1D] placeholder:text-[#9F6B78]",
-                          "border-[#D8D1C4] focus:border-[#B45309] text-[#141210] placeholder:text-[#8C7A63]"
+                          "border-[#D8D1C4] focus:border-[#92400E]/70 text-[#141210] placeholder:text-[#8C7A63]"
                         )
                       )}
                     />
@@ -1008,7 +1014,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           mobileSearchInputRef.current?.focus();
                         }}
                         className={cn(
-                          "absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer",
+                          "absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer",
                           themeMuted
                         )}
                         aria-label="Clear search"
@@ -1023,17 +1029,17 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     onClick={toggleMobileSearch}
                     aria-label="Close search"
                     className={cn(
-                      "w-10 h-10 rounded-full border shrink-0 flex items-center justify-center transition-colors cursor-pointer active:scale-95 shadow-2xs",
+                      "w-9 h-9 rounded-full border shrink-0 flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs",
                       pickTheme(
-                        "bg-emerald-50 border-emerald-200 text-emerald-800",
-                        "bg-violet-50 border-violet-200 text-[#5B21B6]",
-                        "bg-amber-50 border-amber-200 text-[#9A3412]",
-                        "bg-[#FCEEF1] border-[#F2CBD5] text-[#881337]",
-                        "bg-[#F4F1EB] border-[#EAE3D7] text-[#141210]"
+                        "bg-[#F5FCF8] border-[#CBEBD9] text-[#047857]",
+                        "bg-[#F9F6FE] border-[#DDD0F8] text-[#6D28D9]",
+                        "bg-[#FFFBF2] border-[#F8DFB1] text-[#C2410C]",
+                        "bg-[#FDF6F7] border-[#F2CBD5] text-[#881337]",
+                        "bg-[#FAF8F4] border-[#EAE3D7] text-[#92400E]"
                       )
                     )}
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
