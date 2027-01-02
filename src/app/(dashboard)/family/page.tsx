@@ -11,12 +11,16 @@ import React, {
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  Car,
   Check,
+  FileText,
   Link as LinkIcon,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Users,
+  Wallet,
   X,
 } from "@/components/icons/SolarIcons";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
@@ -194,18 +198,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
 
   // Warm theme tokens (replaces cold slate grays across all 5 themes)
   const themeDivider = pickTheme(
-    "border-emerald-100/80",
-    "border-violet-100/80",
-    "border-amber-100/80",
-    "border-[#F5E4E8]",
-    "border-[#ECE7DE]"
-  );
-  const themeDivideY = pickTheme(
-    "divide-emerald-100/70",
-    "divide-violet-100/70",
-    "divide-amber-100/70",
-    "divide-[#F5E4E8]",
-    "divide-[#ECE7DE]"
+    "border-emerald-100/90",
+    "border-violet-100/90",
+    "border-amber-100/90",
+    "border-[#F3DDE3]",
+    "border-[#EAE3D7]"
   );
   const themeMuted = pickTheme(
     "text-[#5A7D6B]",
@@ -222,18 +219,32 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
     "text-[#8C7A63]"
   );
   const themeInactiveTab = pickTheme(
-    "text-[#4A6B59] hover:bg-emerald-50/70 hover:text-[#02361B]",
-    "text-[#5F507D] hover:bg-violet-50/70 hover:text-[#1E1042]",
-    "text-[#7A5433] hover:bg-amber-50/70 hover:text-[#451A03]",
-    "text-[#6E404C] hover:bg-[#FCEEF1]/60 hover:text-[#4A0D1D]",
-    "text-[#695A47] hover:bg-[#F4F1EB] hover:text-[#141210]"
+    "bg-white/95 border-[#DDEEE4] text-[#355A47] hover:bg-white hover:text-[#02361B]",
+    "bg-white/95 border-[#E6DDFB] text-[#524372] hover:bg-white hover:text-[#1E1042]",
+    "bg-white/95 border-[#F5E0C4] text-[#6E492A] hover:bg-white hover:text-[#451A03]",
+    "bg-white/95 border-[#F2DAE0] text-[#633542] hover:bg-white hover:text-[#4A0D1D]",
+    "bg-white/95 border-[#EAE3D7] text-[#5C4E3C] hover:bg-white hover:text-[#141210]"
   );
   const themeInactiveBadge = pickTheme(
-    "bg-[#EAF5EE] text-[#4A6B59]",
-    "bg-[#F3EFFC] text-[#5F507D]",
-    "bg-[#FDF3E3] text-[#7A5433]",
-    "bg-[#F9EDF0] text-[#6E404C]",
-    "bg-[#F3EFE8] text-[#695A47]"
+    "bg-[#EAF5EE] text-[#355A47]",
+    "bg-[#F3EFFC] text-[#524372]",
+    "bg-[#FDF3E3] text-[#6E492A]",
+    "bg-[#F9EDF0] text-[#633542]",
+    "bg-[#F3EFE8] text-[#5C4E3C]"
+  );
+  const themeDarkActiveTab = pickTheme(
+    "bg-[#02361B] text-white border-[#02361B] shadow-[0_6px_16px_-6px_rgba(2,54,27,0.45)]",
+    "bg-[#1E1042] text-white border-[#1E1042] shadow-[0_6px_16px_-6px_rgba(30,16,66,0.45)]",
+    "bg-[#451A03] text-white border-[#451A03] shadow-[0_6px_16px_-6px_rgba(69,26,3,0.45)]",
+    "bg-[#4A0D1D] text-white border-[#4A0D1D] shadow-[0_6px_16px_-6px_rgba(74,13,29,0.45)]",
+    "bg-[#141210] text-white border-[#141210] shadow-[0_6px_16px_-6px_rgba(20,18,16,0.45)]"
+  );
+  const themeDarkActiveBadge = pickTheme(
+    "bg-[#1C9E30] text-white",
+    "bg-[#7C3AED] text-white",
+    "bg-[#EA580C] text-white",
+    "bg-[#881337] text-white",
+    "bg-[#C26D1F] text-white"
   );
 
   // Modal states
@@ -470,6 +481,35 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
     }
   };
 
+  const totalMembersCount = useMemo(() => {
+    const seenIds = new Set<number>();
+    let fallbackTotal = 0;
+    for (const f of families) {
+      const preview = f.members_preview || [];
+      if (preview.length > 0) {
+        for (const m of preview) {
+          if (typeof m.id === "number") seenIds.add(m.id);
+        }
+        if ((f.members_count || 0) > preview.length) {
+          fallbackTotal += (f.members_count || 0) - preview.length;
+        }
+      } else {
+        fallbackTotal += f.members_count || 0;
+      }
+    }
+    return seenIds.size + fallbackTotal;
+  }, [families]);
+
+  const totalSharedMonthlySub = useMemo(
+    () => families.reduce((sum, f) => sum + (Number(f.total_monthly_cost) || 0), 0),
+    [families]
+  );
+
+  const totalSharedEmiDebt = useMemo(
+    () => families.reduce((sum, f) => sum + (Number(f.total_shared_debt) || 0), 0),
+    [families]
+  );
+
   const activeHeadingLabel =
     activeFilter === "all"
       ? "All Groups"
@@ -653,30 +693,21 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
           onSelectFeature={selectFilterWithDir}
         />
 
-        {/* 3. Main Groups Container Card */}
-        <div>
-          <div
-            style={{ animationDelay: "110ms" }}
-            className={cn(
-              "animate-emi-calendar-in bg-white rounded-[22px] border overflow-hidden",
-              pickTheme(
-                "border-emerald-100/90 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)]",
-                "border-violet-100/90 shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)]",
-                "border-amber-100/90 shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)]",
-                "border-[#F7E5E9] shadow-[0_6px_24px_-6px_rgba(74,13,29,0.08)]",
-                "border-[#E7E5E0] shadow-[0_6px_24px_-6px_rgba(20,18,16,0.08)]"
-              )
-            )}
-          >
-            {/* Filter Tabs Row (Compact pills on mobile, full labels on sm+, auto-centered on swipe) */}
+        {/* 3. Open-Canvas Concept A Bottom Section (Standalone pills, KPI strip & airy swipeable cards) */}
+        <div
+          style={{ animationDelay: "110ms" }}
+          className="animate-emi-calendar-in space-y-3"
+        >
+          {/* Open-Canvas Filter Pills + Desktop Search/Sort Row */}
+          <div className="flex items-center justify-between gap-3">
             <ScrollFadeRow
-              className={cn("border-b", themeDivider)}
-              scrollClassName="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5"
+              className="min-w-0 flex-1 -mx-3.5 sm:mx-0"
+              scrollClassName="px-3.5 sm:px-0 py-0.5"
             >
               <div
                 role="tablist"
                 aria-label="Filter groups by feature"
-                className="flex items-center gap-1.5 w-max min-w-full sm:w-auto"
+                className="flex items-center gap-2 w-max"
               >
                 <button
                   ref={(el) => {
@@ -687,31 +718,19 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                   aria-selected={activeFilter === "all"}
                   onClick={() => selectFilterWithDir("all")}
                   className={cn(
-                    "px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                    "px-3.5 py-2 rounded-full text-[12px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-2 border touch-manipulation active:scale-[0.98] shadow-[0_3px_12px_-6px_rgba(20,18,16,0.10)]",
                     activeFilter === "all"
-                      ? pickTheme(
-                          "bg-[#E9F9EF] text-[#02361B] border-[#9ADBB8] font-bold shadow-2xs",
-                          "bg-[#EFE7FE] text-[#1E1042] border-[#DBC9FA] font-bold shadow-2xs",
-                          "bg-[#FFF3EB] text-[#451A03] border-orange-200/90 font-bold shadow-2xs",
-                          "bg-[#FCEEF1] text-[#4A0D1D] border-[#ECCBD4] font-bold shadow-2xs",
-                          "bg-[#F4F1EB] text-[#141210] border-[#D8D1C4] font-bold shadow-2xs"
-                        )
-                      : cn("bg-transparent border-transparent font-semibold", themeInactiveTab)
+                      ? cn(themeDarkActiveTab, "font-extrabold")
+                      : cn("font-bold", themeInactiveTab)
                   )}
                 >
                   <span className="sm:hidden">All</span>
                   <span className="hidden sm:inline">All Groups</span>
                   <span
                     className={cn(
-                      "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center tabular-nums",
+                      "px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none min-w-[19px] text-center tabular-nums",
                       activeFilter === "all"
-                        ? pickTheme(
-                            "bg-[#1C9E30] text-white",
-                            "bg-[#6D28D9] text-white",
-                            "bg-[#EA580C] text-white",
-                            "bg-[#881337] text-white",
-                            "bg-[#1C1917] text-amber-300"
-                          )
+                        ? themeDarkActiveBadge
                         : themeInactiveBadge
                     )}
                   >
@@ -743,25 +762,25 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                       aria-selected={isActive}
                       onClick={() => selectFilterWithDir(featureKey)}
                       className={cn(
-                        "px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] sm:text-[13px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 border touch-manipulation active:scale-[0.98]",
+                        "px-3.5 py-2 rounded-full text-[12px] sm:text-[12.5px] whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-2 border touch-manipulation active:scale-[0.98] shadow-[0_3px_12px_-6px_rgba(20,18,16,0.10)]",
                         isActive
-                          ? cn(meta.activeTabClass, "font-bold shadow-2xs")
-                          : cn("bg-transparent border-transparent font-semibold", themeInactiveTab)
+                          ? cn(themeDarkActiveTab, "font-extrabold")
+                          : cn("font-bold", themeInactiveTab)
                       )}
                     >
                       <span className="sm:hidden">{compactLabel}</span>
                       <span className="hidden sm:inline">{meta.desktopTabLabel}</span>
                       <span
                         className={cn(
-                          "px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none min-w-[18px] text-center tabular-nums",
+                          "px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none min-w-[19px] text-center tabular-nums",
                           isActive
-                            ? pickTheme(
-                                "bg-white/90 text-[#02361B]",
-                                "bg-white/90 text-[#1E1042]",
-                                "bg-white/90 text-[#451A03]",
-                                "bg-white/90 text-[#4A0D1D]",
-                                "bg-white/90 text-[#141210]"
-                              )
+                            ? featureKey === "emi"
+                              ? "bg-[#1C9E30] text-white"
+                              : featureKey === "subscription"
+                              ? "bg-[#7C3AED] text-white"
+                              : featureKey === "vehicle"
+                              ? "bg-[#881337] text-white"
+                              : "bg-[#EA580C] text-white"
                             : themeInactiveBadge
                         )}
                       >
@@ -773,536 +792,593 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
               </div>
             </ScrollFadeRow>
 
-            {/* Section Sub-Header & Search / Sort Controls */}
-            <div className={cn("px-4 sm:px-6 py-2.5 sm:py-3 border-b space-y-2.5", themeDivider)}>
-              <div className="flex items-center justify-between gap-3">
-                <h2
+            {/* Desktop Search + Sort Controls */}
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
+              <div className="relative">
+                <Search
                   className={cn(
-                    "text-[14px] sm:text-base font-black tracking-tight",
-                    pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                    "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+                    themeSoftMuted
+                  )}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search groups..."
+                  className={cn(
+                    "h-9 w-52 pl-8.5 pr-7 rounded-full border bg-white/95 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 transition-all shadow-[0_3px_12px_-6px_rgba(20,18,16,0.10)]",
+                    themeDivider,
+                    pickTheme(
+                      "text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20 focus:border-emerald-400",
+                      "text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20 focus:border-violet-400",
+                      "text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20 focus:border-orange-400",
+                      "text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20 focus:border-[#ECCBD4]",
+                      "text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20 focus:border-[#D8D1C4]"
+                    )
+                  )}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className={cn(
+                      "absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer",
+                      themeMuted
+                    )}
+                    aria-label="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <CustomDropdown
+                value={sortMode}
+                onChange={(val) => setSortMode(val as GroupSortMode)}
+                align="right"
+                options={[
+                  { value: "updated", label: "Last Updated" },
+                  { value: "name", label: "Name (A–Z)" },
+                  { value: "members", label: "Most Members" },
+                  { value: "amount", label: "Highest Total" },
+                ]}
+                triggerClassName="h-9 rounded-full min-w-[138px] bg-white/95"
+                menuClassName="min-w-[165px]"
+              />
+            </div>
+          </div>
+
+          {/* Concept A 2-Column Summary Pill Strip + Compact Search Trigger */}
+          <div className="flex items-center gap-2.5">
+            <div
+              className={cn(
+                "flex-1 min-w-0 grid grid-cols-2 gap-2.5"
+              )}
+            >
+              <div
+                className={cn(
+                  "h-10 px-3 sm:px-4 rounded-2xl bg-white/95 border shadow-[0_4px_14px_-8px_rgba(20,18,16,0.10)] flex items-center justify-center gap-1.5 min-w-0",
+                  themeDivider
+                )}
+              >
+                <Users className={cn("w-3.5 h-3.5 shrink-0", themeMuted)} />
+                <span
+                  className={cn(
+                    "text-[11px] sm:text-xs font-bold truncate tabular-nums",
+                    themeMuted
                   )}
                 >
-                  {activeHeadingLabel}
-                </h2>
+                  {allExpandedRows.length}{" "}
+                  {allExpandedRows.length === 1 ? "Group" : "Groups"} &bull;{" "}
+                  {totalMembersCount}{" "}
+                  {totalMembersCount === 1 ? "Member" : "Members"}
+                </span>
+              </div>
 
-                {/* Mobile Search Icon Toggle */}
+              <div
+                className={cn(
+                  "h-10 px-3 sm:px-4 rounded-2xl bg-white/95 border shadow-[0_4px_14px_-8px_rgba(20,18,16,0.10)] flex items-center justify-center min-w-0",
+                  themeDivider
+                )}
+              >
+                <span
+                  className={cn(
+                    "text-[11px] sm:text-xs font-bold truncate tabular-nums",
+                    themeMuted
+                  )}
+                >
+                  {totalSharedMonthlySub > 0 || totalSharedEmiDebt === 0
+                    ? `${formatCurrency(totalSharedMonthlySub, defaultCurrency)}/mo Shared`
+                    : `${formatCurrency(totalSharedEmiDebt, defaultCurrency)} Shared Debt`}
+                </span>
+              </div>
+            </div>
+
+            {/* Mobile / Tablet Search Icon Toggle */}
+            <button
+              type="button"
+              onClick={() => setIsMobileSearchOpen((prev) => !prev)}
+              aria-label="Search groups"
+              className={cn(
+                "lg:hidden w-10 h-10 rounded-2xl border shrink-0 flex items-center justify-center transition-colors cursor-pointer shadow-[0_4px_14px_-8px_rgba(20,18,16,0.10)]",
+                isMobileSearchOpen || searchQuery
+                  ? pickTheme(
+                      "bg-emerald-50 border-emerald-300 text-emerald-800",
+                      "bg-violet-50 border-violet-300 text-[#5B21B6]",
+                      "bg-amber-50 border-amber-300 text-[#9A3412]",
+                      "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]",
+                      "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]"
+                    )
+                  : cn("bg-white/95", themeDivider, themeMuted)
+              )}
+            >
+              {isMobileSearchOpen ? (
+                <X className="w-4 h-4" />
+              ) : (
+                <Search className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+
+          {/* Mobile / Tablet Expandable Search Input */}
+          {isMobileSearchOpen && (
+            <div className="lg:hidden relative animate-fade-in">
+              <Search
+                className={cn(
+                  "w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none",
+                  themeSoftMuted
+                )}
+              />
+              <input
+                type="text"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`Search ${activeHeadingLabel.toLowerCase()}...`}
+                className={cn(
+                  "w-full h-10 pl-9.5 pr-8 rounded-2xl border bg-white text-[13px] font-semibold focus:outline-none focus:ring-2 shadow-[0_4px_14px_-8px_rgba(20,18,16,0.10)]",
+                  themeDivider,
+                  pickTheme(
+                    "text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20",
+                    "text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20",
+                    "text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20",
+                    "text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20",
+                    "text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20"
+                  )
+                )}
+              />
+              {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setIsMobileSearchOpen((prev) => !prev)}
-                  aria-label="Search groups"
+                  onClick={() => setSearchQuery("")}
+                  className={cn("absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer", themeSoftMuted)}
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Incoming Invitations Strip (if user has pending invitations) */}
+          {myInvitations.length > 0 && (
+            <div
+              className={cn(
+                "p-3.5 sm:p-4 rounded-[20px] bg-gradient-to-r from-amber-50/90 to-white border border-amber-200/80 space-y-2.5 shadow-[0_6px_22px_-10px_rgba(120,53,15,0.12)] animate-emi-stat-in",
+                pickTheme("via-emerald-50/40", "via-violet-50/40", "via-amber-50/40", "via-[#FCEEF1]/40", "via-[#F4F1EB]/50")
+              )}
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-800">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                <span>Pending Group Invitations ({myInvitations.length})</span>
+              </div>
+
+              <div className="space-y-2">
+                {myInvitations.map((inv) => {
+                  const invFeatures = normalizeGroupFeatures(inv.features);
+                  const isAccepting = acceptingInviteId === inv.id;
+                  const isDeclining = decliningInviteId === inv.id;
+                  return (
+                    <div
+                      key={inv.id}
+                      className="p-2.5 sm:p-3 rounded-xl bg-white border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={cn(
+                              "text-xs sm:text-sm font-black truncate",
+                              pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                            )}
+                          >
+                            {inv.family_name}
+                          </span>
+                          {invFeatures.map((feat) => (
+                            <span
+                              key={feat}
+                              className={cn(
+                                "px-2 py-0.5 rounded-full text-[9.5px] font-bold border",
+                                GROUP_FEATURE_CONFIG[feat].badgeClass
+                              )}
+                            >
+                              {GROUP_FEATURE_CONFIG[feat].rowBadgeLabel}
+                            </span>
+                          ))}
+                        </div>
+                        <p className={cn("text-[11px] font-medium", themeMuted)}>
+                          Invited by{" "}
+                          <strong
+                            className={pickTheme(
+                              "text-[#02361B]",
+                              "text-[#1E1042]",
+                              "text-[#451A03]",
+                              "text-[#4A0D1D]",
+                              "text-[#141210]"
+                            )}
+                          >
+                            {inv.invited_by_name}
+                          </strong>{" "}
+                          as <span className="capitalize">{inv.role}</span>
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isAccepting || isDeclining}
+                          onClick={() => handleAcceptInvite(inv.id)}
+                          className={cn(
+                            "h-8 px-3 rounded-lg text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50",
+                            pickTheme("btn-gradient-glow", "btn-gradient-violet", "btn-gradient-amber", "btn-gradient-maroon", "btn-gradient-obsidian")
+                          )}
+                        >
+                          <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                          <span>{isAccepting ? "Joining..." : "Accept & Join"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isAccepting || isDeclining}
+                          onClick={() => handleDeclineInvite(inv.id)}
+                          className={cn(
+                            "h-8 px-3 rounded-lg border hover:bg-[#FAF9F7] text-xs font-semibold cursor-pointer disabled:opacity-50",
+                            themeDivider,
+                            themeMuted
+                          )}
+                        >
+                          {isDeclining ? "..." : "Decline"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Swipeable Standalone White Group Cards (Left/Right swipe switches active category on mobile) */}
+          <div
+            onTouchStart={handleListTouchStart}
+            onTouchMove={handleListTouchMove}
+            onTouchEnd={handleListTouchEnd}
+            onTouchCancel={handleListTouchCancel}
+            className="touch-pan-y overflow-x-clip pb-1"
+          >
+            <div
+              key={activeFilter}
+              style={{
+                transform: swipeDragX ? `translateX(${swipeDragX}px)` : undefined,
+                transition: swipeDragX ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+              className={cn(swipeDir ? "animate-fade-in" : "")}
+            >
+              {visibleRows.length === 0 ? (
+                <div
                   className={cn(
-                    "sm:hidden w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer",
-                    isMobileSearchOpen || searchQuery
-                      ? pickTheme(
-                          "bg-emerald-50 border-emerald-300 text-emerald-800",
-                          "bg-violet-50 border-violet-300 text-[#5B21B6]",
-                          "bg-amber-50 border-amber-300 text-[#9A3412]",
-                          "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]",
-                          "bg-[#F4F1EB] border-[#D8D1C4] text-[#92400E]"
-                        )
-                      : cn(
-                          "bg-[#FAF9F7]",
-                          themeDivider,
-                          themeMuted
-                        )
+                    "py-12 px-6 rounded-[22px] bg-white/95 border shadow-[0_6px_22px_-10px_rgba(20,18,16,0.09)] text-center space-y-4",
+                    themeDivider
                   )}
                 >
-                  {isMobileSearchOpen ? (
-                    <X className="w-3.5 h-3.5" />
-                  ) : (
-                    <Search className="w-3.5 h-3.5" />
-                  )}
-                </button>
+                  <div
+                    className={cn(
+                      "w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto",
+                      pickTheme(
+                        "bg-emerald-50 border-emerald-100 text-emerald-700",
+                        "bg-violet-50 border-violet-100 text-[#6D28D9]",
+                        "bg-amber-50 border-amber-100 text-[#EA580C]",
+                        "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]",
+                        "bg-[#F4F1EB] border-[#E7E5E0] text-[#92400E]"
+                      )
+                    )}
+                  >
+                    <Users className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1 max-w-sm mx-auto">
+                    <h3
+                      className={cn(
+                        "text-base font-black",
+                        pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                      )}
+                    >
+                      {searchQuery
+                        ? "No matching groups"
+                        : activeFilter === "all"
+                        ? "No Groups Yet"
+                        : `No ${GROUP_FEATURE_CONFIG[activeFilter].cardTitle} Yet`}
+                    </h3>
+                    <p className={cn("text-xs leading-relaxed", themeMuted)}>
+                      {searchQuery
+                        ? "Try clearing your search or switching to another group filter."
+                        : activeFilter === "all"
+                        ? "Create a dedicated group for shared EMIs, subscriptions, documents, or vehicles — or join one using an invite code."
+                        : `Create your first ${GROUP_FEATURE_CONFIG[activeFilter].rowBadgeLabel} or enable it on an existing group.`}
+                    </p>
+                  </div>
 
-                {/* Desktop / Tablet Search Input + Sort Dropdown */}
-                <div className="hidden sm:flex items-center gap-2">
-                  <div className="relative">
-                    <Search
-                      className={cn(
-                        "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
-                        themeSoftMuted
-                      )}
-                    />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search groups..."
-                      className={cn(
-                        "h-9 w-48 md:w-56 pl-8.5 pr-7 rounded-xl border bg-[#FAF9F7]/70 focus:bg-white text-xs font-semibold focus:outline-none focus:ring-2 transition-all",
-                        themeDivider,
-                        pickTheme(
-                          "text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20 focus:border-emerald-400",
-                          "text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20 focus:border-violet-400",
-                          "text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20 focus:border-orange-400",
-                          "text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20 focus:border-[#ECCBD4]",
-                          "text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20 focus:border-[#D8D1C4]"
-                        )
-                      )}
-                    />
-                    {searchQuery && (
+                  <div className="flex items-center justify-center gap-2.5 pt-1">
+                    {searchQuery ? (
                       <button
                         type="button"
                         onClick={() => setSearchQuery("")}
                         className={cn(
-                          "absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer",
-                          themeMuted
-                        )}
-                        aria-label="Clear search"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  <CustomDropdown
-                    value={sortMode}
-                    onChange={(val) => setSortMode(val as GroupSortMode)}
-                    align="right"
-                    options={[
-                      { value: "updated", label: "Last Updated" },
-                      { value: "name", label: "Name (A–Z)" },
-                      { value: "members", label: "Most Members" },
-                      { value: "amount", label: "Highest Total" },
-                    ]}
-                    triggerClassName="h-9 rounded-xl min-w-[138px]"
-                    menuClassName="min-w-[165px]"
-                  />
-                </div>
-              </div>
-
-              {/* Mobile Expandable Search Input */}
-              {isMobileSearchOpen && (
-                <div className="sm:hidden relative animate-fade-in">
-                  <Search
-                    className={cn(
-                      "w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
-                      themeSoftMuted
-                    )}
-                  />
-                  <input
-                    type="text"
-                    autoFocus
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search group name or feature..."
-                    className={cn(
-                      "w-full h-10 pl-9 pr-8 rounded-xl border text-[13px] font-semibold focus:outline-none focus:ring-2",
-                      pickTheme(
-                        "border-emerald-200 bg-emerald-50/30 text-[#02361B] placeholder:text-[#7A9E8B] focus:ring-emerald-500/20",
-                        "border-violet-200 bg-violet-50/30 text-[#1E1042] placeholder:text-[#8F84A8] focus:ring-violet-500/20",
-                        "border-amber-200 bg-amber-50/30 text-[#451A03] placeholder:text-[#A8896A] focus:ring-orange-500/20",
-                        "border-[#F7E5E9] bg-[#FDF6F7] text-[#4A0D1D] placeholder:text-[#A07A85] focus:ring-[#881337]/20",
-                        "border-[#D8D1C4] bg-[#FAF9F7] text-[#141210] placeholder:text-[#8C7A63] focus:ring-amber-500/20"
-                      )
-                    )}
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className={cn("absolute right-2.5 top-1/2 -translate-y-1/2", themeSoftMuted)}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Incoming Invitations Strip (if user has pending invitations) */}
-            {myInvitations.length > 0 && (
-              <div
-                className={cn(
-                  "px-4 sm:px-6 py-3 bg-gradient-to-r from-amber-50/80 to-white border-b border-amber-100 space-y-2 animate-emi-stat-in",
-                  pickTheme("via-emerald-50/40", "via-violet-50/40", "via-amber-50/40", "via-[#FCEEF1]/40", "via-[#F4F1EB]/50")
-                )}
-              >
-                <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-800">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Pending Group Invitations ({myInvitations.length})</span>
-                </div>
-
-                <div className="space-y-2">
-                  {myInvitations.map((inv) => {
-                    const invFeatures = normalizeGroupFeatures(inv.features);
-                    const isAccepting = acceptingInviteId === inv.id;
-                    const isDeclining = decliningInviteId === inv.id;
-                    return (
-                      <div
-                        key={inv.id}
-                        className="p-2.5 sm:p-3 rounded-xl bg-white border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs"
-                      >
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span
-                              className={cn(
-                                "text-xs sm:text-sm font-black truncate",
-                                pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                              )}
-                            >
-                              {inv.family_name}
-                            </span>
-                            {invFeatures.map((feat) => (
-                              <span
-                                key={feat}
-                                className={cn(
-                                  "px-2 py-0.5 rounded-full text-[9.5px] font-bold border",
-                                  GROUP_FEATURE_CONFIG[feat].badgeClass
-                                )}
-                              >
-                                {GROUP_FEATURE_CONFIG[feat].rowBadgeLabel}
-                              </span>
-                            ))}
-                          </div>
-                          <p className={cn("text-[11px] font-medium", themeMuted)}>
-                            Invited by{" "}
-                            <strong
-                              className={pickTheme(
-                                "text-[#02361B]",
-                                "text-[#1E1042]",
-                                "text-[#451A03]",
-                                "text-[#4A0D1D]",
-                                "text-[#141210]"
-                              )}
-                            >
-                              {inv.invited_by_name}
-                            </strong>{" "}
-                            as <span className="capitalize">{inv.role}</span>
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            disabled={isAccepting || isDeclining}
-                            onClick={() => handleAcceptInvite(inv.id)}
-                            className={cn(
-                              "h-8 px-3 rounded-lg text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50",
-                              pickTheme("btn-gradient-glow", "btn-gradient-violet", "btn-gradient-amber", "btn-gradient-maroon", "btn-gradient-obsidian")
-                            )}
-                          >
-                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                            <span>{isAccepting ? "Joining..." : "Accept & Join"}</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isAccepting || isDeclining}
-                            onClick={() => handleDeclineInvite(inv.id)}
-                            className={cn(
-                              "h-8 px-3 rounded-lg border hover:bg-[#FAF9F7] text-xs font-semibold cursor-pointer disabled:opacity-50",
-                              themeDivider,
-                              themeMuted
-                            )}
-                          >
-                            {isDeclining ? "..." : "Decline"}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Swipeable Groups Content Area (Left/Right swipe switches active category on mobile) */}
-            <div
-              onTouchStart={handleListTouchStart}
-              onTouchMove={handleListTouchMove}
-              onTouchEnd={handleListTouchEnd}
-              onTouchCancel={handleListTouchCancel}
-              className="touch-pan-y overflow-x-clip"
-            >
-              <div
-                key={activeFilter}
-                style={{
-                  transform: swipeDragX ? `translateX(${swipeDragX}px)` : undefined,
-                  transition: swipeDragX ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-                className={cn(
-                  swipeDir === "left"
-                    ? "animate-fade-in"
-                    : swipeDir === "right"
-                    ? "animate-fade-in"
-                    : ""
-                )}
-              >
-            {/* Groups Rows List */}
-            {visibleRows.length === 0 ? (
-              <div className="py-12 px-6 text-center max-w-md mx-auto space-y-4">
-                <div
-                  className={cn(
-                    "w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto",
-                    pickTheme(
-                      "bg-emerald-50 border-emerald-100 text-emerald-700",
-                      "bg-violet-50 border-violet-100 text-[#6D28D9]",
-                      "bg-amber-50 border-amber-100 text-[#EA580C]",
-                      "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]",
-                      "bg-[#F4F1EB] border-[#E7E5E0] text-[#92400E]"
-                    )
-                  )}
-                >
-                  <Users className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
-                  <h3
-                    className={cn(
-                      "text-base font-black",
-                      pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                    )}
-                  >
-                    {searchQuery
-                      ? "No matching groups"
-                      : activeFilter === "all"
-                      ? "No Groups Yet"
-                      : `No ${GROUP_FEATURE_CONFIG[activeFilter].cardTitle} Yet`}
-                  </h3>
-                  <p className={cn("text-xs leading-relaxed", themeMuted)}>
-                    {searchQuery
-                      ? "Try clearing your search or switching to another group filter."
-                      : activeFilter === "all"
-                      ? "Create a dedicated group for shared EMIs, subscriptions, documents, or vehicles — or join one using an invite code."
-                      : `Create your first ${GROUP_FEATURE_CONFIG[activeFilter].rowBadgeLabel} or enable it on an existing group.`}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-center gap-2.5 pt-1">
-                  {searchQuery ? (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className={cn(
-                        "h-9 px-4 rounded-xl border bg-white hover:bg-[#FAF9F7] text-xs font-bold cursor-pointer",
-                        themeDivider,
-                        themeMuted
-                      )}
-                    >
-                      Clear Search
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenCreate()}
-                        className={cn(
-                          "h-9 px-4 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer",
-                          pickTheme("btn-gradient-glow", "btn-gradient-violet", "btn-gradient-amber", "btn-gradient-maroon", "btn-gradient-obsidian")
-                        )}
-                      >
-                        <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                        <span>Create Group</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setJoinInitialToken("");
-                          setIsJoinOpen(true);
-                        }}
-                        className={cn(
                           "h-9 px-4 rounded-xl border bg-white hover:bg-[#FAF9F7] text-xs font-bold cursor-pointer",
                           themeDivider,
-                          pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                          themeMuted
                         )}
                       >
-                        Join with Code
+                        Clear Search
                       </button>
-                    </>
-                  )}
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenCreate()}
+                          className={cn(
+                            "h-9 px-4 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer",
+                            pickTheme("btn-gradient-glow", "btn-gradient-violet", "btn-gradient-amber", "btn-gradient-maroon", "btn-gradient-obsidian")
+                          )}
+                        >
+                          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                          <span>Create Group</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setJoinInitialToken("");
+                            setIsJoinOpen(true);
+                          }}
+                          className={cn(
+                            "h-9 px-4 rounded-xl border bg-white hover:bg-[#FAF9F7] text-xs font-bold cursor-pointer",
+                            themeDivider,
+                            pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                          )}
+                        >
+                          Join with Code
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className={cn("divide-y", themeDivideY)}>
-                {visibleRows.map((row, idx) => {
-                  const meta = GROUP_FEATURE_CONFIG[row.feature];
-                  const canInvite = row.family.is_owner || row.family.my_role === "admin";
+              ) : (
+                <div className="space-y-2.5">
+                  {visibleRows.map((row, idx) => {
+                    const meta = GROUP_FEATURE_CONFIG[row.feature];
+                    const canInvite = row.family.is_owner || row.family.my_role === "admin";
+                    const featureTileClass =
+                      row.feature === "emi"
+                        ? "bg-[#E9F9EF] text-[#0B8F3B]"
+                        : row.feature === "subscription"
+                        ? "bg-[#F3EEFE] text-[#6D28D9]"
+                        : row.feature === "vehicle"
+                        ? "bg-[#FCEEF1] text-[#881337]"
+                        : "bg-[#FFF6E2] text-[#EA580C]";
+                    const FeatureIcon =
+                      row.feature === "emi"
+                        ? Wallet
+                        : row.feature === "subscription"
+                        ? RefreshCw
+                        : row.feature === "vehicle"
+                        ? Car
+                        : FileText;
 
-                  return (
-                    <SwipeableGroupRow
-                      key={row.rowKey}
-                      rowKey={row.rowKey}
-                      feature={row.feature}
-                      isOpen={openRowKey === row.rowKey}
-                      canInvite={canInvite}
-                      onOpenChange={(open) =>
-                        setOpenRowKey(open ? row.rowKey : openRowKey === row.rowKey ? null : openRowKey)
-                      }
-                      onNavigate={() =>
-                        router.push(`/family/${row.family.id}?feature=${row.feature}`)
-                      }
-                      onInvite={
-                        canInvite
-                          ? () =>
-                              setInviteTargetGroup({
-                                id: row.family.id,
-                                name: row.family.name,
-                                invite_code: row.family.invite_code,
-                              })
-                          : undefined
-                      }
-                      animationDelayMs={Math.min(idx, 6) * 45}
-                      rowHoverClassName={pickTheme(
-                        "hover:bg-[#F8FCFA]",
-                        "hover:bg-[#FAF8FE]",
-                        "hover:bg-[#FFFBF5]",
-                        "hover:bg-[#FDF6F7]",
-                        "hover:bg-[#FAF9F7]"
-                      )}
-                    >
-                      {/* Left Column: Name + Avatars + Quick Invite + Meta + Feature Badge */}
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={cn(
-                              "text-[14px] sm:text-[15px] font-black truncate transition-colors",
-                              pickTheme(
-                                "text-[#02361B] group-hover:text-emerald-800",
-                                "text-[#1E1042] group-hover:text-[#5B21B6]",
-                                "text-[#451A03] group-hover:text-[#C2410C]",
-                                "text-[#4A0D1D] group-hover:text-[#881337]",
-                                "text-[#141210] group-hover:text-[#92400E]"
-                              )
-                            )}
-                          >
-                            {row.family.name}
-                          </span>
-
-                          <MemberAvatarStack
-                            members={row.family.members_preview}
-                            count={row.family.members_count}
-                            type="family"
-                            size="xs"
-                          />
-
-                          {canInvite && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
+                    return (
+                      <SwipeableGroupRow
+                        key={row.rowKey}
+                        rowKey={row.rowKey}
+                        feature={row.feature}
+                        isOpen={openRowKey === row.rowKey}
+                        canInvite={canInvite}
+                        cardBorderClassName={themeDivider}
+                        onOpenChange={(open) =>
+                          setOpenRowKey(open ? row.rowKey : openRowKey === row.rowKey ? null : openRowKey)
+                        }
+                        onNavigate={() =>
+                          router.push(`/family/${row.family.id}?feature=${row.feature}`)
+                        }
+                        onInvite={
+                          canInvite
+                            ? () =>
                                 setInviteTargetGroup({
                                   id: row.family.id,
                                   name: row.family.name,
                                   invite_code: row.family.invite_code,
-                                });
-                              }}
-                              aria-label={`Invite member to ${row.family.name}`}
-                              title="Invite member"
-                              className={cn(
-                                "w-5.5 h-5.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
-                                themeDivider,
-                                themeMuted,
-                                pickTheme(
-                                  "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
-                                  "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
-                                  "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
-                                  "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
-                                  "hover:bg-[#F4F1EB] hover:border-[#D8D1C4] hover:text-[#92400E]"
-                                )
-                              )}
-                            >
-                              <Plus className="w-3 h-3 stroke-[2.4]" />
-                            </button>
-                          )}
-                        </div>
-
-                        <div className={cn("flex items-center gap-1.5 flex-wrap text-[11px] sm:text-xs font-medium", themeMuted)}>
-                          <span>
-                            {row.family.members_count}{" "}
-                            {row.family.members_count === 1 ? "Member" : "Members"}
-                          </span>
-                          <span className="opacity-45">•</span>
-                          <span>
-                            {row.itemCount}{" "}
-                            {row.itemCount === 1
-                              ? meta.itemSingular
-                              : meta.itemPlural}
-                          </span>
-                          <span
+                                })
+                            : undefined
+                        }
+                        animationDelayMs={Math.min(idx, 6) * 45}
+                        rowHoverClassName={pickTheme(
+                          "hover:bg-[#F8FCFA]",
+                          "hover:bg-[#FAF8FE]",
+                          "hover:bg-[#FFFBF5]",
+                          "hover:bg-[#FDF6F7]",
+                          "hover:bg-[#FAF9F7]"
+                        )}
+                      >
+                        {/* Left Column: Feature Icon Tile + Name + Avatars + Quick Invite + Meta */}
+                        <div className="min-w-0 flex-1 flex items-center gap-3">
+                          <div
                             className={cn(
-                              "ml-0.5 px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold border leading-none",
-                              meta.badgeClass
+                              "w-[42px] h-[42px] rounded-[13px] shrink-0 flex items-center justify-center",
+                              featureTileClass
                             )}
                           >
-                            {meta.rowBadgeLabel}
-                          </span>
-                        </div>
-                      </div>
+                            <FeatureIcon className="w-[19px] h-[19px]" />
+                          </div>
 
-                      {/* Right Column: Financial Metric */}
-                      <div className="text-right shrink-0">
-                        {row.feature === "emi" ? (
-                          <>
-                            <span
-                              className={cn(
-                                "text-[13.5px] sm:text-[15px] font-black block leading-tight tabular-nums",
-                                pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                              )}
-                            >
-                              {formatCurrency(row.metricAmount, row.currency)}
-                            </span>
-                            <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5", themeSoftMuted)}>
-                              {meta.metricLabel}
-                            </span>
-                          </>
-                        ) : row.feature === "subscription" ? (
-                          <>
-                            <span
-                              className={cn(
-                                "text-[13.5px] sm:text-[15px] font-black block leading-tight tabular-nums",
-                                pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
-                              )}
-                            >
-                              {formatCurrency(row.metricAmount, row.currency)}
-                              <span className={cn("text-[10px] font-semibold", themeSoftMuted)}>
-                                /mo
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className={cn(
+                                  "text-[14px] sm:text-[15px] font-black truncate transition-colors",
+                                  pickTheme(
+                                    "text-[#02361B] group-hover:text-emerald-800",
+                                    "text-[#1E1042] group-hover:text-[#5B21B6]",
+                                    "text-[#451A03] group-hover:text-[#C2410C]",
+                                    "text-[#4A0D1D] group-hover:text-[#881337]",
+                                    "text-[#141210] group-hover:text-[#92400E]"
+                                  )
+                                )}
+                              >
+                                {row.family.name}
                               </span>
-                            </span>
-                            <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5", themeSoftMuted)}>
-                              {meta.metricLabel}
-                            </span>
-                          </>
-                        ) : row.feature === "vehicle" ? (
-                          <>
-                            <span
-                              className={cn(
-                                "text-[13.5px] sm:text-[15px] font-black block leading-tight",
-                                row.itemCount === 0
-                                  ? themeSoftMuted
-                                  : row.metricAmount > 0
-                                  ? "text-amber-700"
-                                  : "text-emerald-700"
+
+                              <MemberAvatarStack
+                                members={row.family.members_preview}
+                                count={row.family.members_count}
+                                type="family"
+                                size="xs"
+                              />
+
+                              {canInvite && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setInviteTargetGroup({
+                                      id: row.family.id,
+                                      name: row.family.name,
+                                      invite_code: row.family.invite_code,
+                                    });
+                                  }}
+                                  aria-label={`Invite member to ${row.family.name}`}
+                                  title="Invite member"
+                                  className={cn(
+                                    "w-5.5 h-5.5 rounded-full border bg-[#FAF9F7] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95",
+                                    themeDivider,
+                                    themeMuted,
+                                    pickTheme(
+                                      "hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700",
+                                      "hover:bg-violet-50 hover:border-violet-300 hover:text-[#6D28D9]",
+                                      "hover:bg-amber-50 hover:border-amber-300 hover:text-[#EA580C]",
+                                      "hover:bg-[#FCEEF1] hover:border-[#ECCBD4] hover:text-[#881337]",
+                                      "hover:bg-[#F4F1EB] hover:border-[#D8D1C4] hover:text-[#92400E]"
+                                    )
+                                  )}
+                                >
+                                  <Plus className="w-3 h-3 stroke-[2.4]" />
+                                </button>
                               )}
-                            >
-                              {row.itemCount === 0
-                                ? "0 Vehicles"
-                                : row.metricAmount > 0
-                                ? `${row.metricAmount} Missing`
-                                : "All Set"}
-                            </span>
-                            <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5", themeSoftMuted)}>
-                              {row.itemCount === 0
-                                ? meta.metricLabel
-                                : row.metricAmount > 0
-                                ? "Papers Due"
-                                : "Docs Complete"}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span className={cn("text-[13.5px] sm:text-[15px] font-black block leading-tight", themeSoftMuted)}>
-                              —
-                            </span>
-                            <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5", themeSoftMuted)}>
-                              Coming Soon
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </SwipeableGroupRow>
-                  );
-                })}
-              </div>
-            )}
-              </div>
+                            </div>
+
+                            <div className={cn("flex items-center gap-1.5 flex-wrap text-[10.5px] sm:text-[11.5px] font-medium", themeMuted)}>
+                              <span>
+                                {row.family.members_count}{" "}
+                                {row.family.members_count === 1 ? "Member" : "Members"}
+                              </span>
+                              <span className="opacity-45">&bull;</span>
+                              <span>
+                                {row.itemCount}{" "}
+                                {row.itemCount === 1
+                                  ? meta.itemSingular
+                                  : meta.itemPlural}
+                              </span>
+                              <span
+                                className={cn(
+                                  "px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold border leading-none whitespace-nowrap",
+                                  meta.badgeClass
+                                )}
+                              >
+                                {meta.rowBadgeLabel}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Right Column: Financial Metric */}
+                        <div className="text-right shrink-0 pl-1">
+                          {row.feature === "emi" ? (
+                            <>
+                              <span
+                                className={cn(
+                                  "text-[13.5px] sm:text-[15px] font-black block leading-tight tabular-nums",
+                                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                                )}
+                              >
+                                {formatCurrency(row.metricAmount, row.currency)}
+                              </span>
+                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
+                                Total Debt
+                              </span>
+                            </>
+                          ) : row.feature === "subscription" ? (
+                            <>
+                              <span
+                                className={cn(
+                                  "text-[13.5px] sm:text-[15px] font-black block leading-tight tabular-nums",
+                                  pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                                )}
+                              >
+                                {formatCurrency(row.metricAmount, row.currency)}
+                                <span className={cn("text-[10px] font-semibold", themeSoftMuted)}>
+                                  /mo
+                                </span>
+                              </span>
+                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
+                                Monthly Cost
+                              </span>
+                            </>
+                          ) : row.feature === "vehicle" ? (
+                            <>
+                              <span
+                                className={cn(
+                                  "text-[13px] sm:text-[14.5px] font-black block leading-tight whitespace-nowrap",
+                                  row.itemCount === 0
+                                    ? pickTheme("text-[#02361B]", "text-[#1E1042]", "text-[#451A03]", "text-[#4A0D1D]", "text-[#141210]")
+                                    : row.metricAmount > 0
+                                    ? "text-amber-700"
+                                    : "text-emerald-700"
+                                )}
+                              >
+                                {row.itemCount === 0
+                                  ? "0 Vehicles"
+                                  : row.metricAmount > 0
+                                  ? `${row.metricAmount} Missing`
+                                  : "All Set"}
+                              </span>
+                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
+                                {row.itemCount === 0
+                                  ? "Shared"
+                                  : row.metricAmount > 0
+                                  ? "Papers Due"
+                                  : "Docs Complete"}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <span className={cn("text-[13.5px] sm:text-[15px] font-black block leading-tight", themeSoftMuted)}>
+                                —
+                              </span>
+                              <span className={cn("text-[9.5px] sm:text-[10.5px] font-medium block leading-tight mt-0.5 whitespace-nowrap", themeSoftMuted)}>
+                                Coming Soon
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </SwipeableGroupRow>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>

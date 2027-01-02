@@ -14,6 +14,7 @@ interface SwipeableGroupRowProps {
   onNavigate: () => void;
   onInvite?: () => void;
   animationDelayMs?: number;
+  cardBorderClassName?: string;
   rowHoverClassName: string;
   children: React.ReactNode;
 }
@@ -47,6 +48,7 @@ export function SwipeableGroupRow({
   onNavigate,
   onInvite,
   animationDelayMs = 0,
+  cardBorderClassName = "border-[#ECE7DE]",
   rowHoverClassName,
   children,
 }: SwipeableGroupRowProps) {
@@ -169,7 +171,10 @@ export function SwipeableGroupRow({
   return (
     <div
       data-swipe-row={rowKey}
-      className="animate-emi-loan-in relative overflow-hidden select-none"
+      className={cn(
+        "animate-emi-loan-in relative rounded-[20px] border overflow-hidden select-none shadow-[0_6px_22px_-10px_rgba(20,18,16,0.10)] bg-white",
+        cardBorderClassName
+      )}
       style={{ animationDelay: `${animationDelayMs}ms` }}
     >
       {/* Revealed Right-Side Action Drawer (mobile/touch only) */}
@@ -244,7 +249,7 @@ export function SwipeableGroupRow({
             : "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
         className={cn(
-          "relative z-10 bg-white px-4 sm:px-6 py-3.5 transition-colors flex items-center justify-between gap-3 cursor-pointer group touch-pan-y",
+          "relative z-10 bg-white rounded-[20px] px-3.5 sm:px-5 py-3.5 transition-colors flex items-center justify-between gap-3 cursor-pointer group touch-pan-y",
           isRevealed && "shadow-[4px_0_16px_-6px_rgba(20,18,16,0.18)]",
           rowHoverClassName
         )}

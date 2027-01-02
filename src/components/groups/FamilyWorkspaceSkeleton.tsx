@@ -184,98 +184,67 @@ export function FamilyWorkspaceSkeleton({
         ))}
       </div>
 
-      {/* Main Groups Container Card Skeleton */}
-      <div
-        className={cn(
-          "bg-white rounded-[22px] border overflow-hidden",
-          pickTheme(
-            "border-emerald-100/90 shadow-[0_6px_24px_-6px_rgba(2,54,27,0.08)]",
-            "border-violet-100/90 shadow-[0_6px_24px_-6px_rgba(46,16,101,0.08)]",
-            "border-amber-100/90 shadow-[0_6px_24px_-6px_rgba(120,53,15,0.08)]",
-            "border-[#F7E5E9] shadow-[0_6px_24px_-6px_rgba(74,13,29,0.08)]",
-            "border-[#E7E5E0] shadow-[0_6px_24px_-6px_rgba(20,18,16,0.08)]"
-          )
-        )}
-      >
-        {/* Filter Tabs Row (All + 4 modules) */}
-        <div className="px-3 sm:px-6 pt-3 sm:pt-3.5 pb-2.5 border-b border-slate-100 flex items-center gap-1.5 overflow-hidden">
-          <div
-            className={cn(
-              "h-8 w-28 rounded-full border shrink-0 px-3 flex items-center justify-between gap-1.5",
-              pickTheme(
-                "bg-[#E9F9EF] border-[#9ADBB8]",
-                "bg-[#EFE7FE] border-[#DBC9FA]",
-                "bg-[#FFF3EB] border-orange-200/90",
-                "bg-[#FCEEF1] border-[#ECCBD4]",
-                "bg-[#F4F1EB] border-[#D8D1C4]"
-              )
-            )}
-          >
-            <div className="h-2.5 w-14 rounded bg-current opacity-20" />
+      {/* Open-Canvas Concept A Bottom Section Skeleton */}
+      <div className="space-y-3">
+        {/* Filter Pills Row */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 overflow-hidden">
             <div
               className={cn(
-                "w-5 h-4 rounded-full",
+                "h-9 w-20 rounded-full shrink-0",
                 pickTheme(
-                  "bg-[#1C9E30]/50",
-                  "bg-[#6D28D9]/50",
-                  "bg-[#EA580C]/50",
-                  "bg-[#881337]/50",
-                  "bg-[#1C1917]/60"
+                  "bg-[#02361B]/80",
+                  "bg-[#1E1042]/80",
+                  "bg-[#451A03]/80",
+                  "bg-[#4A0D1D]/80",
+                  "bg-[#141210]/85"
                 )
               )}
             />
+            <div className="h-9 w-24 rounded-full bg-white/95 border border-[#EAE3D7] shrink-0" />
+            <div className="h-9 w-20 rounded-full bg-white/95 border border-[#EAE3D7] shrink-0" />
+            <div className="h-9 w-20 rounded-full bg-white/95 border border-[#EAE3D7] shrink-0" />
+            <div className="hidden sm:block h-9 w-24 rounded-full bg-white/95 border border-[#EAE3D7] shrink-0" />
           </div>
-          <div className="h-8 w-28 rounded-full bg-slate-100/85 shrink-0" />
-          <div className="h-8 w-28 rounded-full bg-slate-100/85 shrink-0" />
-          <div className="hidden sm:block h-8 w-36 rounded-full bg-slate-100/85 shrink-0" />
-          <div className="hidden md:block h-8 w-32 rounded-full bg-slate-100/85 shrink-0" />
-        </div>
-
-        {/* Section Sub-Header & Search / Sort Controls */}
-        <div className="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-slate-100/80 flex items-center justify-between gap-3">
-          <div
-            className={cn(
-              "h-4 sm:h-4.5 w-24 sm:w-32 rounded-md",
-              pickTheme(
-                "bg-emerald-950/12",
-                "bg-violet-950/12",
-                "bg-amber-950/12",
-                "bg-[#4A0D1D]/12",
-                "bg-[#141210]/12"
-              )
-            )}
-          />
-          <div className="sm:hidden w-8 h-8 rounded-full bg-slate-100/80 shrink-0" />
-          <div className="hidden sm:flex items-center gap-2 shrink-0">
-            <div className="h-9 w-52 rounded-xl bg-slate-100/80 border border-slate-200/70" />
-            <div className="h-9 w-32 rounded-xl bg-slate-100/80 border border-slate-200/70" />
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            <div className="h-9 w-52 rounded-full bg-white/95 border border-[#EAE3D7]" />
+            <div className="h-9 w-36 rounded-full bg-white/95 border border-[#EAE3D7]" />
           </div>
         </div>
 
-        {/* Group Rows */}
-        <div className="divide-y divide-slate-100">
+        {/* 2-Column Summary Pill Strip + Search Icon */}
+        <div className="flex items-center gap-2.5">
+          <div className="flex-1 min-w-0 grid grid-cols-2 gap-2.5">
+            <div className="h-10 rounded-2xl bg-white/95 border border-[#EAE3D7]" />
+            <div className="h-10 rounded-2xl bg-white/95 border border-[#EAE3D7]" />
+          </div>
+          <div className="lg:hidden w-10 h-10 rounded-2xl bg-white/95 border border-[#EAE3D7] shrink-0" />
+        </div>
+
+        {/* Standalone Rounded-2xl Group Cards Skeleton */}
+        <div className="space-y-2.5">
           {ROW_BADGE_SKELS.map((row, idx) => (
             <div
               key={idx}
-              className="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3"
+              className="bg-white rounded-[20px] border border-[#EAE3D7] shadow-[0_6px_22px_-10px_rgba(20,18,16,0.08)] px-3.5 sm:px-5 py-3.5 flex items-center justify-between gap-3"
             >
-              <div className="space-y-2 flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <div className="h-4 w-28 sm:w-36 rounded-md bg-slate-200/80" />
-                  <div className="flex -space-x-1.5">
-                    <div className="w-5.5 h-5.5 rounded-full bg-stone-200/90 border border-white" />
-                    <div className="w-5.5 h-5.5 rounded-full bg-stone-200/60 border border-white" />
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className={cn("w-[42px] h-[42px] rounded-[13px] shrink-0 border", row.badge)} />
+                <div className="space-y-2 flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <div className="h-4 w-28 sm:w-36 rounded-md bg-[#E7E0D5]" />
+                    <div className="w-5 h-5 rounded-full bg-[#EFE9DF]" />
+                    <div className="w-5 h-5 rounded-full bg-[#F5F1EB] border border-[#EAE3D7]" />
                   </div>
-                  <div className="w-5.5 h-5.5 rounded-full bg-slate-100 border border-slate-200/80" />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="h-3 w-28 rounded-md bg-slate-200/60" />
-                  <div className={cn("h-4.5 w-16 rounded-full border", row.badge)} />
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-3 w-24 rounded-md bg-[#EFE9DF]" />
+                    <div className={cn("h-4 w-16 rounded-full border", row.badge)} />
+                  </div>
                 </div>
               </div>
               <div className="space-y-1.5 text-right shrink-0">
-                <div className={cn("h-4 w-20 rounded-md ml-auto", row.amount)} />
-                <div className="h-2.5 w-24 rounded-md bg-slate-200/60 ml-auto" />
+                <div className={cn("h-4 w-16 rounded-md ml-auto", row.amount)} />
+                <div className="h-2.5 w-14 rounded-md bg-[#EFE9DF] ml-auto" />
               </div>
             </div>
           ))}
