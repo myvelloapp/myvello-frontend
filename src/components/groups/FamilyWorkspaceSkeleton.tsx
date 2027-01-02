@@ -335,11 +335,11 @@ export function FamilyWorkspaceSkeleton({
           className={cn(
             "p-3 sm:p-4 space-y-2.5",
             pickTheme(
-              "bg-[#F6FBF8]/80",
-              "bg-[#F9F6FE]/80",
-              "bg-[#FFFBF4]/80",
-              "bg-[#FDF6F8]/80",
-              "bg-[#FAF8F4]/85"
+              "bg-[#F6FBF8]/40",
+              "bg-[#F9F6FE]/40",
+              "bg-[#FFFBF4]/40",
+              "bg-[#FDF6F8]/40",
+              "bg-[#FAF8F4]/40"
             )
           )}
         >
