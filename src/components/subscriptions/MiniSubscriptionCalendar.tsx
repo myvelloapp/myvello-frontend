@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useId, useRef } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, ArrowRight } from "@/components/icons/SolarIcons";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/formatters";
@@ -427,14 +428,14 @@ export function MiniSubscriptionCalendar({
                   >
                     {formatCurrency(item.amount, item.currency || currency)}
                   </p>
-                  <button
-                    type="button"
+                  <Link
+                    href={`/subscriptions/${item.id}`}
                     onClick={() => onSelectSubscriptionId?.(item.id)}
                     className="text-[11.5px] font-extrabold text-[#6D28D9] hover:text-[#4C1D95] inline-flex items-center gap-0.5 mt-0.5 transition-colors cursor-pointer"
                   >
-                    <span>Pay</span>
+                    <span>View</span>
                     <ArrowRight className="w-3 h-3 stroke-[2.5]" />
-                  </button>
+                  </Link>
                 </div>
               </div>
             ))}

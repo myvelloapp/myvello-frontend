@@ -2207,10 +2207,6 @@ export default function SubscriptionsPage() {
                   <MiniSubscriptionCalendar
                     key={`sub-cal-${activeWorkspace.id}`}
                     isExternalLoading={isInitialLoading}
-                    onSelectSubscriptionId={(subId) => {
-                      const target = safeSubscriptions.find((s) => s.id === subId);
-                      if (target) setSelectedSubForPayment(target);
-                    }}
                   />
                 </div>
               </div>
@@ -2272,10 +2268,8 @@ export default function SubscriptionsPage() {
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6">
                 <MiniSubscriptionCalendar
                   key={`mobile-sub-cal-${activeWorkspace.id}`}
-                  onSelectSubscriptionId={(subId) => {
+                  onSelectSubscriptionId={() => {
                     setIsMobileCalendarOpen(false);
-                    const target = safeSubscriptions.find((s) => s.id === subId);
-                    if (target) setSelectedSubForPayment(target);
                   }}
                 />
               </div>
