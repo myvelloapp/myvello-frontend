@@ -13,7 +13,6 @@ import {
   AlertCircle,
   Check,
   Link as LinkIcon,
-  Menu,
   Plus,
   Search,
   Sparkles,
@@ -435,31 +434,6 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
             >
               <LinkIcon className="w-4 h-4 stroke-[2.1]" />
             </button>
-
-            {!embedded && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (typeof window !== "undefined") {
-                    window.dispatchEvent(new CustomEvent("myvello:open_mobile_menu"));
-                  }
-                }}
-                aria-label="Open navigation menu"
-                title="Menu"
-                className={cn(
-                  "w-10 h-10 rounded-[14px] bg-white/95 hover:bg-white border border-white/80 flex items-center justify-center transition-all cursor-pointer active:scale-95 touch-manipulation",
-                  pickTheme(
-                    "text-[#02361B] shadow-[0_4px_14px_-4px_rgba(2,54,27,0.12)]",
-                    "text-[#1E1042] shadow-[0_4px_14px_-4px_rgba(46,16,101,0.14)]",
-                    "text-[#451A03] shadow-[0_4px_14px_-4px_rgba(120,53,15,0.14)]",
-                    "text-[#4A0D1D] shadow-[0_4px_14px_-4px_rgba(74,13,29,0.14)]",
-                    "text-[#141210] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.14)]"
-                  )
-                )}
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-            )}
           </div>
         </div>
 

@@ -113,9 +113,6 @@ export function FamilyWorkspaceSkeleton({
               )
             )}
           />
-          {!embedded && (
-            <div className="w-10 h-10 rounded-[14px] bg-white/90 border border-white/80 shadow-2xs" />
-          )}
         </div>
       </div>
 
