@@ -6,16 +6,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   X,
   Sparkles,
-  Smartphone,
   Upload,
-  CheckCircle2,
+  Check,
   Edit2,
-  EyeOff,
   AlertTriangle,
-  Monitor,
-  FileText,
-  ArrowRightLeft,
-  RefreshCw,
   AlertCircle,
 } from "lucide-react";
 import {
@@ -54,24 +48,26 @@ const THEME_STYLES = {
     handle: "bg-violet-950/15",
     headerBorder: "border-violet-200/60",
     titleText: "text-[#1E1042]",
+    mutedText: "text-[#64597E]",
+    divider: "border-violet-100",
     badge: "bg-violet-100 text-[#5B21B6] border-violet-200/80",
     closeBtn:
       "text-[#1E1042] hover:text-violet-700 shadow-[0_4px_14px_-4px_rgba(46,16,101,0.16)]",
-    syncBtn: "text-[#5B21B6] border-violet-200 hover:bg-violet-50",
     scanBtn: "text-[#1E1042] hover:bg-violet-50 border-violet-200/80",
     scanIcon: "text-[#6D28D9]",
     primaryBtn: "btn-gradient-violet",
     primaryShadow: "shadow-violet-500/25",
     cardBorder:
-      "border-violet-100/90 shadow-[0_4px_18px_-4px_rgba(46,16,101,0.07)]",
+      "border-violet-200/70 shadow-[0_4px_18px_-6px_rgba(46,16,101,0.08)]",
     emptyWrap:
       "border-violet-100/90 shadow-[0_4px_20px_-4px_rgba(46,16,101,0.06)]",
     emptyIcon: "bg-violet-50 border-violet-100 text-[#6D28D9]",
-    sourceIcon: "text-violet-600",
-    matchPill: "bg-violet-50 text-[#5B21B6] border-violet-100",
     reconcileBox: "bg-violet-50/80 border-violet-200/80 text-[#1E1042]",
     reconcileLabel: "text-[#5B21B6]",
-    editHover: "hover:bg-violet-50 hover:text-[#5B21B6]",
+    editBtn:
+      "border-violet-200/80 hover:border-violet-300 text-[#1E1042] hover:bg-violet-50 hover:text-[#5B21B6]",
+    ignoreBtn: "text-[#64597E] hover:text-rose-600 hover:bg-rose-50",
+    backdrop: "bg-[#1E1042]/45",
   },
   emerald: {
     surface: "bg-[#EDF8F2]",
@@ -79,103 +75,73 @@ const THEME_STYLES = {
     handle: "bg-emerald-950/15",
     headerBorder: "border-emerald-200/60",
     titleText: "text-[#02361B]",
+    mutedText: "text-[#4D7260]",
+    divider: "border-emerald-100",
     badge: "bg-emerald-100 text-emerald-800 border-emerald-200/80",
     closeBtn:
       "text-[#02361B] hover:text-emerald-700 shadow-[0_4px_14px_-4px_rgba(2,54,27,0.16)]",
-    syncBtn: "text-emerald-800 border-emerald-200 hover:bg-emerald-50",
     scanBtn: "text-[#02361B] hover:bg-emerald-50 border-emerald-200/80",
     scanIcon: "text-emerald-700",
     primaryBtn: "btn-gradient-glow",
     primaryShadow: "shadow-emerald-600/25",
     cardBorder:
-      "border-emerald-100/90 shadow-[0_4px_18px_-4px_rgba(2,54,27,0.07)]",
+      "border-emerald-200/75 shadow-[0_4px_18px_-6px_rgba(2,54,27,0.08)]",
     emptyWrap:
       "border-emerald-100/90 shadow-[0_4px_20px_-4px_rgba(2,54,27,0.06)]",
     emptyIcon: "bg-emerald-50 border-emerald-100 text-emerald-700",
-    sourceIcon: "text-emerald-700",
-    matchPill: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
     reconcileBox: "bg-emerald-50/80 border-emerald-200/80 text-[#02361B]",
     reconcileLabel: "text-emerald-800",
-    editHover: "hover:bg-emerald-50 hover:text-emerald-800",
+    editBtn:
+      "border-emerald-200/85 hover:border-emerald-300 text-[#02361B] hover:bg-emerald-50 hover:text-emerald-800",
+    ignoreBtn: "text-[#4D7260] hover:text-rose-600 hover:bg-rose-50",
+    backdrop: "bg-[#02361B]/45",
   },
   obsidian: {
     surface: "bg-[#FDFBF7]",
     shellBorder: "border-[#ECE2CB]",
     handle: "bg-stone-900/15",
-    headerBorder: "border-[#ECE2CB]/80",
+    headerBorder: "border-[#ECE2CB]/85",
     titleText: "text-[#141210]",
+    mutedText: "text-[#786852]",
+    divider: "border-[#F1E8D5]",
     badge: "bg-[#FEF6E4] text-[#92400E] border-[#F3D9A4]",
     closeBtn:
       "text-[#141210] hover:text-[#B45309] shadow-[0_4px_14px_-4px_rgba(20,18,16,0.16)]",
-    syncBtn: "text-[#92400E] border-[#F3D9A4] hover:bg-[#FEF6E4]",
     scanBtn: "text-[#141210] hover:bg-[#FAF5E9] border-[#ECE2CB]",
     scanIcon: "text-[#B45309]",
     primaryBtn: "bg-[#1C1917] hover:bg-[#292524]",
     primaryShadow: "shadow-stone-900/20",
     cardBorder:
-      "border-[#ECE2CB] shadow-[0_4px_18px_-4px_rgba(120,53,15,0.06)]",
+      "border-[#ECE2CB] shadow-[0_4px_18px_-6px_rgba(120,53,15,0.08)]",
     emptyWrap:
       "border-[#ECE2CB] shadow-[0_4px_20px_-4px_rgba(120,53,15,0.05)]",
     emptyIcon: "bg-[#FEF6E4] border-[#F3D9A4] text-[#B45309]",
-    sourceIcon: "text-[#B45309]",
-    matchPill: "bg-[#FEF6E4] text-[#92400E] border-[#F3D9A4]",
     reconcileBox: "bg-[#FEF6E4] border-[#F3D9A4] text-[#451A03]",
     reconcileLabel: "text-[#B45309]",
-    editHover: "hover:bg-[#FAF5E9] hover:text-[#92400E]",
+    editBtn:
+      "border-[#E5DAC2] hover:border-[#D6C6A5] text-[#141210] hover:bg-[#FAF5E9] hover:text-[#92400E]",
+    ignoreBtn: "text-[#786852] hover:text-[#BE123C] hover:bg-[#FDF0F1]",
+    backdrop: "bg-[#141210]/45",
   },
 } as const;
 
 const MODULE_COPY = {
   subscription: {
-    subtitle:
-      "Auto-detected recurring plans from phone alerts, desktop clips & scanned receipts.",
-    emptySubtitle:
-      "New AutoPay subscriptions detected locally from payment notifications or scanned PDFs/screenshots appear here for individual review.",
-    matchHeading: "Matches Existing Subscription:",
+    emptySubtitle: "New recurring subscriptions will show up here for review.",
+    matchHeading: "Matches existing:",
     editLabel: "Edit",
   },
   emi: {
-    subtitle:
-      "Auto-detected loan EMIs & NACH debits from phone & bank alerts.",
-    emptySubtitle:
-      "New EMI debits or NACH mandates detected locally from bank & SMS notifications appear here for individual review. Use Add New EMI to upload loan PDFs.",
-    matchHeading: "Matches Existing Loan:",
-    editLabel: "Wizard",
+    emptySubtitle: "New loan EMIs & NACH debits will show up here for review.",
+    matchHeading: "Matches existing:",
+    editLabel: "Edit",
   },
   all: {
-    subtitle:
-      "Auto-detected subscriptions & loan EMIs from alerts, clips & scanned receipts.",
-    emptySubtitle:
-      "New bills, AutoPay subscriptions, and EMI debits detected on-device will appear here for one-tap review.",
-    matchHeading: "Matches Existing Record:",
+    emptySubtitle: "New subscriptions & EMIs will show up here for review.",
+    matchHeading: "Matches existing:",
     editLabel: "Edit",
   },
 } as const;
-
-function getSourceMeta(source: string, iconClass: string) {
-  switch (source) {
-    case "android_notification":
-      return {
-        label: "Android",
-        icon: <Smartphone className={cn("w-3 h-3", iconClass)} />,
-      };
-    case "desktop_clip":
-      return {
-        label: "Desktop",
-        icon: <Monitor className="w-3 h-3 text-indigo-600" />,
-      };
-    case "receipt_ocr":
-      return {
-        label: "Receipt OCR",
-        icon: <FileText className="w-3 h-3 text-purple-600" />,
-      };
-    default:
-      return {
-        label: "Quick Convert",
-        icon: <ArrowRightLeft className="w-3 h-3 text-amber-600" />,
-      };
-  }
-}
 
 /**
  * Shared themed Smart Discoveries drawer (mobile bottom sheet / desktop modal)
@@ -210,9 +176,27 @@ export function SmartDiscoveriesSheet({
       : events.filter((ev) => ev.suggested_module === module);
   const showActionBar = Boolean(onOpenScanModal);
 
+  const countSubtitle =
+    filteredEvents.length === 0
+      ? "All caught up"
+      : `${filteredEvents.length} ${
+          module === "emi"
+            ? filteredEvents.length === 1
+              ? "EMI"
+              : "EMIs"
+            : module === "subscription"
+            ? filteredEvents.length === 1
+              ? "subscription"
+              : "subscriptions"
+            : filteredEvents.length === 1
+            ? "bill"
+            : "bills"
+        } ready to review`;
+
   useEffect(() => {
     if (!isOpen) return;
-    setActionError(null);
+    const raf = window.requestAnimationFrame(() => setActionError(null));
+    return () => window.cancelAnimationFrame(raf);
   }, [isOpen]);
 
   useEffect(() => {
@@ -291,47 +275,42 @@ export function SmartDiscoveriesSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby="smart-discoveries-title"
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-popup-backdrop select-none"
+      className={cn(
+        "fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs animate-popup-backdrop select-none",
+        styles.backdrop
+      )}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "relative w-full max-w-2xl rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[86vh] animate-sheet-up sm:animate-popup-enter",
+          "relative w-full max-w-[560px] rounded-t-[28px] sm:rounded-[26px] shadow-2xl border-t sm:border overflow-hidden flex flex-col max-h-[88dvh] sm:max-h-[84vh] animate-sheet-up sm:animate-popup-enter",
           styles.surface,
           styles.shellBorder
         )}
       >
-        {/* Header */}
+        {/* Header (Web Popup Standard: Grab Bar + Clean Title + Squircle Close) */}
         <div
           className={cn(
-            "px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3 shrink-0 border-b",
+            "px-4 sm:px-6 pt-2.5 sm:pt-5 pb-3.5 shrink-0 border-b",
             styles.surface,
             styles.headerBorder
           )}
         >
           <div className={cn("w-10 h-1 rounded-full mx-auto mb-3 sm:hidden", styles.handle)} />
 
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h3
                 id="smart-discoveries-title"
                 className={cn(
-                  "text-[20px] sm:text-[22px] font-black tracking-tight leading-tight",
+                  "text-[19px] sm:text-[21px] font-black tracking-tight leading-tight",
                   styles.titleText
                 )}
               >
                 Smart Discoveries
               </h3>
-              <span
-                className={cn(
-                  "mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
-                  styles.badge
-                )}
-              >
-                Zero-OTP &bull; On-Device
-              </span>
-              <p className="text-xs text-slate-500 font-medium mt-1">
-                {copy.subtitle}
+              <p className={cn("text-xs font-medium mt-0.5", styles.mutedText)}>
+                {countSubtitle}
               </p>
             </div>
 
@@ -348,27 +327,22 @@ export function SmartDiscoveriesSheet({
             </button>
           </div>
 
-          {/* Action Bar: Optional Scan Receipt/SMS */}
           {showActionBar && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {onOpenScanModal && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenScanModal();
-                    }}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 h-8.5 px-3.5 rounded-full text-[11.5px] font-bold bg-white border shadow-2xs transition-all cursor-pointer active:scale-95",
-                      styles.scanBtn
-                    )}
-                  >
-                    <Upload className={cn("w-3.5 h-3.5", styles.scanIcon)} />
-                    <span>Scan Receipt / SMS</span>
-                  </button>
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenScanModal?.();
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 h-8.5 px-3.5 rounded-full text-[11.5px] font-bold bg-white border shadow-2xs transition-all cursor-pointer active:scale-95",
+                  styles.scanBtn
                 )}
-              </div>
+              >
+                <Upload className={cn("w-3.5 h-3.5", styles.scanIcon)} />
+                <span>Scan Receipt / SMS</span>
+              </button>
             </div>
           )}
         </div>
@@ -395,7 +369,7 @@ export function SmartDiscoveriesSheet({
               <h4 className={cn("text-base font-black", styles.titleText)}>
                 No Pending Discoveries
               </h4>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1.5 leading-relaxed">
+              <p className={cn("text-xs max-w-sm mx-auto mt-1.5 leading-relaxed", styles.mutedText)}>
                 {copy.emptySubtitle}
               </p>
               {onOpenScanModal && (
@@ -419,8 +393,6 @@ export function SmartDiscoveriesSheet({
           ) : (
             filteredEvents.map((event) => {
               const data = event.extracted_data;
-              const src = getSourceMeta(event.source, styles.sourceIcon);
-              const confidencePct = Math.round((event.confidence_score || 0) * 100);
               const cycle = data.billing_cycle || "monthly";
               const isBusy = busyId === event.id;
               const itemModule = event.suggested_module === "emi" ? "emi" : "subscription";
@@ -439,27 +411,27 @@ export function SmartDiscoveriesSheet({
               const emiCategoryLabel =
                 data.emi_hint?.loan_category ||
                 emiVisualTheme?.shortLabel ||
-                "EMI Loan";
+                "EMI";
               const amountSuffix =
                 itemModule === "emi"
-                  ? "per month"
+                  ? "/ month"
                   : getBillingCycleLabel(cycle, true);
 
               return (
                 <div
                   key={event.id}
                   className={cn(
-                    "bg-white rounded-[18px] border p-3.5 sm:p-4 space-y-2.5",
+                    "bg-white rounded-[18px] border p-3.5 sm:p-4 space-y-3",
                     styles.cardBorder
                   )}
                 >
-                  {/* Top Row: Existing Category/Brand Thumbnail + Title/Meta + Amount */}
-                  <div className="flex items-start justify-between gap-2.5 sm:gap-3">
-                    <div className="flex items-start gap-3 min-w-0">
+                  {/* Top Row: Uniform 52x52 Artwork + Clean Title & Single Meta Line + Amount */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       {itemModule === "emi" && emiVisualTheme ? (
                         <div
                           style={{ background: emiVisualTheme.heroGradient }}
-                          className="w-[74px] h-[54px] sm:w-[84px] sm:h-[60px] rounded-[12px] p-1 shrink-0 flex items-center justify-center overflow-hidden select-none"
+                          className="w-[52px] h-[52px] rounded-[14px] p-1 shrink-0 flex items-center justify-center overflow-hidden select-none border border-[#EAE2D2]/60"
                         >
                           <img
                             src={emiVisualTheme.imageUrl}
@@ -472,62 +444,56 @@ export function SmartDiscoveriesSheet({
                           />
                         </div>
                       ) : (
-                        <SubscriptionLogo
-                          name={data.merchant_name}
-                          merchant={data.merchant_name}
-                          categoryName={data.category_slug}
-                          size="md"
-                        />
+                        <div className="w-[52px] h-[52px] shrink-0 flex items-center justify-center">
+                          <SubscriptionLogo
+                            name={data.merchant_name}
+                            merchant={data.merchant_name}
+                            categoryName={data.category_slug}
+                            size="md"
+                          />
+                        </div>
                       )}
 
                       <div className="min-w-0">
                         <h4
                           className={cn(
-                            "text-[13.5px] sm:text-sm font-bold truncate leading-snug",
-                            itemModule === "emi" ? "text-slate-900" : styles.titleText
+                            "text-[14px] sm:text-[14.5px] font-bold truncate leading-snug",
+                            styles.titleText
                           )}
                         >
                           {displayTitle}
                         </h4>
 
                         {itemModule === "emi" ? (
-                          <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 truncate mt-0.5">
+                          <div className={cn("text-[11.5px] font-medium flex items-center gap-1.5 truncate mt-0.5", styles.mutedText)}>
                             <BankLogo bankName={lenderName} size="xs" />
-                            <span className="font-semibold text-slate-600 truncate max-w-[115px] sm:max-w-[160px]">
-                              {lenderName}
-                            </span>
-                            <span>&bull;</span>
-                            <span className="truncate">{emiCategoryLabel}</span>
+                            <span className="truncate">{lenderName}</span>
+                            {data.emi_hint?.tenure_months ? (
+                              <>
+                                <span className="opacity-50">&bull;</span>
+                                <span className="shrink-0">{data.emi_hint.tenure_months}m</span>
+                              </>
+                            ) : null}
+                            {module === "all" && (
+                              <>
+                                <span className="opacity-50">&bull;</span>
+                                <span className="shrink-0 font-semibold">EMI</span>
+                              </>
+                            )}
                           </div>
                         ) : (
-                          <p className="text-[11px] font-medium text-slate-400 truncate mt-0.5">
-                            {getBillingCycleLabel(cycle)} &bull;{" "}
+                          <p className={cn("text-[11.5px] font-medium truncate mt-0.5", styles.mutedText)}>
+                            {getBillingCycleLabel(cycle)}
+                            <span className="mx-1.5 opacity-50">&bull;</span>
                             {formatSubscriptionDate(event.detected_at)}
+                            {module === "all" && (
+                              <>
+                                <span className="mx-1.5 opacity-50">&bull;</span>
+                                <span className="font-semibold">Sub</span>
+                              </>
+                            )}
                           </p>
                         )}
-
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                            {src.icon}
-                            <span>{src.label}</span>
-                          </span>
-                          <span
-                            className={cn(
-                              "text-[10px] font-bold px-2 py-0.5 rounded-full border",
-                              styles.matchPill
-                            )}
-                          >
-                            {confidencePct}% match
-                          </span>
-                          {itemModule === "emi" && (
-                            <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap">
-                              {data.emi_hint?.tenure_months
-                                ? `${data.emi_hint.tenure_months}m`
-                                : "Monthly"}{" "}
-                              &bull; {formatSubscriptionDate(event.detected_at)}
-                            </span>
-                          )}
-                        </div>
                       </div>
                     </div>
 
@@ -535,13 +501,13 @@ export function SmartDiscoveriesSheet({
                       <span
                         suppressHydrationWarning
                         className={cn(
-                          "text-[15px] sm:text-base font-black block leading-tight tracking-tight",
+                          "text-[15.5px] sm:text-[16px] font-black block leading-tight tracking-tight tabular-nums",
                           styles.titleText
                         )}
                       >
                         {formatCurrency(data.amount, data.currency || "INR")}
                       </span>
-                      <span className="text-[10px] font-medium text-slate-400 block mt-0.5">
+                      <span className={cn("text-[10.5px] font-medium block mt-0.5", styles.mutedText)}>
                         {amountSuffix}
                       </span>
                     </div>
@@ -552,7 +518,7 @@ export function SmartDiscoveriesSheet({
                     <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                       <div>
-                        <span className="font-bold">Trial Mandate Guard:</span> Small verification charge detected. Review before full auto-debit begins.
+                        <span className="font-bold">Trial charge:</span> Review before full auto-debit begins.
                       </div>
                     </div>
                   )}
@@ -565,31 +531,30 @@ export function SmartDiscoveriesSheet({
                         styles.reconcileBox
                       )}
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 truncate">
                         <span className={cn("font-bold", styles.reconcileLabel)}>
                           {copy.matchHeading}
                         </span>{" "}
-                        <span className="font-semibold">{event.reconcile_match.title}</span>{" "}
-                        <span className="text-slate-500">
-                          ({event.reconcile_match.subtitle})
-                        </span>
+                        <span className="font-semibold">{event.reconcile_match.title}</span>
                       </div>
                     </div>
                   )}
 
-                  {/* Footer Actions: Strictly Single Line matching Loan / Subscription Card Buttons */}
-                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 flex-nowrap">
+                  {/* Clean Single-Line Footer Actions */}
+                  <div className={cn("flex items-center justify-between gap-2 pt-2.5 border-t flex-nowrap", styles.divider)}>
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleIgnore(event.id)}
-                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded-full text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0 touch-manipulation"
+                      className={cn(
+                        "inline-flex items-center h-8 px-2.5 rounded-full text-[11.5px] font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0 touch-manipulation",
+                        styles.ignoreBtn
+                      )}
                     >
-                      <EyeOff className="w-3.5 h-3.5 shrink-0" />
-                      <span>Ignore</span>
+                      Ignore
                     </button>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       {!event.reconcile_match && (
                         <button
                           type="button"
@@ -599,8 +564,8 @@ export function SmartDiscoveriesSheet({
                             onEditDiscovery(event);
                           }}
                           className={cn(
-                            "inline-flex items-center gap-1 h-8 px-3 rounded-full text-[11px] font-bold border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition-all cursor-pointer active:scale-95 disabled:opacity-50 whitespace-nowrap shrink-0 touch-manipulation",
-                            styles.editHover
+                            "inline-flex items-center gap-1.5 h-8.5 px-3.5 rounded-full text-[11.5px] font-bold border bg-white transition-all cursor-pointer active:scale-95 disabled:opacity-50 whitespace-nowrap shrink-0 touch-manipulation",
+                            styles.editBtn
                           )}
                         >
                           <Edit2 className="w-3 h-3 shrink-0" />
@@ -613,17 +578,17 @@ export function SmartDiscoveriesSheet({
                         disabled={isBusy}
                         onClick={() => handleApproveOne(event)}
                         className={cn(
-                          "inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-full text-[11px] font-extrabold text-white shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation",
+                          "inline-flex items-center justify-center gap-1.5 h-8.5 px-4 rounded-full text-[11.5px] font-extrabold text-white shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation",
                           styles.primaryBtn
                         )}
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.3] shrink-0" />
+                        <Check className="w-3.5 h-3.5 stroke-[2.6] shrink-0" />
                         <span>
                           {busyId === event.id
                             ? "Adding..."
                             : event.reconcile_match
                             ? "Mark Paid"
-                            : "One-Tap Add"}
+                            : "Add"}
                         </span>
                       </button>
                     </div>
