@@ -105,6 +105,20 @@ export function Header({
   const [discoveries, setDiscoveries] = useState<DetectedEventRecord[]>([]);
   const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
 
+  const scopedDiscoveryModule = pathname?.startsWith("/emis")
+    ? "emi"
+    : pathname?.startsWith("/subscriptions")
+    ? "subscription"
+    : "all";
+
+  const visibleDiscoveries = useMemo(
+    () =>
+      scopedDiscoveryModule === "all"
+        ? discoveries
+        : discoveries.filter((ev) => ev.suggested_module === scopedDiscoveryModule),
+    [discoveries, scopedDiscoveryModule]
+  );
+
   const loadDiscoveries = useCallback(async () => {
     try {
       const res = await detectedEventService.getEvents({
@@ -626,8 +640,8 @@ export function Header({
         </div>
         )}
 
-        {/* Desktop Smart Discoveries Icon (left of Notification Bell, monochrome, visible only when > 0) */}
-        {!hideNotifications && discoveries.length > 0 && (
+        {/* Desktop Smart Discoveries Icon (left of Notification Bell, monochrome, scoped count > 0) */}
+        {!hideNotifications && visibleDiscoveries.length > 0 && (
           <div className="relative hidden lg:block">
             <button
               type="button"
@@ -668,7 +682,7 @@ export function Header({
                     : "bg-[#009345]"
                 )}
               >
-                {discoveries.length > 9 ? "9+" : discoveries.length}
+                {visibleDiscoveries.length > 9 ? "9+" : visibleDiscoveries.length}
               </span>
             </button>
           </div>
@@ -1006,21 +1020,15 @@ export function Header({
         <SmartDiscoveriesSheet
           isOpen={isDiscoveriesOpen}
           onClose={() => setIsDiscoveriesOpen(false)}
-          module={
-            pathname?.startsWith("/emis")
-              ? "emi"
-              : pathname?.startsWith("/subscriptions")
-              ? "subscription"
-              : "all"
-          }
+          module={scopedDiscoveryModule}
           theme={
-            pathname?.startsWith("/emis")
+            scopedDiscoveryModule === "emi"
               ? "emerald"
-              : pathname?.startsWith("/subscriptions")
+              : scopedDiscoveryModule === "subscription"
               ? "violet"
               : "obsidian"
           }
-          events={discoveries}
+          events={visibleDiscoveries}
           onRefresh={() => {
             void loadDiscoveries();
           }}
