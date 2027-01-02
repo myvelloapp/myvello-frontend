@@ -110,6 +110,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
   const [swipeDir, setSwipeDir] = useState<"left" | "right" | null>(null);
   const [openRowKey, setOpenRowKey] = useState<string | null>(null);
   const swipeTabRefs = useRef<Partial<Record<GroupFilterTab, HTMLButtonElement | null>>>({});
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const touchStateRef = useRef<{
     startX: number;
     startY: number;
@@ -120,6 +122,23 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
     () => ["all", ...GROUP_FEATURE_ORDER],
     []
   );
+
+  const toggleMobileSearch = () => {
+    setIsMobileSearchOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        if (typeof window !== "undefined" && window.innerWidth < 640) {
+          requestAnimationFrame(() => {
+            toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        }
+        setTimeout(() => mobileSearchInputRef.current?.focus({ preventScroll: true }), 140);
+      } else {
+        setSearchQuery("");
+      }
+      return next;
+    });
+  };
 
   const selectFilterWithDir = useCallback(
     (next: GroupFilterTab) => {
@@ -671,11 +690,12 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
           onSelectFeature={selectFilterWithDir}
         />
 
-        {/* 3. Unified Outer Box containing Tab Bar + Sub-Header + Inner Group Cards */}
+        {/* 3. Unified Outer Box containing Tab Bar + Sub-Header + Flat Swipeable Rows */}
         <div
+          ref={toolbarRef}
           style={{ animationDelay: "110ms" }}
           className={cn(
-            "animate-emi-calendar-in bg-white rounded-[24px] border overflow-hidden",
+            "scroll-mt-3 animate-emi-calendar-in bg-white rounded-[24px] border overflow-hidden",
             pickTheme(
               "border-emerald-100/65 shadow-[0_6px_24px_-10px_rgba(2,54,27,0.06)]",
               "border-violet-100/65 shadow-[0_6px_24px_-10px_rgba(46,16,101,0.06)]",
@@ -812,7 +832,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                 {/* Mobile / Tablet Search Icon Toggle */}
                 <button
                   type="button"
-                  onClick={() => setIsMobileSearchOpen((prev) => !prev)}
+                  onClick={toggleMobileSearch}
                   aria-label="Search groups"
                   className={cn(
                     "sm:hidden w-8 h-8 rounded-full border shrink-0 flex items-center justify-center transition-colors cursor-pointer",
@@ -901,8 +921,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                     )}
                   />
                   <input
+                    ref={mobileSearchInputRef}
                     type="text"
-                    autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={`Search ${activeHeadingLabel.toLowerCase()}...`}
@@ -1028,22 +1048,13 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
             </div>
           )}
 
-          {/* Swipeable Inner Group Cards Well (Left/Right swipe switches active category on mobile) */}
+          {/* Swipeable Flat Line-by-Line Group Rows (Left/Right swipe switches active category or reveals Invite/Open) */}
           <div
             onTouchStart={handleListTouchStart}
             onTouchMove={handleListTouchMove}
             onTouchEnd={handleListTouchEnd}
             onTouchCancel={handleListTouchCancel}
-            className={cn(
-              "touch-pan-y overflow-x-clip p-3 sm:p-4",
-              pickTheme(
-                "bg-[#F6FBF8]/40",
-                "bg-[#F9F6FE]/40",
-                "bg-[#FFFBF4]/40",
-                "bg-[#FDF6F8]/40",
-                "bg-[#FAF8F4]/40"
-              )
-            )}
+            className="touch-pan-y overflow-x-clip bg-white"
           >
             <div
               key={activeFilter}
@@ -1054,12 +1065,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
               className={cn(swipeDir ? "animate-fade-in" : "")}
             >
               {visibleRows.length === 0 ? (
-                <div
-                  className={cn(
-                    "py-10 px-6 rounded-[18px] bg-white border text-center space-y-4",
-                    themeDivider
-                  )}
-                >
+                <div className="py-12 px-6 bg-white text-center space-y-4">
                   <div
                     className={cn(
                       "w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto",
@@ -1141,7 +1147,18 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div
+                  className={cn(
+                    "divide-y",
+                    pickTheme(
+                      "divide-emerald-100/60",
+                      "divide-violet-100/60",
+                      "divide-amber-100/60",
+                      "divide-[#F5E4E8]",
+                      "divide-[#EFE9DF]"
+                    )
+                  )}
+                >
                   {visibleRows.map((row, idx) => {
                     const meta = GROUP_FEATURE_CONFIG[row.feature];
                     const canInvite = row.family.is_owner || row.family.my_role === "admin";

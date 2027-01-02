@@ -330,32 +330,23 @@ export function FamilyWorkspaceSkeleton({
           </div>
         </div>
 
-        {/* Inner Group Cards Well Skeleton */}
+        {/* Flat Line-by-Line Group Rows Skeleton */}
         <div
           className={cn(
-            "p-3 sm:p-4 space-y-2.5",
+            "bg-white divide-y",
             pickTheme(
-              "bg-[#F6FBF8]/40",
-              "bg-[#F9F6FE]/40",
-              "bg-[#FFFBF4]/40",
-              "bg-[#FDF6F8]/40",
-              "bg-[#FAF8F4]/40"
+              "divide-emerald-100/60",
+              "divide-violet-100/60",
+              "divide-amber-100/60",
+              "divide-[#F5E4E8]",
+              "divide-[#EFE9DF]"
             )
           )}
         >
           {ROW_BADGE_SKELS.map((row, idx) => (
             <div
               key={idx}
-              className={cn(
-                "bg-white rounded-[18px] border shadow-[0_2px_10px_-6px_rgba(20,18,16,0.08)] px-3.5 sm:px-4.5 py-3 flex items-center justify-between gap-3",
-                pickTheme(
-                  "border-emerald-100/60",
-                  "border-violet-100/60",
-                  "border-amber-100/60",
-                  "border-[#F3DDE3]/60",
-                  "border-[#EAE3D7]/55"
-                )
-              )}
+              className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <div className={cn("w-[42px] h-[42px] rounded-[13px] shrink-0 border", row.badge)} />

@@ -2,13 +2,13 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { Mail as MailOutline } from "lucide-react";
 import {
   AlertCircle,
   Check,
   CheckCircle2,
   Copy,
   Link as LinkIcon,
-  Mail,
   MessageCircle,
   Plus,
   Users,
@@ -817,11 +817,11 @@ function InviteMemberSheetBody({
                 >
                   <div
                     className={cn(
-                      "w-7 h-7 rounded-lg border flex items-center justify-center shrink-0",
-                      isDashboardTheme ? "bg-[#F4F1EB] border-[#E7E5E0] text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] border-[#F7E5E9] text-[#881337]" : isDocumentTheme ? "bg-amber-50 border-amber-200/70 text-orange-700" : isSubscriptionTheme ? "bg-violet-50 border-violet-200/70 text-violet-700" : "bg-emerald-50 border-emerald-200/70 text-emerald-700"
+                      "w-8 h-8 rounded-[10px] border flex items-center justify-center shrink-0",
+                      isDashboardTheme ? "bg-[#F4F1EB] border-[#EAE3D7]/75 text-[#92400E]" : isVehicleTheme ? "bg-[#FCEEF1] border-[#F2CFD7]/75 text-[#881337]" : isDocumentTheme ? "bg-amber-50 border-amber-200/70 text-orange-700" : isSubscriptionTheme ? "bg-violet-50 border-violet-200/70 text-violet-700" : "bg-emerald-50 border-emerald-200/70 text-emerald-700"
                     )}
                   >
-                    <Mail className="w-3.5 h-3.5" />
+                    <MailOutline className="w-4 h-4" strokeWidth={1.9} />
                   </div>
                   <input
                     id="invite-member-email"
@@ -839,8 +839,8 @@ function InviteMemberSheetBody({
                       if (inviteError) setInviteError(null);
                     }}
                     className={cn(
-                      "flex-1 min-w-0 py-3 bg-transparent text-[15px] sm:text-sm font-semibold placeholder:text-slate-400 focus:outline-none",
-                      isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                      "flex-1 min-w-0 py-3 bg-transparent text-[15px] sm:text-sm font-semibold focus:outline-none",
+                      isDashboardTheme ? "text-[#141210] placeholder:text-[#8C7A63]" : isVehicleTheme ? "text-[#4A0D1D] placeholder:text-[#A07A85]" : isDocumentTheme ? "text-[#451A03] placeholder:text-[#A8896A]" : isSubscriptionTheme ? "text-[#1E1042] placeholder:text-[#8F84A8]" : "text-[#02361B] placeholder:text-[#7A9E8B]"
                     )}
                   />
                 </label>
@@ -883,7 +883,12 @@ function InviteMemberSheetBody({
                     >
                       Member
                     </span>
-                    <span className="text-[10px] text-slate-500 block truncate">
+                    <span
+                      className={cn(
+                        "text-[10px] block truncate",
+                        isDashboardTheme ? "text-[#786852]" : isVehicleTheme ? "text-[#7E525E]" : isDocumentTheme ? "text-[#8C6A4A]" : isSubscriptionTheme ? "text-[#6B5B8A]" : "text-[#5A7D6B]"
+                      )}
+                    >
                       View &amp; share items
                     </span>
                   </div>
