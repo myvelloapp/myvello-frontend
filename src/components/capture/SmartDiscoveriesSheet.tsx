@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   X,
   Sparkles,
-  Upload,
   Check,
   Edit2,
   AlertTriangle,
@@ -34,7 +33,6 @@ export interface SmartDiscoveriesSheetProps {
   theme?: "violet" | "emerald" | "obsidian";
   events: DetectedEventRecord[];
   onRefresh: () => void;
-  onOpenScanModal?: () => void;
   onEditDiscovery: (event: DetectedEventRecord) => void;
   onApprovalSuccess: () => void;
 }
@@ -182,7 +180,6 @@ export function SmartDiscoveriesSheet({
   theme = module === "emi" ? "emerald" : module === "all" ? "obsidian" : "violet",
   events,
   onRefresh,
-  onOpenScanModal,
   onEditDiscovery,
   onApprovalSuccess,
 }: SmartDiscoveriesSheetProps) {
@@ -203,7 +200,6 @@ export function SmartDiscoveriesSheet({
     module === "all"
       ? events
       : events.filter((ev) => ev.suggested_module === module);
-  const showActionBar = Boolean(onOpenScanModal);
 
   const countLabel =
     filteredEvents.length === 0
@@ -397,25 +393,6 @@ export function SmartDiscoveriesSheet({
               <X className="w-4.5 h-4.5 stroke-[2.2]" />
             </button>
           </div>
-
-          {showActionBar && (
-            <div className="mt-3">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenScanModal?.();
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 h-8.5 px-3.5 rounded-full text-[11.5px] font-bold bg-white shadow-[0_3px_12px_-4px_rgba(20,18,16,0.10)] border transition-all cursor-pointer active:scale-95",
-                  styles.scanBtn
-                )}
-              >
-                <Upload className={cn("w-3.5 h-3.5", styles.scanIcon)} />
-                <span>Scan Receipt / SMS</span>
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Scrollable Content */}

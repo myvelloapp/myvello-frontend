@@ -53,14 +53,6 @@ const MarkAsPaidModal = dynamic(
   () => import("@/components/common/MarkAsPaidModal").then((mod) => mod.MarkAsPaidModal),
   { ssr: false }
 );
-
-const ReceiptDropzoneModal = dynamic(
-  () =>
-    import("@/components/capture/ReceiptDropzoneModal").then(
-      (mod) => mod.ReceiptDropzoneModal
-    ),
-  { ssr: false }
-);
 import { emiService, EmiIndexResponse, EmiListItem, NextEmiHeroData } from "@/services/emiService";
 import { detectedEventService, type DetectedEventRecord } from "@/services/detectedEventService";
 import { buildDraftFromExtractedEvent, saveScannedEmiDraft } from "@/lib/omniParser";
@@ -378,7 +370,6 @@ export default function EmiManagementPage() {
   const [isLoading, setIsLoading] = useState(!initialCachedData);
   const [emiDiscoveries, setEmiDiscoveries] = useState<DetectedEventRecord[]>([]);
   const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
-  const [isDropzoneOpen, setIsDropzoneOpen] = useState(false);
   const [barsFilled, setBarsFilled] = useState(false);
   const [introFinished, setIntroFinished] = useState(false);
   const prevCacheKeyRef = useRef(workspaceCacheKey);
@@ -2380,21 +2371,8 @@ export default function EmiManagementPage() {
         theme="emerald"
         events={emiDiscoveries}
         onRefresh={handleRefreshDiscoveries}
-        onOpenScanModal={() => setIsDropzoneOpen(true)}
         onEditDiscovery={handleEditEmiDiscovery}
         onApprovalSuccess={refreshAfterMutation}
-      />
-
-      {/* Web Receipt / PDF / Ctrl+V / SMS Scanner Modal (Emerald Theme) */}
-      <ReceiptDropzoneModal
-        isOpen={isDropzoneOpen}
-        onClose={() => setIsDropzoneOpen(false)}
-        onSuccess={() => {
-          refreshAfterMutation();
-          setIsDiscoveriesOpen(true);
-        }}
-        theme="emerald"
-        defaultModule="emi"
       />
     </DashboardLayout>
   );

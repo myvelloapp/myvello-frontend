@@ -102,14 +102,6 @@ const SubscriptionDiscoveriesSheet = dynamic(
   { ssr: false }
 );
 
-const ReceiptDropzoneModal = dynamic(
-  () =>
-    import("@/components/capture/ReceiptDropzoneModal").then(
-      (mod) => mod.ReceiptDropzoneModal
-    ),
-  { ssr: false }
-);
-
 const emptySubscribe = () => () => {};
 
 interface CachedSubscriptionWorkspace {
@@ -478,7 +470,6 @@ export default function SubscriptionsPage() {
 
   const [isMobileCalendarOpen, setIsMobileCalendarOpen] = useState(false);
   const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
-  const [isDropzoneOpen, setIsDropzoneOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isDesktopFilterOpen, setIsDesktopFilterOpen] = useState(false);
   const [isTabMenuOpen, setIsTabMenuOpen] = useState(false);
@@ -2326,20 +2317,8 @@ export default function SubscriptionsPage() {
         onClose={() => setIsDiscoveriesOpen(false)}
         events={subDiscoveries}
         onRefresh={() => loadSubscriptions(true)}
-        onOpenScanModal={() => setIsDropzoneOpen(true)}
         onEditDiscovery={handleEditDiscovery}
         onApprovalSuccess={refreshAfterMutation}
-      />
-
-      {/* On-Device Receipt / SMS Dropzone Scanner (Violet Theme) */}
-      <ReceiptDropzoneModal
-        isOpen={isDropzoneOpen}
-        onClose={() => setIsDropzoneOpen(false)}
-        onSuccess={() => {
-          refreshAfterMutation();
-          setIsDiscoveriesOpen(true);
-        }}
-        theme="violet"
       />
     </DashboardLayout>
   );

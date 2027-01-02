@@ -57,14 +57,6 @@ const SmartDiscoveriesSheet = dynamic(
   { ssr: false }
 );
 
-const ReceiptDropzoneModal = dynamic(
-  () =>
-    import("@/components/capture/ReceiptDropzoneModal").then(
-      (mod) => mod.ReceiptDropzoneModal
-    ),
-  { ssr: false }
-);
-
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
   isPopupMode?: boolean;
@@ -118,7 +110,6 @@ export function Header({
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [discoveries, setDiscoveries] = useState<DetectedEventRecord[]>([]);
   const [isDiscoveriesOpen, setIsDiscoveriesOpen] = useState(false);
-  const [isDropzoneOpen, setIsDropzoneOpen] = useState(false);
 
   const scopedDiscoveryModule = pathname?.startsWith("/emis")
     ? "emi"
@@ -1047,7 +1038,6 @@ export function Header({
           onRefresh={() => {
             void loadDiscoveries();
           }}
-          onOpenScanModal={() => setIsDropzoneOpen(true)}
           onEditDiscovery={(event) => {
             if (event.suggested_module === "emi") {
               saveScannedEmiDraft(
@@ -1070,31 +1060,6 @@ export function Header({
           onApprovalSuccess={() => {
             void loadDiscoveries();
           }}
-        />
-      )}
-
-      {isDropzoneOpen && (
-        <ReceiptDropzoneModal
-          isOpen={isDropzoneOpen}
-          onClose={() => setIsDropzoneOpen(false)}
-          onSuccess={() => {
-            void loadDiscoveries();
-            setIsDiscoveriesOpen(true);
-          }}
-          theme={
-            scopedDiscoveryModule === "emi"
-              ? "emerald"
-              : scopedDiscoveryModule === "subscription"
-              ? "violet"
-              : "obsidian"
-          }
-          defaultModule={
-            scopedDiscoveryModule === "emi"
-              ? "emi"
-              : scopedDiscoveryModule === "subscription"
-              ? "subscription"
-              : "auto"
-          }
         />
       )}
     </header>
