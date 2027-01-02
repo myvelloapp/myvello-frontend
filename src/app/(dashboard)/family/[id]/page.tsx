@@ -928,17 +928,17 @@ function GroupDetailContent() {
                   if (feat === "emi") {
                     const emis = detail.shared_emis || [];
                     return (
-                      <div key="emi" className="p-4 sm:p-5 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 pb-1">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-7 h-7 rounded-[9px] bg-[#E9F9EF] border border-[#CBEFE0]/65 text-[#0B8F3B] flex items-center justify-center shrink-0">
-                              <NavEmiIcon.Outline className="w-4 h-4" />
+                      <div key="emi" className="px-4 py-3 sm:px-5 sm:py-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-6 h-6 rounded-[8px] bg-[#E9F9EF] border border-[#CBEFE0]/65 text-[#0B8F3B] flex items-center justify-center shrink-0">
+                              <NavEmiIcon.Outline className="w-3.5 h-3.5" />
                             </span>
-                            <div className="flex items-baseline gap-1.5 min-w-0">
-                              <span className="text-[12.5px] font-black text-[#141210] truncate">
+                            <div className="flex items-baseline gap-1 min-w-0">
+                              <span className="text-[11.5px] font-bold text-[#141210] truncate">
                                 Shared Loans
                               </span>
-                              <span className="text-[11px] font-bold text-[#8C7A63] tabular-nums">
+                              <span className="text-[10.5px] font-semibold text-[#8C7A63] tabular-nums">
                                 ({emis.length})
                               </span>
                             </div>
@@ -946,15 +946,15 @@ function GroupDetailContent() {
                           <Link
                             href="/emis/new"
                             onClick={() => switchWorkspace(detail.id, "emi")}
-                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[11px] font-bold text-[#0E6A39] hover:bg-[#E9F9EF] transition-colors shrink-0"
+                            className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[10.5px] font-bold text-[#0E6A39] hover:bg-[#E9F9EF] transition-colors shrink-0"
                           >
-                            <Plus className="w-3 h-3 stroke-[2.5]" />
+                            <Plus className="w-2.5 h-2.5 stroke-[2.5]" />
                             <span>Add</span>
                           </Link>
                         </div>
 
                         {emis.length === 0 ? (
-                          <div className="flex items-center justify-between gap-3 py-1.5 text-[11.5px] text-[#8C7A63]">
+                          <div className="flex items-center justify-between gap-3 py-1 text-[10.5px] text-[#8C7A63]">
                             <span>No shared loans added yet</span>
                             <Link
                               href="/emis/new"
@@ -1055,17 +1055,17 @@ function GroupDetailContent() {
                   if (feat === "subscription") {
                     const subs = detail.shared_subscriptions || [];
                     return (
-                      <div key="subscription" className="p-4 sm:p-5 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 pb-1">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-7 h-7 rounded-[9px] bg-[#F3EEFE] border border-[#DFD2FB]/65 text-[#6D28D9] flex items-center justify-center shrink-0">
-                              <NavSubscriptionsIcon.Outline className="w-4 h-4" />
+                      <div key="subscription" className="px-4 py-3 sm:px-5 sm:py-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-6 h-6 rounded-[8px] bg-[#F3EEFE] border border-[#DFD2FB]/65 text-[#6D28D9] flex items-center justify-center shrink-0">
+                              <NavSubscriptionsIcon.Outline className="w-3.5 h-3.5" />
                             </span>
-                            <div className="flex items-baseline gap-1.5 min-w-0">
-                              <span className="text-[12.5px] font-black text-[#141210] truncate">
+                            <div className="flex items-baseline gap-1 min-w-0">
+                              <span className="text-[11.5px] font-bold text-[#141210] truncate">
                                 Shared Subscriptions
                               </span>
-                              <span className="text-[11px] font-bold text-[#8C7A63] tabular-nums">
+                              <span className="text-[10.5px] font-semibold text-[#8C7A63] tabular-nums">
                                 ({subs.length})
                               </span>
                             </div>
@@ -1073,15 +1073,15 @@ function GroupDetailContent() {
                           <Link
                             href={`/subscriptions?action=create&familyId=${detail.id}`}
                             onClick={() => switchWorkspace(detail.id, "subscription")}
-                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[11px] font-bold text-[#6B3FA0] hover:bg-[#F3EEFE] transition-colors whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[10.5px] font-bold text-[#6B3FA0] hover:bg-[#F3EEFE] transition-colors whitespace-nowrap shrink-0"
                           >
-                            <Plus className="w-3 h-3 stroke-[2.5]" />
+                            <Plus className="w-2.5 h-2.5 stroke-[2.5]" />
                             <span>Add</span>
                           </Link>
                         </div>
 
                         {subs.length === 0 ? (
-                          <div className="flex items-center justify-between gap-3 py-1.5 text-[11.5px] text-[#8C7A63]">
+                          <div className="flex items-center justify-between gap-3 py-1 text-[10.5px] text-[#8C7A63]">
                             <span>No shared subscriptions yet</span>
                             <Link
                               href={`/subscriptions?action=create&familyId=${detail.id}`}
@@ -1149,17 +1149,17 @@ function GroupDetailContent() {
                   if (feat === "vehicle") {
                     const vehicles = detail.shared_vehicles || [];
                     return (
-                      <div key="vehicle" className="p-4 sm:p-5 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 pb-1">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-7 h-7 rounded-[9px] bg-[#FCEEF1] border border-[#F2CFD7]/65 text-[#881337] flex items-center justify-center shrink-0">
-                              <NavGarageIcon.Outline className="w-4 h-4" />
+                      <div key="vehicle" className="px-4 py-3 sm:px-5 sm:py-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-6 h-6 rounded-[8px] bg-[#FCEEF1] border border-[#F2CFD7]/65 text-[#881337] flex items-center justify-center shrink-0">
+                              <NavGarageIcon.Outline className="w-3.5 h-3.5" />
                             </span>
-                            <div className="flex items-baseline gap-1.5 min-w-0">
-                              <span className="text-[12.5px] font-black text-[#141210] truncate">
+                            <div className="flex items-baseline gap-1 min-w-0">
+                              <span className="text-[11.5px] font-bold text-[#141210] truncate">
                                 Shared Vehicles
                               </span>
-                              <span className="text-[11px] font-bold text-[#8C7A63] tabular-nums">
+                              <span className="text-[10.5px] font-semibold text-[#8C7A63] tabular-nums">
                                 ({vehicles.length})
                               </span>
                             </div>
@@ -1167,15 +1167,15 @@ function GroupDetailContent() {
                           <Link
                             href="/vehicles/new"
                             onClick={() => switchWorkspace(detail.id, "vehicle")}
-                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[11px] font-bold text-[#881337] hover:bg-[#FCEEF1] transition-colors whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[10.5px] font-bold text-[#881337] hover:bg-[#FCEEF1] transition-colors whitespace-nowrap shrink-0"
                           >
-                            <Plus className="w-3 h-3 stroke-[2.5]" />
+                            <Plus className="w-2.5 h-2.5 stroke-[2.5]" />
                             <span>Add</span>
                           </Link>
                         </div>
 
                         {vehicles.length === 0 ? (
-                          <div className="flex items-center justify-between gap-3 py-1.5 text-[11.5px] text-[#8C7A63]">
+                          <div className="flex items-center justify-between gap-3 py-1 text-[10.5px] text-[#8C7A63]">
                             <span>No shared vehicles yet</span>
                             <Link
                               href="/vehicles/new"
@@ -1228,21 +1228,21 @@ function GroupDetailContent() {
                   }
 
                   return (
-                    <div key="document" className="p-4 sm:p-5 space-y-2">
+                    <div key="document" className="px-4 py-3 sm:px-5 sm:py-3.5 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-7 h-7 rounded-[9px] bg-[#FFF6E2] border border-[#FCE2B4]/65 text-[#EA580C] flex items-center justify-center shrink-0">
-                            <NavDocumentsIcon.Outline className="w-4 h-4" />
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-6 h-6 rounded-[8px] bg-[#FFF6E2] border border-[#FCE2B4]/65 text-[#EA580C] flex items-center justify-center shrink-0">
+                            <NavDocumentsIcon.Outline className="w-3.5 h-3.5" />
                           </span>
-                          <span className="text-[12.5px] font-black text-[#141210] truncate">
+                          <span className="text-[11.5px] font-bold text-[#141210] truncate">
                             Document Vault
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF6E2] text-[#946010] border border-[#F8DFAC]/70">
+                        <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#FFF6E2] text-[#946010] border border-[#F8DFAC]/70">
                           Coming Soon
                         </span>
                       </div>
-                      <p className="text-[11.5px] text-[#8C7A63]">
+                      <p className="text-[10.5px] text-[#8C7A63]">
                         Shared document folders coming soon for {detail.members.length}{" "}
                         {detail.members.length === 1 ? "member" : "members"}.
                       </p>
