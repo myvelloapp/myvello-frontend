@@ -1290,11 +1290,11 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         return (
                           <div
                             className={cn(
-                              "w-[68px] h-[68px] sm:w-[70px] sm:h-[70px] rounded-[16px] border border-[#EAE3D7]/65 shrink-0 flex items-center justify-center",
+                              "w-[62px] h-[62px] sm:w-[64px] sm:h-[64px] rounded-[15px] border border-[#EAE3D7]/65 shrink-0 flex items-center justify-center",
                               featureTileColors[row.feature]
                             )}
                           >
-                            <SingleIcon className="w-[26px] h-[26px] sm:w-[27px] sm:h-[27px]" />
+                            <SingleIcon className="w-[24px] h-[24px] sm:w-[25px] sm:h-[25px]" />
                           </div>
                         );
                       }
@@ -1313,19 +1313,19 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         );
                       };
                       const mosaicFrameClass =
-                        "relative w-[68px] h-[68px] sm:w-[70px] sm:h-[70px] rounded-[16px] shrink-0 overflow-hidden bg-white";
+                        "relative w-[62px] h-[62px] sm:w-[64px] sm:h-[64px] rounded-[15px] shrink-0 overflow-hidden bg-white";
                       const borderOverlay = (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-[16px] ring-1 ring-inset ring-[#EAE3D7]/65"
+                          className="pointer-events-none absolute inset-0 rounded-[15px] ring-1 ring-inset ring-[#EAE3D7]/65"
                         />
                       );
                       if (enabledFeatures.length === 2) {
                         return (
                           <div className={mosaicFrameClass}>
                             <div className="w-full h-full grid grid-cols-2 gap-[1.5px] bg-white">
-                              {renderCell(enabledFeatures[0], "w-[17px] h-[17px]")}
-                              {renderCell(enabledFeatures[1], "w-[17px] h-[17px]")}
+                              {renderCell(enabledFeatures[0], "w-[16px] h-[16px]")}
+                              {renderCell(enabledFeatures[1], "w-[16px] h-[16px]")}
                             </div>
                             {borderOverlay}
                           </div>
@@ -1335,10 +1335,10 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                         return (
                           <div className={mosaicFrameClass}>
                             <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
-                              {renderCell(enabledFeatures[0], "w-[15.5px] h-[15.5px]")}
-                              {renderCell(enabledFeatures[1], "w-[15.5px] h-[15.5px]")}
+                              {renderCell(enabledFeatures[0], "w-[14.5px] h-[14.5px]")}
+                              {renderCell(enabledFeatures[1], "w-[14.5px] h-[14.5px]")}
                               <div className="col-span-2 w-full h-full">
-                                {renderCell(enabledFeatures[2], "w-[16.5px] h-[16.5px]")}
+                                {renderCell(enabledFeatures[2], "w-[15.5px] h-[15.5px]")}
                               </div>
                             </div>
                             {borderOverlay}
@@ -1348,7 +1348,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                       return (
                         <div className={mosaicFrameClass}>
                           <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
-                            {enabledFeatures.slice(0, 4).map((f) => renderCell(f, "w-[15.5px] h-[15.5px]"))}
+                            {enabledFeatures.slice(0, 4).map((f) => renderCell(f, "w-[14.5px] h-[14.5px]"))}
                           </div>
                           {borderOverlay}
                         </div>
@@ -1413,8 +1413,8 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           "hover:bg-[#FAF9F7]"
                         )}
                       >
-                        {/* Left: Thumbnail matching 3-line height | Middle: Name + Meta + Avatars | Right: Vertical Module Badges */}
-                        <div className="min-w-0 flex-1 flex items-start gap-3">
+                        {/* Left: Thumbnail matching tightened 3-line height | Middle: Name + Meta + Avatars | Right: Fixed-width vertically centered badges */}
+                        <div className="min-w-0 flex-1 self-center flex items-center gap-3">
                           {renderMosaicTile()}
 
                           <div className="min-w-0 flex-1">
@@ -1422,7 +1422,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                             <div className="min-w-0">
                               <span
                                 className={cn(
-                                  "text-[14px] sm:text-[15px] font-black truncate block transition-colors leading-tight",
+                                  "text-[14px] sm:text-[15px] font-black truncate block transition-colors leading-[1.18]",
                                   pickTheme(
                                     "text-[#02361B] group-hover:text-emerald-800",
                                     "text-[#1E1042] group-hover:text-[#5B21B6]",
@@ -1436,13 +1436,13 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                               </span>
                             </div>
 
-                            {/* Line 2: Shared Items Meta (moved directly under Group Name) */}
-                            <div className={cn("mt-0.5 text-[10.5px] sm:text-[11.5px] font-medium leading-tight truncate", themeMuted)}>
+                            {/* Line 2: Shared Items Meta (tight under Group Name) */}
+                            <div className={cn("mt-px text-[10.5px] sm:text-[11.5px] font-medium leading-[1.18] truncate", themeMuted)}>
                               <span>{metaText}</span>
                             </div>
 
                             {/* Line 3: Dynamic-width latest avatars + left '+N' overflow + overlapping '+' + total members */}
-                            <div className="pt-1.5">
+                            <div className="pt-1">
                               <ResponsiveMemberFacepile
                                 members={row.family.members_preview}
                                 totalCount={row.family.members_count}
@@ -1469,43 +1469,23 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
                           </div>
                         </div>
 
-                        {/* Right Column: Module Badge(s) stacked vertically top-to-bottom */}
-                        <div className="shrink-0 flex flex-col items-end gap-1 pt-0.5">
-                          {isUnifiedMulti ? (
-                            enabledFeatures.map((feat) => {
-                              const fm = GROUP_FEATURE_CONFIG[feat];
-                              const compactTag =
-                                feat === "vehicle"
-                                  ? "Garage"
-                                  : feat === "emi"
-                                  ? "EMI"
-                                  : feat === "subscription"
-                                  ? "Sub"
-                                  : "Doc";
-                              return (
-                                <span
-                                  key={feat}
-                                  className={cn(
-                                    "px-2 py-0.5 rounded-full text-[8.5px] sm:text-[9px] font-bold border leading-none whitespace-nowrap",
-                                    fm.badgeClass,
-                                    featureBorderColors[feat]
-                                  )}
-                                >
-                                  {compactTag}
-                                </span>
-                              );
-                            })
-                          ) : (
-                            <span
-                              className={cn(
-                                "px-2 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-bold border leading-none whitespace-nowrap",
-                                meta.badgeClass,
-                                featureBorderColors[row.feature]
-                              )}
-                            >
-                              {meta.rowBadgeLabel}
-                            </span>
-                          )}
+                        {/* Right Column: Uniform-width full module badge(s), vertically centered for 1/2/3/4 */}
+                        <div className="shrink-0 self-center flex flex-col items-center justify-center gap-[3px]">
+                          {(isUnifiedMulti ? enabledFeatures : [row.feature]).map((feat) => {
+                            const fm = GROUP_FEATURE_CONFIG[feat];
+                            return (
+                              <span
+                                key={feat}
+                                className={cn(
+                                  "w-[78px] sm:w-[84px] py-[2.5px] rounded-full text-[8.5px] sm:text-[9px] font-bold border leading-none whitespace-nowrap text-center",
+                                  fm.badgeClass,
+                                  featureBorderColors[feat]
+                                )}
+                              >
+                                {fm.rowBadgeLabel}
+                              </span>
+                            );
+                          })}
                         </div>
                       </SwipeableGroupRow>
                     );
