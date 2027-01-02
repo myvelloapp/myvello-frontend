@@ -754,31 +754,31 @@ function DashboardContent() {
 
         {/* Main Platinum/Stone Sheet below Hero Banner */}
         <div className="relative z-20 lg:z-auto flex-1 flex flex-col">
-          {/* Mobile Floating Action Orbs on Bottom Edge of Hero: Smart Discoveries (Left, only when > 0) | Calendar (Right) */}
-          <div className="lg:hidden absolute -top-6 left-4 right-4 z-30 flex items-center justify-between pointer-events-none">
-            {discoveries.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setIsDiscoveriesOpen(true)}
-                aria-label="Open Smart Discoveries"
-                className="pointer-events-auto relative w-12 h-12 rounded-full btn-liquid-glass-obsidian text-amber-200 flex items-center justify-center cursor-pointer touch-manipulation"
-              >
-                <Sparkles className="relative z-10 w-5 h-5 stroke-[2.2]" />
-                <span className="absolute -top-0.5 -right-0.5 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#FDFBF7] shadow-xs">
+          {/* Mobile Floating Action Orbs on Bottom Edge of Hero (Right-aligned: Smart Discoveries + Calendar) */}
+          <div className="lg:hidden absolute -top-[22px] right-4 z-30 flex items-center gap-2.5 pointer-events-none">
+            {discoveries.length > 0 && (
+              <div className="relative pointer-events-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsDiscoveriesOpen(true)}
+                  aria-label="Open Smart Discoveries"
+                  className="relative w-11 h-11 rounded-full bg-gradient-to-br from-[#FBBF24] via-[#D97706] to-[#92400E] text-white flex items-center justify-center cursor-pointer touch-manipulation border border-[#FDE68A]/70 shadow-[0_6px_18px_-4px_rgba(146,64,14,0.55),inset_0_1px_1px_rgba(255,255,255,0.55)] active:scale-95 transition-transform"
+                >
+                  <Sparkles className="relative z-10 w-[18px] h-[18px] stroke-[2.2] drop-shadow-[0_1px_2px_rgba(69,26,3,0.45)]" />
+                </button>
+                <span className="pointer-events-none absolute -top-1 -right-1 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-black flex items-center justify-center ring-2 ring-[#FDFBF7] shadow-xs">
                   {discoveries.length > 9 ? "9+" : discoveries.length}
                 </span>
-              </button>
-            ) : (
-              <span />
+              </div>
             )}
 
             <button
               type="button"
               onClick={() => setIsMobileCalendarOpen(true)}
               aria-label="Open Unified Calendar"
-              className="pointer-events-auto w-12 h-12 rounded-full btn-liquid-glass-obsidian text-amber-200 flex items-center justify-center cursor-pointer touch-manipulation"
+              className="pointer-events-auto w-11 h-11 rounded-full btn-liquid-glass-obsidian text-amber-200 flex items-center justify-center cursor-pointer touch-manipulation"
             >
-              <Calendar className="relative z-10 w-5 h-5 stroke-[2.2]" />
+              <Calendar className="relative z-10 w-[18px] h-[18px] stroke-[2.2]" />
             </button>
           </div>
 
