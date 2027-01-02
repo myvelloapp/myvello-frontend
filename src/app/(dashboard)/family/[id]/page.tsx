@@ -13,10 +13,14 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Car as CarOutline,
+  Copy as CopyOutline,
   CreditCard as CreditCardOutline,
   FileText as FileTextOutline,
+  LogOut as LogOutOutline,
   RefreshCw as RefreshCwOutline,
   ShieldCheck as ShieldCheckOutline,
+  Trash2 as Trash2Outline,
+  UserPlus as UserPlusOutline,
 } from "lucide-react";
 import {
   AlertCircle,
@@ -32,7 +36,6 @@ import {
   Plus,
   Trash2,
   UserMinus,
-  UserPlus,
   Users,
   X,
 } from "@/components/icons/SolarIcons";
@@ -574,9 +577,11 @@ function GroupDetailContent() {
                           setIsMoreOpen(false);
                           setIsInviteModalOpen(true);
                         }}
-                        className="w-full min-h-[42px] px-3 rounded-xl hover:bg-[#FAF8F4] text-[#141210] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+                        className="w-full min-h-[42px] px-2.5 rounded-xl hover:bg-[#FAF8F4] text-[#141210] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                       >
-                        <UserPlus className="w-4 h-4 text-[#92400E] shrink-0" />
+                        <span className="w-7 h-7 rounded-[9px] bg-[#F4F1EB] border border-[#EAE3D7]/70 text-[#92400E] flex items-center justify-center shrink-0">
+                          <UserPlusOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                        </span>
                         <span>Invite by Email</span>
                       </button>
                     )}
@@ -588,9 +593,11 @@ function GroupDetailContent() {
                           setIsMoreOpen(false);
                           handleCopyCode();
                         }}
-                        className="w-full min-h-[42px] px-3 rounded-xl hover:bg-[#FAF8F4] text-[#141210] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+                        className="w-full min-h-[42px] px-2.5 rounded-xl hover:bg-[#FAF8F4] text-[#141210] text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                       >
-                        <Copy className="w-4 h-4 text-[#786852] shrink-0" />
+                        <span className="w-7 h-7 rounded-[9px] bg-[#F4F1EB] border border-[#EAE3D7]/70 text-[#786852] flex items-center justify-center shrink-0">
+                          <CopyOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                        </span>
                         <span>Copy Code ({detail.invite_code})</span>
                       </button>
                     )}
@@ -606,9 +613,11 @@ function GroupDetailContent() {
                           setIsMoreOpen(false);
                           openDangerConfirm("delete");
                         }}
-                        className="w-full min-h-[42px] px-3 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+                        className="w-full min-h-[42px] px-2.5 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                       >
-                        <Trash2 className="w-4 h-4 shrink-0" />
+                        <span className="w-7 h-7 rounded-[9px] bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
+                          <Trash2Outline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                        </span>
                         <span>Delete Group</span>
                       </button>
                     ) : (
@@ -618,9 +627,11 @@ function GroupDetailContent() {
                           setIsMoreOpen(false);
                           openDangerConfirm("leave");
                         }}
-                        className="w-full min-h-[42px] px-3 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
+                        className="w-full min-h-[42px] px-2.5 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer touch-manipulation text-left"
                       >
-                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span className="w-7 h-7 rounded-[9px] bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
+                          <LogOutOutline className="w-3.5 h-3.5" strokeWidth={1.9} />
+                        </span>
                         <span>Leave Group</span>
                       </button>
                     )}
@@ -693,7 +704,7 @@ function GroupDetailContent() {
                   onClick={() => setIsInviteModalOpen(true)}
                   className="h-9 px-3 rounded-xl bg-[#F4F1EB] hover:bg-[#EAE4D9] border border-[#D8D1C4]/60 text-[#141210] text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
-                  <UserPlus className="w-3.5 h-3.5 text-[#92400E]" />
+                  <UserPlusOutline className="w-3.5 h-3.5 text-[#92400E]" strokeWidth={1.9} />
                   <span className="hidden sm:inline">Invite by Email</span>
                   <span className="sm:hidden">Invite</span>
                 </button>
