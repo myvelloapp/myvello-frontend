@@ -125,6 +125,34 @@ const THEME_STYLES = {
   },
 } as const;
 
+function formatEventTypeLabel(
+  txType: string | undefined,
+  itemModule: "emi" | "subscription"
+): string {
+  if (itemModule === "emi") return "EMI Debit";
+  switch (txType) {
+    case "autopay_mandate":
+      return "AutoPay";
+    case "renewal":
+      return "Renewed";
+    case "subscription_active":
+      return "Activated";
+    case "payment_success":
+      return "Paid";
+    default:
+      return "Detected";
+  }
+}
+
+function formatCompactLoan(amount: number, currency: string): string {
+  if (amount >= 100000) {
+    const lakhs = amount / 100000;
+    const sym = currency.toUpperCase() === "INR" ? "₹" : `${currency.toUpperCase()} `;
+    return `${sym}${lakhs >= 10 ? lakhs.toFixed(1) : lakhs.toFixed(2)}L`;
+  }
+  return formatCurrency(amount, currency);
+}
+
 const MODULE_COPY = {
   subscription: {
     emptySubtitle: "New recurring subscriptions will show up here for review.",
@@ -396,6 +424,9 @@ export function SmartDiscoveriesSheet({
               const cycle = data.billing_cycle || "monthly";
               const isBusy = busyId === event.id;
               const itemModule = event.suggested_module === "emi" ? "emi" : "subscription";
+              const eventDate = data.transaction_date || event.detected_at;
+              const txLabel = formatEventTypeLabel(data.transaction_type, itemModule);
+              const sourceApp = event.source_app?.trim() || "";
               const displayTitle =
                 itemModule === "emi"
                   ? data.emi_hint?.loan_name || data.merchant_name
@@ -411,7 +442,18 @@ export function SmartDiscoveriesSheet({
               const emiCategoryLabel =
                 data.emi_hint?.loan_category ||
                 emiVisualTheme?.shortLabel ||
-                "EMI";
+                "Loan";
+              const maskedAcct = data.emi_hint?.debit_account_number?.trim();
+              const emiMetaExtra = [
+                data.emi_hint?.tenure_months ? `${data.emi_hint.tenure_months} mos` : null,
+                data.emi_hint?.interest_rate ? `${data.emi_hint.interest_rate}% p.a.` : null,
+                data.emi_hint?.original_loan_amount
+                  ? `${formatCompactLoan(data.emi_hint.original_loan_amount, data.currency || "INR")} loan`
+                  : null,
+                data.emi_hint?.due_day ? `Due ${data.emi_hint.due_day}th` : null,
+              ]
+                .filter(Boolean)
+                .join(" • ");
               const amountSuffix =
                 itemModule === "emi"
                   ? "/ month"
@@ -425,7 +467,7 @@ export function SmartDiscoveriesSheet({
                     styles.cardBorder
                   )}
                 >
-                  {/* Top Row: Uniform 52x52 Artwork + Clean Title & Single Meta Line + Amount */}
+                  {/* Top Row: Uniform 52x52 Artwork + Research-Backed Details + Amount */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       {itemModule === "emi" && emiVisualTheme ? (
@@ -465,34 +507,78 @@ export function SmartDiscoveriesSheet({
                         </h4>
 
                         {itemModule === "emi" ? (
-                          <div className={cn("text-[11.5px] font-medium flex items-center gap-1.5 truncate mt-0.5", styles.mutedText)}>
-                            <BankLogo bankName={lenderName} size="xs" />
-                            <span className="truncate">{lenderName}</span>
-                            {data.emi_hint?.tenure_months ? (
-                              <>
-                                <span className="opacity-50">&bull;</span>
-                                <span className="shrink-0">{data.emi_hint.tenure_months}m</span>
-                              </>
-                            ) : null}
-                            {module === "all" && (
-                              <>
-                                <span className="opacity-50">&bull;</span>
-                                <span className="shrink-0 font-semibold">EMI</span>
-                              </>
+                          <>
+                            <div
+                              className={cn(
+                                "text-[11.5px] font-medium flex items-center gap-1.5 truncate mt-0.5",
+                                styles.mutedText
+                              )}
+                            >
+                              <BankLogo bankName={lenderName} size="xs" />
+                              <span className="truncate">{lenderName}</span>
+                              <span className="opacity-50">&bull;</span>
+                              <span className="truncate">
+                                {maskedAcct ? `A/c ${maskedAcct}` : emiCategoryLabel}
+                              </span>
+                              <span className="opacity-50">&bull;</span>
+                              <span className="shrink-0">{formatSubscriptionDate(eventDate)}</span>
+                            </div>
+                            {emiMetaExtra && (
+                              <p
+                                className={cn(
+                                  "text-[10.5px] font-medium truncate mt-0.5 opacity-85",
+                                  styles.mutedText
+                                )}
+                              >
+                                {emiMetaExtra}
+                                {module === "all" && (
+                                  <>
+                                    <span className="mx-1.5 opacity-50">&bull;</span>
+                                    <span className="font-semibold">EMI</span>
+                                  </>
+                                )}
+                              </p>
                             )}
-                          </div>
+                            {!emiMetaExtra && module === "all" && (
+                              <p
+                                className={cn(
+                                  "text-[10.5px] font-semibold truncate mt-0.5 opacity-85",
+                                  styles.mutedText
+                                )}
+                              >
+                                EMI{sourceApp ? ` • via ${sourceApp}` : ""}
+                              </p>
+                            )}
+                          </>
                         ) : (
-                          <p className={cn("text-[11.5px] font-medium truncate mt-0.5", styles.mutedText)}>
-                            {getBillingCycleLabel(cycle)}
-                            <span className="mx-1.5 opacity-50">&bull;</span>
-                            {formatSubscriptionDate(event.detected_at)}
-                            {module === "all" && (
-                              <>
-                                <span className="mx-1.5 opacity-50">&bull;</span>
-                                <span className="font-semibold">Sub</span>
-                              </>
+                          <>
+                            <p
+                              className={cn(
+                                "text-[11.5px] font-medium truncate mt-0.5",
+                                styles.mutedText
+                              )}
+                            >
+                              <span>{txLabel}</span>
+                              <span className="mx-1.5 opacity-50">&bull;</span>
+                              <span>{formatSubscriptionDate(eventDate)}</span>
+                            </p>
+                            {(sourceApp || module === "all") && (
+                              <p
+                                className={cn(
+                                  "text-[10.5px] font-medium truncate mt-0.5 opacity-85",
+                                  styles.mutedText
+                                )}
+                              >
+                                {sourceApp ? `via ${sourceApp}` : ""}
+                                {sourceApp && module === "all" && (
+                                  <span className="mx-1.5 opacity-50">&bull;</span>
+                                )}
+                                {module === "all" && (
+                                  <span className="font-semibold">Subscription</span>
+                                )}
+                              </p>
                             )}
-                          </p>
+                          </>
                         )}
                       </div>
                     </div>
