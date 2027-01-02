@@ -43,12 +43,12 @@ export function MiniCalendarSkeleton() {
       <div className="px-4 pt-3 pb-4">
         <div className="grid grid-cols-7 gap-1 mb-2.5">
           {Array.from({ length: 7 }).map((_, idx) => (
-            <div key={idx} className="h-3 w-6 mx-auto rounded bg-slate-100" />
+            <div key={idx} className="h-3 w-6 mx-auto rounded bg-[#E0F3E7]/80" />
           ))}
         </div>
         <div className="grid grid-cols-7 gap-y-2 gap-x-1">
           {Array.from({ length: 35 }).map((_, idx) => (
-            <div key={idx} className="h-8.5 w-8.5 mx-auto rounded-full bg-slate-100/90" />
+            <div key={idx} className="h-8.5 w-8.5 mx-auto rounded-full bg-[#E9F7EE]/90" />
           ))}
         </div>
 
@@ -62,8 +62,8 @@ export function MiniCalendarSkeleton() {
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-11 h-11 rounded-[12px] bg-white/90 shrink-0" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="h-3 bg-slate-200/80 rounded w-28" />
-                  <div className="h-2.5 bg-slate-200/60 rounded w-24" />
+                  <div className="h-3 bg-[#D4ECDE]/85 rounded w-28" />
+                  <div className="h-2.5 bg-[#E0F3E7]/80 rounded w-24" />
                 </div>
               </div>
               <div className="space-y-1 flex flex-col items-end shrink-0">
@@ -143,6 +143,8 @@ export function MiniCalendar({ onSelectEvent: _onSelectEvent, isExternalLoading 
       setEvents(cached);
       setIsLoading(false);
     } else if (!cached) {
+      // Clear previous month's day-indexed events so they never flash on the new month grid
+      setEvents([]);
       setIsLoading(true);
     }
 
@@ -307,7 +309,7 @@ export function MiniCalendar({ onSelectEvent: _onSelectEvent, isExternalLoading 
 
       {/* Calendar Body */}
       <div className="px-4 pt-1 pb-4">
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2">
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#8C9E96] mb-2">
           {weekdays.map((d) => (
             <div key={d} className="py-1">
               {d}
@@ -351,7 +353,7 @@ export function MiniCalendar({ onSelectEvent: _onSelectEvent, isExternalLoading 
                     ? "bg-rose-50 text-rose-700 font-bold ring-1 ring-rose-200/70"
                     : hasEvent
                     ? "bg-[#E9F7EE] text-[#053319] font-bold hover:bg-[#DAF2E3]"
-                    : "text-slate-900 font-semibold hover:bg-slate-100"
+                    : "text-[#0F2418] font-semibold hover:bg-[#EFF9F3]"
                 )}
               >
                 {day}
@@ -371,8 +373,8 @@ export function MiniCalendar({ onSelectEvent: _onSelectEvent, isExternalLoading 
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-11 h-11 rounded-[12px] bg-white/90 shrink-0" />
                   <div className="space-y-1.5 flex-1">
-                    <div className="h-3 bg-slate-200/80 rounded w-28" />
-                    <div className="h-2.5 bg-slate-200/60 rounded w-24" />
+                    <div className="h-3 bg-[#D4ECDE]/85 rounded w-28" />
+                    <div className="h-2.5 bg-[#E0F3E7]/80 rounded w-24" />
                   </div>
                 </div>
                 <div className="space-y-1 flex flex-col items-end shrink-0">
@@ -414,7 +416,7 @@ export function MiniCalendar({ onSelectEvent: _onSelectEvent, isExternalLoading 
                       <p className="text-[12.5px] font-extrabold text-[#0B1F13] truncate leading-snug">
                         {item.loan_name}
                       </p>
-                      <p className="text-[11px] font-medium text-slate-400 truncate mt-0.5">
+                      <p className="text-[11px] font-medium text-[#789085] truncate mt-0.5">
                         Due on {formatCalendarDateLabel(item.day, month, year)}
                       </p>
                     </div>

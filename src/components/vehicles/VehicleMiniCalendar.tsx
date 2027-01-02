@@ -72,12 +72,12 @@ export function VehicleMiniCalendarSkeleton() {
       <div className="px-4 pt-3 pb-4">
         <div className="grid grid-cols-7 gap-1 mb-2.5">
           {Array.from({ length: 7 }).map((_, idx) => (
-            <div key={idx} className="h-3 w-6 mx-auto rounded bg-slate-100" />
+            <div key={idx} className="h-3 w-6 mx-auto rounded bg-[#F7E5E9]/85" />
           ))}
         </div>
         <div className="grid grid-cols-7 gap-y-2 gap-x-1">
           {Array.from({ length: 35 }).map((_, idx) => (
-            <div key={idx} className="h-8.5 w-8.5 mx-auto rounded-full bg-slate-100/90" />
+            <div key={idx} className="h-8.5 w-8.5 mx-auto rounded-full bg-[#FCEEF1]/90" />
           ))}
         </div>
 
@@ -91,8 +91,8 @@ export function VehicleMiniCalendarSkeleton() {
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-11 h-11 rounded-[12px] bg-white/90 shrink-0" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="h-3 bg-slate-200/80 rounded w-28" />
-                  <div className="h-2.5 bg-slate-200/60 rounded w-24" />
+                  <div className="h-3 bg-[#F0D5DC]/85 rounded w-28" />
+                  <div className="h-2.5 bg-[#F7E5E9]/80 rounded w-24" />
                 </div>
               </div>
               <div className="space-y-1 flex flex-col items-end shrink-0">
@@ -164,18 +164,19 @@ export function VehicleMiniCalendar({
 
       dates.forEach((d) => {
         if (!d.date) return;
-        const parsed = new Date(`${d.date}T00:00:00`);
+        const dateYmd = String(d.date).trim().slice(0, 10);
+        const parsed = new Date(`${dateYmd}T00:00:00`);
         if (Number.isNaN(parsed.getTime())) return;
         if (parsed.getFullYear() === year && parsed.getMonth() + 1 === month) {
           const day = parsed.getDate();
           if (!map[day]) map[day] = [];
           map[day].push({
-            id: `${v.id}-${d.label}-${d.date}`,
+            id: `${v.id}-${d.label}-${dateYmd}`,
             vehicleId: v.id,
             title: getVehicleDisplayTitle(v),
             plate: v.formatted_plate,
             label: d.label,
-            dateYmd: d.date,
+            dateYmd,
             day,
             isOverdue: parsed.getTime() < todayStart.getTime(),
             vehicleClass: v.vehicle_class,
@@ -268,7 +269,7 @@ export function VehicleMiniCalendar({
 
       {/* Calendar Body */}
       <div className="px-4 pt-1 pb-4">
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2">
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#9E848B] mb-2">
           {WEEKDAYS.map((d) => (
             <div key={d} className="py-1">
               {d}
@@ -309,7 +310,7 @@ export function VehicleMiniCalendar({
                     ? "bg-rose-50 text-rose-700 font-bold ring-1 ring-rose-200/70"
                     : hasEvent
                     ? "bg-[#FCEEF1] text-[#4A0D1D] font-bold hover:bg-[#F5D5DC]/85"
-                    : "text-slate-900 font-semibold hover:bg-slate-100"
+                    : "text-[#2A0E16] font-semibold hover:bg-[#FDF6F7]"
                 )}
               >
                 {day}
@@ -352,7 +353,7 @@ export function VehicleMiniCalendar({
                       <p className="text-[12.5px] font-extrabold text-[#4A0D1D] truncate leading-snug">
                         {item.title}
                       </p>
-                      <p className="text-[11px] font-medium text-slate-400 truncate mt-0.5">
+                      <p className="text-[11px] font-medium text-[#8F5A66] truncate mt-0.5">
                         Due on {formatCalendarDateLabel(item.day, month, year)}
                       </p>
                     </div>

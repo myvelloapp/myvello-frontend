@@ -42,12 +42,12 @@ export function MiniSubscriptionCalendarSkeleton() {
       <div className="px-4 pt-3 pb-4">
         <div className="grid grid-cols-7 gap-1 mb-2.5">
           {Array.from({ length: 7 }).map((_, idx) => (
-            <div key={idx} className="h-3 w-6 mx-auto rounded bg-slate-100" />
+            <div key={idx} className="h-3 w-6 mx-auto rounded bg-[#E5DDFD]/85" />
           ))}
         </div>
         <div className="grid grid-cols-7 gap-y-2 gap-x-1">
           {Array.from({ length: 35 }).map((_, idx) => (
-            <div key={idx} className="h-8.5 w-8.5 mx-auto rounded-full bg-slate-100/90" />
+            <div key={idx} className="h-8.5 w-8.5 mx-auto rounded-full bg-[#EFEAFE]/90" />
           ))}
         </div>
 
@@ -60,8 +60,8 @@ export function MiniSubscriptionCalendarSkeleton() {
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-11 h-11 rounded-[12px] bg-white/90 shrink-0" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="h-3 bg-slate-200/80 rounded w-28" />
-                  <div className="h-2.5 bg-slate-200/60 rounded w-24" />
+                  <div className="h-3 bg-[#DCD2FC]/85 rounded w-28" />
+                  <div className="h-2.5 bg-[#E8E1FD]/80 rounded w-24" />
                 </div>
               </div>
               <div className="space-y-1 flex flex-col items-end shrink-0">
@@ -151,7 +151,8 @@ export function MiniSubscriptionCalendar({
             family_id: familyId,
           });
           if (fetchSeq !== latestFetchSeqRef.current) return;
-          const map = data?.days || {};
+          const rawDays = data?.days;
+          const map = rawDays && !Array.isArray(rawDays) ? rawDays : {};
           subCalendarCache.set(key, map);
           setDaysMap(map);
         } catch {
@@ -239,7 +240,9 @@ export function MiniSubscriptionCalendar({
   );
 
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const displayedEvents = selectedDay ? eventsByDay[selectedDay] || [] : [];
+  const effectiveSelectedDay = selectedDay !== null ? Math.min(selectedDay, daysInMonth) : null;
+  const displayedEvents = effectiveSelectedDay ? eventsByDay[effectiveSelectedDay] || [] : [];
+  const todayStartMs = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime();
 
   if (isExternalLoading) {
     return <MiniSubscriptionCalendarSkeleton />;
@@ -316,7 +319,7 @@ export function MiniSubscriptionCalendar({
 
       {/* Calendar Body */}
       <div className="px-4 pt-1 pb-4">
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2">
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#8F84A8] mb-2">
           {weekdays.map((d) => (
             <div key={d} className="py-1">
               {d}
@@ -332,8 +335,12 @@ export function MiniSubscriptionCalendar({
           {Array.from({ length: daysInMonth }).map((_, i) => {
             const day = i + 1;
             const dayItems = eventsByDay[day] || [];
-            const isSelected = selectedDay === day;
+            const isSelected = effectiveSelectedDay === day;
             const hasEvent = dayItems.length > 0;
+            const dayMs = new Date(year, month - 1, day).getTime();
+            const isOverdue = dayItems.some(
+              (it) => it.status !== "paused" && (it.status === "overdue" || dayMs < todayStartMs)
+            );
 
             return (
               <button
@@ -352,9 +359,11 @@ export function MiniSubscriptionCalendar({
                   "h-9 w-9 mx-auto rounded-full flex items-center justify-center text-[12.5px] transition-all relative cursor-pointer touch-manipulation active:scale-90",
                   isSelected
                     ? "text-white font-extrabold shadow-[0_4px_12px_-2px_rgba(91,33,182,0.48)]"
+                    : isOverdue
+                    ? "bg-rose-50 text-rose-700 font-bold ring-1 ring-rose-200/70"
                     : hasEvent
                     ? "bg-[#EFEAFE] text-[#2E1065] font-bold hover:bg-[#E4DCFC]"
-                    : "text-slate-900 font-semibold hover:bg-slate-100"
+                    : "text-[#1E1042] font-semibold hover:bg-[#F5F1FE]"
                 )}
               >
                 {day}
@@ -374,8 +383,8 @@ export function MiniSubscriptionCalendar({
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-11 h-11 rounded-[12px] bg-white/90 shrink-0" />
                   <div className="space-y-1.5 flex-1">
-                    <div className="h-3 bg-slate-200/80 rounded w-28" />
-                    <div className="h-2.5 bg-slate-200/60 rounded w-24" />
+                    <div className="h-3 bg-[#DCD2FC]/85 rounded w-28" />
+                    <div className="h-2.5 bg-[#E8E1FD]/80 rounded w-24" />
                   </div>
                 </div>
                 <div className="space-y-1 flex flex-col items-end shrink-0">
@@ -405,8 +414,8 @@ export function MiniSubscriptionCalendar({
                     <p className="text-[12.5px] font-extrabold text-[#1E1042] truncate leading-snug">
                       {item.name}
                     </p>
-                    <p className="text-[11px] font-medium text-slate-400 truncate mt-0.5">
-                      Due on {formatCalendarDateLabel(selectedDay || 1, month, year)}
+                    <p className="text-[11px] font-medium text-[#6B5B8A] truncate mt-0.5">
+                      Due on {formatCalendarDateLabel(effectiveSelectedDay || 1, month, year)}
                     </p>
                   </div>
                 </div>

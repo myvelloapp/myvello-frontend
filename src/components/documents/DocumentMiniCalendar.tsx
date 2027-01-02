@@ -104,12 +104,12 @@ export function DocumentMiniCalendarSkeleton() {
       <div className="px-4 pt-3 pb-4">
         <div className="grid grid-cols-7 gap-1 mb-2.5">
           {WEEKDAYS.map((day) => (
-            <div key={day} className="h-3 w-6 mx-auto rounded bg-slate-100" />
+            <div key={day} className="h-3 w-6 mx-auto rounded bg-[#FFEDD5]/85" />
           ))}
         </div>
         <div className="grid grid-cols-7 gap-y-2 gap-x-1">
           {Array.from({ length: 35 }).map((_, idx) => (
-            <div key={idx} className="h-8.5 w-8.5 mx-auto rounded-full bg-slate-100/90" />
+            <div key={idx} className="h-8.5 w-8.5 mx-auto rounded-full bg-[#FFF0E0]/90" />
           ))}
         </div>
 
@@ -123,8 +123,8 @@ export function DocumentMiniCalendarSkeleton() {
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-11 h-11 rounded-[12px] bg-white/90 shrink-0" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="h-3 bg-slate-200/80 rounded w-28" />
-                  <div className="h-2.5 bg-slate-200/60 rounded w-24" />
+                  <div className="h-3 bg-[#FCDCB8]/85 rounded w-28" />
+                  <div className="h-2.5 bg-[#FFE9CF]/80 rounded w-24" />
                 </div>
               </div>
               <div className="space-y-1 flex flex-col items-end shrink-0">
@@ -326,7 +326,7 @@ export function DocumentMiniCalendar({
 
       {/* Calendar Body */}
       <div className="px-4 pt-1 pb-4">
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2">
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#9E8778] mb-2">
           {WEEKDAYS.map((day) => (
             <div key={day} className="py-1">
               {day}
@@ -380,7 +380,7 @@ export function DocumentMiniCalendar({
                       ? "bg-rose-50 text-rose-700 font-bold ring-1 ring-rose-200/70"
                       : hasEvent
                       ? "bg-[#FFF0E0] text-[#7C2D12] font-bold hover:bg-[#FFE3C7]"
-                      : "text-slate-900 font-semibold hover:bg-slate-100"
+                      : "text-[#2A0E03] font-semibold hover:bg-[#FFF7ED]"
                   )}
                 >
                   {day}
@@ -415,7 +415,7 @@ export function DocumentMiniCalendar({
                       <p className="text-[12.5px] font-extrabold text-[#2A0E03] truncate leading-snug">
                         {ev.doc.title}
                       </p>
-                      <p className="text-[11px] font-medium text-slate-400 truncate mt-0.5">
+                      <p className="text-[11px] font-medium text-[#8C5A3C] truncate mt-0.5">
                         {ev.label} on {selectedFormattedDate}
                       </p>
                     </div>
