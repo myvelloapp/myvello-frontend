@@ -669,24 +669,22 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
           onSelectFeature={selectFilterWithDir}
         />
 
-        {/* 3. Uniform MyVello Tab Bar Header + Standalone Swipeable Group Cards */}
+        {/* 3. Unified Outer Box containing Tab Bar + Sub-Header + Inner Group Cards */}
         <div
           style={{ animationDelay: "110ms" }}
-          className="animate-emi-calendar-in space-y-3"
+          className={cn(
+            "animate-emi-calendar-in bg-white rounded-[24px] border overflow-hidden",
+            pickTheme(
+              "border-emerald-100/90 shadow-[0_6px_24px_-8px_rgba(2,54,27,0.09)]",
+              "border-violet-100/90 shadow-[0_6px_24px_-8px_rgba(46,16,101,0.09)]",
+              "border-amber-100/90 shadow-[0_6px_24px_-8px_rgba(120,53,15,0.09)]",
+              "border-[#F3DDE3] shadow-[0_6px_24px_-8px_rgba(74,13,29,0.09)]",
+              "border-[#EAE3D7] shadow-[0_6px_24px_-8px_rgba(20,18,16,0.09)]"
+            )
+          )}
         >
-          {/* Uniform Tab Bar & Sub-Header Card (matches MyVello standard across all pages & themes) */}
-          <div
-            className={cn(
-              "bg-white rounded-[20px] border overflow-hidden",
-              pickTheme(
-                "border-emerald-100/90 shadow-[0_6px_22px_-10px_rgba(2,54,27,0.08)]",
-                "border-violet-100/90 shadow-[0_6px_22px_-10px_rgba(46,16,101,0.08)]",
-                "border-amber-100/90 shadow-[0_6px_22px_-10px_rgba(120,53,15,0.08)]",
-                "border-[#F3DDE3] shadow-[0_6px_22px_-10px_rgba(74,13,29,0.08)]",
-                "border-[#EAE3D7] shadow-[0_6px_22px_-10px_rgba(20,18,16,0.08)]"
-              )
-            )}
-          >
+          {/* Row 1 & 2: Uniform Tab Bar & Sub-Header */}
+          <div>
             {/* Row 1: Standard Soft-Tinted Horizontal Tab Bar */}
             <ScrollFadeRow
               className={cn("border-b", themeDivider)}
@@ -793,7 +791,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
             </ScrollFadeRow>
 
             {/* Row 2: Section Sub-Header + Search / Sort Controls */}
-            <div className="px-4 sm:px-5 py-2.5 space-y-2.5">
+            <div className={cn("px-4 sm:px-5 py-2.5 border-b space-y-2.5", themeDivider)}>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-baseline gap-2 min-w-0">
                   <h2
@@ -937,7 +935,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
           {myInvitations.length > 0 && (
             <div
               className={cn(
-                "p-3.5 sm:p-4 rounded-[20px] bg-gradient-to-r from-amber-50/90 to-white border border-amber-200/80 space-y-2.5 shadow-[0_6px_22px_-10px_rgba(120,53,15,0.12)] animate-emi-stat-in",
+                "px-4 sm:px-5 py-3 bg-gradient-to-r from-amber-50/90 to-white border-b border-amber-100 space-y-2.5 animate-emi-stat-in",
                 pickTheme("via-emerald-50/40", "via-violet-50/40", "via-amber-50/40", "via-[#FCEEF1]/40", "via-[#F4F1EB]/50")
               )}
             >
@@ -1028,13 +1026,22 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
             </div>
           )}
 
-          {/* Swipeable Standalone White Group Cards (Left/Right swipe switches active category on mobile) */}
+          {/* Swipeable Inner Group Cards Well (Left/Right swipe switches active category on mobile) */}
           <div
             onTouchStart={handleListTouchStart}
             onTouchMove={handleListTouchMove}
             onTouchEnd={handleListTouchEnd}
             onTouchCancel={handleListTouchCancel}
-            className="touch-pan-y overflow-x-clip pb-1"
+            className={cn(
+              "touch-pan-y overflow-x-clip p-3 sm:p-4",
+              pickTheme(
+                "bg-[#F6FBF8]/80",
+                "bg-[#F9F6FE]/80",
+                "bg-[#FFFBF4]/80",
+                "bg-[#FDF6F8]/80",
+                "bg-[#FAF8F4]/85"
+              )
+            )}
           >
             <div
               key={activeFilter}
@@ -1047,7 +1054,7 @@ function FamilyPageContent({ embedded = false }: { embedded?: boolean } = {}) {
               {visibleRows.length === 0 ? (
                 <div
                   className={cn(
-                    "py-12 px-6 rounded-[22px] bg-white/95 border shadow-[0_6px_22px_-10px_rgba(20,18,16,0.09)] text-center space-y-4",
+                    "py-10 px-6 rounded-[18px] bg-white border text-center space-y-4",
                     themeDivider
                   )}
                 >
