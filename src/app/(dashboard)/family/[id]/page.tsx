@@ -616,11 +616,11 @@ function GroupDetailContent() {
           </div>
         )}
 
-        {/* 1. Executive Group Hero Card + Integrated Invite Strip */}
-        <div className="bg-white rounded-[24px] border border-[#EAE3D7]/65 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.07)] overflow-hidden animate-emi-stat-in">
-          <div className="p-4 sm:p-5 space-y-4">
-            {/* Top Row: Dynamic 1/2/3/4-Module Mosaic Tile + Avatar Stack / Role / Full Badges + Invite */}
-            <div className="flex items-start justify-between gap-3">
+        {/* 1. Executive Group Hero Card + Compact Invite Strip */}
+        <div className="bg-white rounded-[22px] border border-[#EAE3D7]/65 shadow-[0_6px_24px_-10px_rgba(20,18,16,0.07)] overflow-hidden animate-emi-stat-in">
+          <div className="p-3.5 sm:p-4 space-y-3">
+            {/* Top Row: Mosaic Tile | Avatars + Role underneath | Invite Button */}
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {(() => {
                   const tileColors: Record<GroupFeatureType, string> = {
@@ -641,11 +641,11 @@ function GroupDetailContent() {
                     return (
                       <div
                         className={cn(
-                          "w-[56px] h-[56px] rounded-[16px] border border-[#EAE3D7]/65 flex items-center justify-center shrink-0",
+                          "w-[48px] h-[48px] rounded-[14px] border border-[#EAE3D7]/65 flex items-center justify-center shrink-0",
                           tileColors[f]
                         )}
                       >
-                        <SingleIcon className="w-[24px] h-[24px]" />
+                        <SingleIcon className="w-[21px] h-[21px]" />
                       </div>
                     );
                   }
@@ -664,73 +664,51 @@ function GroupDetailContent() {
                     );
                   };
                   return (
-                    <div className="relative w-[56px] h-[56px] rounded-[16px] shrink-0 overflow-hidden bg-white">
+                    <div className="relative w-[48px] h-[48px] rounded-[14px] shrink-0 overflow-hidden bg-white">
                       {enabledFeatures.length === 2 ? (
                         <div className="w-full h-full grid grid-cols-2 gap-[1.5px] bg-white">
-                          {renderCell(enabledFeatures[0], "w-[15.5px] h-[15.5px]")}
-                          {renderCell(enabledFeatures[1], "w-[15.5px] h-[15.5px]")}
+                          {renderCell(enabledFeatures[0], "w-[14px] h-[14px]")}
+                          {renderCell(enabledFeatures[1], "w-[14px] h-[14px]")}
                         </div>
                       ) : enabledFeatures.length === 3 ? (
                         <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
-                          {renderCell(enabledFeatures[0], "w-[13.5px] h-[13.5px]")}
-                          {renderCell(enabledFeatures[1], "w-[13.5px] h-[13.5px]")}
+                          {renderCell(enabledFeatures[0], "w-[12px] h-[12px]")}
+                          {renderCell(enabledFeatures[1], "w-[12px] h-[12px]")}
                           <div className="col-span-2 w-full h-full">
-                            {renderCell(enabledFeatures[2], "w-[14.5px] h-[14.5px]")}
+                            {renderCell(enabledFeatures[2], "w-[13px] h-[13px]")}
                           </div>
                         </div>
                       ) : (
                         <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-[1.5px] bg-white">
                           {enabledFeatures.slice(0, 4).map((f) =>
-                            renderCell(f, "w-[13.5px] h-[13.5px]")
+                            renderCell(f, "w-[12px] h-[12px]")
                           )}
                         </div>
                       )}
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-[16px] ring-1 ring-inset ring-[#EAE3D7]/65"
+                        className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-[#EAE3D7]/65"
                       />
                     </div>
                   );
                 })()}
-                <div className="min-w-0 space-y-1.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <MemberAvatarStack
-                      members={detail.members.map((m) => ({
-                        id: m.user_id,
-                        name: m.name,
-                        profile_photo: m.profile_photo,
-                      }))}
-                      count={detail.members.length}
-                      type="family"
-                      size="md"
-                      theme="obsidian"
-                      maxVisible={5}
-                      overflowPosition="left"
-                    />
-                    <span className="text-[11px] font-bold text-[#786852] capitalize">
-                      {detail.my_role}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 flex-wrap">
-                    {enabledFeatures.map((feat) => (
-                      <span
-                        key={feat}
-                        className={cn(
-                          "px-2 py-0.5 rounded-full text-[9px] font-bold border leading-none whitespace-nowrap",
-                          GROUP_FEATURE_CONFIG[feat].badgeClass,
-                          feat === "emi"
-                            ? "border-[#CBEFE0]/65"
-                            : feat === "subscription"
-                            ? "border-[#DFD2FB]/65"
-                            : feat === "vehicle"
-                            ? "border-[#F2CFD7]/65"
-                            : "border-[#F8DFAC]/65"
-                        )}
-                      >
-                        {GROUP_FEATURE_CONFIG[feat].rowBadgeLabel}
-                      </span>
-                    ))}
-                  </div>
+                <div className="min-w-0 flex flex-col items-start gap-1">
+                  <MemberAvatarStack
+                    members={detail.members.map((m) => ({
+                      id: m.user_id,
+                      name: m.name,
+                      profile_photo: m.profile_photo,
+                    }))}
+                    count={detail.members.length}
+                    type="family"
+                    size="md"
+                    theme="obsidian"
+                    maxVisible={5}
+                    overflowPosition="left"
+                  />
+                  <span className="text-[11px] font-bold text-[#786852] capitalize leading-none pl-0.5">
+                    {detail.my_role}
+                  </span>
                 </div>
               </div>
 
@@ -738,7 +716,7 @@ function GroupDetailContent() {
                 <button
                   type="button"
                   onClick={() => setIsInviteModalOpen(true)}
-                  className="h-9 px-3 rounded-xl bg-[#F4F1EB] hover:bg-[#EAE4D9] border border-[#D8D1C4]/65 text-[#141210] text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  className="h-8.5 px-3 rounded-xl bg-[#F4F1EB] hover:bg-[#EAE4D9] border border-[#D8D1C4]/65 text-[#141210] text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <UserPlusOutline className="w-3.5 h-3.5 text-[#92400E]" strokeWidth={1.9} />
                   <span>Invite</span>
@@ -746,33 +724,55 @@ function GroupDetailContent() {
               )}
             </div>
 
+            {/* Module Badges Row (directly below thumbnail row) */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {enabledFeatures.map((feat) => (
+                <span
+                  key={feat}
+                  className={cn(
+                    "px-2.5 py-[3px] rounded-full text-[9.5px] font-bold border leading-none whitespace-nowrap",
+                    GROUP_FEATURE_CONFIG[feat].badgeClass,
+                    feat === "emi"
+                      ? "border-[#CBEFE0]/65"
+                      : feat === "subscription"
+                      ? "border-[#DFD2FB]/65"
+                      : feat === "vehicle"
+                      ? "border-[#F2CFD7]/65"
+                      : "border-[#F8DFAC]/65"
+                  )}
+                >
+                  {GROUP_FEATURE_CONFIG[feat].rowBadgeLabel}
+                </span>
+              ))}
+            </div>
+
             {/* 3 Compact Summary KPI Pills */}
             <div className="grid grid-cols-3 gap-2">
-              <div className="px-3 py-2.5 rounded-[16px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
-                <span className="text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
+              <div className="px-2.5 py-2 rounded-[13px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
+                <span className="text-[8.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
                   Members
                 </span>
-                <span className="text-[15px] sm:text-base font-black text-[#141210] tabular-nums block mt-0.5 leading-tight">
+                <span className="text-[13.5px] sm:text-[14.5px] font-black text-[#141210] tabular-nums block mt-0.5 leading-tight">
                   {detail.members.length}
                 </span>
               </div>
 
-              <div className="px-3 py-2.5 rounded-[16px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
-                <span className="text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
+              <div className="px-2.5 py-2 rounded-[13px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
+                <span className="text-[8.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
                   Shared
                 </span>
-                <span className="text-[15px] sm:text-base font-black text-[#141210] tabular-nums block mt-0.5 leading-tight">
+                <span className="text-[13.5px] sm:text-[14.5px] font-black text-[#141210] tabular-nums block mt-0.5 leading-tight">
                   {stats.totalItems} {stats.totalItems === 1 ? "Item" : "Items"}
                 </span>
               </div>
 
-              <div className="px-3 py-2.5 rounded-[16px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
-                <span className="text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
+              <div className="px-2.5 py-2 rounded-[13px] bg-[#FAF8F4]/90 border border-[#EAE3D7]/55">
+                <span className="text-[8.5px] font-extrabold uppercase tracking-[0.06em] text-[#8C7A63] block leading-tight">
                   {stats.totalMonthlySub > 0 || stats.totalDebt === 0
                     ? "Monthly"
                     : "Total Debt"}
                 </span>
-                <span className="text-[14px] sm:text-base font-black text-[#141210] tabular-nums block mt-0.5 leading-tight truncate">
+                <span className="text-[13px] sm:text-[14.5px] font-black text-[#141210] tabular-nums block mt-0.5 leading-tight truncate">
                   {stats.totalMonthlySub > 0 || stats.totalDebt === 0
                     ? `${formatCurrency(stats.totalMonthlySub, defaultCurrency)}`
                     : `${formatCurrency(stats.totalDebt, defaultCurrency)}`}
@@ -781,30 +781,30 @@ function GroupDetailContent() {
             </div>
           </div>
 
-          {/* Integrated Invite Code & WhatsApp Share Strip */}
-          <div className="px-4 sm:px-5 py-3 bg-[#FAF8F4]/60 border-t border-[#EFE9DF] flex items-center gap-2">
-            <div className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#EAE3D7]/65 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <span className="text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#8C7A63] block leading-none">
-                  Invite Code
+          {/* Compact Integrated Invite Code & WhatsApp Share Strip */}
+          <div className="px-3.5 sm:px-4 py-2 bg-[#FAF8F4]/65 border-t border-[#EFE9DF] flex items-center gap-2">
+            <div className="flex-1 min-w-0 h-[38px] pl-3 pr-1.5 rounded-[11px] bg-white border border-[#EAE3D7]/65 flex items-center justify-between gap-2">
+              <div className="min-w-0 flex items-center gap-2">
+                <span className="text-[8.5px] font-extrabold uppercase tracking-[0.07em] text-[#8C7A63] shrink-0 leading-none">
+                  Code
                 </span>
-                <span className="font-mono text-[13px] sm:text-sm font-black tracking-wider text-[#141210] block leading-tight mt-0.5 truncate">
+                <span className="font-mono text-[12px] sm:text-[12.5px] font-black tracking-wider text-[#141210] truncate leading-none">
                   {detail.invite_code || "—"}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="h-7 px-2.5 rounded-lg bg-[#F4F1EB] hover:bg-[#EAE4D9] text-[#141210] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+                className="h-[26px] px-2 rounded-[7px] bg-[#F4F1EB] hover:bg-[#EAE4D9] text-[#141210] text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
               >
                 {copiedCode ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#92400E]" />
+                    <Check className="w-3 h-3 text-[#92400E]" />
                     <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <CopyOutline className="w-3.5 h-3.5 text-[#786852]" strokeWidth={1.9} />
+                    <CopyOutline className="w-3 h-3 text-[#786852]" strokeWidth={1.9} />
                     <span>Copy</span>
                   </>
                 )}
@@ -820,13 +820,13 @@ function GroupDetailContent() {
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-[46px] px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition-colors shrink-0"
+              className="h-[38px] px-3 rounded-[11px] bg-[#25D366] hover:bg-[#20bd5a] text-white text-[11.5px] font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition-colors shrink-0"
             >
               <svg
                 viewBox="0 0 24 24"
                 fill="currentColor"
                 aria-hidden="true"
-                className="w-4 h-4 shrink-0"
+                className="w-3.5 h-3.5 shrink-0"
               >
                 <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m0 1.67c2.2 0 4.26.86 5.82 2.42a8.23 8.23 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.39c.01-4.54 3.7-8.24 8.26-8.24M8.53 7.33c-.16 0-.43.06-.65.3-.23.25-.86.84-.86 2.05 0 1.21.88 2.38 1 2.54.12.16 1.73 2.65 4.2 3.71 2.08.9 2.5.72 2.95.67.45-.05 1.46-.6 1.66-1.17.21-.57.21-1.06.15-1.17-.06-.1-.23-.16-.47-.28s-1.46-.72-1.69-.8c-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.97-.15.16-.29.18-.53.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.22-1.46-1.36-1.71-.15-.25-.02-.38.1-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.47-.41-.41-.56-.42-.14 0-.31-.01-.47-.01" />
               </svg>
