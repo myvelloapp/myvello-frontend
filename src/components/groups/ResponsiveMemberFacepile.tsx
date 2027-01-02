@@ -84,17 +84,7 @@ export function ResponsiveMemberFacepile({
 
   return (
     <div ref={containerRef} className="w-full flex items-center min-w-0 pt-0.5">
-      <MemberAvatarStack
-        members={members}
-        count={totalCount}
-        type="family"
-        size="lg"
-        theme="obsidian"
-        maxVisible={computedMax}
-        overflowPosition="left"
-      />
-
-      {canInvite && (
+      {canInvite ? (
         <button
           type="button"
           onClick={(e) => {
@@ -103,15 +93,39 @@ export function ResponsiveMemberFacepile({
           }}
           aria-label={inviteAriaLabel}
           title="Invite member"
-          className={cn(
-            "relative z-10 -ml-2 w-7 h-7 rounded-full ring-[1.6px] ring-white border bg-[#F4F1EB] flex items-center justify-center shrink-0 transition-colors cursor-pointer active:scale-95 shadow-2xs",
-            dividerClass,
-            mutedClass,
-            inviteHoverClass
-          )}
+          className="group/facepile flex items-center shrink-0 cursor-pointer active:scale-[0.98] transition-transform touch-manipulation rounded-full focus:outline-none"
         >
-          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+          <MemberAvatarStack
+            members={members}
+            count={totalCount}
+            type="family"
+            size="lg"
+            theme="obsidian"
+            maxVisible={computedMax}
+            overflowPosition="left"
+          />
+          <span
+            className={cn(
+              "relative z-10 -ml-2 w-7 h-7 rounded-full ring-[1.6px] ring-white border bg-[#F4F1EB] flex items-center justify-center shrink-0 transition-colors shadow-2xs",
+              dividerClass,
+              mutedClass,
+              inviteHoverClass,
+              "group-hover/facepile:bg-[#EAE3D7] group-hover/facepile:border-[#D8D1C4] group-hover/facepile:text-[#92400E]"
+            )}
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+          </span>
         </button>
+      ) : (
+        <MemberAvatarStack
+          members={members}
+          count={totalCount}
+          type="family"
+          size="lg"
+          theme="obsidian"
+          maxVisible={computedMax}
+          overflowPosition="left"
+        />
       )}
 
       <span
