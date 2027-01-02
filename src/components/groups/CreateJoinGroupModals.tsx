@@ -55,14 +55,14 @@ export function buildWhatsAppInviteMessage(params: {
     ? `\n🔑 *Or enter Code in-app:*\n*${params.inviteCode}*\n`
     : "";
 
-  return `👋 *You've been invited to join '${params.familyName}' on Myvello!*
+  return `👋 *You've been invited to join '${params.familyName}' on myVello!*
 
 Collaborate on our shared group commitments and reminders together.
 
 Tap here to join:
 ${joinUrl}
 ${codeSnippet}
-_Myvello — Your Life. Your Records. One Place._`;
+_myVello — Your Life. Your Records. One Place._`;
 }
 
 interface SheetModalShellProps {
