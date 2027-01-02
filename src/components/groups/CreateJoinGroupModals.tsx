@@ -103,7 +103,16 @@ function SheetModalShell({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-popup-backdrop select-none",
+        "fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs transition-opacity animate-popup-backdrop select-none",
+        isDashboardTheme
+          ? "bg-[#141210]/55"
+          : isVehicleTheme
+          ? "bg-[#4A0D1D]/50"
+          : isDocumentTheme
+          ? "bg-[#451A03]/50"
+          : isSubscriptionTheme
+          ? "bg-[#1E1042]/55"
+          : "bg-[#02361B]/50",
         zIndexClass
       )}
       onClick={(e) => {
@@ -140,7 +149,12 @@ function SheetModalShell({
               >
                 {title}
               </h3>
-              <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
+              <p
+                className={cn(
+                  "text-xs font-medium mt-0.5 truncate",
+                  isDashboardTheme ? "text-[#786852]" : isVehicleTheme ? "text-[#7E525E]" : isDocumentTheme ? "text-[#8C6A4A]" : isSubscriptionTheme ? "text-[#6B5B8A]" : "text-[#5A7D6B]"
+                )}
+              >
                 {subtitle}
               </p>
             </div>
@@ -471,8 +485,8 @@ function JoinGroupSheetBody({
 
             <div
               className={cn(
-                "bg-white rounded-[20px] border divide-y divide-slate-100",
-                isDashboardTheme ? "border-[#E7E5E0] shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)]" : isVehicleTheme ? "border-[#F7E5E9] shadow-[0_4px_20px_-6px_rgba(74,13,29,0.06)]" : isDocumentTheme ? "border-amber-100/80 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)]" : isSubscriptionTheme ? "border-violet-100/80 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)]" : "border-emerald-100/80 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]"
+                "bg-white rounded-[20px] border divide-y",
+                isDashboardTheme ? "border-[#EAE3D7]/70 divide-[#EFE9DF] shadow-[0_4px_20px_-6px_rgba(20,18,16,0.06)]" : isVehicleTheme ? "border-[#F3DDE3]/75 divide-[#F5E4E8] shadow-[0_4px_20px_-6px_rgba(74,13,29,0.06)]" : isDocumentTheme ? "border-amber-100/75 divide-amber-100/60 shadow-[0_4px_20px_-6px_rgba(120,53,15,0.06)]" : isSubscriptionTheme ? "border-violet-100/75 divide-violet-100/60 shadow-[0_4px_20px_-6px_rgba(46,16,101,0.06)]" : "border-emerald-100/75 divide-emerald-100/60 shadow-[0_4px_20px_-6px_rgba(2,54,27,0.06)]"
               )}
             >
               <label
@@ -504,8 +518,8 @@ function JoinGroupSheetBody({
                     if (joinError) setJoinError(null);
                   }}
                   className={cn(
-                    "flex-1 min-w-0 py-3 bg-transparent font-mono text-[15px] sm:text-sm font-black placeholder:font-sans placeholder:font-medium placeholder:text-slate-400 focus:outline-none tracking-wide",
-                    isDashboardTheme ? "text-[#141210]" : isVehicleTheme ? "text-[#4A0D1D]" : isDocumentTheme ? "text-[#451A03]" : isSubscriptionTheme ? "text-[#1E1042]" : "text-[#02361B]"
+                    "flex-1 min-w-0 py-3 bg-transparent font-mono text-[15px] sm:text-sm font-black placeholder:font-sans placeholder:font-medium focus:outline-none tracking-wide",
+                    isDashboardTheme ? "text-[#141210] placeholder:text-[#8C7A63]" : isVehicleTheme ? "text-[#4A0D1D] placeholder:text-[#A07A85]" : isDocumentTheme ? "text-[#451A03] placeholder:text-[#A8896A]" : isSubscriptionTheme ? "text-[#1E1042] placeholder:text-[#8F84A8]" : "text-[#02361B] placeholder:text-[#7A9E8B]"
                   )}
                 />
 
@@ -517,14 +531,22 @@ function JoinGroupSheetBody({
                       setJoinToken("");
                     }}
                     aria-label="Clear code"
-                    className="w-6 h-6 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0 cursor-pointer"
+                    className={cn(
+                      "w-6 h-6 rounded-full flex items-center justify-center shrink-0 cursor-pointer",
+                      isDashboardTheme ? "text-[#8C7A63] hover:text-[#141210] hover:bg-[#F4F1EB]" : isVehicleTheme ? "text-[#A07A85] hover:text-[#4A0D1D] hover:bg-[#FCEEF1]" : isDocumentTheme ? "text-[#A8896A] hover:text-[#451A03] hover:bg-amber-50" : isSubscriptionTheme ? "text-[#8F84A8] hover:text-[#1E1042] hover:bg-violet-50" : "text-[#7A9E8B] hover:text-[#02361B] hover:bg-emerald-50"
+                    )}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </label>
 
-              <div className="px-4 py-3 flex items-center gap-2.5 text-[11px] font-medium text-slate-500 rounded-b-[20px]">
+              <div
+                className={cn(
+                  "px-4 py-3 flex items-center gap-2.5 text-[11px] font-medium rounded-b-[20px]",
+                  isDashboardTheme ? "text-[#786852]" : isVehicleTheme ? "text-[#7E525E]" : isDocumentTheme ? "text-[#8C6A4A]" : isSubscriptionTheme ? "text-[#6B5B8A]" : "text-[#5A7D6B]"
+                )}
+              >
                 <NavGroupsIcon.Outline
                   className={cn(
                     "w-3.5 h-3.5 shrink-0",
